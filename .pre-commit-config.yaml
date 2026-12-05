@@ -34,20 +34,19 @@ repos:
 
   # The one config spec, read as each game's Mods Config reads it, against the one config both games ship: what the menu would
   # report, a missing key, and a value that is not its setting's default. The framework carries the checker
-  # (external/F4VR-CommonFramework/tools/config-spec-check/); it runs on Windows, so the Linux CI skips it and the build
-  # runs it.
+  # (external/F4VR-CommonFramework/tools/config-spec-check/), run by cmake/check-config-spec.cmake with the panel's texts,
+  # which the spec's tokens are; it runs on Windows, so the Linux CI skips it and the build runs it.
   - repo: local
     hooks:
       - id: config-spec-check
         name: config spec matches the config (VR)
-        entry: external/F4VR-CommonFramework/tools/config-spec-check/ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/CheatsToolsFO4 --data data/mod --file config=data/config/CheatsToolsFO4.toml --game vr
-        # a path from the repository's root, which "system" does not find on Windows
-        language: script
+        entry: cmake -DGAME=vr -P cmake/check-config-spec.cmake
+        language: system
         pass_filenames: false
-        files: ^data/(mod|config)/
+        files: ^(data/(mod|config|strings)/|cmake/check-config-spec\.cmake$)
       - id: config-spec-check-flat
         name: config spec matches the config (flat)
-        entry: external/F4VR-CommonFramework/tools/config-spec-check/ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/CheatsToolsFO4 --data data/mod --file config=data/config/CheatsToolsFO4.toml --game flat
-        language: script
+        entry: cmake -DGAME=flat -P cmake/check-config-spec.cmake
+        language: system
         pass_filenames: false
-        files: ^data/(mod|config)/
+        files: ^(data/(mod|config|strings)/|cmake/check-config-spec\.cmake$)

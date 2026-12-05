@@ -890,3 +890,87 @@ $actors.row.leveled	Leveled: the game picks the variant for your level.
 $actors.row.sameName	{} more records share this name; Options lists every one.
 $actors.row.from	Spawns in front of you, as {}. From {}.
 $actors.row.fromUnique	Spawns in front of you. From {}.
+$config.help	Cheats and tools for changing and testing the running game, from a panel in the world.
+$config.help.flat	Cheats and tools for changing and testing the running game, from a panel on the screen.
+$config.version	<font color='#AAAAAA' size=13>Version: {clientState:modVersion}</font>
+$config.section.about	About
+$config.about	Change and test the running game without leaving the headset: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch.
+$config.about.flat	Change and test the running game: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch.
+$config.section.console	Console
+$config.consoleInSurvival	Console in Survival
+$config.consoleInSurvival.help	Runs console commands from the panel in a Survival save too, and allows the game's console there for the session. Off, the panel refuses commands in Survival.
+$config.section.player	Player
+$config.specialCapAt11	SPECIAL up to 11
+$config.specialCapAt11.help	Player » Character's SPECIAL go up to 11, as the game's own cap with its bobbleheads and magazines. Off, they go up to 99.
+$config.section.items	Items
+$config.magazinesWithWeapon	Magazines with a weapon
+$config.magazinesWithWeapon.help	How many magazines of its ammo come with a weapon you add from the panel, once per Add: 5 magazines of a 12-round pistol are 60 rounds. At most 500 rounds. 0 adds none.
+$config.collapseSameNames	One item of each name
+$config.collapseSameNames.help	The item browser lists one item of each name: the first in load order, a base item before the copies mods and quests make of it. Off, it lists every copy.
+$config.hideDataItems	Hide data items
+$config.hideDataItems.help	The item browser leaves out misc items that are mods' data records, as Sim Settlements 2's plans, and quest items with no value or weight. Off, they are listed in Misc's Quest & data group.
+$config.hideSortingTags	Hide sorting tags
+$config.hideSortingTags.help	The item browser shows names without the sorting tags an item-sorting mod puts before them, as [Ammo], and its search does not match them. The list is in name order without the tags either way.
+$config.obtainableOnly	Obtainable weapons and armor only
+$config.obtainableOnly.help	The item browser lists only the weapons and armor the player can get in normal play: those a leveled list gives (loot, vendors), those a container or an NPC holds (a unique on its owner) and those a recipe makes. Ones placed in the world or given by a quest are left out too. Other items are all listed.
+$config.section.actors	Actors
+$config.oneNpcOfEachName	One NPC of each name
+$config.oneNpcOfEachName.help	Actors » Spawn lists one NPC of each name: the leveled one, whose variant the game picks for your level, else the first in load order. Off, it lists every record of a name.
+$config.section.developer	Developer
+$config.logLevel	Log level
+$config.logLevel.help	How much the mod writes to its log.
+$config.logLevel.info	Info
+$config.logLevel.info.help	The basic log.
+$config.logLevel.debug	Debug
+$config.logLevel.debug.help	More logs, to find a problem.
+$config.logLevel.trace	Trace
+$config.logLevel.trace.help	A lot of logs, every frame. Slows the game.
+$config.debugDraw	Debug draw
+$config.debugDraw.help	Draws the mod's debug overlay in the world.
+$config.testSwitch	Test switch
+$config.testSwitch.help	Shows a switch on Developer » Session that only writes to the log, to try the panel's switches, the front page and Reset.
+$config.page.panel	Panel
+$config.page.panel.help	How large the panel is, where it opens in front of you, and the bindings that move it.
+$config.section.sizeAndPlace	Size and place
+$config.panel.scale	Size
+$config.panel.scale.help	How large the panel is, with its text and its rows. To read it better make it larger, or bring it nearer.
+$config.panel.distance	Distance
+$config.panel.distance.help	How far in front of your eyes the panel opens, in game units, about 1.4 cm each.
+$config.panel.raise	Raise
+$config.panel.raise.help	How far above your eyes the panel opens, in game units. Below zero is below the eyes.
+$config.section.layout	Layout
+$config.section.layout.help	How much the panel shows, with its text at the same size.
+$config.panel.width	Width
+$config.panel.width.help	The room the panel has for its rows, across. A wider panel shows more of a row, with its text at the same size.
+$config.panel.height	Height
+$config.panel.height.help	The room the panel has for its rows, up and down. A higher panel shows more of a page, with its text at the same size.
+$config.section.bindings	Bindings
+$config.panel.back	Back
+$config.panel.back.help	One step back, on the hand that points at the panel. On the front page it closes the panel.
+$config.panel.move	Move the panel
+$config.panel.move.help	Point at the panel and hold this on that hand: the panel follows the hand until you let go. Make it longer than Back's tap on the same button.
+$config.panel.recenter	Recenter the panel
+$config.panel.recenter.help	Brings the panel back in front of you, where you look now, also after you moved it.
+$config.section.placement	Placement
+$config.section.placement.help	The panel's shape, and how it follows you and your hand.
+$config.panel.tilt	Tilt
+$config.panel.tilt.help	How far the top of the panel leans back, in degrees.
+$config.panel.curve	Curve
+$config.panel.curve.help	How much the panel curves around you: at 1 its sides are as far from your eyes as its middle, higher is flatter, and 0 is flat.
+$config.panel.recenterDistance	Recenter distance
+$config.panel.recenterDistance.help	The panel comes back in front of you when you are further than this from it, in game units. 0 leaves it where it is. Applies the next time the panel opens.
+$config.panel.moveSmoothing	Move smoothing
+$config.panel.moveSmoothing.help	How long the panel takes to catch up with the hand that moves it, in seconds. Higher is steadier. 0 is no smoothing.
+$config.page.panel.help.flat	The panel's text and its window on the screen.
+$config.panel.textSize	Text size
+$config.panel.textSize.help	How large the panel's text is, with its rows. It looks the same at any resolution. Smaller text fits more rows in the window and lets it be smaller; larger text makes a larger window.
+$config.section.window	Window
+$config.section.window.help	The panel's window, as shares of the screen, which moving and resizing it with the mouse sets too.
+$config.panel.screenWidth	Width
+$config.panel.screenWidth.help	How much of the screen's width the window takes. A wider window has more room for its rows. It is never narrower than the panel's rows at its text size: lower Text size for a narrower window. Moving and resizing the window with the mouse sets it too.
+$config.panel.screenHeight	Height
+$config.panel.screenHeight.help	How much of the screen's height the window takes. A taller window shows more rows. It is never shorter than the panel's rows at its text size: lower Text size for a shorter window.
+$config.panel.screenX	Horizontal place
+$config.panel.screenX.help	Where the window's middle is, from the screen's left edge (0) to its right edge (1). The window stays on the screen.
+$config.panel.screenY	Vertical place
+$config.panel.screenY.help	Where the window's middle is, from the screen's top edge (0) to its bottom edge (1). The window stays on the screen.

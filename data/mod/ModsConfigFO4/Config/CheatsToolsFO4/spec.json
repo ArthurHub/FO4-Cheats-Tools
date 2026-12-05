@@ -8,10 +8,7 @@
     "vr": "Cheats and Tools FO4 VR",
     "flat": "Cheats and Tools FO4"
   },
-  "help": {
-    "vr": "Cheats and tools for changing and testing the running game, from a panel in the world.",
-    "flat": "Cheats and tools for changing and testing the running game, from a panel on the screen."
-  },
+  "help": "$config.help",
   "category": "Utilities",
   "specVersion": 1,
   "f4sePluginRequirements": [
@@ -36,19 +33,16 @@
   "content": [
     {
       "type": "text",
-      "text": "<font color='#AAAAAA' size=13>Version: {clientState:modVersion}</font>",
+      "text": "$config.version",
       "html": true
     },
     {
       "type": "section",
-      "text": "About",
+      "text": "$config.section.about",
       "content": [
         {
           "type": "text",
-          "text": {
-            "vr": "Change and test the running game without leaving the headset: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch.",
-            "flat": "Change and test the running game: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch."
-          }
+          "text": "$config.about"
         }
       ]
     },
@@ -57,13 +51,13 @@
     },
     {
       "type": "section",
-      "text": "Console",
+      "text": "$config.section.console",
       "content": [
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "Console in Survival",
-          "help": "Runs console commands from the panel in a Survival save too, and allows the game's console there for the session. Off, the panel refuses commands in Survival.",
+          "text": "$config.consoleInSurvival",
+          "help": "$config.consoleInSurvival.help",
           "default": false,
           "storage": {
             "path": ["Console", "bConsoleInSurvival"]
@@ -76,13 +70,13 @@
     },
     {
       "type": "section",
-      "text": "Player",
+      "text": "$config.section.player",
       "content": [
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "SPECIAL up to 11",
-          "help": "Player » Character's SPECIAL go up to 11, as the game's own cap with its bobbleheads and magazines. Off, they go up to 99.",
+          "text": "$config.specialCapAt11",
+          "help": "$config.specialCapAt11.help",
           "default": true,
           "storage": {
             "path": ["Player", "bSpecialCapAt11"]
@@ -95,13 +89,13 @@
     },
     {
       "type": "section",
-      "text": "Items",
+      "text": "$config.section.items",
       "content": [
         {
           "type": "slider",
           "valueType": "int",
-          "text": "Magazines with a weapon",
-          "help": "How many magazines of its ammo come with a weapon you add from the panel, once per Add: 5 magazines of a 12-round pistol are 60 rounds. At most 500 rounds. 0 adds none.",
+          "text": "$config.magazinesWithWeapon",
+          "help": "$config.magazinesWithWeapon.help",
           "default": 5,
           "valueOptions": {
             "min": 0,
@@ -115,8 +109,8 @@
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "One item of each name",
-          "help": "The item browser lists one item of each name: the first in load order, a base item before the copies mods and quests make of it. Off, it lists every copy.",
+          "text": "$config.collapseSameNames",
+          "help": "$config.collapseSameNames.help",
           "default": true,
           "storage": {
             "path": ["Items", "bCollapseSameNames"]
@@ -125,8 +119,8 @@
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "Hide data items",
-          "help": "The item browser leaves out misc items that are mods' data records, as Sim Settlements 2's plans, and quest items with no value or weight. Off, they are listed in Misc's Quest & data group.",
+          "text": "$config.hideDataItems",
+          "help": "$config.hideDataItems.help",
           "default": true,
           "storage": {
             "path": ["Items", "bHideDataItems"]
@@ -135,8 +129,8 @@
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "Hide sorting tags",
-          "help": "The item browser shows names without the sorting tags an item-sorting mod puts before them, as [Ammo], and its search does not match them. The list is in name order without the tags either way.",
+          "text": "$config.hideSortingTags",
+          "help": "$config.hideSortingTags.help",
           "default": true,
           "storage": {
             "path": ["Items", "bHideSortingTags"]
@@ -145,8 +139,8 @@
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "Obtainable weapons and armor only",
-          "help": "The item browser lists only the weapons and armor the player can get in normal play: those a leveled list gives (loot, vendors), those a container or an NPC holds (a unique on its owner) and those a recipe makes. Ones placed in the world or given by a quest are left out too. Other items are all listed.",
+          "text": "$config.obtainableOnly",
+          "help": "$config.obtainableOnly.help",
           "default": true,
           "storage": {
             "path": ["Items", "bObtainableOnly"]
@@ -159,13 +153,13 @@
     },
     {
       "type": "section",
-      "text": "Actors",
+      "text": "$config.section.actors",
       "content": [
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "One NPC of each name",
-          "help": "Actors » Spawn lists one NPC of each name: the leveled one, whose variant the game picks for your level, else the first in load order. Off, it lists every record of a name.",
+          "text": "$config.oneNpcOfEachName",
+          "help": "$config.oneNpcOfEachName.help",
           "default": true,
           "storage": {
             "path": ["Actors", "bOneNpcOfEachName"]
@@ -178,32 +172,32 @@
     },
     {
       "type": "section",
-      "text": "Developer",
+      "text": "$config.section.developer",
       "isCollapsible": true,
       "collapsed": true,
       "content": [
         {
           "type": "stepper",
           "valueType": "int",
-          "text": "Log level",
-          "help": "How much the mod writes to its log.",
+          "text": "$config.logLevel",
+          "help": "$config.logLevel.help",
           "default": 2,
           "valueOptions": {
             "options": [
               {
                 "value": 2,
-                "text": "Info",
-                "help": "The basic log."
+                "text": "$config.logLevel.info",
+                "help": "$config.logLevel.info.help"
               },
               {
                 "value": 1,
-                "text": "Debug",
-                "help": "More logs, to find a problem."
+                "text": "$config.logLevel.debug",
+                "help": "$config.logLevel.debug.help"
               },
               {
                 "value": 0,
-                "text": "Trace",
-                "help": "A lot of logs, every frame. Slows the game."
+                "text": "$config.logLevel.trace",
+                "help": "$config.logLevel.trace.help"
               }
             ]
           },
@@ -214,11 +208,11 @@
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "Debug draw",
+          "text": "$config.debugDraw",
           "visibleWhen": {
             "game": "vr"
           },
-          "help": "Draws the mod's debug overlay in the world.",
+          "help": "$config.debugDraw.help",
           "default": true,
           "storage": {
             "path": ["Debug", "bDebugDrawEnabled"]
@@ -227,8 +221,8 @@
         {
           "type": "switcher",
           "valueType": "bool",
-          "text": "Test switch",
-          "help": "Shows a switch on Developer » Session that only writes to the log, to try the panel's switches, the front page and Reset.",
+          "text": "$config.testSwitch",
+          "help": "$config.testSwitch.help",
           "default": false,
           "storage": {
             "path": ["Debug", "bShowTestSwitch"]
@@ -239,21 +233,21 @@
   ],
   "pages": [
     {
-      "pageDisplayName": "Panel",
-      "help": "How large the panel is, where it opens in front of you, and the bindings that move it.",
+      "pageDisplayName": "$config.page.panel",
+      "help": "$config.page.panel.help",
       "visibleWhen": {
         "game": "vr"
       },
       "content": [
         {
           "type": "section",
-          "text": "Size and place",
+          "text": "$config.section.sizeAndPlace",
           "content": [
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Size",
-              "help": "How large the panel is, with its text and its rows. To read it better make it larger, or bring it nearer.",
+              "text": "$config.panel.scale",
+              "help": "$config.panel.scale.help",
               "default": 6.0,
               "valueOptions": {
                 "min": 3.0,
@@ -267,8 +261,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Distance",
-              "help": "How far in front of your eyes the panel opens, in game units, about 1.4 cm each.",
+              "text": "$config.panel.distance",
+              "help": "$config.panel.distance.help",
               "default": 160.0,
               "valueOptions": {
                 "min": 40.0,
@@ -282,8 +276,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Raise",
-              "help": "How far above your eyes the panel opens, in game units. Below zero is below the eyes.",
+              "text": "$config.panel.raise",
+              "help": "$config.panel.raise.help",
               "default": -40.0,
               "valueOptions": {
                 "min": -100.0,
@@ -301,14 +295,14 @@
         },
         {
           "type": "section",
-          "text": "Layout",
-          "help": "How much the panel shows, with its text at the same size.",
+          "text": "$config.section.layout",
+          "help": "$config.section.layout.help",
           "content": [
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Width",
-              "help": "The room the panel has for its rows, across. A wider panel shows more of a row, with its text at the same size.",
+              "text": "$config.panel.width",
+              "help": "$config.panel.width.help",
               "default": 26.0,
               "valueOptions": {
                 "min": 24.0,
@@ -322,8 +316,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Height",
-              "help": "The room the panel has for its rows, up and down. A higher panel shows more of a page, with its text at the same size.",
+              "text": "$config.panel.height",
+              "help": "$config.panel.height.help",
               "default": 18.0,
               "valueOptions": {
                 "min": 15.0,
@@ -341,12 +335,12 @@
         },
         {
           "type": "section",
-          "text": "Bindings",
+          "text": "$config.section.bindings",
           "content": [
             {
               "type": "cf.inputBinding",
-              "text": "Back",
-              "help": "One step back, on the hand that points at the panel. On the front page it closes the panel.",
+              "text": "$config.panel.back",
+              "help": "$config.panel.back.help",
               "default": {
                 "hand": "any",
                 "type": "tap",
@@ -362,8 +356,8 @@
             },
             {
               "type": "cf.inputBinding",
-              "text": "Move the panel",
-              "help": "Point at the panel and hold this on that hand: the panel follows the hand until you let go. Make it longer than Back's tap on the same button.",
+              "text": "$config.panel.move",
+              "help": "$config.panel.move.help",
               "default": {
                 "hand": "any",
                 "type": "hold",
@@ -380,8 +374,8 @@
             },
             {
               "type": "cf.inputBinding",
-              "text": "Recenter the panel",
-              "help": "Brings the panel back in front of you, where you look now, also after you moved it.",
+              "text": "$config.panel.recenter",
+              "help": "$config.panel.recenter.help",
               "default": {
                 "hand": "offhand",
                 "type": "longpress",
@@ -398,16 +392,16 @@
         },
         {
           "type": "section",
-          "text": "Placement",
-          "help": "The panel's shape, and how it follows you and your hand.",
+          "text": "$config.section.placement",
+          "help": "$config.section.placement.help",
           "isCollapsible": true,
           "collapsed": true,
           "content": [
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Tilt",
-              "help": "How far the top of the panel leans back, in degrees.",
+              "text": "$config.panel.tilt",
+              "help": "$config.panel.tilt.help",
               "default": 6.0,
               "valueOptions": {
                 "min": -45.0,
@@ -421,8 +415,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Curve",
-              "help": "How much the panel curves around you: at 1 its sides are as far from your eyes as its middle, higher is flatter, and 0 is flat.",
+              "text": "$config.panel.curve",
+              "help": "$config.panel.curve.help",
               "default": 1.0,
               "valueOptions": {
                 "min": 0.0,
@@ -436,8 +430,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Recenter distance",
-              "help": "The panel comes back in front of you when you are further than this from it, in game units. 0 leaves it where it is. Applies the next time the panel opens.",
+              "text": "$config.panel.recenterDistance",
+              "help": "$config.panel.recenterDistance.help",
               "default": 350.0,
               "valueOptions": {
                 "min": 0.0,
@@ -451,8 +445,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Move smoothing",
-              "help": "How long the panel takes to catch up with the hand that moves it, in seconds. Higher is steadier. 0 is no smoothing.",
+              "text": "$config.panel.moveSmoothing",
+              "help": "$config.panel.moveSmoothing.help",
               "default": 0.05,
               "valueOptions": {
                 "min": 0.0,
@@ -468,8 +462,8 @@
       ]
     },
     {
-      "pageDisplayName": "Panel",
-      "help": "The panel's text and its window on the screen.",
+      "pageDisplayName": "$config.page.panel",
+      "help": "$config.page.panel.help",
       "visibleWhen": {
         "game": "flat"
       },
@@ -477,8 +471,8 @@
         {
           "type": "slider",
           "valueType": "float",
-          "text": "Text size",
-          "help": "How large the panel's text is, with its rows. It looks the same at any resolution. Smaller text fits more rows in the window and lets it be smaller; larger text makes a larger window.",
+          "text": "$config.panel.textSize",
+          "help": "$config.panel.textSize.help",
           "default": 1.0,
           "valueOptions": {
             "min": 0.6,
@@ -494,14 +488,14 @@
         },
         {
           "type": "section",
-          "text": "Window",
-          "help": "The panel's window, as shares of the screen, which moving and resizing it with the mouse sets too.",
+          "text": "$config.section.window",
+          "help": "$config.section.window.help",
           "content": [
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Width",
-              "help": "How much of the screen's width the window takes. A wider window has more room for its rows. It is never narrower than the panel's rows at its text size: lower Text size for a narrower window. Moving and resizing the window with the mouse sets it too.",
+              "text": "$config.panel.screenWidth",
+              "help": "$config.panel.screenWidth.help",
               "default": 0.7,
               "valueOptions": {
                 "min": 0.2,
@@ -515,8 +509,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Height",
-              "help": "How much of the screen's height the window takes. A taller window shows more rows. It is never shorter than the panel's rows at its text size: lower Text size for a shorter window.",
+              "text": "$config.panel.screenHeight",
+              "help": "$config.panel.screenHeight.help",
               "default": 0.75,
               "valueOptions": {
                 "min": 0.2,
@@ -530,8 +524,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Horizontal place",
-              "help": "Where the window's middle is, from the screen's left edge (0) to its right edge (1). The window stays on the screen.",
+              "text": "$config.panel.screenX",
+              "help": "$config.panel.screenX.help",
               "default": 0.5,
               "valueOptions": {
                 "min": 0.0,
@@ -545,8 +539,8 @@
             {
               "type": "slider",
               "valueType": "float",
-              "text": "Vertical place",
-              "help": "Where the window's middle is, from the screen's top edge (0) to its bottom edge (1). The window stays on the screen.",
+              "text": "$config.panel.screenY",
+              "help": "$config.panel.screenY.help",
               "default": 0.5,
               "valueOptions": {
                 "min": 0.0,

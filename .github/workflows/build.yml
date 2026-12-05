@@ -25,11 +25,11 @@ jobs:
           # Fallout 4 VR: CheatsToolsFO4VR.dll in build/
           - preset: default
             binaryDir: build
-            specCheck: data/mod/ModsConfigFO4/Config/CheatsToolsFO4 --data data/mod --file config=data/config/CheatsToolsFO4.toml --game vr
+            game: vr
           # flat Fallout 4: CheatsToolsFO4.dll in build-flat/
           - preset: flat
             binaryDir: build-flat
-            specCheck: data/mod/ModsConfigFO4/Config/CheatsToolsFO4 --data data/mod --file config=data/config/CheatsToolsFO4.toml --game flat
+            game: flat
 
     steps:
       - name: Checkout
@@ -56,4 +56,4 @@ jobs:
 
       # the pre-commit hooks' check of the build's config spec, which the maintenance job skips (.pre-commit-config.yaml)
       - name: Check the config spec
-        run: ./external/F4VR-CommonFramework/tools/config-spec-check/ModsConfigSpecCheck.exe ${{ matrix.specCheck }}
+        run: cmake -DGAME=${{ matrix.game }} -P cmake/check-config-spec.cmake
