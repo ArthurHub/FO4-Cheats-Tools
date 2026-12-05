@@ -593,6 +593,36 @@
         },
         {
           "type": "section",
+          "text": "$config.section.keys",
+          "help": "$config.section.keys.help",
+          "content": [
+            {
+              "type": "keyBinding",
+              "valueType": "string",
+              "text": "$config.panel.openKey",
+              "help": "$config.panel.openKey.help",
+              "default": "",
+              "storage": {
+                "path": ["Panel", "sOpenKey"]
+              }
+            },
+            {
+              "type": "keyBinding",
+              "valueType": "string",
+              "text": "$config.panel.minimizeKey",
+              "help": "$config.panel.minimizeKey.help",
+              "default": "Shift+45",
+              "storage": {
+                "path": ["Panel", "sMinimizeKey"]
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "section",
           "text": "$config.section.window",
           "help": "$config.section.window.help",
           "content": [

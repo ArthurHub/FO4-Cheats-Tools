@@ -91,6 +91,14 @@ fScreenY = 0.5
 # fits more rows in the window and lets it be smaller; larger text makes a larger window.
 fTextSize = 1.0
 
+# Flat only. A key that opens the panel, and closes it while it is open, as Mods Config writes a key: the
+# words Ctrl, Alt and Shift held, then the key's Windows virtual-key code, joined by +, as "Ctrl+45" for
+# Ctrl+Insert. "" is no key. Not read while Mods Config is open, or while you type in the panel.
+sOpenKey = ""
+
+# Flat only. A key that minimizes the open panel to its badge and shows it again, written as sOpenKey. The default is Shift+Insert.
+sMinimizeKey = "Shift+45"
+
 
 [Gamepad]
 

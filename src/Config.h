@@ -7,6 +7,7 @@
 #include "core/common/CommonUtils.h"
 #include "core/config/ConfigBase.h"
 #include "core/imgui/PanelSurface.h"
+#include "core/input/KeyCombo.h"
 #ifdef ENABLE_FALLOUT_VR
 #include "vr/input/VRControllersManager.h"
 #endif
@@ -25,6 +26,9 @@ namespace cheats_tools
     // the area list's width where the config has none, in the panel's units: a unit wider than the design's 5,
     // `theme::NAV_WIDTH`, for the pages' names
     inline constexpr float AREA_LIST_WIDTH_DEFAULT = 6.0f;
+
+    // the minimize key where the config has none or one that is no key binding: Shift+Insert (VK_INSERT, 0x2D)
+    inline const input::KeyCombo MINIMIZE_KEY_DEFAULT{ .modifiers = input::MODIFIER_SHIFT, .held = {}, .key = 0x2D };
 
     /**
      * The mod's config: data/config/CheatsToolsFO4.toml, which both games embed as the default, each reading its own keys,
@@ -51,6 +55,11 @@ namespace cheats_tools
 
         // [Panel]: how much the panel's background hides the game behind it, 0 clear to 255 solid
         int backgroundOpacity = 225;
+
+        // [Panel], flat only: the keys that open and close the panel, none at first, and that minimize and restore
+        // an open one, Shift+Insert at first
+        input::KeyCombo openKey;
+        input::KeyCombo minimizeKey = MINIMIZE_KEY_DEFAULT;
 
         // [Gamepad], flat only: how fast the right stick moves the cursor, in the screen's heights a second, and how fast
         // the left stick scrolls, in lines a second, each at a full push; 0 for none

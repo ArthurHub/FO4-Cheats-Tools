@@ -58,7 +58,7 @@ The two mods share the panel's interaction and look, and stay apart in purpose. 
 
 The panel is drawn on CommonFramework, as Mods Config's: vrui and ImGui, controller-ray pointing, the framework keyboard, and no dependency on ROCK. The panel's controls are the framework's. The panel shell (help line, search, area tree, the panel's host) starts in this mod, copied from Mods Config's where the framework lacks it, and moves to the framework when Mods Config moves onto it; that shell lets a mod leave out the title bar's Help (`?`), which this mod has none of. As in Mods Config, the panel is either open or minimized: it is not pinned in the world while the player plays.
 
-The panel opens only from Mods Config: the mod registers one quick launch entry through Mods Config's native API, which the Open button on the mod's own page runs too, and pressing either closes Mods Config (`closeMenu`, which asks first about unsaved changes) and opens the panel. Without Mods Config FO4 VR the panel cannot be opened: it is a requirement. No binding, holotape or other way in.
+The panel opens only from Mods Config: the mod registers one quick launch entry through Mods Config's native API, which the Open button on the mod's own page runs too, and pressing either closes Mods Config (`closeMenu`, which asks first about unsaved changes) and opens the panel. Without Mods Config FO4 VR the panel cannot be opened in VR: it is a requirement. On flat two keys of the config open it too: an open key that opens and closes it (none at first), and a minimize key that minimizes and restores an open panel (Shift+Insert at first). No controller binding, holotape or other way in.
 
 | Mods Config FO4 VR | Cheats and Tools FO4 VR |
 | --- | --- |

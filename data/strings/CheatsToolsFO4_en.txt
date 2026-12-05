@@ -4,6 +4,7 @@ $panel.minimize	Minimize
 $panel.minimize.help	Hides the panel as you left it. Restore on your offhand wrist shows it again.
 $panel.minimize.help.flat	Hides the panel as you left it. Cheats & Tools in Mods Config's quick launch shows it again.
 $badge.restore	Restore from Mods Config's quick launch
+$badge.restoreKey	Restore with {}
 $panel.close	Close
 $panel.close.help	Closes the panel. It opens again on the front page.
 $row.off	Off
@@ -1001,6 +1002,12 @@ $config.panel.screenY.help	Where the window's middle is, from the screen's top e
 $config.button.resetWindow	Reset size and place
 $config.button.resetWindow.help	Puts the window back in the middle of the screen at its first size, and the list of areas at its first width. Save keeps it.
 $config.button.reset	Reset
+$config.section.keys	Keys
+$config.section.keys.help	Keys that open and minimize the panel while you play. Not read while Mods Config is open or while you type in the panel.
+$config.panel.openKey	Open and close
+$config.panel.openKey.help	Opens the panel, and closes it while it is open. None at first: the panel opens from Mods Config's quick launch too.
+$config.panel.minimizeKey	Minimize and restore
+$config.panel.minimizeKey.help	Hides the panel to the badge at the top right of the screen, and shows it again as you left it. Shift-Insert at first.
 $config.section.gamepad	Gamepad
 $config.section.gamepad.help	With a gamepad, the right stick moves the cursor, A or RT presses, B goes back, and the left stick scrolls, and steps a slider pushed to a side.
 $config.gamepad.cursorSpeed	Cursor speed

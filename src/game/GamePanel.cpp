@@ -8,6 +8,8 @@
 #include "core/modsconfig/ModsConfigFO4Api.h"
 #include "ui/Drawing.h"
 #ifndef ENABLE_FALLOUT_VR
+#include "core/game/GameUtils.h"
+#include "flat/game/GameInput.h"
 #include "flat/imgui/GamepadCursor.h"
 #endif
 
@@ -36,7 +38,7 @@ namespace
 
 #ifndef ENABLE_FALLOUT_VR
     /**
-     * The minimized panel's badge on flat: the panel's title, and how to show it again.
+     * The minimized panel's badge on flat: the panel's title, and how to show it again, the minimize key where it has one.
      */
     void drawBadge()
     {
@@ -47,7 +49,9 @@ namespace
         ImGui::PopStyleColor();
         ImGui::PopFont();
         ImGui::PushStyleColor(ImGuiCol_Text, colors().muted);
-        ImGui::TextUnformatted(common::text("badge.restore").c_str());
+        const auto& restoreKey = cheats_tools::g_config.minimizeKey;
+        const auto restore = restoreKey.key != 0 ? common::formatText("badge.restoreKey", f4cf::input::keyComboName(restoreKey)) : common::text("badge.restore");
+        ImGui::TextUnformatted(restore.c_str());
         ImGui::PopStyleColor();
     }
 #endif
@@ -100,9 +104,8 @@ namespace cheats_tools
     }
 
     /**
-     * Adds the mod's entry to Mods Config's quick launch, which the Open button on the mod's page runs too, the only ways
-     * to open the panel: a press closes the menu and
-     * opens the panel on the front page, or shows a minimized one again. Before a game is loaded it is refused. Called once
+     * Adds the mod's entry to Mods Config's quick launch, which the Open button on the mod's page runs too, the ways to
+     * open the panel but flat's keys: a press closes the menu and opens the panel on the front page, or shows a minimized one again. Before a game is loaded it is refused. Called once
      * the game has loaded, after the client connected at F4SE's kPostLoad, so the menu's API version is known: a menu of
      * version 3 gets the texts as `$` tokens, which it looks up in the mod's translation files in its language as it
      * shows them, and an older one gets them in the language loaded now. On flat it adds Reset size and place too, the
@@ -173,12 +176,16 @@ namespace cheats_tools
     }
 
     /**
-     * Does what a press asked since the last frame: open, or show a minimized panel again; close; minimize; restore.
+     * Does what a press asked since the last frame, and on flat the panel's keys in this one: open, or show a minimized
+     * panel again; close; minimize; restore.
      * Then, while the panel is shown, Back goes one step back, and closes the panel from the front page, and in VR the
      * recenter binding puts it in front of the player again. A change of the config is taken here too.
      */
     void GamePanel::onFrameUpdate()
     {
+#ifndef ENABLE_FALLOUT_VR
+        checkKeys();
+#endif
         if (std::exchange(_openRequested, false)) {
             show();
         }
@@ -270,6 +277,9 @@ namespace cheats_tools
         _surface.open({ .draw =
                               [this] {
                                   _content.draw();
+#ifndef ENABLE_FALLOUT_VR
+                                  _typing = ImGui::GetIO().WantTextInput;
+#endif
                               },
                           .wristTitle = common::text("panel.title"),
                           .restoreText = common::text("wrist.restore"),
@@ -308,5 +318,41 @@ namespace cheats_tools
         _surface.setPanelShown(!minimized);
         _surface.setMinimizedShown(minimized);
         _minimized = minimized;
+#ifndef ENABLE_FALLOUT_VR
+        _typing = false;
+#endif
     }
+
+#ifndef ENABLE_FALLOUT_VR
+    /**
+     * Flat: asks for what the panel's keys pressed in this frame. The open key opens a closed panel and closes an open
+     * one, minimized or not; the minimize key minimizes a shown panel and restores a minimized one, and does nothing while
+     * it is closed. Neither is read while Mods Config's menu is open, which picks keys, or while a text field of the panel
+     * takes the typing. A closed panel opens only while no game menu takes the input, as Mods Config's open key, and with
+     * a game loaded (show).
+     */
+    void GamePanel::checkKeys()
+    {
+        if ((_typing && isOpen() && !_minimized) || mods_config::api::ModsConfigFO4Client::get().isMenuOpen()) {
+            return;
+        }
+        const auto& input = game::GameInput::get();
+        const bool openPressed = input.wasPressed(g_config.openKey);
+        const bool minimizePressed = !openPressed && isOpen() && input.wasPressed(g_config.minimizeKey);
+        if (!openPressed && !minimizePressed) {
+            return;
+        }
+        if (!isOpen()) {
+            if (!game::isGameMenuTakingInput()) {
+                _openRequested = true;
+            }
+        } else if (openPressed) {
+            _closeRequested = true;
+        } else if (_minimized) {
+            _restoreRequested = true;
+        } else {
+            _minimizeRequested = true;
+        }
+    }
+#endif
 }

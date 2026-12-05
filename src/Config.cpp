@@ -23,6 +23,7 @@ namespace
         defaults.height = 18.0f;
         return defaults;
     }
+
 }
 
 namespace cheats_tools
@@ -39,6 +40,8 @@ namespace cheats_tools
         const auto panelSection = config[PANEL_SECTION];
         areaListWidth = (std::max)(panelSection["fAreaListWidth"].value_or(AREA_LIST_WIDTH_DEFAULT), AREA_LIST_MIN_WIDTH);
         backgroundOpacity = std::clamp(panelSection["iBackgroundOpacity"].value_or(225), 0, 255);
+        openKey = getKeyComboValue(config, PANEL_SECTION, "sOpenKey", {});
+        minimizeKey = getKeyComboValue(config, PANEL_SECTION, "sMinimizeKey", MINIMIZE_KEY_DEFAULT);
 
         gamepadCursorSpeed = (std::max)(config["Gamepad"]["fCursorSpeed"].value_or(0.8f), 0.0f);
         gamepadScrollSpeed = (std::max)(config["Gamepad"]["fScrollSpeed"].value_or(50.0f), 0.0f);

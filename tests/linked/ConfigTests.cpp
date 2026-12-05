@@ -37,6 +37,9 @@ TEST_CASE("Config: the shipped config loads with its values")
     CHECK(f4cf::common::fEqual(config.panel.minWidth, 24.0f));
     CHECK(f4cf::common::fEqual(config.panel.minHeight, 15.0f));
 #endif
+    // [Panel]'s keys, which flat reads: no open key, and Shift+Insert minimizes
+    CHECK(config.openKey.key == 0);
+    CHECK(config.minimizeKey == f4cf::input::KeyCombo{ .modifiers = f4cf::input::MODIFIER_SHIFT, .held = {}, .key = 0x2D });
     CHECK(config.panelChanged);
 
     // [Debug]: the test switch is hidden
