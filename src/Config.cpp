@@ -8,15 +8,16 @@ namespace
     constexpr input::InputBinding BACK_BINDING{ .hand = input::Hand::Any, .type = input::ActivationType::Tap, .button = vr::k_EButton_Grip };
 
     /**
-     * The panel where the config has no key: the framework's, 24 by 15 units, and on flat at least that large, as the
-     * rows are laid out for it, with a window 0.6 of the screen's width.
+     * The panel where the config has no key: 26 by 18 units, and at least the framework's 24 by 15, as the rows are laid
+     * out for it; the framework's window on flat.
      */
     f4cf::imgui::PanelSettings panelDefaults()
     {
         f4cf::imgui::PanelSettings defaults;
         defaults.minWidth = defaults.width;
         defaults.minHeight = defaults.height;
-        defaults.window.width = 0.6f;
+        defaults.width = 26.0f;
+        defaults.height = 18.0f;
         return defaults;
     }
 }

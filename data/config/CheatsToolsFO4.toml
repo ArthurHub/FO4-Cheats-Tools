@@ -29,8 +29,22 @@
 # To read it better make it larger, or bring it nearer with fDistance.
 fScale = 6.0
 
-# VR only. How far in front of your eyes the panel opens, in game units, about 1.4 cm each.
+# VR only. How much room the panel has for its rows: its width and its height, in its own units, which fScale
+# makes larger. A larger panel shows more of a page, with its text at the same size. At least 24 by 15.
+fPanelWidth = 26.0
+fPanelHeight = 18.0
+
+# VR only. Where the panel opens in front of you: how far from your eyes, and how much above them, in game
+# units, about 1.4 cm each. A negative height is below the eyes.
 fDistance = 160.0
+fHeight = -40.0
+
+# VR only. How far the top of the panel is tilted back, in degrees.
+fTilt = 6.0
+
+# VR only. How much the panel curves around you: at 1 its sides are as far from your eyes as its middle,
+# higher is flatter, and 0 is a flat panel. It keeps its curve at any fDistance and fScale.
+fCurve = 1.0
 
 # VR only. Back, on the hand that points at the panel: one step back, and from the front page it closes the
 # panel. The default is to tap the grip of either hand. Holding the grip moves the panel, see kMoveBinding.
@@ -41,21 +55,30 @@ kBackBinding = { hand = "any", type = "tap", button = "grip" }
 # 0.3 s, longer than the tap of kBackBinding.
 kMoveBinding = { hand = "any", type = "hold", button = "grip", duration = 0.3 }
 
+# VR only. How smoothly the panel follows the hand that moves it: the time it takes to catch up, in seconds.
+# It steadies the shake of the hand. Higher is steadier, and the panel trails the hand more. 0 is no smoothing.
+fMoveSmoothing = 0.05
+
 # VR only. Puts the panel in front of you again, where you look now, also after you moved it. The default is
 # to press in the offhand thumbstick and hold it.
 kRecenterBinding = { hand = "offhand", type = "longpress", button = "thumbstick" }
+
+# VR only. The panel is also put in front of you again by itself when you are further than this from it, in
+# game units, about 1.4 cm each. 0 leaves it where it is at any distance.
+# A change applies the next time the panel opens.
+fRecenterDistance = 350.0
 
 # Flat only. The window's width and height as shares of the screen's, from 0.2 to 1, and its center from the
 # screen's left and top edges, from 0 to 1. Moving or resizing the window with the mouse writes them. A larger
 # window has more room for its rows, with the text at the same size. It is always kept on the screen, and at
 # least as large as the panel's layout at its text size.
-fScreenWidth = 0.6
-fScreenHeight = 0.667
+fScreenWidth = 0.7
+fScreenHeight = 0.75
 fScreenX = 0.5
 fScreenY = 0.5
 
-# Flat only. The size of the panel's text, from 0.6 to 1.6: 1 is the panel at two thirds of the screen's
-# height, as the default window. Larger text makes a larger window.
+# Flat only. The size of the panel's text, from 0.6 to 1.6. It looks the same at any resolution. Smaller text
+# fits more rows in the window and lets it be smaller; larger text makes a larger window.
 fTextSize = 1.0
 
 

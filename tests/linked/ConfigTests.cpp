@@ -20,16 +20,16 @@ TEST_CASE("Config: the shipped config loads with its values")
     // [Panel], as the shipped file has it
     CHECK(f4cf::common::fEqual(config.panel.scale, 6.0f));
     CHECK(f4cf::common::fEqual(config.panel.distance, 160.0f));
-    CHECK(f4cf::common::fEqual(config.panel.width, 24.0f));
-    CHECK(f4cf::common::fEqual(config.panel.height, 15.0f));
+    CHECK(f4cf::common::fEqual(config.panel.width, 26.0f));
+    CHECK(f4cf::common::fEqual(config.panel.height, 18.0f));
     CHECK(config.panel.backBinding.type == f4cf::input::ActivationType::Tap);
     CHECK(config.panel.backBinding.button == vr::k_EButton_Grip);
     CHECK(config.panel.moveBinding.type == f4cf::input::ActivationType::HoldDown);
     CHECK(config.panel.recenterBinding.hand == f4cf::input::Hand::Offhand);
 #else
     // [Panel], as the shipped file has it: the window at the middle of the screen, at the default text size
-    CHECK(f4cf::common::fEqual(config.panel.window.width, 0.6f));
-    CHECK(f4cf::common::fEqual(config.panel.window.height, 0.667f));
+    CHECK(f4cf::common::fEqual(config.panel.window.width, 0.7f));
+    CHECK(f4cf::common::fEqual(config.panel.window.height, 0.75f));
     CHECK(f4cf::common::fEqual(config.panel.window.centerX, 0.5f));
     CHECK(f4cf::common::fEqual(config.panel.window.centerY, 0.5f));
     CHECK(f4cf::common::fEqual(config.panel.window.textSize, 1.0f));
