@@ -32,7 +32,7 @@ namespace
     using cheats_tools::ui::colors;
     using cheats_tools::ui::look;
 
-    // the keys of the pinned rows: their texts, and their targets
+    // the keys of the filters' rows: their texts, and their targets
     constexpr auto FROM_KEY = "actors.from";
     constexpr auto TYPE_KEY = "actors.type";
     constexpr auto SPAWN_AS_KEY = "actors.spawnAs";
@@ -63,9 +63,9 @@ namespace
 namespace cheats_tools::areas::actors
 {
     /**
-     * The filters' folding heading, under it From, Type, Spawn as and Options while it is open, then the list of their
-     * NPCs in the height left. Before the game's data is loaded it says the NPCs are read then. The list is drawn
-     * first, so a list From or Type opens is over it.
+     * The whole page in one scrolling pane, as World » Weather's: the filters' folding heading and, while it is open,
+     * From, Type, Spawn as and Options, at the top as the list's lead, a rule under them; then the NPCs in their
+     * sections. Before the game's data is loaded it says the NPCs are read then.
      */
     std::optional<ui::PointedRow> NpcSpawnView::draw(const float width, const float height)
     {
@@ -79,48 +79,54 @@ namespace cheats_tools::areas::actors
             refresh(*index);
         }
 
-        // the pinned rows stand further apart than the list's rows, as the design's, a row and a gap under the heading;
+        // the filters' rows stand further apart than the list's rows, as the design's, a row and a gap under the heading;
         // the rule is a gap under the last of them, or under the heading while it is folded
         const float rowStep = look().controlHeight + look().space2 * 2.0f;
-        const float pinnedTop = pos.y + look().controlHeight + look().space2;
+        const float filtersTop = look().controlHeight + look().space2;
         // From, Type, Spawn as and the Options heading, and its switch while it is open
-        const float pinnedRows = _optionsFolded ? 4.0f : 5.0f;
-        const float ruleTop = _filtersFolded ? pos.y + rowStep : pinnedTop + rowStep * pinnedRows;
-        const float listTop = ruleTop + look().frameBorderSize + look().space2;
-        // the list reaches into the room of the content pane's scroll bar, which does not show, so its rows end where
-        // the pinned rows end and its own scroll bar is at the pane's edge
-        const float listWidth = ImGui::GetContentRegionAvail().x;
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(pos.x, ruleTop), ImVec2(pos.x + listWidth, ruleTop), colors().rule, look().frameBorderSize);
-        ImGui::SetCursorScreenPos(ImVec2(pos.x, listTop));
+        const float filterRows = _optionsFolded ? 4.0f : 5.0f;
+        const float ruleTop = _filtersFolded ? rowStep : filtersTop + rowStep * filterRows;
+        // the pane reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
+        // at the pane's edge, as the other pages'
         auto pointed = ui::drawSectionedList(_list,
             { .id = "NpcRows",
-                .size = ImVec2(listWidth, std::max(rowStep, height - (listTop - pos.y))),
+                .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "actors.section",
                 .empty = _matchesElsewhere > 0 ? common::formatText("actors.matchesElsewhere", _matchesElsewhere)
                                                : common::text(_list.query().empty() ? "actors.nothingHere" : "actors.nothingMatches"),
-                .drawRow = [&](const std::size_t section, const std::size_t row, float) {
-                    return drawNpc(*index, _sections[section].npcs[row]);
-                } });
-
-        if (!_filtersFolded) {
-            if (auto spawnAs = drawSpawnAs(ImVec2(pos.x, pinnedTop + rowStep * 2.0f))) {
-                pointed = std::move(spawnAs);
-            }
-            if (auto options = drawOptions(*index, ImVec2(pos.x, pinnedTop + rowStep * 3.0f), width, rowStep)) {
-                pointed = std::move(options);
-            }
-            const auto fromHelp = common::formatText("actors.from.help", index->count(_source, std::nullopt));
-            if (auto from = drawChoice(FROM_KEY, ImVec2(pos.x, pinnedTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, ALL_PLUGINS, fromHelp)) {
-                pointed = std::move(from);
-            }
-            const auto typeHelp = common::formatText("actors.type.help", index->count(_source, typeAt(_type)));
-            if (auto type = drawChoice(TYPE_KEY, ImVec2(pos.x, pinnedTop + rowStep), _type, _typePlaces, _typeNames, _typeCounts, std::nullopt, typeHelp)) {
-                pointed = std::move(type);
-            }
-        }
-        if (auto heading = drawFiltersHeading(pos, width)) {
-            pointed = std::move(heading);
-        }
+                .leadHeight = ruleTop + look().frameBorderSize + look().space2,
+                .lead =
+                    [&](float, float) {
+                        const auto top = ImGui::GetCursorScreenPos();
+                        const float rowWidth = controls::rowWidth();
+                        ImGui::GetWindowDrawList()->AddLine(ImVec2(top.x, top.y + ruleTop), ImVec2(top.x + rowWidth, top.y + ruleTop), colors().rule, look().frameBorderSize);
+                        std::optional<ui::PointedRow> leadPointed;
+                        if (!_filtersFolded) {
+                            const float rowsTop = top.y + filtersTop;
+                            if (auto spawnAs = drawSpawnAs(ImVec2(top.x, rowsTop + rowStep * 2.0f))) {
+                                leadPointed = std::move(spawnAs);
+                            }
+                            if (auto options = drawOptions(*index, ImVec2(top.x, rowsTop + rowStep * 3.0f), rowWidth, rowStep)) {
+                                leadPointed = std::move(options);
+                            }
+                            const auto fromHelp = common::formatText("actors.from.help", index->count(_source, std::nullopt));
+                            if (auto from = drawChoice(FROM_KEY, ImVec2(top.x, rowsTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, ALL_PLUGINS, fromHelp)) {
+                                leadPointed = std::move(from);
+                            }
+                            const auto typeHelp = common::formatText("actors.type.help", index->count(_source, typeAt(_type)));
+                            if (auto type = drawChoice(TYPE_KEY, ImVec2(top.x, rowsTop + rowStep), _type, _typePlaces, _typeNames, _typeCounts, std::nullopt, typeHelp)) {
+                                leadPointed = std::move(type);
+                            }
+                        }
+                        if (auto heading = drawFiltersHeading(top, rowWidth)) {
+                            leadPointed = std::move(heading);
+                        }
+                        return leadPointed;
+                    },
+                .drawRow =
+                    [&](const std::size_t section, const std::size_t row, float) {
+                        return drawNpc(*index, _sections[section].npcs[row]);
+                    } });
         if (_list.stale()) {
             refresh(*index);
         }
@@ -313,7 +319,7 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * A row of a choice pinned above the list, From or Type: the framework's dropdown of the options of the places
+     * A row of a choice above the list, From or Type: the framework's dropdown of the options of the places
      * given, each with how many NPCs it has, and a rule after the option given, its slot kept so it lines up with the
      * rows under it. The texts are by place. Picking an option takes the list's NPCs again. The help line tells the
      * option the ray is on in the open list.

@@ -52,7 +52,7 @@ namespace cheats_tools::areas::items
 
     /**
      * Items » Browser, as the design system's ItemBrowser: From, Type, Each of the n listed and the folded Options
-     * pinned above the list of the items of that source and type, which the panel's search narrows. Each row is an item with its amount control
+     * at the top of the list of the items of that source and type, scrolling with it; the panel's search narrows the list. Each row is an item with its amount control
      * (ui::drawActionRow), a slider over round stops and its Add button; a long press on Add types an exact amount on
      * the framework's keyboard. Each of the n listed adds an amount of every item the list shows.
      */

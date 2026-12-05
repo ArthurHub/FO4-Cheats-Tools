@@ -39,8 +39,8 @@ namespace cheats_tools::areas::actors
     inline constexpr std::array<int, 10> SPAWN_STOPS{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
 
     /**
-     * Actors » Spawn, as the design system's NpcSpawnPage: From, Type, Spawn as and the folded Options pinned above the
-     * list of the NPCs of that source and type, which the panel's search narrows. The Common NPCs are in sections by
+     * Actors » Spawn, as the design system's NpcSpawnPage: From, Type, Spawn as and the folded Options at the top
+     * of the list of the NPCs of that source and type, scrolling with it; the panel's search narrows the list. The Common NPCs are in sections by
      * their groups, a plugin or All plugins by type. Each row is an NPC with its amount control (ui::drawActionRow), a
      * slider from 1 to 10 and its Spawn button, a unique NPC tagged.
      */

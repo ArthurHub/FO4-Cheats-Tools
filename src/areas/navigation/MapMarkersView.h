@@ -30,8 +30,8 @@ namespace cheats_tools::areas::navigation
 
     /**
      * Navigation » Map markers, as the design system's MapMarkersPage: From and Filter (All, Enabled, Discovered,
-     * Visited) pinned under a folding heading above the markers of that worldspace and filter, which the panel's search
-     * narrows.
+     * Visited) under a folding heading at the top of the list of the markers of that worldspace and filter, scrolling with it; the
+     * panel's search narrows the list.
      * With All worldspaces the markers are in a folding section per worldspace; with one, in one section with no
      * heading. Each marker is a row with Go, and a tag while the map does not show it (Not discovered) or it has no fast
      * travel (Not visited), with its button before Go (Discover, Visit).

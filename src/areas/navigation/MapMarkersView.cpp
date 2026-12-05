@@ -32,7 +32,7 @@ namespace
     using cheats_tools::ui::colors;
     using cheats_tools::ui::look;
 
-    // the keys of the pinned rows: their texts, and their targets
+    // the keys of the filters' rows: their texts, and their targets
     constexpr auto FROM_KEY = "markers.from";
     constexpr auto FILTER_KEY = "markers.filter";
     constexpr auto FILTERS_KEY = "markers.filters";
@@ -50,9 +50,9 @@ namespace
 namespace cheats_tools::areas::navigation
 {
     /**
-     * The filters' folding heading, under it From and Filter while it is open, then the list of the markers in the
-     * height left. Before the game's data is loaded it says the markers are read then. The list is
-     * drawn first, and From after Filter, so the list a choice opens is over what is under it.
+     * The whole page in one scrolling pane, as World » Weather's: the filters' folding heading and, while it is open,
+     * From and Filter, at the top as the list's lead, a rule under them; then the markers in their sections. Before the
+     * game's data is loaded it says the markers are read then.
      */
     std::optional<ui::PointedRow> MapMarkersView::draw(const float width, const float height)
     {
@@ -66,38 +66,43 @@ namespace cheats_tools::areas::navigation
             refresh(*list);
         }
 
-        // the pinned rows stand further apart than the list's rows, as the item browser's, a row and a gap under the
+        // the filters' rows stand further apart than the list's rows, as the item browser's, a row and a gap under the
         // heading; the rule is a gap under the last of them, or under the heading while it is folded
         const float rowStep = look().controlHeight + look().space2 * 2.0f;
-        const float pinnedTop = pos.y + look().controlHeight + look().space2;
-        const float ruleTop = _filtersFolded ? pos.y + rowStep : pinnedTop + rowStep * 2.0f;
-        const float listTop = ruleTop + look().frameBorderSize + look().space2;
-        // the list reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
-        // at the pane's edge
-        const float listWidth = ImGui::GetContentRegionAvail().x;
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(pos.x, ruleTop), ImVec2(pos.x + listWidth, ruleTop), colors().rule, look().frameBorderSize);
-        ImGui::SetCursorScreenPos(ImVec2(pos.x, listTop));
+        const float filtersTop = look().controlHeight + look().space2;
+        const float ruleTop = _filtersFolded ? rowStep : filtersTop + rowStep * 2.0f;
+        // the pane reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
+        // at the pane's edge, as the other pages'
         auto pointed = ui::drawSectionedList(_list,
             { .id = "MarkerRows",
-                .size = ImVec2(listWidth, (std::max)(rowStep, height - (listTop - pos.y))),
+                .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "markers.section",
                 .empty = _matchesElsewhere > 0 ? common::formatText("markers.matchesElsewhere", _matchesElsewhere)
                                                : common::text(_list.query().empty() ? "markers.none" : "markers.nothingMatches"),
-                .drawRow = [&](const std::size_t section, const std::size_t row, float) {
-                    return drawMarker(*list, _sections[section].markers[row]);
-                } });
-
-        if (!_filtersFolded) {
-            if (auto filter = drawFilter(ImVec2(pos.x, pinnedTop + rowStep))) {
-                pointed = std::move(filter);
-            }
-            if (auto from = drawFrom(*list, ImVec2(pos.x, pinnedTop))) {
-                pointed = std::move(from);
-            }
-        }
-        if (auto heading = drawFiltersHeading(pos, width)) {
-            pointed = std::move(heading);
-        }
+                .leadHeight = ruleTop + look().frameBorderSize + look().space2,
+                .lead =
+                    [&](float, float) {
+                        const auto top = ImGui::GetCursorScreenPos();
+                        const float rowWidth = controls::rowWidth();
+                        ImGui::GetWindowDrawList()->AddLine(ImVec2(top.x, top.y + ruleTop), ImVec2(top.x + rowWidth, top.y + ruleTop), colors().rule, look().frameBorderSize);
+                        std::optional<ui::PointedRow> leadPointed;
+                        if (!_filtersFolded) {
+                            if (auto filter = drawFilter(ImVec2(top.x, top.y + filtersTop + rowStep))) {
+                                leadPointed = std::move(filter);
+                            }
+                            if (auto from = drawFrom(*list, ImVec2(top.x, top.y + filtersTop))) {
+                                leadPointed = std::move(from);
+                            }
+                        }
+                        if (auto heading = drawFiltersHeading(top, rowWidth)) {
+                            leadPointed = std::move(heading);
+                        }
+                        return leadPointed;
+                    },
+                .drawRow =
+                    [&](const std::size_t section, const std::size_t row, float) {
+                        return drawMarker(*list, _sections[section].markers[row]);
+                    } });
         if (_list.stale()) {
             refresh(*list);
         }

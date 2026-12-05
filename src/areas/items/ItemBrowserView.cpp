@@ -36,7 +36,7 @@ namespace
     using cheats_tools::ui::look;
     using cheats_tools::ui::slotWidth;
 
-    // the keys of the pinned rows: their texts, and their targets
+    // the keys of the filters' rows: their texts, and their targets
     constexpr auto FROM_KEY = "items.from";
     constexpr auto TYPE_KEY = "items.type";
     constexpr auto EACH_KEY = "items.each";
@@ -93,9 +93,9 @@ namespace
 namespace cheats_tools::areas::items
 {
     /**
-     * The filters' folding heading, under it From, Type and Each of the n listed while it is open, then the list of
-     * their items in the height left. Before the game's data is loaded it says the items are read then. The list is
-     * drawn first, so a list From or Type opens is over it.
+     * The whole page in one scrolling pane, as World » Weather's: the filters' folding heading and, while it is open,
+     * From, Type, Each of the n listed and Options, at the top as the list's lead, a rule under them; then the items in
+     * their sections. Before the game's data is loaded it says the items are read then.
      */
     std::optional<ui::PointedRow> ItemBrowserView::draw(const float width, const float height)
     {
@@ -109,18 +109,13 @@ namespace cheats_tools::areas::items
             refresh(*index);
         }
 
-        // the pinned rows stand further apart than the list's rows, as the design's, a row and a gap under the heading;
+        // the filters' rows stand further apart than the list's rows, as the design's, a row and a gap under the heading;
         // the rule is a gap under the last of them, or under the heading while it is folded
         const float rowStep = look().controlHeight + look().space2 * 2.0f;
-        const float pinnedTop = pos.y + look().controlHeight + look().space2;
+        const float filtersTop = look().controlHeight + look().space2;
         // From, Type, Each of the n listed and the Options heading, and its switches while it is open
-        const float pinnedRows = _optionsFolded ? 4.0f : 4.0f + static_cast<float>(OPTION_COUNT);
-        const float ruleTop = _filtersFolded ? pos.y + rowStep : pinnedTop + rowStep * pinnedRows;
-        const float listTop = ruleTop + look().frameBorderSize + look().space2;
-        // the list reaches into the room of the content pane's scroll bar, which does not show, so its rows end where
-        // the pinned rows end and its own scroll bar is at the pane's edge
-        const float listWidth = ImGui::GetContentRegionAvail().x;
-        ImGui::GetWindowDrawList()->AddLine(ImVec2(pos.x, ruleTop), ImVec2(pos.x + listWidth, ruleTop), colors().rule, look().frameBorderSize);
+        const float filterRows = _optionsFolded ? 4.0f : 4.0f + static_cast<float>(OPTION_COUNT);
+        const float ruleTop = _filtersFolded ? rowStep : filtersTop + rowStep * filterRows;
         // the row whose exact amount is typed is drawn wherever it is, as its text input needs
         std::optional<ui::ListRow> typed;
         if (_typedSection && _typedItem && *_typedSection < _sections.size()) {
@@ -129,37 +124,56 @@ namespace cheats_tools::areas::items
                 typed = ui::ListRow{ *_typedSection, static_cast<std::size_t>(at - items.begin()) };
             }
         }
-        ImGui::SetCursorScreenPos(ImVec2(pos.x, listTop));
+        // the pane reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
+        // at the pane's edge, as the other pages'
         auto pointed = ui::drawSectionedList(_list,
             { .id = "ItemRows",
-                .size = ImVec2(listWidth, std::max(rowStep, height - (listTop - pos.y))),
+                .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "items.section",
                 .empty = _matchesElsewhere > 0 ? common::formatText("items.matchesElsewhere", _matchesElsewhere)
                                                : common::text(_list.query().empty() ? "items.nothingHere" : "items.nothingMatches"),
+                .leadHeight = ruleTop + look().frameBorderSize + look().space2,
+                .lead =
+                    [&](float, float) {
+                        const auto top = ImGui::GetCursorScreenPos();
+                        const float rowWidth = controls::rowWidth();
+                        ImGui::GetWindowDrawList()->AddLine(ImVec2(top.x, top.y + ruleTop), ImVec2(top.x + rowWidth, top.y + ruleTop), colors().rule, look().frameBorderSize);
+                        std::optional<ui::PointedRow> leadPointed;
+                        if (!_filtersFolded) {
+                            const float rowsTop = top.y + filtersTop;
+                            if (auto each = drawEach(*index, ImVec2(top.x, rowsTop + rowStep * 2.0f))) {
+                                leadPointed = std::move(each);
+                            }
+                            if (auto options = drawOptions(*index, ImVec2(top.x, rowsTop + rowStep * 3.0f), rowWidth, rowStep)) {
+                                leadPointed = std::move(options);
+                            }
+                            const auto fromHelp = common::formatText("items.from.help", index->count(_source, 0));
+                            if (auto from = drawChoice(FROM_KEY, ImVec2(top.x, rowsTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, _sourceLeads, 0, fromHelp)) {
+                                leadPointed = std::move(from);
+                            }
+                            const auto typeHelp = common::formatText("items.type.help", index->count(_source, _filter));
+                            if (auto type = drawChoice(TYPE_KEY,
+                                    ImVec2(top.x, rowsTop + rowStep),
+                                    _filter,
+                                    _filterPlaces,
+                                    _filterNames,
+                                    _filterCounts,
+                                    _filterLeads,
+                                    std::nullopt,
+                                    typeHelp)) {
+                                leadPointed = std::move(type);
+                            }
+                        }
+                        if (auto heading = drawFiltersHeading(top, rowWidth)) {
+                            leadPointed = std::move(heading);
+                        }
+                        return leadPointed;
+                    },
                 .pinned = typed,
-                .drawRow = [&](const std::size_t section, const std::size_t row, float) {
-                    return drawItem(*index, section, _sections[section].items[row]);
-                } });
-
-        if (!_filtersFolded) {
-            if (auto each = drawEach(*index, ImVec2(pos.x, pinnedTop + rowStep * 2.0f))) {
-                pointed = std::move(each);
-            }
-            if (auto options = drawOptions(*index, ImVec2(pos.x, pinnedTop + rowStep * 3.0f), width, rowStep)) {
-                pointed = std::move(options);
-            }
-            const auto fromHelp = common::formatText("items.from.help", index->count(_source, 0));
-            if (auto from = drawChoice(FROM_KEY, ImVec2(pos.x, pinnedTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, _sourceLeads, 0, fromHelp)) {
-                pointed = std::move(from);
-            }
-            const auto typeHelp = common::formatText("items.type.help", index->count(_source, _filter));
-            if (auto type = drawChoice(TYPE_KEY, ImVec2(pos.x, pinnedTop + rowStep), _filter, _filterPlaces, _filterNames, _filterCounts, _filterLeads, std::nullopt, typeHelp)) {
-                pointed = std::move(type);
-            }
-        }
-        if (auto heading = drawFiltersHeading(pos, width)) {
-            pointed = std::move(heading);
-        }
+                .drawRow =
+                    [&](const std::size_t section, const std::size_t row, float) {
+                        return drawItem(*index, section, _sections[section].items[row]);
+                    } });
         if (_list.stale()) {
             refresh(*index);
         }
@@ -275,7 +289,7 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * A row of a choice pinned above the list, From or Type: the framework's dropdown of the options of the places
+     * A row of a choice above the list, From or Type: the framework's dropdown of the options of the places
      * given, each with how many items it has, a lead before it where it has one, and a rule after the option given, its
      * slot kept so it lines up with the rows under it. The texts are by place. Picking an option takes the list's items
      * again. The help line tells the option the ray is on in the open list.
