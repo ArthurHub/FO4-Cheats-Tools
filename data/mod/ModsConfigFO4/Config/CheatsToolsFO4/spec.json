@@ -43,6 +43,16 @@
         {
           "type": "text",
           "text": "$config.about"
+        },
+        {
+          "type": "button",
+          "text": "$config.button.openPanel",
+          "help": "$config.button.openPanel.help",
+          "buttonText": "$config.button.open",
+          "action": {
+            "type": "CallNativeFunction",
+            "function": "openPanel"
+          }
         }
       ]
     },

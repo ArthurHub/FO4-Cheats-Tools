@@ -23,7 +23,7 @@ Rules from the design that shape the code:
 - **Tracked and reversible.** The mod tracks what it spawned and changed in the session, and Reset puts it back. A named save is the full rollback.
 - **From the load order.** Lists come from the game data, so DLC and mods show. A curated list ships as data only where the data lacks it.
 - **DLL only.** A cheat is not a perk: it is built the way the game allows without a plugin, and one that needs a hook gets its VR address verified in the game first.
-- **Opened from Mods Config FO4 VR.** The panel opens only from the mod's quick-launch entry in Mods Config FO4 VR, and the mod's settings are edited there, not in a menu of its own.
+- **Opened from Mods Config FO4 VR.** The panel opens only from Mods Config FO4 VR, its quick-launch entry or the Open button on the mod's page, and the mod's settings are edited there, not in a menu of its own.
 
 ## Build and test
 

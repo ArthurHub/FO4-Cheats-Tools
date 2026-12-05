@@ -252,7 +252,7 @@ They apply across every area, as one system each, and each runs the [actions](#a
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Mods Config FO4 VR | The mod's settings as a config spec page, and its quick launch entry, the only way to open the panel: pressing it closes Mods Config and opens the panel | New | 1 ✓ |
+| Mods Config FO4 VR | The mod's settings as a config spec page, and its quick launch entry and the page's Open button, the only ways to open the panel: pressing either closes Mods Config and opens the panel | New | 1 ✓ |
 | devbench | The mod's actions as a devbench tool: list them, run one with its parameters, read its result. An agent or a script sets up a test in a running game and checks it | New | 1 ✓ |
 
 ## Other mods

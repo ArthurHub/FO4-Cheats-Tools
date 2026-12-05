@@ -37,5 +37,5 @@ In the [Mod work plan](mod-plan.md), the Console is milestone 2; the Spawner is 
 
 | Feature | PALM (RPS UI) | This mod |
 | --- | --- | --- |
-| From the wheel | Config on PALM's wheel opens Mods Config FO4 VR; RPS UI settings (legacy) opens the Spawner and the Console | Not carried: the panel opens only from [Mods Config FO4 VR's quick launch](README.md#mods-config-fo4-vr) |
+| From the wheel | Config on PALM's wheel opens Mods Config FO4 VR; RPS UI settings (legacy) opens the Spawner and the Console | Not carried: the panel opens only from [Mods Config FO4 VR's quick launch and the mod's page](README.md#mods-config-fo4-vr) |
 | Holotape | The ROCK Family Configurator holotape, given when a game starts | Not carried, as above |

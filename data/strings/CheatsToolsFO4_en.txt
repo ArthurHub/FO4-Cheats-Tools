@@ -894,8 +894,11 @@ $config.help	Cheats and tools for changing and testing the running game, from a 
 $config.help.flat	Cheats and tools for changing and testing the running game, from a panel on the screen.
 $config.version	<font color='#AAAAAA' size=13>Version: {clientState:modVersion}</font>
 $config.section.about	About
-$config.about	Change and test the running game without leaving the headset: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch.
-$config.about.flat	Change and test the running game: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch.
+$config.about	Change and test the running game without leaving the headset: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch, or from Open below.
+$config.about.flat	Change and test the running game: cheats, equipment, spawning, teleporting and the game's settings, then a sandbox and a developer toolkit. The panel opens from this menu's quick launch, or from Open below.
+$config.button.openPanel	Cheats & Tools panel
+$config.button.openPanel.help	Opens the panel for cheats and testing in the running game. This menu closes.
+$config.button.open	Open
 $config.section.console	Console
 $config.consoleInSurvival	Console in Survival
 $config.consoleInSurvival.help	Runs console commands from the panel in a Survival save too, and allows the game's console there for the session. Off, the panel refuses commands in Survival.

@@ -100,7 +100,8 @@ namespace cheats_tools
     }
 
     /**
-     * Adds the mod's entry to Mods Config's quick launch, the only way to open the panel: a press closes the menu and
+     * Adds the mod's entry to Mods Config's quick launch, which the Open button on the mod's page runs too, the only ways
+     * to open the panel: a press closes the menu and
      * opens the panel on the front page, or shows a minimized one again. Before a game is loaded it is refused. Called once
      * the game has loaded, after the client connected at F4SE's kPostLoad, so the menu's API version is known: a menu of
      * version 3 gets the texts as `$` tokens, which it looks up in the mod's translation files in its language as it
