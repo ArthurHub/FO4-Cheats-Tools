@@ -22,6 +22,10 @@ namespace cheats_tools
         return folder;
     }
 
+    // the area list's width where the config has none, in the panel's units: a unit wider than the design's 5,
+    // `theme::NAV_WIDTH`, for the pages' names
+    inline constexpr float AREA_LIST_WIDTH_DEFAULT = 6.0f;
+
     /**
      * The mod's config: data/config/CheatsToolsFO4.toml, which both games embed as the default, each reading its own keys,
      * and reloaded live from the user's copy, each game's in its own folder.
@@ -38,6 +42,20 @@ namespace cheats_tools
         imgui::PanelSettings panel;
 
         void savePanelWindow(const imgui::FlatPanelShares& shares);
+
+        // [Panel]: how wide the area list is, in the panel's units, which a drag of the gap beside it writes on flat; the panel
+        // shows it narrower where the page would have less than its least room
+        float areaListWidth = AREA_LIST_WIDTH_DEFAULT;
+
+        void saveAreaListWidth(float units);
+
+        // [Panel]: how much the panel's background hides the game behind it, 0 clear to 255 solid
+        int backgroundOpacity = 225;
+
+        // [Gamepad], flat only: how fast the right stick moves the cursor, in the screen's heights a second, and how fast
+        // the left stick scrolls, in lines a second, each at a full push; 0 for none
+        float gamepadCursorSpeed = 0.8f;
+        float gamepadScrollSpeed = 50.0f;
 
         // [Console]: the console runs in a Survival save, and the game's console is allowed there for the session
         bool consoleInSurvival = false;

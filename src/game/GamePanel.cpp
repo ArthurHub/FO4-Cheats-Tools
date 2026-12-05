@@ -4,13 +4,27 @@
 #include "areas/actors/ActorActions.h"
 #include "areas/developer/SessionActions.h"
 #include "core/common/Texts.h"
+#include "core/imgui/controls/Controls.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
 #include "ui/Drawing.h"
+#ifndef ENABLE_FALLOUT_VR
+#include "flat/imgui/GamepadCursor.h"
+#endif
 
 namespace
 {
     // the quick launch entry's function, by its name, which a button of the config spec can run too
     constexpr auto OPEN_PANEL_FUNCTION = "openPanel";
+
+#ifndef ENABLE_FALLOUT_VR
+    // Reset size and place, the button on the config spec's flat Panel page, and the settings it hands back, by their ids
+    constexpr auto RESET_WINDOW_FUNCTION = "resetWindow";
+    constexpr auto SCREEN_WIDTH_ID = "fScreenWidth:Panel";
+    constexpr auto SCREEN_HEIGHT_ID = "fScreenHeight:Panel";
+    constexpr auto SCREEN_X_ID = "fScreenX:Panel";
+    constexpr auto SCREEN_Y_ID = "fScreenY:Panel";
+    constexpr auto AREA_LIST_WIDTH_ID = "fAreaListWidth:Panel";
+#endif
 
     constexpr std::string_view MAIN_MENU = "MainMenu";
 
@@ -37,6 +51,23 @@ namespace
         ImGui::PopStyleColor();
     }
 #endif
+
+    /**
+     * Gives the panel the config's look beyond the surface's: the framework's default theme, the design system's, with
+     * the config's background opacity, which the controls, the keyboard and the panel's edge are drawn in; the area list's
+     * width; and on flat the gamepad's speeds.
+     */
+    void applyConfigLook(cheats_tools::ui::ToolPanel& content)
+    {
+        using cheats_tools::g_config;
+        f4cf::imgui::Theme look;
+        look.glass.a = static_cast<float>(g_config.backgroundOpacity) / 255.0f;
+        f4cf::imgui::controls::get().setTheme(look);
+        content.setAreaListWidth(g_config.areaListWidth * f4cf::imgui::CANVAS_PIXELS_PER_UNIT);
+#ifndef ENABLE_FALLOUT_VR
+        f4cf::imgui::setGamepadCursor({ .cursorSpeed = g_config.gamepadCursorSpeed, .scrollSpeed = g_config.gamepadScrollSpeed });
+#endif
+    }
 }
 
 namespace cheats_tools
@@ -47,16 +78,25 @@ namespace cheats_tools
     GamePanel::GamePanel(ui::ToolPanel& content)
         : _content(content)
     {
-        _content.setActions({ .minimize =
-                                  [this] {
-                                      _minimizeRequested = true;
-                                  },
+        _content.setActions({
+            .minimize =
+                [this] {
+                    _minimizeRequested = true;
+                },
             .close =
                 [this] {
                     _closeRequested = true;
                 },
             .saveBlocked = areas::developer::isSurvival,
-            .spawnStates = areas::actors::spawnStates });
+            .spawnStates = areas::actors::spawnStates,
+#ifndef ENABLE_FALLOUT_VR
+            // on flat the mouse drags the gap beside the area list, and the width it leaves is kept
+            .areaListResized =
+                [](const float width) {
+                    g_config.saveAreaListWidth(width / imgui::CANVAS_PIXELS_PER_UNIT);
+                },
+#endif
+        });
     }
 
     /**
@@ -64,7 +104,8 @@ namespace cheats_tools
      * opens the panel on the front page, or shows a minimized one again. Before a game is loaded it is refused. Called once
      * the game has loaded, after the client connected at F4SE's kPostLoad, so the menu's API version is known: a menu of
      * version 3 gets the texts as `$` tokens, which it looks up in the mod's translation files in its language as it
-     * shows them, and an older one gets them in the language loaded now. Without Mods Config nothing is called.
+     * shows them, and an older one gets them in the language loaded now. On flat it adds Reset size and place too, the
+     * config spec's button. Without Mods Config nothing is called.
      */
     void GamePanel::registerQuickLaunch()
     {
@@ -84,6 +125,26 @@ namespace cheats_tools
                 ModsConfigFO4Client::get().closeMenu();
                 return FunctionResult{ .done = true };
             });
+#ifndef ENABLE_FALLOUT_VR
+        // the window's and the area list's defaults, as pending edits that the menu's Save keeps; each applied before it is
+        // handed over, as the menu loads nothing for a value handed over
+        client.addFunction(RESET_WINDOW_FUNCTION, [](const Params&) {
+            const imgui::FlatPanelShares defaults;
+            g_config.panel.window.width = defaults.width;
+            g_config.panel.window.height = defaults.height;
+            g_config.panel.window.centerX = defaults.centerX;
+            g_config.panel.window.centerY = defaults.centerY;
+            g_config.areaListWidth = AREA_LIST_WIDTH_DEFAULT;
+            g_config.panelChanged = true;
+            auto& menu = ModsConfigFO4Client::get();
+            menu.setPendingValue(SCREEN_WIDTH_ID, defaults.width);
+            menu.setPendingValue(SCREEN_HEIGHT_ID, defaults.height);
+            menu.setPendingValue(SCREEN_X_ID, defaults.centerX);
+            menu.setPendingValue(SCREEN_Y_ID, defaults.centerY);
+            menu.setPendingValue(AREA_LIST_WIDTH_ID, AREA_LIST_WIDTH_DEFAULT);
+            return FunctionResult{ .done = true };
+        });
+#endif
     }
 
     /**
@@ -124,6 +185,7 @@ namespace cheats_tools
             return;
         }
         if (g_config.panelChanged.exchange(false)) {
+            applyConfigLook(_content);
             _surface.applyLook(g_config.panel);
         }
         if (std::exchange(_closeRequested, false)) {
@@ -203,6 +265,7 @@ namespace cheats_tools
         logger::info("Open the panel");
         _content.reset();
         g_config.panelChanged = false;
+        applyConfigLook(_content);
         _surface.open({ .draw =
                               [this] {
                                   _content.draw();

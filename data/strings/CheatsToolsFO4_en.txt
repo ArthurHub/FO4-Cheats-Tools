@@ -938,12 +938,18 @@ $config.panel.distance	Distance
 $config.panel.distance.help	How far in front of your eyes the panel opens, in game units, about 1.4 cm each.
 $config.panel.raise	Raise
 $config.panel.raise.help	How far above your eyes the panel opens, in game units. Below zero is below the eyes.
+$config.panel.backgroundOpacity	Background opacity
+$config.panel.backgroundOpacity.help	How much the background hides the world behind the panel: 0 is clear, 255 is solid. Raise it if the text is hard to read against a bright sky.
+$config.panel.backgroundOpacity.help.flat	How much the background hides the game behind the panel: 0 is clear, 255 is solid.
 $config.section.layout	Layout
 $config.section.layout.help	How much the panel shows, with its text at the same size.
 $config.panel.width	Width
 $config.panel.width.help	The room the panel has for its rows, across. A wider panel shows more of a row, with its text at the same size.
 $config.panel.height	Height
 $config.panel.height.help	The room the panel has for its rows, up and down. A higher panel shows more of a page, with its text at the same size.
+$config.panel.areaListWidth	Area list width
+$config.panel.areaListWidth.help	How wide the list of areas on the left is. Widen it if the names of areas or pages are cut short. A panel too narrow for it shows it narrower.
+$config.panel.areaListWidth.help.flat	How wide the list of areas on the left is. Widen it if the names of areas or pages are cut short. Dragging the gap beside it with the mouse sets it too.
 $config.section.bindings	Bindings
 $config.panel.back	Back
 $config.panel.back.help	One step back, on the hand that points at the panel. On the front page it closes the panel.
@@ -961,7 +967,7 @@ $config.panel.recenterDistance	Recenter distance
 $config.panel.recenterDistance.help	The panel comes back in front of you when you are further than this from it, in game units. 0 leaves it where it is. Applies the next time the panel opens.
 $config.panel.moveSmoothing	Move smoothing
 $config.panel.moveSmoothing.help	How long the panel takes to catch up with the hand that moves it, in seconds. Higher is steadier. 0 is no smoothing.
-$config.page.panel.help.flat	The panel's text and its window on the screen.
+$config.page.panel.help.flat	The panel's text, its window on the screen, and the gamepad's speeds.
 $config.panel.textSize	Text size
 $config.panel.textSize.help	How large the panel's text is, with its rows. It looks the same at any resolution. Smaller text fits more rows in the window and lets it be smaller; larger text makes a larger window.
 $config.section.window	Window
@@ -974,3 +980,12 @@ $config.panel.screenX	Horizontal place
 $config.panel.screenX.help	Where the window's middle is, from the screen's left edge (0) to its right edge (1). The window stays on the screen.
 $config.panel.screenY	Vertical place
 $config.panel.screenY.help	Where the window's middle is, from the screen's top edge (0) to its bottom edge (1). The window stays on the screen.
+$config.button.resetWindow	Reset size and place
+$config.button.resetWindow.help	Puts the window back in the middle of the screen at its first size, and the list of areas at its first width. Save keeps it.
+$config.button.reset	Reset
+$config.section.gamepad	Gamepad
+$config.section.gamepad.help	With a gamepad, the right stick moves the cursor, A or RT presses, B goes back, and the left stick scrolls, and steps a slider pushed to a side.
+$config.gamepad.cursorSpeed	Cursor speed
+$config.gamepad.cursorSpeed.help	How fast the right stick moves the cursor pushed all the way, in the screen's heights a second. A smaller push moves it slower.
+$config.gamepad.scrollSpeed	Scroll speed
+$config.gamepad.scrollSpeed.help	How fast the left stick scrolls pushed all the way, in lines of text a second.

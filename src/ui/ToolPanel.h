@@ -13,6 +13,7 @@
 #include "HelpLine.h"
 #include "Navigation.h"
 #include "Pages.h"
+#include "Theme.h"
 #include "actions/ActionRegistry.h"
 #include "actions/SessionTracker.h"
 #include "search/Search.h"
@@ -31,6 +32,8 @@ namespace cheats_tools::ui
         std::function<bool()> saveBlocked;
         // a spawn's actors as the game has them now, for the front page's help line; none tells nothing of them
         std::function<actors::SpawnStates(const actors::Spawn&)> spawnStates;
+        // the area list's width, in the panel's pixels, as a drag of the gap beside it left it; none keeps the gap still
+        std::function<void(float width)> areaListResized;
     };
 
     // what a row does with a result of its action: the run's, the confirmed run's, and a pending run's last
@@ -79,6 +82,12 @@ namespace cheats_tools::ui
         void setActions(PanelActions actions)
         {
             _actions = std::move(actions);
+        }
+
+        // the area list's width, in the panel's pixels, `theme::NAV_WIDTH` until told another
+        void setAreaListWidth(const float width)
+        {
+            _areaListWidth = width;
         }
 
         void draw();
@@ -150,7 +159,7 @@ namespace cheats_tools::ui
         };
 
         Drawn drawTitleBar();
-        Drawn drawAreaList(float height);
+        Drawn drawAreaList(float height, float width);
         void drawSearchField(float rowWidth, Drawn& drawn);
         void drawFoundAreas(float rowWidth, Drawn& drawn, std::optional<std::pair<std::size_t, std::size_t>>& pressed);
         void drawAreaRows(std::size_t areaPlace, const search::AreaFound* found, float rowWidth, Drawn& drawn, std::optional<std::pair<std::size_t, std::size_t>>& pressed);
@@ -179,6 +188,7 @@ namespace cheats_tools::ui
         actions::SessionTracker& _tracker;
         std::vector<Area> _areas;
         PanelActions _actions;
+        float _areaListWidth = theme::NAV_WIDTH;
         Navigation _navigation;
         HelpLine _helpLine;
 

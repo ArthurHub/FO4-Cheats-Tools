@@ -287,6 +287,21 @@
               "storage": {
                 "path": ["Panel", "fHeight"]
               }
+            },
+            {
+              "type": "slider",
+              "valueType": "int",
+              "text": "$config.panel.backgroundOpacity",
+              "help": "$config.panel.backgroundOpacity.help",
+              "default": 225,
+              "valueOptions": {
+                "min": 0,
+                "max": 255,
+                "step": 1
+              },
+              "storage": {
+                "path": ["Panel", "iBackgroundOpacity"]
+              }
             }
           ]
         },
@@ -303,7 +318,7 @@
               "valueType": "float",
               "text": "$config.panel.width",
               "help": "$config.panel.width.help",
-              "default": 26.0,
+              "default": 28.0,
               "valueOptions": {
                 "min": 24.0,
                 "max": 60.0,
@@ -326,6 +341,21 @@
               },
               "storage": {
                 "path": ["Panel", "fPanelHeight"]
+              }
+            },
+            {
+              "type": "slider",
+              "valueType": "float",
+              "text": "$config.panel.areaListWidth",
+              "help": "$config.panel.areaListWidth.help",
+              "default": 6.0,
+              "valueOptions": {
+                "min": 4.0,
+                "max": 15.0,
+                "step": 0.5
+              },
+              "storage": {
+                "path": ["Panel", "fAreaListWidth"]
               }
             }
           ]
@@ -484,6 +514,38 @@
           }
         },
         {
+          "type": "slider",
+          "valueType": "float",
+          "id": "flatAreaListWidth",
+          "text": "$config.panel.areaListWidth",
+          "help": "$config.panel.areaListWidth.help",
+          "default": 6.0,
+          "valueOptions": {
+            "min": 4.0,
+            "max": 15.0,
+            "step": 0.5
+          },
+          "storage": {
+            "path": ["Panel", "fAreaListWidth"]
+          }
+        },
+        {
+          "type": "slider",
+          "valueType": "int",
+          "id": "flatBackgroundOpacity",
+          "text": "$config.panel.backgroundOpacity",
+          "help": "$config.panel.backgroundOpacity.help",
+          "default": 225,
+          "valueOptions": {
+            "min": 0,
+            "max": 255,
+            "step": 1
+          },
+          "storage": {
+            "path": ["Panel", "iBackgroundOpacity"]
+          }
+        },
+        {
           "type": "spacer"
         },
         {
@@ -549,6 +611,56 @@
               },
               "storage": {
                 "path": ["Panel", "fScreenY"]
+              }
+            },
+            {
+              "type": "button",
+              "text": "$config.button.resetWindow",
+              "help": "$config.button.resetWindow.help",
+              "buttonText": "$config.button.reset",
+              "action": {
+                "type": "CallNativeFunction",
+                "function": "resetWindow"
+              }
+            }
+          ]
+        },
+        {
+          "type": "spacer"
+        },
+        {
+          "type": "section",
+          "text": "$config.section.gamepad",
+          "help": "$config.section.gamepad.help",
+          "content": [
+            {
+              "type": "slider",
+              "valueType": "float",
+              "text": "$config.gamepad.cursorSpeed",
+              "help": "$config.gamepad.cursorSpeed.help",
+              "default": 0.8,
+              "valueOptions": {
+                "min": 0.0,
+                "max": 3.0,
+                "step": 0.05
+              },
+              "storage": {
+                "path": ["Gamepad", "fCursorSpeed"]
+              }
+            },
+            {
+              "type": "slider",
+              "valueType": "float",
+              "text": "$config.gamepad.scrollSpeed",
+              "help": "$config.gamepad.scrollSpeed.help",
+              "default": 50.0,
+              "valueOptions": {
+                "min": 0.0,
+                "max": 100.0,
+                "step": 1.0
+              },
+              "storage": {
+                "path": ["Gamepad", "fScrollSpeed"]
               }
             }
           ]

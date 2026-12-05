@@ -44,6 +44,11 @@ namespace
     // the key of the front page's last action row, its target's too
     constexpr auto LAST_ACTION_KEY = "frontPage.lastAction";
 
+    // the area list's least width, and the page's least room beside it: the page's at the least panel with the design's
+    // list, 24 units, for which its rows are laid out
+    constexpr float AREA_LIST_MIN_WIDTH = 4.0f * 48.0f;
+    constexpr float PAGE_MIN_WIDTH = 18.0f * 48.0f;
+
     // the search field's text input, by its id in the area list's window
     constexpr auto QUERY_ID = "##searchQuery";
 
@@ -157,8 +162,18 @@ namespace cheats_tools::ui
         const auto bodyPos = ImGui::GetCursorScreenPos();
         const float bodyHeight = ImGui::GetContentRegionAvail().y - look().space3 - theme::FOOTER_HEIGHT;
 
-        auto areaList = drawAreaList(bodyHeight);
-        ImGui::SameLine(0.0f, look().space4);
+        // the area list as wide as it is kept, or narrower where the page would have less than its least room beside it
+        const float listMax = (std::max)(AREA_LIST_MIN_WIDTH, ImGui::GetContentRegionAvail().x - look().space4 - PAGE_MIN_WIDTH);
+        const float listWidth = std::clamp(_areaListWidth, AREA_LIST_MIN_WIDTH, listMax);
+        auto areaList = drawAreaList(bodyHeight, listWidth);
+        // the gap beside it, which a drag moves where the host keeps the width, and a narrower panel shows less of it
+        const auto split = controls::paneSplitter("AreaSplit", listWidth, AREA_LIST_MIN_WIDTH, listMax, bodyHeight, static_cast<bool>(_actions.areaListResized));
+        if (!common::fEqual(split.width, listWidth)) {
+            _areaListWidth = split.width;
+        }
+        if (split.released) {
+            _actions.areaListResized(split.width);
+        }
         auto content = drawContent(bodyHeight);
         _pressActed = takeStarPressed() || _pressActed;
 
@@ -236,17 +251,17 @@ namespace cheats_tools::ui
      * pages, as Mods Config's tree. An area of one page (Favorites) has no arrow and is itself the selected row. A row
      * whose page has something on has the amber dot, with no count, as has a closed area for any of its pages. While the
      * search has a query, it has only the areas and pages with a match, each expanded and with how many, the matches
-     * underlined.
+     * underlined. Of a width in the panel's pixels.
      */
-    ToolPanel::Drawn ToolPanel::drawAreaList(const float height)
+    ToolPanel::Drawn ToolPanel::drawAreaList(const float height, const float width)
     {
         Drawn drawn;
-        const float rowWidth = controls::navRowWidth(theme::NAV_WIDTH);
+        const float rowWidth = controls::navRowWidth(width);
         std::optional<std::pair<std::size_t, std::size_t>> pressed;
-        if (controls::beginNavPane("Areas", theme::NAV_WIDTH, height)) {
+        if (controls::beginNavPane("Areas", width, height)) {
             drawn.onRows = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
             drawSearchField(rowWidth, drawn);
-            if (controls::beginNavRows("AreaRows", theme::NAV_WIDTH)) {
+            if (controls::beginNavRows("AreaRows", width)) {
                 if (!_searchQuery.empty()) {
                     drawFoundAreas(rowWidth, drawn, pressed);
                 } else {

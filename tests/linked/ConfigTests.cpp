@@ -20,7 +20,7 @@ TEST_CASE("Config: the shipped config loads with its values")
     // [Panel], as the shipped file has it
     CHECK(f4cf::common::fEqual(config.panel.scale, 6.0f));
     CHECK(f4cf::common::fEqual(config.panel.distance, 160.0f));
-    CHECK(f4cf::common::fEqual(config.panel.width, 26.0f));
+    CHECK(f4cf::common::fEqual(config.panel.width, 28.0f));
     CHECK(f4cf::common::fEqual(config.panel.height, 18.0f));
     CHECK(config.panel.backBinding.type == f4cf::input::ActivationType::Tap);
     CHECK(config.panel.backBinding.button == vr::k_EButton_Grip);

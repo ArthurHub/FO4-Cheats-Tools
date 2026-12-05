@@ -4,11 +4,14 @@ namespace
 {
     const char* PANEL_SECTION = "Panel";
 
+    // the area list's least width, in the panel's units: narrower cuts most names short
+    constexpr float AREA_LIST_MIN_WIDTH = 4.0f;
+
     // the shipped Back, Mods Config FO4 VR's: a tap of the grip, shorter than the hold that moves the panel
     constexpr input::InputBinding BACK_BINDING{ .hand = input::Hand::Any, .type = input::ActivationType::Tap, .button = vr::k_EButton_Grip };
 
     /**
-     * The panel where the config has no key: 26 by 18 units, and at least the framework's 24 by 15, as the rows are laid
+     * The panel where the config has no key: 28 by 18 units, and at least the framework's 24 by 15, as the rows are laid
      * out for it; the framework's window on flat.
      */
     f4cf::imgui::PanelSettings panelDefaults()
@@ -16,7 +19,7 @@ namespace
         f4cf::imgui::PanelSettings defaults;
         defaults.minWidth = defaults.width;
         defaults.minHeight = defaults.height;
-        defaults.width = 26.0f;
+        defaults.width = 28.0f;
         defaults.height = 18.0f;
         return defaults;
     }
@@ -33,6 +36,12 @@ namespace cheats_tools
         // a panel has a size and stands in front of the player, and its window is on the screen, whatever the file says
         panel = imgui::readPanelSettings(config, panelDefaults());
         panel.backBinding = getInputBindingValue(config, PANEL_SECTION, "kBackBinding", BACK_BINDING);
+        const auto panelSection = config[PANEL_SECTION];
+        areaListWidth = (std::max)(panelSection["fAreaListWidth"].value_or(AREA_LIST_WIDTH_DEFAULT), AREA_LIST_MIN_WIDTH);
+        backgroundOpacity = std::clamp(panelSection["iBackgroundOpacity"].value_or(225), 0, 255);
+
+        gamepadCursorSpeed = (std::max)(config["Gamepad"]["fCursorSpeed"].value_or(0.8f), 0.0f);
+        gamepadScrollSpeed = (std::max)(config["Gamepad"]["fScrollSpeed"].value_or(50.0f), 0.0f);
 
         consoleInSurvival = config["Console"]["bConsoleInSurvival"].value_or(false);
 
@@ -63,5 +72,15 @@ namespace cheats_tools
         panel.window.centerX = shares.centerX;
         panel.window.centerY = shares.centerY;
         imgui::savePanelWindow(*this, shares);
+    }
+
+    /**
+     * Keeps the area list's width, in the panel's units, as a drag of the gap beside it left it, in memory and in the file
+     * at once, rounded to two decimal places: a drag has no Save. Game thread.
+     */
+    void Config::saveAreaListWidth(const float units)
+    {
+        areaListWidth = std::round(units * 100.0f) / 100.0f;
+        saveConfigValue(PANEL_SECTION, "fAreaListWidth", areaListWidth);
     }
 }
