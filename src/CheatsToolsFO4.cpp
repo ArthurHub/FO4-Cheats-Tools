@@ -6,6 +6,7 @@
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
 #include "game/GameSettings.h"
+#include "game/ShippedLists.h"
 #include "strings/ModTexts.h"
 
 // F4SE's entry points, which hand its calls to the mod: the framework sets up logging and the config, then calls onModLoaded
@@ -87,12 +88,13 @@ namespace cheats_tools
 
     /**
      * Once, when the game finishes loading: the texts in the game's language (Mods Config FO4 VR's menu's, where it gives
-     * one), the quick launch entry, which names them, then what lives for the whole run, such as the VR UI.
+     * one), the quick launch entry, which names them, the list files' buttons of the mod's Mods Config page, then what lives for the whole run, such as the VR UI.
      */
     void CheatsToolsFO4::onGameLoaded()
     {
         strings::loadTexts(f4cf::game::gameLanguage());
         _gamePanel.registerQuickLaunch();
+        game::registerShippedLists();
         for (const auto& module : _modules) {
             module->onGameDataLoaded();
         }

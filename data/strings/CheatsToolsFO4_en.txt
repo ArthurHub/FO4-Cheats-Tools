@@ -92,6 +92,13 @@ $quickLaunch.text	Cheats & Tools
 $quickLaunch.help	Opens the panel for cheats and testing in the running game. This menu closes.
 $quickLaunch.button	Open
 $quickLaunch.notLoaded	Load a game first: the panel acts on the running game.
+$lists.added	{}: added {}.
+$lists.written	{}: written as shipped.
+$lists.notToml	{}: left as it is, it is not TOML ({}).
+$lists.notKept	{}: not restored, {} cannot be written.
+$lists.restored	{}: restored, your file kept as {}.
+$lists.nothingMissing	Every list has every shipped entry.
+$lists.nothingChanged	Every list is as shipped.
 $wrist.restore	RESTORE
 $wrist.exit	EXIT
 $search.placeholder	Search
@@ -919,6 +926,14 @@ $config.obtainableOnly.help	The item browser lists only the weapons and armor th
 $config.section.actors	Actors
 $config.oneNpcOfEachName	One NPC of each name
 $config.oneNpcOfEachName.help	Actors » Spawn lists one NPC of each name: the leveled one, whose variant the game picks for your level, else the first in load order. Off, it lists every record of a name.
+$config.section.lists	Lists
+$config.section.lists.help	The item kits, console shortcuts and Common NPCs in their files in the mod's folder, written as shipped on the first run, which a newer version does not change.
+$config.button.addMissing	Add new shipped entries
+$config.button.addMissing.help	Adds to each list the entries this version ships that it has no name of, after your own, which stay as they are. A shipped entry you deleted or renamed comes back too. Disabled while every list has every shipped entry.
+$config.button.add	Add
+$config.button.restoreLists	Restore the shipped lists
+$config.button.restoreLists.help	Writes each list as this version ships it, your file kept beside it as .bak. Disabled while every list is as shipped.
+$config.button.restore	Restore
 $config.section.developer	Developer
 $config.logLevel	Log level
 $config.logLevel.help	How much the mod writes to its log.

@@ -7,6 +7,9 @@
 
 namespace cheats_tools::areas::developer::console
 {
+    // the console shortcuts' file, in the mod's folder
+    inline constexpr auto SHORTCUTS_FILE = "ConsoleShortcuts.toml";
+
     /**
      * A console shortcut: an entry of the Console page's list that runs its commands in order.
      */

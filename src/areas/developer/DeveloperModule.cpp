@@ -31,7 +31,7 @@ namespace cheats_tools::areas::developer
                 },
             .lines = &f4cf::game::console::lines(),
             .historyFile = modFolder() / "ConsoleHistory.txt",
-            .shortcutsFile = modFolder() / "ConsoleShortcuts.toml" });
+            .shortcutsFile = modFolder() / console::SHORTCUTS_FILE });
     }
 
     /**

@@ -182,6 +182,39 @@
     },
     {
       "type": "section",
+      "text": "$config.section.lists",
+      "help": "$config.section.lists.help",
+      "content": [
+        {
+          "type": "button",
+          "text": "$config.button.addMissing",
+          "help": "$config.button.addMissing.help",
+          "buttonText": "$config.button.add",
+          "action": {
+            "type": "CallNativeFunction",
+            "function": "addMissingListEntries"
+          },
+          "enabledWhen": { "clientState": "listsMissingEntries" }
+        },
+        {
+          "type": "button",
+          "text": "$config.button.restoreLists",
+          "help": "$config.button.restoreLists.help",
+          "buttonText": "$config.button.restore",
+          "style": "dangerous",
+          "action": {
+            "type": "CallNativeFunction",
+            "function": "restoreShippedLists"
+          },
+          "enabledWhen": { "clientState": "listsChanged" }
+        }
+      ]
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "section",
       "text": "$config.section.developer",
       "isCollapsible": true,
       "collapsed": true,

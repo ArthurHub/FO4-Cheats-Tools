@@ -17,8 +17,9 @@
 # The kits are in the order of this file. An item of a plugin that is not loaded is skipped as the kit is added, so
 # a kit may hold the DLC's and mods' items. A kit without a name or an item is left out.
 #
-# This file is written with the shipped kits once, when it is missing: to get the kits of a newer version, delete or
-# rename it, and it is written again as the Kits page next opens.
+# This file is written with the shipped kits once, when it is missing. To get the kits of a newer version, press Add new
+# shipped entries under Lists on the mod's page in Mods Config, which adds the kits this file has no name of after
+# yours, or Restore the shipped lists, which writes it as shipped and keeps yours as ItemKits.toml.bak.
 
 [[kit]]
 name = "Survival kit"

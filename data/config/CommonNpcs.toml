@@ -9,6 +9,10 @@
 # The groups are in the order of this file, each NPC in its group's. An NPC of a plugin that is not loaded is left
 # out, and so is a group left with none, so a group may hold a DLC's or a mod's NPCs. A group without a name or an
 # NPC is left out. A leveled NPC is the best pick: the game picks its variant for your level.
+#
+# This file is written with the shipped groups once, when it is missing. To get the groups of a newer version, press Add
+# new shipped entries under Lists on the mod's page in Mods Config, which adds the groups this file has no name of after
+# yours, or Restore the shipped lists, which writes it as shipped and keeps yours as CommonNpcs.toml.bak.
 
 [[group]]
 name = "Raiders"

@@ -6,6 +6,11 @@
 #
 # The list is in the order of this file. A shortcut without a name or a command is left out.
 # "Selected" is the console's selected reference: select one with prid and its form ID.
+#
+# This file is written with the shipped shortcuts once, when it is missing. To get the shortcuts of a newer version,
+# press Add new shipped entries under Lists on the mod's page in Mods Config, which adds the shortcuts this file has no
+# name of after yours, or Restore the shipped lists, which writes it as shipped and keeps yours as
+# ConsoleShortcuts.toml.bak.
 
 [[shortcut]]
 name = "God mode on/off"

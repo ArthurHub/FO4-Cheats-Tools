@@ -106,6 +106,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/areas/WeatherViewTests.cpp
   linked/areas/PerksViewTests.cpp
   linked/favorites/FavoritesFileTests.cpp
+  linked/files/ShippedListTests.cpp
   linked/files/TomlTests.cpp
   linked/strings/ModTextsTests.cpp
   linked/tool/ActionJsonTests.cpp
@@ -175,6 +176,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/favorites/Favorites.cpp
   ${SOURCE_DIR}/favorites/FavoritesFile.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp
+  ${SOURCE_DIR}/files/ShippedList.cpp
   ${SOURCE_DIR}/game/GameSettings.cpp
   ${SOURCE_DIR}/items/ItemParts.cpp
   ${SOURCE_DIR}/items/GameText.cpp
