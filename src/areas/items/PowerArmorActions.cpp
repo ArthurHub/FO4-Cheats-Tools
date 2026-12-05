@@ -13,10 +13,9 @@
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "areas/actors/ActorActions.h"
+#include "core/common/Texts.h"
 #include "items/GameText.h"
-#include "strings/Strings.h"
 
-using cheats_tools::strings::g_strings;
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
 
@@ -85,7 +84,7 @@ namespace
      */
     std::string setName(const PowerArmorFamily& family)
     {
-        return g_strings.format("items.powerArmor.set", family.name);
+        return common::formatText("items.powerArmor.set", family.name);
     }
 
     /**
@@ -164,16 +163,16 @@ namespace
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->GetParentCell() || !cheats_tools::areas::items::powerArmorSets()) {
-            return ActionResult::refused(g_strings.get("items.placePowerArmor.noGame"));
+            return ActionResult::refused(common::text("items.placePowerArmor.noGame"));
         }
         const auto set = setOf(params);
         if (!set) {
-            return ActionResult::refused(g_strings.format("items.placePowerArmor.unknown", params.getString("set")));
+            return ActionResult::refused(common::formatText("items.placePowerArmor.unknown", params.getString("set")));
         }
         const auto frameBase = RE::TESForm::GetFormByID<RE::TESFurniture>(FRAME_FORM_ID);
         const auto core = RE::TESForm::GetFormByID<RE::TESBoundObject>(FUSION_CORE_FORM_ID);
         if (!frameBase || !core) {
-            return ActionResult::failed(g_strings.format("items.mods.noForm", std::format("{:08X}", frameBase ? FUSION_CORE_FORM_ID : FRAME_FORM_ID)));
+            return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", frameBase ? FUSION_CORE_FORM_ID : FRAME_FORM_ID)));
         }
         const auto name = setName(*set);
         const auto origin = player->GetPosition();
@@ -184,7 +183,7 @@ namespace
         const auto handle = RE::ScriptUtil::PlaceAtMeFunctionBase(player, frameBase, 1, position, facing, 1.0f, true, false);
         const auto frame = handle.get();
         if (!frame) {
-            return ActionResult::failed(g_strings.format("items.placePowerArmor.failed", name));
+            return ActionResult::failed(common::formatText("items.placePowerArmor.failed", name));
         }
         frame->Disable();
         emptyInventory(*frame.get());
@@ -202,7 +201,7 @@ namespace
         // enable in the frame of the disable clears the flag but never loads its 3D
         const auto polls = std::make_shared<int>(0);
         return ActionResult::pendingUntil(
-            g_strings.format("items.placePowerArmor.placing", name),
+            common::formatText("items.placePowerArmor.placing", name),
             [handle, name, frameId, polls]() -> std::optional<ActionResult> {
                 const auto placed = handle.get();
                 if (placed && ++*polls == 2) {
@@ -215,7 +214,7 @@ namespace
                 const auto spawn = cheats_tools::areas::actors::addPlaced(
                     { .kind = cheats_tools::actors::SpawnKind::PowerArmor, .record = FRAME_FORM_ID, .name = name, .plugin = "Fallout4.esm", .localId = FRAME_FORM_ID, .count = 1 },
                     { handle });
-                auto result = ActionResult::done(g_strings.format("items.placePowerArmor.done", name));
+                auto result = ActionResult::done(common::formatText("items.placePowerArmor.done", name));
                 result.data = { { "frame", std::format("{:08X}", frameId) }, { "spawn", spawn } };
                 return result;
             },
@@ -225,7 +224,7 @@ namespace
                     placed->Disable();
                     placed->SetWantsDelete(true);
                 }
-                return ActionResult::failed(g_strings.format("items.placePowerArmor.timedOut", name));
+                return ActionResult::failed(common::formatText("items.placePowerArmor.timedOut", name));
             });
     }
 
@@ -237,7 +236,7 @@ namespace
         if (!cheats_tools::areas::items::powerArmorSets()) {
             return {};
         }
-        return setOf(params) ? std::string() : g_strings.format("items.placePowerArmor.unknown", params.getString("set"));
+        return setOf(params) ? std::string() : common::formatText("items.placePowerArmor.unknown", params.getString("set"));
     }
 }
 

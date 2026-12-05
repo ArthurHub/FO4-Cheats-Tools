@@ -8,10 +8,10 @@
 #include "../ui/TestPanel.h"
 #include "areas/items/PowerArmorActions.h"
 #include "areas/items/PowerArmorView.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
 #include "items/PowerArmorSets.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -97,7 +97,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             view = std::make_shared<PowerArmorView>(areas::items::PowerArmorHost{ .sets = [this]() -> const PowerArmorSets* {
                                                                                      return sets ? &*sets : nullptr;
                                                                                  },
@@ -159,7 +159,7 @@ TEST_CASE("PowerArmorView: the help line says what Place puts down and the plugi
     TestSetup setup;
 
     pointAt(setup.panel, ROW, "T45");
-    CHECK(setup.panel.helpLine().text().find(strings::g_strings.format("items.powerArmor.row.help", "T-45", "Fallout4.esm")) != std::string::npos);
+    CHECK(setup.panel.helpLine().text().find(common::formatText("items.powerArmor.row.help", "T-45", "Fallout4.esm")) != std::string::npos);
     pointAt(setup.panel, ROW, "Tesla");
     CHECK(setup.panel.helpLine().text().find("From Fallout4.esm, DLCRobot.esm.") != std::string::npos);
 }

@@ -5,13 +5,11 @@
 #include <utility>
 
 #include "BulkActions.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 #include "ui/SectionedListPane.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -41,9 +39,9 @@ namespace cheats_tools::areas::items
             refresh();
         }
         const auto& read = kits();
-        const auto empty = !read.error.empty() ? g_strings.format("items.kits.error", read.error)
-                           : read.kits.empty() ? g_strings.get("items.kits.none")
-                                               : g_strings.get("items.kits.nothingMatches");
+        const auto empty = !read.error.empty() ? common::formatText("items.kits.error", read.error)
+                           : read.kits.empty() ? common::text("items.kits.none")
+                                               : common::text("items.kits.nothingMatches");
         auto pointed = ui::drawSectionedList(_list,
             { .id = "KitRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
@@ -124,7 +122,7 @@ namespace cheats_tools::areas::items
                 continue;
             }
             const auto& kit = read.kits[place];
-            const auto name = kit.section.empty() ? g_strings.get("items.kits.section.kits") : kit.section;
+            const auto name = kit.section.empty() ? common::text("items.kits.section.kits") : kit.section;
             auto section = std::ranges::find(_sections, name, &Section::name);
             if (section == _sections.end()) {
                 _sections.push_back({ .name = name });
@@ -160,7 +158,7 @@ namespace cheats_tools::areas::items
                 .label = kit.name,
                 .buttonText =
                     [](int) {
-                        return g_strings.get(std::string("action.") + ADD_KIT + ".button");
+                        return common::text(std::string("action.") + ADD_KIT + ".button");
                     },
                 .mark = resultHere ? _result.mark() : controls::Mark::None,
                 .found = ranges,
@@ -179,7 +177,7 @@ namespace cheats_tools::areas::items
         if (drawn.onStar) {
             pointed = ui::favoritePointed();
         } else if (drawn.hovered) {
-            ui::PointedRow pointedRow{ .text = kit.name, .help = g_strings.format("items.kits.row.help", kit.items.size()) };
+            ui::PointedRow pointedRow{ .text = kit.name, .help = common::formatText("items.kits.row.help", kit.items.size()) };
             if (resultHere) {
                 _result.tell(pointedRow);
             }

@@ -8,8 +8,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "core/common/Texts.h"
 #include "items/GameText.h"
-#include "strings/Strings.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::player::Perk;
@@ -17,7 +17,6 @@ using cheats_tools::player::PerkChart;
 using cheats_tools::player::PerkRecord;
 using cheats_tools::player::SECTION_IDS;
 using cheats_tools::player::SPECIAL_COUNT;
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -223,7 +222,7 @@ namespace
         const auto& form = params.getForm("perk");
         const auto chart = cheats_tools::areas::player::perkChart();
         const auto perk = chart ? chart->findPerk(form.plugin, form.localId) : nullptr;
-        return perk ? g_strings.format("favorites.describe.perkRank", perk->name, params.getInt("rank"), perk->ranks.size()) : std::string();
+        return perk ? common::formatText("favorites.describe.perkRank", perk->name, params.getInt("rank"), perk->ranks.size()) : std::string();
     }
 
     /**
@@ -236,18 +235,18 @@ namespace
     {
         const auto player = loadedPlayer();
         if (!player) {
-            return ActionResult::refused(g_strings.get("player.noGame"));
+            return ActionResult::refused(common::text("player.noGame"));
         }
         const auto& form = params.getForm("perk");
         const auto chart = cheats_tools::areas::player::perkChart();
         const auto perk = chart ? chart->findPerk(form.plugin, form.localId) : nullptr;
         if (!perk) {
-            return ActionResult::refused(g_strings.format("player.perk.notFound", localIdText(form.localId), form.plugin));
+            return ActionResult::refused(common::formatText("player.perk.notFound", localIdText(form.localId), form.plugin));
         }
         const int rank = params.getInt("rank");
         const int ranks = static_cast<int>(perk->ranks.size());
         if (rank < 0 || rank > ranks) {
-            return ActionResult::refused(g_strings.format("player.perk.range", perk->name, ranks));
+            return ActionResult::refused(common::formatText("player.perk.range", perk->name, ranks));
         }
         const auto change = PerkChart::changeTo(*perk, heldRanks(*player, *perk), rank);
         for (const auto formId : change.remove) {
@@ -261,7 +260,7 @@ namespace
             }
         }
         logger::info("Perks: {} set to rank {} ({} added, {} removed)", perk->name, rank, change.add.size(), change.remove.size());
-        auto result = ActionResult::done(g_strings.format("player.perk.done", perk->name, rank, ranks));
+        auto result = ActionResult::done(common::formatText("player.perk.done", perk->name, rank, ranks));
         result.data = { { "rank", rank } };
         return result;
     }

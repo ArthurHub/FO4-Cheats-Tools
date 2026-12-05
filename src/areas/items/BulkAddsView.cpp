@@ -2,14 +2,12 @@
 
 #include "BulkActions.h"
 #include "RemoveAll.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Panes.h"
 #include "core/imgui/controls/Rows.h"
 #include "core/imgui/controls/Text.h"
-#include "strings/Strings.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -52,35 +50,33 @@ namespace cheats_tools::areas::items
         std::optional<ui::PointedRow> pointed;
 
         const std::array crafting{ Row{ .key = ADD_COMPONENTS,
-            .label = g_strings.get("action.items.addComponents"),
-            .help = g_strings.get("action.items.addComponents.help"),
+            .label = common::text("action.items.addComponents"),
+            .help = common::text("action.items.addComponents.help"),
             .stops = COMPONENT_STOPS,
             .actionId = ADD_COMPONENTS,
             .params = countParam() } };
-        drawSection(g_strings.get("items.bulk.section.crafting"), crafting, width, pointed);
+        drawSection(common::text("items.bulk.section.crafting"), crafting, width, pointed);
 
-        const std::array capsKeys{
-            Row{ .key = ADD_CAPS,
-                .label = g_strings.get("action.items.addCaps"),
-                .help = g_strings.get("action.items.addCaps.help"),
-                .stops = CAPS_STOPS,
-                .actionId = ADD_CAPS,
-                .params = countParam() },
-            Row{ .key = ADD_KEYS, .label = g_strings.get("action.items.addKeys"), .help = g_strings.get("action.items.addKeys.help"), .actionId = ADD_KEYS, .params = noParams() }
-        };
-        drawSection(g_strings.get("items.bulk.section.capsKeys"), capsKeys, width, pointed);
+        const std::array capsKeys{ Row{ .key = ADD_CAPS,
+                                       .label = common::text("action.items.addCaps"),
+                                       .help = common::text("action.items.addCaps.help"),
+                                       .stops = CAPS_STOPS,
+                                       .actionId = ADD_CAPS,
+                                       .params = countParam() },
+            Row{ .key = ADD_KEYS, .label = common::text("action.items.addKeys"), .help = common::text("action.items.addKeys.help"), .actionId = ADD_KEYS, .params = noParams() } };
+        drawSection(common::text("items.bulk.section.capsKeys"), capsKeys, width, pointed);
 
         const std::array magazines{ Row{ .key = ADD_MAGAZINES,
-                                        .label = g_strings.get("action.items.addMagazines"),
-                                        .help = g_strings.get("action.items.addMagazines.help"),
+                                        .label = common::text("action.items.addMagazines"),
+                                        .help = common::text("action.items.addMagazines.help"),
                                         .actionId = ADD_MAGAZINES,
                                         .params = noParams() },
             Row{ .key = ADD_BOBBLEHEADS,
-                .label = g_strings.get("action.items.addBobbleheads"),
-                .help = g_strings.get("action.items.addBobbleheads.help"),
+                .label = common::text("action.items.addBobbleheads"),
+                .help = common::text("action.items.addBobbleheads.help"),
                 .actionId = ADD_BOBBLEHEADS,
                 .params = noParams() } };
-        drawSection(g_strings.get("items.bulk.section.magazines"), magazines, width, pointed);
+        drawSection(common::text("items.bulk.section.magazines"), magazines, width, pointed);
 
         const auto ammoParams = [](const char* weapons) {
             return [weapons](const int amount) {
@@ -88,27 +84,27 @@ namespace cheats_tools::areas::items
             };
         };
         const std::array ammo{ Row{ .key = AMMO_HELD_KEY,
-                                   .label = g_strings.get("items.bulk.ammoHeld"),
-                                   .help = g_strings.get("items.bulk.ammoHeld.help"),
+                                   .label = common::text("items.bulk.ammoHeld"),
+                                   .help = common::text("items.bulk.ammoHeld.help"),
                                    .stops = MAGAZINE_STOPS,
                                    .actionId = ADD_AMMO,
                                    .params = ammoParams(AMMO_HELD) },
             Row{ .key = AMMO_CARRIED_KEY,
-                .label = g_strings.get("items.bulk.ammoCarried"),
-                .help = g_strings.get("items.bulk.ammoCarried.help"),
+                .label = common::text("items.bulk.ammoCarried"),
+                .help = common::text("items.bulk.ammoCarried.help"),
                 .stops = MAGAZINE_STOPS,
                 .actionId = ADD_AMMO,
                 .params = ammoParams(AMMO_CARRIED) } };
-        drawSection(g_strings.get("items.bulk.section.ammo"), ammo, width, pointed);
+        drawSection(common::text("items.bulk.section.ammo"), ammo, width, pointed);
 
         const std::array remove{ Row{ .key = REMOVE_ALL,
-            .label = g_strings.get("action.items.removeAll"),
-            .help = g_strings.get("action.items.removeAll.help"),
+            .label = common::text("action.items.removeAll"),
+            .help = common::text("action.items.removeAll.help"),
             .actionId = REMOVE_ALL,
             .params = noParams(),
-            .button = g_strings.get("action.items.removeAll.button"),
+            .button = common::text("action.items.removeAll.button"),
             .tone = controls::Tone::Error } };
-        drawSection(g_strings.get("items.bulk.section.remove"), remove, width, pointed);
+        drawSection(common::text("items.bulk.section.remove"), remove, width, pointed);
         return pointed;
     }
 
@@ -131,7 +127,7 @@ namespace cheats_tools::areas::items
                  "items.bulk.ammoHeld",
                  "items.bulk.ammoCarried",
                  "action.items.removeAll" }) {
-            count += matches(g_strings.get(key)) ? 1 : 0;
+            count += matches(common::text(key)) ? 1 : 0;
         }
         return count;
     }
@@ -180,7 +176,7 @@ namespace cheats_tools::areas::items
                 .stops = row.stops,
                 .buttonText =
                     [hasAmount = !row.stops.empty(), &button = row.button](const int amount) {
-                        return hasAmount ? g_strings.format("items.add.button", amount) : !button.empty() ? button : g_strings.get("items.bulk.add");
+                        return hasAmount ? common::formatText("items.add.button", amount) : !button.empty() ? button : common::text("items.bulk.add");
                     },
                 .tone = row.tone,
                 .enabled = row.enabled,

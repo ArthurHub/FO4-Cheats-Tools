@@ -49,6 +49,11 @@ namespace cheats_tools::areas::world
         std::size_t search(const search::SearchQuery& query) override;
         void shown(bool searching) override;
 
+        void textsChanged() override
+        {
+            _list.markStale();
+        }
+
         // the places of the weathers the list shows, in its order, as it last took them
         [[nodiscard]] const std::vector<std::size_t>& shownWeathers() const
         {

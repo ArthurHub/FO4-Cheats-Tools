@@ -5,11 +5,9 @@
 #include "Config.h"
 #include "ConsoleCommands.h"
 #include "areas/developer/SessionActions.h"
+#include "core/common/Texts.h"
 #include "core/game/Console.h"
 #include "core/game/GameUtils.h"
-#include "strings/Strings.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -42,11 +40,11 @@ namespace
     {
         const auto lines = commandLines(params.getString("command"));
         if (lines.empty()) {
-            return ActionResult::refused(g_strings.get("developer.console.empty"));
+            return ActionResult::refused(common::text("developer.console.empty"));
         }
         if (isSurvival()) {
             if (!cheats_tools::g_config.consoleInSurvival) {
-                return ActionResult::refused(g_strings.get("developer.console.survival"));
+                return ActionResult::refused(common::text("developer.console.survival"));
             }
             if (const auto setting = f4cf::game::getIniSetting(CONSOLE_IN_SURVIVAL_SETTING); setting && !setting->GetBinary()) {
                 logger::info("Survival save: {} set on for the session", CONSOLE_IN_SURVIVAL_SETTING);
@@ -63,7 +61,8 @@ namespace
             }
         }
 
-        auto result = ActionResult::done(lines.size() == 1 ? g_strings.format("developer.console.ranOne", lines.front()) : g_strings.format("developer.console.ran", lines.size()));
+        auto result =
+            ActionResult::done(lines.size() == 1 ? common::formatText("developer.console.ranOne", lines.front()) : common::formatText("developer.console.ran", lines.size()));
         result.data = { { "fromLine", static_cast<int>(fromLine) }, { "commands", static_cast<int>(lines.size()) }, { "capturing", f4cf::game::console::isCapturing() } };
         return result;
     }

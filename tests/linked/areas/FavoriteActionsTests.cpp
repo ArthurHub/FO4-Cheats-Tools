@@ -6,7 +6,7 @@
 
 #include "areas/favorites/FavoriteActions.h"
 #include "favorites/FavoritesFile.h"
-#include "strings/EmbeddedStrings.h"
+#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using actions::ActionClass;
@@ -32,7 +32,7 @@ namespace
 
         FavoritesSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             std::filesystem::remove_all(folder);
             areas::favorites::registerFavoriteActions(registry, file);
             registry.add({ .id = "test.add",

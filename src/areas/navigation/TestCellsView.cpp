@@ -5,14 +5,13 @@
 #include <utility>
 
 #include "NavigationActions.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 #include "ui/SectionedListPane.h"
 
 using cheats_tools::navigation::TEST_CELLS;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -50,7 +49,7 @@ namespace cheats_tools::areas::navigation
             { .id = "TestCellRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "testCells.section",
-                .empty = g_strings.get(_list.query().empty() ? "testCells.none" : "testCells.nothingMatches"),
+                .empty = common::text(_list.query().empty() ? "testCells.none" : "testCells.nothingMatches"),
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
                     return drawCell(_sections[section].cells[row]);
                 } });
@@ -132,7 +131,7 @@ namespace cheats_tools::areas::navigation
                 .label = editorId,
                 .buttonText =
                     [](int) {
-                        return g_strings.get(std::string("action.") + GO_TEST_CELL);
+                        return common::text(std::string("action.") + GO_TEST_CELL);
                     },
                 .mark = _resultCell == place ? _result.mark() : controls::Mark::None,
                 .found = ranges,
@@ -151,7 +150,7 @@ namespace cheats_tools::areas::navigation
         if (drawn.onStar) {
             pointed = ui::favoritePointed();
         } else if (drawn.hovered) {
-            ui::PointedRow pointedRow{ .text = editorId, .help = g_strings.get(std::format("testCell.{}.help", editorId)) + " " + g_strings.get("testCells.row.help") };
+            ui::PointedRow pointedRow{ .text = editorId, .help = common::text(std::format("testCell.{}.help", editorId)) + " " + common::text("testCells.row.help") };
             if (_resultCell == place) {
                 _result.tell(pointedRow);
             }

@@ -1,5 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -7,11 +11,12 @@
 #include "TestPanel.h"
 #include "areas/developer/SessionActions.h"
 #include "core/common/CommonUtils.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "strings/ModTexts.h"
 #include "ui/FavoriteStars.h"
+#include "ui/PageView.h"
 #include "ui/Rows.h"
 #include "ui/Theme.h"
 #include "ui/ToolPanel.h"
@@ -43,7 +48,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             registry.add({ .id = "test.switch",
                 .actionClass = actions::ActionClass::Temporary,
                 .params = { { .name = "on", .type = actions::ParamType::Bool } },
@@ -87,7 +92,7 @@ TEST_CASE("ToolPanel: opens on the front page, which says nothing is on")
     TestSetup setup;
 
     CHECK(setup.panel.selection().isFrontPage());
-    CHECK(setup.panel.helpLine().text() == strings::g_strings.get("panel.idle"));
+    CHECK(setup.panel.helpLine().text() == common::text("panel.idle"));
     CHECK(targetAt("crumb", "CHEATS & TOOLS"));
     CHECK_FALSE(targetAt(ROW, "frontPage.resetAll"));
     CHECK_FALSE(targetAt(ROW, "test.switch"));
@@ -194,12 +199,12 @@ TEST_CASE("ToolPanel: an override on is listed by what it holds, and Release rel
     pointAt(setup.panel, ROW, "test.hold");
     const auto hold = setup.panel.helpLine().text();
     CHECK(hold.find("Weather held: CommonwealthRadstorm") != std::string::npos);
-    CHECK(hold.find(strings::g_strings.get("frontPage.releaseHelp")) != std::string::npos);
+    CHECK(hold.find(common::text("frontPage.releaseHelp")) != std::string::npos);
 
     pointAt(setup.panel, ROW, "test.switch");
     const auto cheat = setup.panel.helpLine().text();
     CHECK(cheat.find("Weather held") == std::string::npos);
-    CHECK(cheat.find(strings::g_strings.get("frontPage.turnOffHelp")) != std::string::npos);
+    CHECK(cheat.find(common::text("frontPage.turnOffHelp")) != std::string::npos);
 
     CHECK(pressTarget(setup.panel, ROW, "test.hold"));
     CHECK_FALSE(held);
@@ -216,7 +221,7 @@ TEST_CASE("ToolPanel: Reset all turns off what is on")
     drawFrames(setup.panel, 2);
 
     CHECK_FALSE(setup.switchOn);
-    CHECK(setup.panel.helpLine().text().find(strings::g_strings.format("frontPage.resetDone", 1)) != std::string::npos);
+    CHECK(setup.panel.helpLine().text().find(common::formatText("frontPage.resetDone", 1)) != std::string::npos);
 }
 
 namespace
@@ -288,14 +293,14 @@ TEST_CASE("ToolPanel: the front page lists each spawn, how many are left of how 
     pointAt(setup.panel, ROW, "frontPage.spawn.1");
     const auto raiders = setup.panel.helpLine().text();
     CHECK(raiders.find("Raider · 3 of 5 · as foes") != std::string::npos);
-    CHECK(raiders.find(strings::g_strings.format("frontPage.spawnWhenWhere", "14:56", "Sanctuary Hills")) != std::string::npos);
+    CHECK(raiders.find(common::formatText("frontPage.spawnWhenWhere", "14:56", "Sanctuary Hills")) != std::string::npos);
     CHECK(raiders.find("1 dead, 2 in combat.") != std::string::npos);
-    CHECK(raiders.find(strings::g_strings.format("frontPage.spawnNearest", 12)) != std::string::npos);
+    CHECK(raiders.find(common::formatText("frontPage.spawnNearest", 12)) != std::string::npos);
 
     pointAt(setup.panel, ROW, "frontPage.spawn.2");
     const auto settler = setup.panel.helpLine().text();
     CHECK(settler.find("Settler · 1 · as an ally") != std::string::npos);
-    CHECK(settler.find(strings::g_strings.format("frontPage.spawnWhen", "15:02")) != std::string::npos);
+    CHECK(settler.find(common::formatText("frontPage.spawnWhen", "15:02")) != std::string::npos);
     CHECK(settler.find("dead") == std::string::npos);
 }
 
@@ -308,15 +313,15 @@ TEST_CASE("ToolPanel: a power armor frame placed is a row named by its set, its 
     auto frame = setup.panel.helpLine().text();
     CHECK(frame.find("T-60 power armor") != std::string::npos);
     CHECK(frame.find(" · ") == std::string::npos);
-    CHECK(frame.find(strings::g_strings.format("frontPage.placedWhenWhere", "15:10", "Sanctuary Hills")) != std::string::npos);
-    CHECK(frame.find(strings::g_strings.format("frontPage.spawnDistance", 12)) != std::string::npos);
-    CHECK(frame.find(strings::g_strings.get("frontPage.frameRemoveHelp")) != std::string::npos);
+    CHECK(frame.find(common::formatText("frontPage.placedWhenWhere", "15:10", "Sanctuary Hills")) != std::string::npos);
+    CHECK(frame.find(common::formatText("frontPage.spawnDistance", 12)) != std::string::npos);
+    CHECK(frame.find(common::text("frontPage.frameRemoveHelp")) != std::string::npos);
 
     setup.frameWorn = true;
     pointAt(setup.panel, ROW, "frontPage.spawn.3");
     frame = setup.panel.helpLine().text();
-    CHECK(frame.find(strings::g_strings.get("frontPage.spawnWorn")) != std::string::npos);
-    CHECK(frame.find(strings::g_strings.format("frontPage.spawnDistance", 12)) == std::string::npos);
+    CHECK(frame.find(common::text("frontPage.spawnWorn")) != std::string::npos);
+    CHECK(frame.find(common::formatText("frontPage.spawnDistance", 12)) == std::string::npos);
 }
 
 TEST_CASE("ToolPanel: a spawn's Remove removes that spawn only")
@@ -431,7 +436,7 @@ namespace
 
         ConfirmSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             registry.add({ .id = "test.save",
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "name", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string("Quick")) } },
@@ -471,7 +476,7 @@ namespace
          */
         bool pressButton(const std::string& key)
         {
-            return pressTarget(panel, "button", strings::g_strings.get(key));
+            return pressTarget(panel, "button", common::text(key));
         }
     };
 }
@@ -484,13 +489,13 @@ TEST_CASE("ToolPanel: a destructive row opens the confirmation and runs nothing,
     REQUIRE(setup.panel.confirmation());
     CHECK(setup.panel.confirmation()->actionId == REMOVE_ALL);
     CHECK(setup.removes == 0);
-    CHECK(targetAt("button", strings::g_strings.get("action.test.removeAll.confirm.verb")));
+    CHECK(targetAt("button", common::text("action.test.removeAll.confirm.verb")));
 
     CHECK(setup.pressButton("confirm.cancel"));
     CHECK_FALSE(setup.panel.confirmation());
     CHECK(setup.removes == 0);
     drawFrames(setup.panel, 2);
-    CHECK_FALSE(targetAt("button", strings::g_strings.get("confirm.cancel")));
+    CHECK_FALSE(targetAt("button", common::text("confirm.cancel")));
 }
 
 TEST_CASE("ToolPanel: Back closes the confirmation before anything else")
@@ -581,7 +586,7 @@ namespace
 
         ValueSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             registry.add({ .id = "test.value",
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "value", .type = actions::ParamType::Int } },
@@ -858,4 +863,45 @@ TEST_CASE("ToolPanel: runValue tells nothing of a done change, and keeps one ref
     REQUIRE(panel.lastResult());
     CHECK(panel.lastResult()->result.message == "Not set.");
     CHECK(given == std::vector{ actions::ResultStatus::Done, actions::ResultStatus::Refused });
+}
+
+TEST_CASE("ToolPanel: the texts loaded in another language have every page's view take its texts again, once")
+{
+    // a view that counts the changes of language it is told of
+    struct CountingView : ui::PageView
+    {
+        int changes = 0;
+
+        std::optional<ui::PointedRow> draw(float, float) override
+        {
+            return std::nullopt;
+        }
+
+        void textsChanged() override
+        {
+            ++changes;
+        }
+    };
+
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    const auto shown = std::make_shared<CountingView>();
+    const auto hidden = std::make_shared<CountingView>();
+    panel.setAreas({ { .id = "testing", .pages = { { .id = "shown", .view = shown }, { .id = "hidden", .view = hidden } } } });
+    strings::loadTexts("en");
+    drawFrames(panel, 2);
+    const int atFirst = shown->changes;
+
+    const auto folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4Tests" / "panelLanguage";
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder / std::format("{}_de.txt", Version::PROJECT), std::ios::binary) << "$panel.close\tSchliessen\r\n";
+    strings::loadTexts("de", folder);
+    drawFrames(panel, 2);
+
+    CHECK(shown->changes == atFirst + 1);
+    CHECK(hidden->changes == atFirst + 1);
+    strings::loadTexts("en");
 }

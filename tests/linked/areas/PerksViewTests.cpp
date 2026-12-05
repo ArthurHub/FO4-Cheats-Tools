@@ -8,10 +8,10 @@
 #include "../ui/TestPanel.h"
 #include "areas/player/PerkActions.h"
 #include "areas/player/PerksView.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -71,7 +71,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             view = std::make_shared<PerksView>(areas::player::PerksHost{ .chart =
                                                                              [this] {
                                                                                  return loaded ? &chart : nullptr;

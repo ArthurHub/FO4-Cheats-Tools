@@ -4,9 +4,9 @@
 #include <format>
 
 #include "areas/GameForms.h"
+#include "core/common/Texts.h"
 #include "favorites/FavoritesFile.h"
 #include "navigation/Bookmarks.h"
-#include "strings/Strings.h"
 #include "tool/ActionJson.h"
 #include "ui/Pages.h"
 
@@ -14,7 +14,6 @@ namespace
 {
     using namespace cheats_tools::actions;
     using cheats_tools::favorites::Favorite;
-    using cheats_tools::strings::g_strings;
 
     std::filesystem::path g_favoritesFile;
 
@@ -58,27 +57,27 @@ namespace
         const auto& id = params.getString("action");
         const auto action = registry.find(id);
         if (!action) {
-            return ActionResult::refused(g_strings.format("favorites.add.noAction", id));
+            return ActionResult::refused(common::formatText("favorites.add.noAction", id));
         }
         if (!canFavorite(*action)) {
-            return ActionResult::refused(g_strings.format("favorites.add.cannot", favoriteName(*action, {}, {})));
+            return ActionResult::refused(common::formatText("favorites.add.cannot", favoriteName(*action, {}, {})));
         }
         auto parsed = cheats_tools::favorites::parseParams(params.getString("params"));
         if (const auto why = std::get_if<std::string>(&parsed)) {
-            return ActionResult::refused(g_strings.format("favorites.add.badParams", *why));
+            return ActionResult::refused(common::formatText("favorites.add.badParams", *why));
         }
         auto filled = registry.favoriteParams(id, std::get<ParamValues>(std::move(parsed)));
         if (const auto why = std::get_if<std::string>(&filled)) {
-            return ActionResult::refused(g_strings.format("favorites.add.badParams", *why));
+            return ActionResult::refused(common::formatText("favorites.add.badParams", *why));
         }
         const Params runParams(std::get<ParamValues>(std::move(filled)));
 
         auto read = cheats_tools::favorites::readFavorites(g_favoritesFile);
         if (!read.error.empty()) {
-            return ActionResult::refused(g_strings.format("favorites.fileError", read.error));
+            return ActionResult::refused(common::formatText("favorites.fileError", read.error));
         }
         if (const auto found = cheats_tools::favorites::findFavorite(read.favorites, id, runParams.values())) {
-            auto result = ActionResult::done(g_strings.format("favorites.add.already", read.favorites[*found].name));
+            auto result = ActionResult::done(common::formatText("favorites.add.already", read.favorites[*found].name));
             result.data = { { "favorite", static_cast<int>(*found) + 1 } };
             return result;
         }
@@ -87,10 +86,10 @@ namespace
         const auto place =
             cheats_tools::favorites::keepFavorite(read.favorites, { .action = id, .params = runParams.values(), .name = name, .kept = kept.empty() ? keptNow() : kept });
         if (const auto error = cheats_tools::favorites::writeFavorites(g_favoritesFile, read.favorites); !error.empty()) {
-            return ActionResult::failed(g_strings.format("favorites.writeError", error));
+            return ActionResult::failed(common::formatText("favorites.writeError", error));
         }
         logger::info("Favorites: kept {} {} as '{}'", id, cheats_tools::favorites::paramsText(runParams.values()), name);
-        auto result = ActionResult::done(g_strings.format("favorites.add.done", name));
+        auto result = ActionResult::done(common::formatText("favorites.add.done", name));
         result.data = { { "favorite", static_cast<int>(place) + 1 }, { "name", name } };
         return result;
     }
@@ -102,19 +101,19 @@ namespace
     {
         auto read = cheats_tools::favorites::readFavorites(g_favoritesFile);
         if (!read.error.empty()) {
-            return ActionResult::refused(g_strings.format("favorites.fileError", read.error));
+            return ActionResult::refused(common::formatText("favorites.fileError", read.error));
         }
         const int place = params.getInt("favorite");
         if (place < 1 || place > static_cast<int>(read.favorites.size())) {
-            return ActionResult::refused(g_strings.format("favorites.remove.notFound", place));
+            return ActionResult::refused(common::formatText("favorites.remove.notFound", place));
         }
         const auto removed = read.favorites[static_cast<std::size_t>(place) - 1];
         read.favorites.erase(read.favorites.begin() + (place - 1));
         if (const auto error = cheats_tools::favorites::writeFavorites(g_favoritesFile, read.favorites); !error.empty()) {
-            return ActionResult::failed(g_strings.format("favorites.writeError", error));
+            return ActionResult::failed(common::formatText("favorites.writeError", error));
         }
         logger::info("Favorites: removed {} '{}'", removed.action, removed.name);
-        auto result = ActionResult::done(g_strings.format("favorites.remove.done", removed.name));
+        auto result = ActionResult::done(common::formatText("favorites.remove.done", removed.name));
         result.data = { { "name", removed.name } };
         return result;
     }
@@ -155,10 +154,10 @@ namespace cheats_tools::areas::favorites
     {
         registry.setFormCheck([](const FormRef& ref) {
             if (!fileOf(ref.plugin)) {
-                return g_strings.format("favorites.pluginMissing", ref.plugin);
+                return common::formatText("favorites.pluginMissing", ref.plugin);
             }
             if (!formOf(ref)) {
-                return g_strings.format("favorites.recordMissing", std::format("0x{:X}", ref.localId), ref.plugin);
+                return common::formatText("favorites.recordMissing", std::format("0x{:X}", ref.localId), ref.plugin);
             }
             return std::string();
         });

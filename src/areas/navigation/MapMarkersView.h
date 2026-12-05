@@ -47,6 +47,11 @@ namespace cheats_tools::areas::navigation
         std::size_t search(const search::SearchQuery& query) override;
         void shown(bool searching) override;
 
+        void textsChanged() override
+        {
+            _list.markStale();
+        }
+
         // From's choice: 0 for All worldspaces, else a worldspace's place in the list plus one
         void setFrom(std::size_t from);
 

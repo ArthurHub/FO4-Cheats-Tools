@@ -10,10 +10,9 @@
 #include <vector>
 
 #include "DifficultyActions.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
 #include "world/GameDate.h"
 
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -113,7 +112,7 @@ namespace
      */
     std::string dateText(const Calendar& c)
     {
-        return g_strings.format("world.date", wholeValue(*c.day), g_strings.get(std::format("world.month.{}", wholeValue(*c.month))), wholeValue(*c.year) + date::YEAR_OFFSET);
+        return common::formatText("world.date", wholeValue(*c.day), common::text(std::format("world.month.{}", wholeValue(*c.month))), wholeValue(*c.year) + date::YEAR_OFFSET);
     }
 
     /**
@@ -121,7 +120,7 @@ namespace
      */
     std::string nowText(const Calendar& c)
     {
-        return g_strings.format("world.now", dateText(c), date::clockText(c.hour->value));
+        return common::formatText("world.now", dateText(c), date::clockText(c.hour->value));
     }
 
     /**
@@ -131,24 +130,24 @@ namespace
     {
         std::vector<std::string> names;
         for (int month = 1; month <= date::MONTHS; ++month) {
-            names.push_back(g_strings.get(std::format("world.month.{}", month)));
+            names.push_back(common::text(std::format("world.month.{}", month)));
         }
         return names;
     }
 
     std::string actionName(const std::string& id)
     {
-        return g_strings.get("action." + id);
+        return common::text("action." + id);
     }
 
     ActionResult noGame()
     {
-        return ActionResult::refused(g_strings.get("world.noGame"));
+        return ActionResult::refused(common::text("world.noGame"));
     }
 
     ActionResult outOfRange(const std::string& id, const float min, const float max)
     {
-        return ActionResult::refused(g_strings.format("world.value.range", actionName(id), min, max));
+        return ActionResult::refused(common::formatText("world.value.range", actionName(id), min, max));
     }
 
     ActionResult changed(const std::string& message, const float value)
@@ -210,7 +209,7 @@ namespace
 
     std::string dateSet(const Calendar& c)
     {
-        return g_strings.format("world.date.done", dateText(c));
+        return common::formatText("world.date.done", dateText(c));
     }
 
     ActionResult setFrozen(const bool on)
@@ -222,7 +221,7 @@ namespace
         g_frozen.on = on;
         followFrozen(*c);
         logger::info("World: time of day {} at {}", on ? "frozen" : "running", c->hour->value);
-        auto result = ActionResult::done(on ? g_strings.format("world.freeze.on", date::clockText(c->hour->value)) : g_strings.get("world.freeze.off"));
+        auto result = ActionResult::done(on ? common::formatText("world.freeze.on", date::clockText(c->hour->value)) : common::text("world.freeze.off"));
         result.data = { { "on", on } };
         return result;
     }
@@ -246,7 +245,7 @@ namespace cheats_tools::areas::world
             },
             [](const Calendar& c, const float value) {
                 c.hour->value = value;
-                return g_strings.format("world.hour.done", date::clockText(value));
+                return common::formatText("world.hour.done", date::clockText(value));
             },
             [](const Calendar& c) {
                 return ValueSpec{ .value = c.hour->value,
@@ -310,13 +309,13 @@ namespace cheats_tools::areas::world
             },
             [](const Calendar& c, const float value) {
                 c.timeScale->value = value;
-                return g_strings.format("world.timescale.done", value);
+                return common::formatText("world.timescale.done", value);
             },
             [](const Calendar& c) {
                 return ValueSpec{ .value = c.timeScale->value,
                     .min = MIN_TIMESCALE,
                     .max = MAX_TIMESCALE,
-                    .detail = g_strings.format("world.value.default", std::format("{:.0f}", DEFAULT_TIMESCALE)),
+                    .detail = common::formatText("world.value.default", std::format("{:.0f}", DEFAULT_TIMESCALE)),
                     .stops = TIMESCALE_STOPS };
             }));
         registry.add({ .id = FREEZE_TIME,
@@ -336,7 +335,7 @@ namespace cheats_tools::areas::world
                 },
             .onName =
                 [] {
-                    return g_strings.format("world.freeze.name", date::clockText(g_frozen.hour));
+                    return common::formatText("world.freeze.name", date::clockText(g_frozen.hour));
                 },
             .isOverride = true });
     }

@@ -58,6 +58,12 @@ namespace cheats_tools::areas::items
         std::optional<ui::PointedRow> draw(float width, float height) override;
         std::size_t search(const search::SearchQuery& query) override;
         void shown(bool searching) override;
+
+        void textsChanged() override
+        {
+            _list.markStale();
+        }
+
         void forget();
         void pick(std::size_t option);
 

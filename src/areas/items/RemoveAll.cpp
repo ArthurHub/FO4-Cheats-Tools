@@ -7,10 +7,8 @@
 
 #include "Inventory.h"
 #include "ItemScan.h"
+#include "core/common/Texts.h"
 #include "items/GameText.h"
-#include "strings/Strings.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -97,23 +95,23 @@ namespace
     {
         std::vector<std::string> parts;
         if (pipBoy > 0) {
-            parts.push_back(g_strings.get("items.removeAll.keptPipBoy"));
+            parts.push_back(common::text("items.removeAll.keptPipBoy"));
         }
         if (quest > 0) {
-            parts.push_back(g_strings.format("items.removeAll.keptQuest", quest));
+            parts.push_back(common::formatText("items.removeAll.keptQuest", quest));
         }
         if (holotapes > 0) {
-            parts.push_back(g_strings.format("items.removeAll.keptHolotapes", holotapes));
+            parts.push_back(common::formatText("items.removeAll.keptHolotapes", holotapes));
         }
         if (powerArmor > 0) {
-            parts.push_back(g_strings.format("items.removeAll.keptPowerArmor", powerArmor));
+            parts.push_back(common::formatText("items.removeAll.keptPowerArmor", powerArmor));
         }
         if (others > 0) {
-            parts.push_back(g_strings.format("items.removeAll.keptOthers", others));
+            parts.push_back(common::formatText("items.removeAll.keptOthers", others));
         }
         std::string text;
         for (std::size_t i = 0; i < parts.size(); ++i) {
-            text += i == 0 ? "" : i + 1 == parts.size() ? " " + g_strings.get("items.removeAll.keptLast") + " " : ", ";
+            text += i == 0 ? "" : i + 1 == parts.size() ? " " + common::text("items.removeAll.keptLast") + " " : ", ";
             text += parts[i];
         }
         return text;
@@ -129,7 +127,7 @@ namespace
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->inventoryList) {
-            return ActionResult::refused(g_strings.get("items.removeAll.noPlayer"));
+            return ActionResult::refused(common::text("items.removeAll.noPlayer"));
         }
 
         const auto stacks = readStacks(*player);
@@ -163,12 +161,12 @@ namespace
             kept[std::to_underlying(Holotape)],
             kept[std::to_underlying(PowerArmor)],
             kept[std::to_underlying(NotPlayable)]);
-        auto message = removedStacks > 0 ? g_strings.format("items.removeAll.done", removedItems, removedStacks) : g_strings.get("items.removeAll.nothing");
+        auto message = removedStacks > 0 ? common::formatText("items.removeAll.done", removedItems, removedStacks) : common::text("items.removeAll.nothing");
         if (!keptPart.empty()) {
-            message += " " + g_strings.format("items.removeAll.kept", keptPart);
+            message += " " + common::formatText("items.removeAll.kept", keptPart);
         }
         if (left > 0) {
-            message += " " + g_strings.format("items.removeAll.left", left);
+            message += " " + common::formatText("items.removeAll.left", left);
         }
         logger::info("Remove every item: {}", message);
 

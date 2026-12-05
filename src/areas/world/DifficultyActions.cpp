@@ -9,10 +9,9 @@
 
 #include "areas/developer/SessionActions.h"
 #include "core/common/CommonUtils.h"
+#include "core/common/Texts.h"
 #include "game/GameSettings.h"
-#include "strings/Strings.h"
 
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -61,7 +60,7 @@ namespace
 
     std::string difficultyName(const int difficulty)
     {
-        return g_strings.get(std::format("world.difficulty.{}", difficulty));
+        return common::text(std::format("world.difficulty.{}", difficulty));
     }
 
     /**
@@ -105,7 +104,7 @@ namespace
 
     ActionResult noGame()
     {
-        return ActionResult::refused(g_strings.get("world.noGame"));
+        return ActionResult::refused(common::text("world.noGame"));
     }
 
     /**
@@ -131,7 +130,7 @@ namespace
 
     ActionResult outOfRange(const std::string& id, const float min, const float max)
     {
-        return ActionResult::refused(g_strings.format("world.value.range", g_strings.get("action." + id), min, max));
+        return ActionResult::refused(common::formatText("world.value.range", common::text("action." + id), min, max));
     }
 
     ActionResult setDifficulty(const Params& params)
@@ -142,7 +141,7 @@ namespace
         }
         // Survival's difficulty is the game's own menu's, both into it and out of it
         if (cheats_tools::areas::developer::isSurvival()) {
-            return ActionResult::refused(g_strings.get("world.difficulty.survival"));
+            return ActionResult::refused(common::text("world.difficulty.survival"));
         }
         const int value = params.getInt("value");
         if (value < 0 || value > MAX_DIFFICULTY) {
@@ -152,7 +151,7 @@ namespace
         player->SetDifficultyLevel(static_cast<RE::DIFFICULTY_LEVEL>(value), false, true);
         const int now = difficultyOf(*player);
         logger::info("World: difficulty set to {}, now {}", value, now);
-        auto result = ActionResult::done(g_strings.format("world.difficulty.done", difficultyName(now)));
+        auto result = ActionResult::done(common::formatText("world.difficulty.done", difficultyName(now)));
         result.data = { { "value", now } };
         return result;
     }
@@ -180,7 +179,7 @@ namespace
                     const int difficulty = difficultyOf(*player);
                     const auto setting = std::string(prefix) + suffixOf(difficulty);
                     logger::info("World: {} set to {}x, {} now {}", id, value, setting, cheats_tools::game::floatSetting(setting.c_str()));
-                    auto result = ActionResult::done(g_strings.format("world.damage.done", g_strings.get(std::string("action.") + id), timesText(value)));
+                    auto result = ActionResult::done(common::formatText("world.damage.done", common::text(std::string("action.") + id), timesText(value)));
                     result.data = { { "value", value } };
                     return result;
                 },
@@ -194,8 +193,8 @@ namespace
                 return ValueSpec{ .value = timesOf(prefix, difficulty),
                     .min = 0.0f,
                     .max = MAX_DAMAGE_TIMES,
-                    .detail = g_strings.format("world.value.default", timesText(GAME_TIMES)) + " " +
-                              g_strings.format("world.damage.detail", difficultyName(difficulty), timesText(gameValue(setting))),
+                    .detail = common::formatText("world.value.default", timesText(GAME_TIMES)) + " " +
+                              common::formatText("world.damage.detail", difficultyName(difficulty), timesText(gameValue(setting))),
                     .stops = DAMAGE_STOPS,
                     .text = timesText };
             } };
@@ -226,14 +225,14 @@ namespace cheats_tools::areas::world
                 return ValueSpec{ .value = static_cast<float>(now),
                     .min = 0.0f,
                     .max = static_cast<float>(names.size() - 1),
-                    .detail = g_strings.get("world.difficulty.survivalDetail"),
+                    .detail = common::text("world.difficulty.survivalDetail"),
                     .choices = names,
                     .enabled = false };
             }
             return ValueSpec{ .value = static_cast<float>(now),
                 .min = 0.0f,
                 .max = static_cast<float>(MAX_DIFFICULTY),
-                .detail = g_strings.format("world.value.default", difficultyName(DEFAULT_DIFFICULTY)),
+                .detail = common::formatText("world.value.default", difficultyName(DEFAULT_DIFFICULTY)),
                 .choices = difficultyNames(MAX_DIFFICULTY) };
         };
         registry.add(std::move(difficulty));
@@ -253,7 +252,7 @@ namespace cheats_tools::areas::world
         }
         const int difficulty = difficultyOf(*player);
         const auto suffix = suffixOf(difficulty);
-        return g_strings.format("world.damage.note",
+        return common::formatText("world.damage.note",
             difficultyName(difficulty),
             timesText(gameValue(std::string(DEALT_SETTING) + suffix)),
             timesText(gameValue(std::string(TAKEN_SETTING) + suffix)));
@@ -275,7 +274,7 @@ namespace cheats_tools::areas::world
             return {};
         }
         const auto suffix = suffixOf(difficulty);
-        return g_strings.format("world.damage.noteWith",
+        return common::formatText("world.damage.noteWith",
             timesText(cheats_tools::game::floatSetting((std::string(DEALT_SETTING) + suffix).c_str())),
             timesText(cheats_tools::game::floatSetting((std::string(TAKEN_SETTING) + suffix).c_str())));
     }

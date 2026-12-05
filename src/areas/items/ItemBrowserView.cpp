@@ -10,6 +10,7 @@
 #include <imgui_internal.h>
 
 #include "ItemActions.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Choices.h"
 #include "core/imgui/controls/Frames.h"
 #include "core/imgui/controls/Labelled.h"
@@ -20,7 +21,6 @@
 #include "core/imgui/controls/Text.h"
 #include "core/imgui/controls/TextInputs.h"
 #include "core/perf/Perf.h"
-#include "strings/Strings.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
@@ -28,7 +28,6 @@
 
 using cheats_tools::items::ItemIndex;
 using cheats_tools::items::ItemSource;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -103,7 +102,7 @@ namespace cheats_tools::areas::items
         const auto pos = ImGui::GetCursorScreenPos();
         const auto index = _host.index();
         if (!index) {
-            ui::drawMutedText(g_strings.get("items.notReadYet"), width);
+            ui::drawMutedText(common::text("items.notReadYet"), width);
             return std::nullopt;
         }
         if (_list.stale() || _shownIndex != index || _shownRevision != index->revision()) {
@@ -135,8 +134,8 @@ namespace cheats_tools::areas::items
             { .id = "ItemRows",
                 .size = ImVec2(listWidth, std::max(rowStep, height - (listTop - pos.y))),
                 .headingHelp = "items.section",
-                .empty = _matchesElsewhere > 0 ? g_strings.format("items.matchesElsewhere", _matchesElsewhere)
-                                               : g_strings.get(_list.query().empty() ? "items.nothingHere" : "items.nothingMatches"),
+                .empty = _matchesElsewhere > 0 ? common::formatText("items.matchesElsewhere", _matchesElsewhere)
+                                               : common::text(_list.query().empty() ? "items.nothingHere" : "items.nothingMatches"),
                 .pinned = typed,
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
                     return drawItem(*index, section, _sections[section].items[row]);
@@ -149,11 +148,11 @@ namespace cheats_tools::areas::items
             if (auto options = drawOptions(*index, ImVec2(pos.x, pinnedTop + rowStep * 3.0f), width, rowStep)) {
                 pointed = std::move(options);
             }
-            const auto fromHelp = g_strings.format("items.from.help", index->count(_source, 0));
+            const auto fromHelp = common::formatText("items.from.help", index->count(_source, 0));
             if (auto from = drawChoice(FROM_KEY, ImVec2(pos.x, pinnedTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, _sourceLeads, 0, fromHelp)) {
                 pointed = std::move(from);
             }
-            const auto typeHelp = g_strings.format("items.type.help", index->count(_source, _filter));
+            const auto typeHelp = common::formatText("items.type.help", index->count(_source, _filter));
             if (auto type = drawChoice(TYPE_KEY, ImVec2(pos.x, pinnedTop + rowStep), _filter, _filterPlaces, _filterNames, _filterCounts, _filterLeads, std::nullopt, typeHelp)) {
                 pointed = std::move(type);
             }
@@ -244,7 +243,7 @@ namespace cheats_tools::areas::items
                 _sourcePlaces.push_back(place);
             }
             if (source.kind == ItemSource::Kind::AllPlugins) {
-                _sourceNames.push_back(g_strings.get("items.source.all"));
+                _sourceNames.push_back(common::text("items.source.all"));
                 _sourceLeads.emplace_back();
             } else {
                 const auto& plugin = index.plugins()[source.plugin];
@@ -262,11 +261,11 @@ namespace cheats_tools::areas::items
         for (std::size_t place = 0; place < index.filters().size(); ++place) {
             const auto& filter = index.filters()[place];
             if (!filter.type) {
-                _filterNames.push_back(g_strings.get("items.type.all"));
+                _filterNames.push_back(common::text("items.type.all"));
             } else if (filter.group) {
-                _filterNames.push_back(GROUP_INDENT + g_strings.get("items.group." + index.groups()[*filter.group].id));
+                _filterNames.push_back(GROUP_INDENT + common::text("items.group." + index.groups()[*filter.group].id));
             } else {
-                _filterNames.push_back(g_strings.get("items.type." + std::string(cheats_tools::items::itemTypeId(*filter.type))));
+                _filterNames.push_back(common::text("items.type." + std::string(cheats_tools::items::itemTypeId(*filter.type))));
             }
             _filterCounts.push_back(std::to_string(index.count(_source, place)));
             if (place == 0 || place == _filter || index.count(_source, place) > 0) {
@@ -299,7 +298,7 @@ namespace cheats_tools::areas::items
                 leadTexts.emplace_back(place < leads.size() ? leads[place] : std::string_view());
             }
         }
-        const auto label = g_strings.get(key);
+        const auto label = common::text(key);
         std::optional<std::size_t> pointedOption;
         ImGui::SetCursorScreenPos(pos);
         if (controls::labelledDropdown(label,
@@ -331,7 +330,7 @@ namespace cheats_tools::areas::items
         std::optional<ui::PointedRow> pointed;
         const auto listed = _shown.size();
         const bool enabled = listed > 0 && listed <= MAX_ADD_EACH;
-        const auto label = g_strings.format("items.each.name", listed);
+        const auto label = common::formatText("items.each.name", listed);
         const auto sourceId = _source == 0 ? std::string("all") : index.plugins()[index.sources()[_source].plugin].name;
         const ui::RowFavorite favorite{ .action = ADD_EACH,
             .params = { { "source", sourceId },
@@ -344,7 +343,7 @@ namespace cheats_tools::areas::items
                 .stops = EACH_STOPS,
                 .buttonText =
                     [](const int amount) {
-                        return g_strings.format("items.each.button", amount);
+                        return common::formatText("items.each.button", amount);
                     },
                 .enabled = enabled,
                 .mark = _eachResult.mark(),
@@ -363,15 +362,15 @@ namespace cheats_tools::areas::items
         } else if (drawn.hovered) {
             std::string help;
             if (listed == 0) {
-                help = g_strings.get("items.each.helpNone");
+                help = common::text("items.each.helpNone");
             } else if (listed > MAX_ADD_EACH) {
-                help = g_strings.format("items.each.helpTooMany", listed, MAX_ADD_EACH);
+                help = common::formatText("items.each.helpTooMany", listed, MAX_ADD_EACH);
             } else {
                 std::string typeName = _filter < _filterNames.size() ? _filterNames[_filter] : std::string();
                 typeName.erase(0, typeName.find_first_not_of(' '));
-                typeName = _filter == 0 ? g_strings.get("items.each.items") : lowerFirst(typeName);
-                help = _source == 0 ? g_strings.format("items.each.helpAll", typeName, MAX_ADD_EACH)
-                                    : g_strings.format("items.each.help", _sourceNames[_source], typeName, MAX_ADD_EACH);
+                typeName = _filter == 0 ? common::text("items.each.items") : lowerFirst(typeName);
+                help = _source == 0 ? common::formatText("items.each.helpAll", typeName, MAX_ADD_EACH)
+                                    : common::formatText("items.each.help", _sourceNames[_source], typeName, MAX_ADD_EACH);
             }
             ui::PointedRow pointedRow{ .text = label, .help = help };
             _eachResult.tell(pointedRow);
@@ -391,7 +390,7 @@ namespace cheats_tools::areas::items
         _sections.clear();
         const auto& by = index.filters()[_filter];
         const auto groupName = [&](const std::size_t group) {
-            return g_strings.get("items.group." + index.groups()[group].id);
+            return common::text("items.group." + index.groups()[group].id);
         };
         const auto typeGroups = [&](const cheats_tools::items::ItemType type) {
             std::uint64_t bits = 0;
@@ -426,9 +425,9 @@ namespace cheats_tools::areas::items
                 return (index.entries()[item].groups & bits) == 0;
             });
             if (depth == 0) {
-                addSplit(index, "other", g_strings.get("items.section.other"), std::move(other), schemeOf(type, std::nullopt));
+                addSplit(index, "other", common::text("items.section.other"), std::move(other), schemeOf(type, std::nullopt));
             } else {
-                addSection(depth, prefix + "other", g_strings.get("items.section.other"), std::move(other));
+                addSection(depth, prefix + "other", common::text("items.section.other"), std::move(other));
             }
         };
 
@@ -442,10 +441,10 @@ namespace cheats_tools::areas::items
                     continue;
                 }
                 if (typeGroups(type) == 0) {
-                    addSection(0, id, g_strings.get("items.type." + id), std::move(items));
+                    addSection(0, id, common::text("items.type." + id), std::move(items));
                     continue;
                 }
-                _sections.push_back({ .key = id, .name = g_strings.get("items.type." + id), .count = items.size() });
+                _sections.push_back({ .key = id, .name = common::text("items.type." + id), .count = items.size() });
                 addGroups(type, items, 1, id + "/");
             }
         } else if (by.group) {
@@ -453,7 +452,7 @@ namespace cheats_tools::areas::items
             if (const auto scheme = schemeOf(*by.type, by.group)) {
                 const auto parts = cheats_tools::items::partIds(*scheme);
                 for (std::size_t part = 0; part < parts.size(); ++part) {
-                    addSection(0, group.id + "/" + std::string(parts[part]), g_strings.get("items.part." + std::string(parts[part])), filtered(_shown, [&](const std::size_t item) {
+                    addSection(0, group.id + "/" + std::string(parts[part]), common::text("items.part." + std::string(parts[part])), filtered(_shown, [&](const std::size_t item) {
                         return cheats_tools::items::partOf(*scheme, index.entries()[item]) == part;
                     }));
                 }
@@ -490,7 +489,7 @@ namespace cheats_tools::areas::items
         _sections.push_back({ .key = key, .name = std::move(name), .count = items.size() });
         const auto parts = cheats_tools::items::partIds(*scheme);
         for (std::size_t part = 0; part < parts.size(); ++part) {
-            addSection(1, key + "/" + std::string(parts[part]), g_strings.get("items.part." + std::string(parts[part])), filtered(items, [&](const std::size_t item) {
+            addSection(1, key + "/" + std::string(parts[part]), common::text("items.part." + std::string(parts[part])), filtered(items, [&](const std::size_t item) {
                 return cheats_tools::items::partOf(*scheme, index.entries()[item]) == part;
             }));
         }
@@ -517,7 +516,7 @@ namespace cheats_tools::areas::items
             controls::targets().add(controls::target::ROW, FILTERS_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = text, .help = g_strings.get(_filtersFolded ? "items.filters.helpFolded" : "items.filters.help") };
+            pointed = ui::PointedRow{ .text = text, .help = common::text(_filtersFolded ? "items.filters.helpFolded" : "items.filters.help") };
         }
         return pointed;
     }
@@ -531,7 +530,7 @@ namespace cheats_tools::areas::items
     {
         std::optional<ui::PointedRow> pointed;
         ImGui::SetCursorScreenPos(pos);
-        const auto title = g_strings.get(OPTIONS_KEY);
+        const auto title = common::text(OPTIONS_KEY);
         const auto row = controls::addFoldingRow("##options", _optionsFolded);
         if (row.pressed) {
             controls::get().pulse();
@@ -541,25 +540,25 @@ namespace cheats_tools::areas::items
             controls::targets().add(controls::target::ROW, OPTIONS_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = title, .help = g_strings.get(_optionsFolded ? "items.options.helpFolded" : "items.options.help") };
+            pointed = ui::PointedRow{ .text = title, .help = common::text(_optionsFolded ? "items.options.helpFolded" : "items.options.help") };
         }
         if (_optionsFolded) {
             return pointed;
         }
 
-        const auto offText = g_strings.get("row.off");
-        const auto onText = g_strings.get("row.on");
+        const auto offText = common::text("row.off");
+        const auto onText = common::text("row.on");
         for (std::size_t place = 0; place < OPTION_ROWS.size(); ++place) {
             const auto& option = OPTION_ROWS[place];
             bool on = option.option == BrowserOption::ObtainableOnly ? index.options().obtainableOnly : index.options().collapseSameNames;
-            const auto label = g_strings.get(option.key);
+            const auto label = common::text(option.key);
             ImGui::SetCursorScreenPos(ImVec2(pos.x, pos.y + rowStep * static_cast<float>(place + 1)));
             if (controls::labelledSwitcher(label, on, { .slot = ui::slotWidth(), .key = option.key }, offText.c_str(), onText.c_str()) && _host.setOption) {
                 _host.setOption(option.option, on);
                 _list.markStale();
             }
             if (ImGui::IsItemHovered()) {
-                pointed = ui::PointedRow{ .text = label, .help = g_strings.get(std::string(option.key) + ".help") };
+                pointed = ui::PointedRow{ .text = label, .help = common::text(std::string(option.key) + ".help") };
             }
         }
         return pointed;
@@ -586,7 +585,7 @@ namespace cheats_tools::areas::items
                 .stops = AMOUNT_STOPS,
                 .buttonText =
                     [](const int amount) {
-                        return g_strings.format("items.add.button", amount);
+                        return common::formatText("items.add.button", amount);
                     },
                 .exactAmount = true,
                 .mark = _resultItem == item ? _result.mark() : controls::Mark::None,
@@ -610,11 +609,11 @@ namespace cheats_tools::areas::items
             pointed = ui::favoritePointed();
         } else if (drawn.hovered) {
             const int have = _host.inventoryCount(entry.formId);
-            const auto haveText = have > 0 ? g_strings.format("items.row.have", have) : g_strings.get("items.row.none");
-            auto help = g_strings.format("items.row.help", haveText, index.plugins()[entry.plugin].name);
+            const auto haveText = have > 0 ? common::formatText("items.row.have", have) : common::text("items.row.none");
+            auto help = common::formatText("items.row.help", haveText, index.plugins()[entry.plugin].name);
             if (index.options().collapseSameNames) {
                 if (const auto same = index.sameNameCount(item, _source, _filter); same > 1) {
-                    help += " " + g_strings.format("items.row.sameName", same - 1);
+                    help += " " + common::formatText("items.row.sameName", same - 1);
                 }
             }
             ui::PointedRow pointedRow{ .text = std::string(index.name(item)), .help = std::move(help) };

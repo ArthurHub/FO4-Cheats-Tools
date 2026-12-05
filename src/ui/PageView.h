@@ -37,5 +37,12 @@ namespace cheats_tools::ui
          */
         virtual void shown([[maybe_unused]] bool searching)
         {}
+
+        /**
+         * The texts loaded in another language, as Mods Config FO4 VR's menu picks one: a view that keeps texts it took
+         * from them, as its sections' names, takes them again.
+         */
+        virtual void textsChanged()
+        {}
     };
 }

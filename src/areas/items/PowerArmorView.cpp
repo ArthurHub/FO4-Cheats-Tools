@@ -5,14 +5,13 @@
 #include <utility>
 
 #include "PowerArmorActions.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 #include "ui/SectionedListPane.h"
 
 using cheats_tools::items::PowerArmorSlot;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -66,7 +65,7 @@ namespace cheats_tools::areas::items
         auto pointed = ui::drawSectionedList(_list,
             { .id = "PowerArmorRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
-                .empty = g_strings.get(empty),
+                .empty = common::text(empty),
                 .drawRow = [&](std::size_t, const std::size_t row, float) {
                     return drawSet((*_sets)[_shown[row]]);
                 } });
@@ -123,7 +122,7 @@ namespace cheats_tools::areas::items
             if (const auto sets = _host.sets ? _host.sets() : nullptr) {
                 _sets.emplace();
                 for (const auto family : sets->sets()) {
-                    auto name = g_strings.format("items.powerArmor.set", family->name);
+                    auto name = common::formatText("items.powerArmor.set", family->name);
                     search::FoldedName folded(name);
                     _sets->push_back({ .id = family->id, .family = family->name, .name = std::move(name), .plugins = setPlugins(*sets, *family), .folded = std::move(folded) });
                 }
@@ -139,7 +138,7 @@ namespace cheats_tools::areas::items
         }
         std::vector<ui::ListSection> sections;
         if (!_shown.empty()) {
-            sections.push_back({ .id = SETS_SECTION, .name = g_strings.get("items.powerArmor.section.sets"), .count = _shown.size(), .rows = _shown.size() });
+            sections.push_back({ .id = SETS_SECTION, .name = common::text("items.powerArmor.section.sets"), .count = _shown.size(), .rows = _shown.size() });
         }
         _list.setSections(std::move(sections), ui::Headings::Plain);
     }
@@ -164,7 +163,7 @@ namespace cheats_tools::areas::items
                 .label = set.name,
                 .buttonText =
                     [](int) {
-                        return g_strings.get(std::string("action.") + PLACE_POWER_ARMOR + ".button");
+                        return common::text(std::string("action.") + PLACE_POWER_ARMOR + ".button");
                     },
                 .mark = resultHere ? _result.mark() : controls::Mark::None,
                 .found = ranges,
@@ -183,7 +182,7 @@ namespace cheats_tools::areas::items
         if (drawn.onStar) {
             pointed = ui::favoritePointed();
         } else if (drawn.hovered) {
-            ui::PointedRow pointedRow{ .text = set.name, .help = g_strings.format("items.powerArmor.row.help", set.family, set.plugins) };
+            ui::PointedRow pointedRow{ .text = set.name, .help = common::formatText("items.powerArmor.row.help", set.family, set.plugins) };
             if (resultHere) {
                 _result.tell(pointedRow);
             }

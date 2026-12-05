@@ -8,9 +8,9 @@
 #include "areas/items/BulkActions.h"
 #include "areas/items/BulkAddsView.h"
 #include "areas/items/RemoveAll.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using areas::items::BulkAddsView;
@@ -46,7 +46,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             registry.add({ .id = areas::items::REMOVE_ALL,
                 .actionClass = actions::ActionClass::Destructive,
                 .run =

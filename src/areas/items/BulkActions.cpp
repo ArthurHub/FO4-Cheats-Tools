@@ -11,10 +11,9 @@
 #include "ItemActions.h"
 #include "ItemKits.h"
 #include "ModActions.h"
+#include "core/common/Texts.h"
 #include "items/GameText.h"
-#include "strings/Strings.h"
 
-using cheats_tools::strings::g_strings;
 using namespace cheats_tools::actions;
 using namespace cheats_tools::areas::items;
 using cheats_tools::items::ItemIndex;
@@ -117,7 +116,7 @@ namespace
     std::optional<ActionResult> badCount(const int count, const int max)
     {
         if (count < 1 || count > max) {
-            return ActionResult::refused(g_strings.format("items.add.badCount", max));
+            return ActionResult::refused(common::formatText("items.add.badCount", max));
         }
         return std::nullopt;
     }
@@ -133,11 +132,11 @@ namespace
         }
         const auto at = ready();
         if (!at) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         const auto [added, had] = addEvery(at, "misc.components", count, false);
         logger::info("Items: added {} each of {} components", count, added);
-        auto result = ActionResult::done(g_strings.format("items.bulk.componentsDone", count, added));
+        auto result = ActionResult::done(common::formatText("items.bulk.componentsDone", count, added));
         result.data = { { "count", count }, { "items", added } };
         return result;
     }
@@ -154,10 +153,10 @@ namespace
         const auto player = RE::PlayerCharacter::GetSingleton();
         const auto caps = RE::TESForm::GetFormByID<RE::TESBoundObject>(CAPS_FORM_ID);
         if (!player || !player->loadedData || !caps) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         const auto have = addToPlayer(*player, *caps, static_cast<std::uint32_t>(count));
-        auto result = ActionResult::done(g_strings.format("items.bulk.capsDone", count, have));
+        auto result = ActionResult::done(common::formatText("items.bulk.capsDone", count, have));
         result.data = { { "count", count }, { "have", static_cast<int>(have) } };
         return result;
     }
@@ -169,11 +168,11 @@ namespace
     {
         const auto at = ready();
         if (!at) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         const auto [added, had] = addEvery(at, "keys", 1, true);
         logger::info("Items: added {} keys, {} were had", added, had);
-        auto result = ActionResult::done(g_strings.format("items.bulk.keysDone", added, had));
+        auto result = ActionResult::done(common::formatText("items.bulk.keysDone", added, had));
         result.data = { { "items", added }, { "had", had } };
         return result;
     }
@@ -186,11 +185,11 @@ namespace
     {
         const auto at = ready();
         if (!at) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         const auto [added, had] = addEvery(at, "books.magazines", 1, true);
         logger::info("Items: added {} magazines, {} were had", added, had);
-        auto result = ActionResult::done(g_strings.format("items.bulk.magazinesDone", added, had));
+        auto result = ActionResult::done(common::formatText("items.bulk.magazinesDone", added, had));
         result.data = { { "items", added }, { "had", had } };
         return result;
     }
@@ -216,7 +215,7 @@ namespace
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->loadedData) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         int added = 0;
         int taken = 0;
@@ -236,7 +235,7 @@ namespace
             ++added;
         }
         logger::info("Items: picked up {} bobbleheads, {} were taken, {} missing", added, taken, missing);
-        auto result = ActionResult::done(g_strings.format("items.bulk.bobbleheadsDone", added, taken));
+        auto result = ActionResult::done(common::formatText("items.bulk.bobbleheadsDone", added, taken));
         result.data = { { "items", added }, { "taken", taken }, { "missing", missing } };
         return result;
     }
@@ -304,38 +303,38 @@ namespace
         }
         const auto player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->loadedData) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         if (weapons == AMMO_HELD) {
             int magazine = 0;
             const auto [weapon, ammo] = heldWeaponAmmo(*player, magazine);
             if (!weapon) {
-                return ActionResult::refused(g_strings.get("items.bulk.ammoNoWeapon"));
+                return ActionResult::refused(common::text("items.bulk.ammoNoWeapon"));
             }
             if (!ammo) {
-                return ActionResult::refused(g_strings.format("items.bulk.ammoNone", itemName(*weapon)));
+                return ActionResult::refused(common::formatText("items.bulk.ammoNone", itemName(*weapon)));
             }
             const int rounds = (std::min)(roundsOf(*ammo, magazine, magazines), MAX_COUNT);
             const auto have = addToPlayer(*player, *ammo, static_cast<std::uint32_t>(rounds));
             const auto ammoName = itemName(*ammo);
             logger::info("Items: added {} x {} ({:08X}) for the held weapon", rounds, ammoName, ammo->GetFormID());
-            auto result = ActionResult::done(g_strings.format("items.bulk.ammoHeldDone", rounds, ammoName, have));
+            auto result = ActionResult::done(common::formatText("items.bulk.ammoHeldDone", rounds, ammoName, have));
             result.data = { { "ammo", ammoName }, { "count", rounds }, { "have", static_cast<int>(have) } };
             return result;
         }
         if (weapons != AMMO_CARRIED) {
-            return ActionResult::refused(g_strings.format("items.bulk.ammoUnknown", weapons));
+            return ActionResult::refused(common::formatText("items.bulk.ammoUnknown", weapons));
         }
         int carried = 0;
         const auto ammo = carriedAmmo(*player, carried);
         if (ammo.empty()) {
-            return ActionResult::refused(g_strings.get("items.bulk.ammoNoWeapons"));
+            return ActionResult::refused(common::text("items.bulk.ammoNoWeapons"));
         }
         for (const auto& [kind, magazine] : ammo) {
             addToPlayer(*player, *kind, static_cast<std::uint32_t>((std::min)(roundsOf(*kind, magazine, magazines), MAX_COUNT)));
         }
         logger::info("Items: added {} magazines of {} ammo for {} weapons", magazines, ammo.size(), carried);
-        auto result = ActionResult::done(g_strings.format("items.bulk.ammoCarriedDone", magazines, ammo.size(), carried));
+        auto result = ActionResult::done(common::formatText("items.bulk.ammoCarriedDone", magazines, ammo.size(), carried));
         result.data = { { "magazines", magazines }, { "ammo", static_cast<int>(ammo.size()) }, { "weapons", carried } };
         return result;
     }
@@ -352,15 +351,15 @@ namespace
         const auto& name = params.getString("kit");
         const auto at = ready();
         if (!at) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         const auto read = readKits(g_kitsFile);
         if (!read.error.empty()) {
-            return ActionResult::failed(g_strings.format("items.kit.badFile", read.error));
+            return ActionResult::failed(common::formatText("items.kit.badFile", read.error));
         }
         const auto kit = std::ranges::find(read.kits, name, &ItemKit::name);
         if (kit == read.kits.end()) {
-            return ActionResult::refused(g_strings.format("items.kit.unknown", name));
+            return ActionResult::refused(common::formatText("items.kit.unknown", name));
         }
         int added = 0;
         int missing = 0;
@@ -390,9 +389,9 @@ namespace
             modsSkipped += copies.modsSkipped;
         }
         logger::info("Items: added kit '{}': {} items, {} missing, {} mods skipped", name, added, missing, modsSkipped);
-        auto message = missing > 0 ? g_strings.format("items.kit.doneMissing", name, added, missing) : g_strings.format("items.kit.done", name, added);
+        auto message = missing > 0 ? common::formatText("items.kit.doneMissing", name, added, missing) : common::formatText("items.kit.done", name, added);
         if (modsSkipped > 0) {
-            message += " " + g_strings.format("items.kit.modsSkipped", modsSkipped);
+            message += " " + common::formatText("items.kit.modsSkipped", modsSkipped);
         }
         auto result = ActionResult::done(message);
         result.data = { { "kit", name }, { "items", added }, { "missing", missing }, { "modsSkipped", modsSkipped } };
@@ -407,9 +406,9 @@ namespace
         const auto& name = params.getString("kit");
         const auto read = readKits(g_kitsFile);
         if (!read.error.empty()) {
-            return g_strings.format("favorites.check.kitsFile", read.error);
+            return common::formatText("favorites.check.kitsFile", read.error);
         }
-        return std::ranges::contains(read.kits, name, &ItemKit::name) ? std::string() : g_strings.format("favorites.check.kitGone", name);
+        return std::ranges::contains(read.kits, name, &ItemKit::name) ? std::string() : common::formatText("favorites.check.kitGone", name);
     }
 }
 

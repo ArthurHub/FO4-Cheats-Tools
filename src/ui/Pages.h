@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "actions/Action.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
 
@@ -105,6 +105,6 @@ namespace cheats_tools::ui
     inline std::string actionName(const std::string& actionId)
     {
         const auto key = actionKey(actionId);
-        return strings::g_strings.has(key) ? strings::g_strings.get(key) : actionId;
+        return f4cf::common::Texts::get().has(key) ? f4cf::common::text(key) : actionId;
     }
 }

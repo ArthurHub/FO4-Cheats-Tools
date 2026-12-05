@@ -6,15 +6,12 @@
 #define IDR_SHORTCUTS 103
 #define IDR_KITS 104
 #define IDR_COMMON_NPCS 105
-#define IDR_STRINGS_FLAT 106
 
 IDR_CONFIG RCDATA "@ROOT_DIR@/data/config/CheatsToolsFO4.toml"
 
-// The panel's English texts, in the game's translation file format
+// The panel's English texts, in the game's translation file format: one for both games' builds, flat's own wording
+// in its `.flat` keys
 IDR_STRINGS RCDATA "@ROOT_DIR@/data/strings/CheatsToolsFO4_en.txt"
-
-// The texts flat Fallout 4 has of its own, read before the others, so they take the place of the same keys there
-IDR_STRINGS_FLAT RCDATA "@ROOT_DIR@/data/strings/CheatsToolsFO4_flat_en.txt"
 
 // The console shortcuts written on the first run, the Console page's rows
 IDR_SHORTCUTS RCDATA "@ROOT_DIR@/data/config/ConsoleShortcuts.toml"

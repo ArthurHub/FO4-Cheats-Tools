@@ -6,9 +6,9 @@
 
 #include "PerkActions.h"
 
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/Strings.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
@@ -19,7 +19,6 @@ using cheats_tools::player::Perk;
 using cheats_tools::player::PerkChart;
 using cheats_tools::player::SECTION_COUNT;
 using cheats_tools::player::SECTION_IDS;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -39,7 +38,7 @@ namespace
      */
     std::string sectionName(const std::size_t section)
     {
-        return g_strings.get(std::format("page.player.perks.{}", SECTION_IDS[section]));
+        return common::text(std::format("page.player.perks.{}", SECTION_IDS[section]));
     }
 
     /**
@@ -76,9 +75,9 @@ namespace cheats_tools::areas::player
             { .id = "PerkRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "perks.section",
-                .empty = g_strings.get(!chart                  ? "perks.notReadYet"
-                                       : _list.query().empty() ? "perks.none"
-                                                               : "perks.nothingMatches"),
+                .empty = common::text(!chart                  ? "perks.notReadYet"
+                                      : _list.query().empty() ? "perks.none"
+                                                              : "perks.nothingMatches"),
                 .drawRow = [&](const std::size_t section, const std::size_t row, const float rowWidth) {
                     return drawPerk(*chart, _sections[section].perks[row], rowWidth);
                 } });
@@ -149,8 +148,8 @@ namespace cheats_tools::areas::player
         const auto rowPos = ImGui::GetCursorScreenPos();
         if (ranks == 1) {
             bool on = rank.value_or(0) > 0;
-            const auto offText = g_strings.get("row.off");
-            const auto onText = g_strings.get("row.on");
+            const auto offText = common::text("row.off");
+            const auto onText = common::text("row.on");
             if (controls::labelledSwitcher(perk.name, on, row, offText.c_str(), onText.c_str()) && rank) {
                 setRank(perk, place, on ? 1 : 0);
             }
@@ -225,9 +224,9 @@ namespace cheats_tools::areas::player
     std::string PerksView::help(const Perk& perk, const int rank) const
     {
         const int ranks = static_cast<int>(perk.ranks.size());
-        auto text = g_strings.format("perks.row.rank", rank, ranks);
+        auto text = common::formatText("perks.row.rank", rank, ranks);
         if (perk.section != OTHER_SECTION && perk.specialValue > 0) {
-            text += g_strings.format("perks.row.needs", sectionName(perk.section), perk.specialValue);
+            text += common::formatText("perks.row.needs", sectionName(perk.section), perk.specialValue);
         }
         text += ".";
         if (ranks > 0) {
@@ -236,9 +235,10 @@ namespace cheats_tools::areas::player
             if (auto rankText = _host.rankText(perk.ranks[place]); !rankText.empty()) {
                 const int level = place < perk.levels.size() ? perk.levels[place] : 0;
                 rankText = sentence(std::move(rankText));
-                text += " " + (about > rank && level > 0 ? g_strings.format("perks.row.nextAtLevel", about, level, rankText) : g_strings.format("perks.row.next", about, rankText));
+                text +=
+                    " " + (about > rank && level > 0 ? common::formatText("perks.row.nextAtLevel", about, level, rankText) : common::formatText("perks.row.next", about, rankText));
             }
         }
-        return text + " " + g_strings.format("perks.row.from", perk.plugin);
+        return text + " " + common::formatText("perks.row.from", perk.plugin);
     }
 }

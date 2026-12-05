@@ -4,8 +4,8 @@
 #include <string>
 
 #include "../ui/TestPanel.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
+#include "strings/ModTexts.h"
 #include "tool/DevBenchTool.h"
 
 using namespace cheats_tools;
@@ -36,7 +36,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             registry.add({ .id = "test.switch",
                 .actionClass = actions::ActionClass::Temporary,
                 .params = { { .name = "on", .type = actions::ParamType::Bool } },
@@ -159,7 +159,7 @@ TEST_CASE("DevBenchTool: reset turns off what is on, and the state follows")
     setup.tool.captureState(after);
     CHECK(after.on.empty());
     const auto stateJson = tool::DevBenchTool::stateToJson(after);
-    CHECK(stateJson["lastResult"]["name"] == strings::g_strings.get("frontPage.resetAll"));
+    CHECK(stateJson["lastResult"]["name"] == common::text("frontPage.resetAll"));
     CHECK(stateJson["lastResult"]["status"] == "done");
 }
 

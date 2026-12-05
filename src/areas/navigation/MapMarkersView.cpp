@@ -9,13 +9,13 @@
 #include <imgui_internal.h>
 
 #include "NavigationActions.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Choices.h"
 #include "core/imgui/controls/Frames.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Rows.h"
 #include "core/imgui/controls/Targets.h"
 #include "core/imgui/controls/Text.h"
-#include "strings/Strings.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
@@ -25,7 +25,6 @@ using cheats_tools::navigation::ALL_WORLDSPACES;
 using cheats_tools::navigation::MARKER_FILTER_IDS;
 using cheats_tools::navigation::MarkerFilter;
 using cheats_tools::navigation::MarkerList;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -60,7 +59,7 @@ namespace cheats_tools::areas::navigation
         const auto pos = ImGui::GetCursorScreenPos();
         const auto list = _host.markers();
         if (!list) {
-            ui::drawMutedText(g_strings.get("markers.notReadYet"), width);
+            ui::drawMutedText(common::text("markers.notReadYet"), width);
             return std::nullopt;
         }
         if (_list.stale() || _shownList != list) {
@@ -82,8 +81,8 @@ namespace cheats_tools::areas::navigation
             { .id = "MarkerRows",
                 .size = ImVec2(listWidth, (std::max)(rowStep, height - (listTop - pos.y))),
                 .headingHelp = "markers.section",
-                .empty = _matchesElsewhere > 0 ? g_strings.format("markers.matchesElsewhere", _matchesElsewhere)
-                                               : g_strings.get(_list.query().empty() ? "markers.none" : "markers.nothingMatches"),
+                .empty = _matchesElsewhere > 0 ? common::formatText("markers.matchesElsewhere", _matchesElsewhere)
+                                               : common::text(_list.query().empty() ? "markers.none" : "markers.nothingMatches"),
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
                     return drawMarker(*list, _sections[section].markers[row]);
                 } });
@@ -179,7 +178,7 @@ namespace cheats_tools::areas::navigation
         _list.setSections(std::move(sections), _from == 0 ? ui::Headings::Folding : ui::Headings::None);
         _matchesElsewhere = _shown.empty() && !_list.query().empty() ? list.find(std::nullopt, _list.query()).size() : 0;
 
-        _fromNames = { g_strings.get("markers.source.all") };
+        _fromNames = { common::text("markers.source.all") };
         _fromCounts = { std::to_string(list.markers().size()) };
         for (const auto& worldspace : list.worldspaces()) {
             _fromNames.push_back(worldspace.name);
@@ -188,7 +187,7 @@ namespace cheats_tools::areas::navigation
         _filterNames.clear();
         _filterCounts.clear();
         for (std::size_t filter = 0; filter < MARKER_FILTER_IDS.size(); ++filter) {
-            _filterNames.push_back(g_strings.get(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[filter])));
+            _filterNames.push_back(common::text(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[filter])));
             _filterCounts.push_back(std::to_string(list.find(chosen, {}, static_cast<MarkerFilter>(filter)).size()));
         }
     }
@@ -233,7 +232,7 @@ namespace cheats_tools::areas::navigation
             controls::targets().add(controls::target::ROW, FILTERS_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = text, .help = g_strings.get(_filtersFolded ? "markers.filters.helpFolded" : "markers.filters.help") };
+            pointed = ui::PointedRow{ .text = text, .help = common::text(_filtersFolded ? "markers.filters.helpFolded" : "markers.filters.help") };
         }
         return pointed;
     }
@@ -247,7 +246,7 @@ namespace cheats_tools::areas::navigation
     {
         std::vector<std::string_view> texts(_fromNames.begin(), _fromNames.end());
         std::vector<std::string_view> details(_fromCounts.begin(), _fromCounts.end());
-        const auto label = g_strings.get(FROM_KEY);
+        const auto label = common::text(FROM_KEY);
         std::size_t option = _from;
         std::optional<std::size_t> pointedOption;
         ImGui::SetCursorScreenPos(pos);
@@ -261,7 +260,7 @@ namespace cheats_tools::areas::navigation
         }
         if (ImGui::IsItemHovered()) {
             const auto count = _from == 0 ? list.markers().size() : list.worldspaces()[_from - 1].count;
-            return ui::PointedRow{ .text = label, .help = g_strings.format("markers.from.help", count) };
+            return ui::PointedRow{ .text = label, .help = common::formatText("markers.from.help", count) };
         }
         return std::nullopt;
     }
@@ -276,7 +275,7 @@ namespace cheats_tools::areas::navigation
     {
         std::vector<std::string_view> texts(_filterNames.begin(), _filterNames.end());
         std::vector<std::string_view> details(_filterCounts.begin(), _filterCounts.end());
-        const auto label = g_strings.get(FILTER_KEY);
+        const auto label = common::text(FILTER_KEY);
         std::size_t option = _filter;
         std::optional<std::size_t> pointedOption;
         ImGui::SetCursorScreenPos(pos);
@@ -286,10 +285,10 @@ namespace cheats_tools::areas::navigation
             _list.markStale();
         }
         if (pointedOption && *pointedOption < MARKER_FILTER_IDS.size()) {
-            return ui::PointedRow{ .text = label, .help = g_strings.get(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[*pointedOption]) + ".help") };
+            return ui::PointedRow{ .text = label, .help = common::text(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[*pointedOption]) + ".help") };
         }
         if (ImGui::IsItemHovered()) {
-            return ui::PointedRow{ .text = label, .help = g_strings.format("markers.filter.help", _filter < _filterCounts.size() ? _filterCounts[_filter] : std::string()) };
+            return ui::PointedRow{ .text = label, .help = common::formatText("markers.filter.help", _filter < _filterCounts.size() ? _filterCounts[_filter] : std::string()) };
         }
         return std::nullopt;
     }
@@ -308,10 +307,10 @@ namespace cheats_tools::areas::navigation
         const auto& record = marker.record;
         const auto key = markerKey(record);
         const auto found = ui::foundIn(_list.query(), record.name);
-        const auto tag = !record.shown ? g_strings.get("markers.row.notDiscovered") : !record.fastTravel ? g_strings.get("markers.row.notVisited") : std::string();
+        const auto tag = !record.shown ? common::text("markers.row.notDiscovered") : !record.fastTravel ? common::text("markers.row.notVisited") : std::string();
         // the tag's button: Discover for a marker not on the map, Visit for one with no fast travel, none for one visited
         const char* button = !record.shown ? DISCOVER_MARKER : !record.fastTravel ? VISIT_MARKER : nullptr;
-        const auto buttonText = button ? g_strings.get(std::string("action.") + button) : std::string();
+        const auto buttonText = button ? common::text(std::string("action.") + button) : std::string();
         std::size_t stop = 0;
         const ui::RowFavorite favorite{ .action = GO_MARKER, .params = { { "marker", actions::FormRef{ .plugin = record.plugin, .localId = record.localId } } } };
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
@@ -319,7 +318,7 @@ namespace cheats_tools::areas::navigation
                 .label = record.name,
                 .buttonText =
                     [](int) {
-                        return g_strings.get(std::string("action.") + GO_MARKER);
+                        return common::text(std::string("action.") + GO_MARKER);
                     },
                 .mark = _resultMarker == place ? _result.mark() : controls::Mark::None,
                 .found = found,
@@ -347,15 +346,15 @@ namespace cheats_tools::areas::navigation
         } else if (drawn.hovered) {
             std::string help;
             if (drawn.onSecond && button) {
-                help = g_strings.get(std::string("action.") + button + ".help");
+                help = common::text(std::string("action.") + button + ".help");
             } else {
-                help = g_strings.format("markers.row.help", list.worldspaces()[marker.worldspace].name);
+                help = common::formatText("markers.row.help", list.worldspaces()[marker.worldspace].name);
                 if (!record.shown || !record.fastTravel) {
-                    help = g_strings.get(!record.shown ? "markers.row.helpNotDiscovered" : "markers.row.helpNotVisited") + " " + help;
+                    help = common::text(!record.shown ? "markers.row.helpNotDiscovered" : "markers.row.helpNotVisited") + " " + help;
                 }
             }
             if (record.disabled) {
-                help += " " + g_strings.get("markers.row.helpDisabled");
+                help += " " + common::text("markers.row.helpDisabled");
             }
             ui::PointedRow pointedRow{ .text = record.name, .help = std::move(help) };
             if (_resultMarker == place) {

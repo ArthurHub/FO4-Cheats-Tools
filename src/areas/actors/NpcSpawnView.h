@@ -55,6 +55,11 @@ namespace cheats_tools::areas::actors
         std::size_t search(const search::SearchQuery& query) override;
         void shown(bool searching) override;
 
+        void textsChanged() override
+        {
+            _list.markStale();
+        }
+
         void setSource(std::size_t source);
         void setType(std::optional<cheats_tools::actors::NpcType> type);
 

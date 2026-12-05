@@ -3,11 +3,9 @@
 #include "Config.h"
 #include "areas/actors/ActorActions.h"
 #include "areas/developer/SessionActions.h"
+#include "core/common/Texts.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
-#include "strings/Strings.h"
 #include "ui/Drawing.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -31,11 +29,11 @@ namespace
         using namespace cheats_tools::ui;
         ImGui::PushFont(nullptr, look().titleFontSize);
         ImGui::PushStyleColor(ImGuiCol_Text, colors().accent);
-        ImGui::TextUnformatted(g_strings.get("panel.title").c_str());
+        ImGui::TextUnformatted(common::text("panel.title").c_str());
         ImGui::PopStyleColor();
         ImGui::PopFont();
         ImGui::PushStyleColor(ImGuiCol_Text, colors().muted);
-        ImGui::TextUnformatted(g_strings.get("badge.restore").c_str());
+        ImGui::TextUnformatted(common::text("badge.restore").c_str());
         ImGui::PopStyleColor();
     }
 #endif
@@ -63,17 +61,24 @@ namespace cheats_tools
 
     /**
      * Adds the mod's entry to Mods Config's quick launch, the only way to open the panel: a press closes the menu and
-     * opens the panel on the front page, or shows a minimized one again. Before a game is loaded it is refused. Called at
-     * load, before Mods Config's client connects, which gives it the entry; without Mods Config nothing is called.
+     * opens the panel on the front page, or shows a minimized one again. Before a game is loaded it is refused. Called once
+     * the game has loaded, after the client connected at F4SE's kPostLoad, so the menu's API version is known: a menu of
+     * version 3 gets the texts as `$` tokens, which it looks up in the mod's translation files in its language as it
+     * shows them, and an older one gets them in the language loaded now. Without Mods Config nothing is called.
      */
     void GamePanel::registerQuickLaunch()
     {
         using namespace mods_config::api;
-        ModsConfigFO4Client::get().addQuickLaunch(OPEN_PANEL_FUNCTION,
-            { .text = g_strings.get("quickLaunch.text"), .help = g_strings.get("quickLaunch.help"), .buttonText = g_strings.get("quickLaunch.button") },
+        auto& client = ModsConfigFO4Client::get();
+        const bool tokens = client.apiVersion() >= 3;
+        const auto entryText = [tokens](const std::string_view key) {
+            return tokens ? "$" + std::string(key) : common::text(key);
+        };
+        client.addQuickLaunch(OPEN_PANEL_FUNCTION,
+            { .text = entryText("quickLaunch.text"), .help = entryText("quickLaunch.help"), .buttonText = entryText("quickLaunch.button") },
             [this](const Params&) {
                 if (!isPlayerLoaded()) {
-                    return FunctionResult{ .done = false, .message = g_strings.get("quickLaunch.notLoaded") };
+                    return FunctionResult{ .done = false, .message = common::text("quickLaunch.notLoaded") };
                 }
                 _openRequested = true;
                 ModsConfigFO4Client::get().closeMenu();
@@ -202,9 +207,9 @@ namespace cheats_tools
                               [this] {
                                   _content.draw();
                               },
-                          .wristTitle = g_strings.get("panel.title"),
-                          .restoreText = g_strings.get("wrist.restore"),
-                          .exitText = g_strings.get("wrist.exit"),
+                          .wristTitle = common::text("panel.title"),
+                          .restoreText = common::text("wrist.restore"),
+                          .exitText = common::text("wrist.exit"),
                           .restorePressed =
                               [this] {
                                   _restoreRequested = true;

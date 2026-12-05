@@ -8,9 +8,9 @@
 #include "../ui/TestPanel.h"
 #include "areas/items/BulkActions.h"
 #include "areas/items/KitsView.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -62,7 +62,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             view = std::make_shared<KitsView>(areas::items::KitsHost{ .kits =
                                                                           [this] {
                                                                               return read;
@@ -134,7 +134,7 @@ TEST_CASE("KitsView: a press on Add runs it with the kit's name, and one on its 
     pointAt(setup.panel, ROW, KitsView::rowKey("Chems"));
     const auto help = setup.panel.helpLine().text();
     CHECK(help.find("Added Chems: 1 items.") != std::string::npos);
-    CHECK(help.find(strings::g_strings.format("items.kits.row.help", 1)) != std::string::npos);
+    CHECK(help.find(common::formatText("items.kits.row.help", 1)) != std::string::npos);
 }
 
 TEST_CASE("KitsView: the search finds a kit by its name, and counts it")

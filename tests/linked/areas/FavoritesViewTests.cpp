@@ -9,10 +9,10 @@
 #include "../ui/TestPanel.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
 #include "favorites/FavoritesFile.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -57,12 +57,12 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             std::filesystem::remove_all(folder);
             std::filesystem::create_directories(folder);
             areas::favorites::registerFavoriteActions(registry, file);
             registry.setFormCheck([](const FormRef& ref) {
-                return ref.plugin == "Fallout4.esm" ? std::string() : strings::g_strings.format("favorites.pluginMissing", ref.plugin);
+                return ref.plugin == "Fallout4.esm" ? std::string() : common::formatText("favorites.pluginMissing", ref.plugin);
             });
             registry.add({ .id = "items.add",
                 .actionClass = ActionClass::Persistent,

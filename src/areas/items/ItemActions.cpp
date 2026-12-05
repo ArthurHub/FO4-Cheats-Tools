@@ -9,11 +9,10 @@
 #include "Inventory.h"
 #include "ItemScan.h"
 #include "areas/GameForms.h"
+#include "core/common/Texts.h"
 #include "items/GameText.h"
 #include "search/Search.h"
-#include "strings/Strings.h"
 
-using cheats_tools::strings::g_strings;
 using namespace cheats_tools::actions;
 using cheats_tools::areas::items::addItem;
 using cheats_tools::items::ItemIndex;
@@ -34,28 +33,28 @@ namespace
         const auto& ref = params.getForm("item");
         const int count = params.getInt("count");
         if (count < 1 || count > MAX_COUNT) {
-            return ActionResult::refused(g_strings.format("items.add.badCount", MAX_COUNT));
+            return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
         const auto player = RE::PlayerCharacter::GetSingleton();
         const auto index = cheats_tools::areas::items::itemIndex();
         if (!player || !player->loadedData || !index) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         const auto place = index->findForm(ref.plugin, ref.localId);
         if (!place) {
-            return ActionResult::refused(g_strings.format("items.add.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(common::formatText("items.add.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         const auto& entry = index->entries()[*place];
         const auto object = RE::TESForm::GetFormByID<RE::TESBoundObject>(entry.formId);
         if (!object) {
-            return ActionResult::failed(g_strings.format("items.add.noForm", std::format("{:08X}", entry.formId)));
+            return ActionResult::failed(common::formatText("items.add.noForm", std::format("{:08X}", entry.formId)));
         }
 
         const auto added = addItem(*player, *object, static_cast<std::uint32_t>(count));
         const std::string name(index->name(*place));
         logger::info("Items: added {} x {} ({:08X}), the player has {}", count, entry.name, entry.formId, added.have);
-        auto result = ActionResult::done(added.ammoCount > 0 ? g_strings.format("items.add.doneWithAmmo", count, name, added.ammoCount, added.ammoName, added.have)
-                                                             : g_strings.format("items.add.done", count, name, added.have));
+        auto result = ActionResult::done(added.ammoCount > 0 ? common::formatText("items.add.doneWithAmmo", count, name, added.ammoCount, added.ammoName, added.have)
+                                                             : common::formatText("items.add.done", count, name, added.have));
         result.data = { { "name", name }, { "count", count }, { "have", static_cast<int>(added.have) } };
         if (added.ammoCount > 0) {
             result.data.emplace_back("ammo", added.ammoName);
@@ -85,13 +84,13 @@ namespace
     std::string describeEach(const Params& params)
     {
         const auto& sourceId = params.getString("source");
-        const auto source = sourceId == "all" ? g_strings.get("items.source.all") : sourceId;
+        const auto source = sourceId == "all" ? common::text("items.source.all") : sourceId;
         const auto& typeId = params.getString("type");
         const auto typeKey = (typeId.find('.') != std::string::npos ? "items.group." : "items.type.") + typeId;
-        auto text = typeId == "all" ? g_strings.format("favorites.describe.eachAll", source)
-                                    : g_strings.format("favorites.describe.each", g_strings.has(typeKey) ? g_strings.get(typeKey) : typeId, source);
+        auto text = typeId == "all" ? common::formatText("favorites.describe.eachAll", source)
+                                    : common::formatText("favorites.describe.each", common::Texts::get().has(typeKey) ? common::text(typeKey) : typeId, source);
         const auto& query = params.getString("query");
-        return query.empty() ? text : g_strings.format("favorites.describe.query", text, query);
+        return query.empty() ? text : common::formatText("favorites.describe.query", text, query);
     }
 
     /**
@@ -103,24 +102,24 @@ namespace
         using cheats_tools::areas::items::MAX_ADD_EACH;
         const int count = params.getInt("count");
         if (count < 1 || count > MAX_COUNT) {
-            return ActionResult::refused(g_strings.format("items.add.badCount", MAX_COUNT));
+            return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
         const auto player = RE::PlayerCharacter::GetSingleton();
         const auto index = cheats_tools::areas::items::itemIndex();
         if (!player || !player->loadedData || !index) {
-            return ActionResult::refused(g_strings.get("items.notRead"));
+            return ActionResult::refused(common::text("items.notRead"));
         }
         const auto source = index->sourceById(params.getString("source"));
         const auto filter = index->filterById(params.getString("type"));
         if (!source || !filter) {
-            return ActionResult::refused(g_strings.format("items.each.unknown", params.getString("source"), params.getString("type")));
+            return ActionResult::refused(common::formatText("items.each.unknown", params.getString("source"), params.getString("type")));
         }
         const auto listed = index->find(*source, *filter, cheats_tools::search::SearchQuery(params.getString("query")));
         if (listed.empty()) {
-            return ActionResult::refused(g_strings.get("items.each.none"));
+            return ActionResult::refused(common::text("items.each.none"));
         }
         if (listed.size() > MAX_ADD_EACH) {
-            return ActionResult::refused(g_strings.format("items.each.tooMany", listed.size(), MAX_ADD_EACH));
+            return ActionResult::refused(common::formatText("items.each.tooMany", listed.size(), MAX_ADD_EACH));
         }
         int added = 0;
         for (const auto place : listed) {
@@ -130,7 +129,7 @@ namespace
             }
         }
         logger::info("Items: added {} each of {} items", count, added);
-        auto result = ActionResult::done(g_strings.format("items.each.done", count, added));
+        auto result = ActionResult::done(common::formatText("items.each.done", count, added));
         result.data = { { "count", count }, { "items", added } };
         return result;
     }

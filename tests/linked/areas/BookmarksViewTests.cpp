@@ -8,9 +8,9 @@
 #include "../ui/TestPanel.h"
 #include "areas/navigation/BookmarksView.h"
 #include "areas/navigation/NavigationActions.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -48,7 +48,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             registry.add({ .id = areas::navigation::BOOKMARK,
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "name", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string()) } },

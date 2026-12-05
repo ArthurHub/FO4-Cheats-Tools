@@ -12,10 +12,10 @@
 
 #include "BookmarksFile.h"
 #include "areas/GameForms.h"
+#include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
 #include "items/GameText.h"
 #include "navigation/TestCells.h"
-#include "strings/Strings.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::areas::fileOf;
@@ -28,7 +28,6 @@ using cheats_tools::navigation::MarkerList;
 using cheats_tools::navigation::MarkerRecord;
 using cheats_tools::navigation::TEST_CELLS;
 using cheats_tools::navigation::WorldspaceRecord;
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -134,13 +133,13 @@ namespace
     {
         const auto player = loadedPlayer();
         if (!player) {
-            return g_strings.get("navigation.go.noGame");
+            return common::text("navigation.go.noGame");
         }
         if (f4cf::game::isGameMenuTakingInput()) {
-            return g_strings.get("navigation.go.menu");
+            return common::text("navigation.go.menu");
         }
         if (player->currentProcess && player->currentProcess->GetOccupiedFurniture()) {
-            return g_strings.get("navigation.go.furniture");
+            return common::text("navigation.go.furniture");
         }
         return {};
     }
@@ -195,13 +194,13 @@ namespace
         const auto marker = list ? list->findMarker(ref.plugin, ref.localId) : nullptr;
         const auto reference = marker ? RE::TESForm::GetFormByID<RE::TESObjectREFR>(marker->record.formId) : nullptr;
         if (!reference) {
-            return ActionResult::refused(g_strings.format("navigation.goMarker.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(common::formatText("navigation.goMarker.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         const auto& world = list->worldspaces()[marker->worldspace];
         const auto worldspace = RE::TESForm::GetFormByID<RE::TESWorldSpace>(world.formId);
         queueMove(*loadedPlayer(), worldspace, nullptr, reference->data.location, reference->data.angle.z);
         logger::info("Navigation: go to marker {} in {}", marker->record.name, world.name);
-        auto result = ActionResult::done(g_strings.format("navigation.goMarker.done", marker->record.name, world.name));
+        auto result = ActionResult::done(common::formatText("navigation.goMarker.done", marker->record.name, world.name));
         result.data = { { "marker", marker->record.name }, { "worldspace", world.name } };
         return result;
     }
@@ -218,18 +217,18 @@ namespace
         const auto& editorId = params.getString("cell");
         const auto entry = std::ranges::find(TEST_CELLS, editorId, &cheats_tools::navigation::TestCell::editorId);
         if (entry == TEST_CELLS.end()) {
-            return ActionResult::refused(g_strings.format("navigation.goTestCell.unknown", editorId));
+            return ActionResult::refused(common::formatText("navigation.goTestCell.unknown", editorId));
         }
         const auto cell = formOf({ .plugin = std::string(entry->plugin), .localId = entry->localId });
         const auto interior = cell ? cell->As<RE::TESObjectCELL>() : nullptr;
         if (!interior) {
-            return ActionResult::refused(g_strings.format("navigation.goTestCell.notLoaded", editorId, entry->plugin));
+            return ActionResult::refused(common::formatText("navigation.goTestCell.notLoaded", editorId, entry->plugin));
         }
         if (!loadedPlayer()->CenterOnCell(nullptr, interior)) {
-            return ActionResult::failed(g_strings.format("navigation.goTestCell.failed", editorId));
+            return ActionResult::failed(common::formatText("navigation.goTestCell.failed", editorId));
         }
         logger::info("Navigation: go to test cell {}", editorId);
-        return ActionResult::done(g_strings.format("navigation.goTestCell.done", editorId));
+        return ActionResult::done(common::formatText("navigation.goTestCell.done", editorId));
     }
 
     /**
@@ -244,13 +243,14 @@ namespace
         const auto form = formOf(ref);
         const auto [world, cell] = placeOf(form);
         if (!world && !cell) {
-            return ActionResult::refused(g_strings.format("navigation.goPosition.noPlace", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(common::formatText("navigation.goPosition.noPlace", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         const RE::NiPoint3 position(params.getFloat("x"), params.getFloat("y"), params.getFloat("z"));
         queueMove(*loadedPlayer(), world, cell, position, headingRadians(params.getFloat("heading")));
         const auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*form, false));
         logger::info("Navigation: go to {} at {:.0f}, {:.0f}, {:.0f}", name, position.x, position.y, position.z);
-        return ActionResult::done(g_strings.format("navigation.goPosition.done", name.empty() ? std::format("0x{:08X}", form->formID) : name, position.x, position.y, position.z));
+        return ActionResult::done(
+            common::formatText("navigation.goPosition.done", name.empty() ? std::format("0x{:08X}", form->formID) : name, position.x, position.y, position.z));
     }
 
     /**
@@ -304,11 +304,11 @@ namespace
     {
         const auto list = cheats_tools::areas::navigation::markerList();
         if (!loadedPlayer() || !list) {
-            return ActionResult::refused(g_strings.get("navigation.go.noGame"));
+            return ActionResult::refused(common::text("navigation.go.noGame"));
         }
         const auto& ref = params.getForm("marker");
         const auto marker = list->findMarker(ref.plugin, ref.localId);
-        const auto notFound = g_strings.format("navigation.marker.notFound", std::format("0x{:X}", ref.localId), ref.plugin);
+        const auto notFound = common::formatText("navigation.marker.notFound", std::format("0x{:X}", ref.localId), ref.plugin);
         if (!marker) {
             return ActionResult::refused(notFound);
         }
@@ -318,12 +318,12 @@ namespace
         case FlagChange::Missing:
             return ActionResult::refused(notFound);
         case FlagChange::Hidden:
-            return ActionResult::refused(g_strings.format("navigation.marker.hidden", name));
+            return ActionResult::refused(common::formatText("navigation.marker.hidden", name));
         case FlagChange::Unchanged:
-            return ActionResult::done(g_strings.format(fastTravel ? "navigation.visitMarker.already" : "navigation.discoverMarker.already", name));
+            return ActionResult::done(common::formatText(fastTravel ? "navigation.visitMarker.already" : "navigation.discoverMarker.already", name));
         default:
             logger::info("Navigation: marker {} {}", name, fastTravel ? "visited" : "discovered");
-            return ActionResult::done(g_strings.format(fastTravel ? "navigation.visitMarker.done" : "navigation.discoverMarker.done", name));
+            return ActionResult::done(common::formatText(fastTravel ? "navigation.visitMarker.done" : "navigation.discoverMarker.done", name));
         }
     }
 
@@ -334,21 +334,21 @@ namespace
     ActionResult setMarkersFlags(const Params& params, const bool fastTravel)
     {
         if (!loadedPlayer()) {
-            return ActionResult::refused(g_strings.get("navigation.go.noGame"));
+            return ActionResult::refused(common::text("navigation.go.noGame"));
         }
         const auto list = cheats_tools::areas::navigation::markerList();
         if (!list) {
-            return ActionResult::refused(g_strings.get("navigation.go.noGame"));
+            return ActionResult::refused(common::text("navigation.go.noGame"));
         }
         const auto& worldspaceId = params.getString("worldspace");
         const auto worldspace = list->worldspaceById(worldspaceId);
         if (!worldspace) {
-            return ActionResult::refused(g_strings.format("navigation.markers.noWorldspace", worldspaceId));
+            return ActionResult::refused(common::formatText("navigation.markers.noWorldspace", worldspaceId));
         }
         const auto& filterId = params.getString("filter");
         const auto filter = cheats_tools::navigation::markerFilterById(filterId);
         if (!filter) {
-            return ActionResult::refused(g_strings.format("navigation.markers.noFilter", filterId));
+            return ActionResult::refused(common::formatText("navigation.markers.noFilter", filterId));
         }
         std::size_t changed = 0;
         std::size_t hidden = 0;
@@ -360,7 +360,7 @@ namespace
             hidden += change == FlagChange::Hidden ? 1 : 0;
         }
         logger::info("Navigation: {} of {} markers {} ({} hidden skipped)", changed, listed, fastTravel ? "enabled" : "shown", hidden);
-        auto result = ActionResult::done(g_strings.format(fastTravel ? "navigation.enableMarkers.done" : "navigation.showMarkers.done", changed, listed));
+        auto result = ActionResult::done(common::formatText(fastTravel ? "navigation.enableMarkers.done" : "navigation.showMarkers.done", changed, listed));
         result.data = { { "changed", static_cast<int>(changed) }, { "listed", static_cast<int>(listed) }, { "hidden", static_cast<int>(hidden) } };
         return result;
     }
@@ -418,22 +418,22 @@ namespace
         const auto player = loadedPlayer();
         const auto cell = player ? player->GetParentCell() : nullptr;
         if (!cell) {
-            return ActionResult::refused(g_strings.get("navigation.bookmark.noGame"));
+            return ActionResult::refused(common::text("navigation.bookmark.noGame"));
         }
         auto read = cheats_tools::areas::navigation::readBookmarks(g_bookmarksFile);
         if (!read.error.empty()) {
-            return ActionResult::refused(g_strings.format("navigation.bookmarks.fileError", read.error));
+            return ActionResult::refused(common::formatText("navigation.bookmarks.fileError", read.error));
         }
         const auto world = worldOf(*cell);
         RE::TESForm* place = world ? static_cast<RE::TESForm*>(world) : cell;
         const auto ref = pluginOf(*place);
         if (!ref) {
-            return ActionResult::refused(g_strings.get("navigation.bookmark.noPlugin"));
+            return ActionResult::refused(common::text("navigation.bookmark.noPlugin"));
         }
         const auto now = localNow();
         const auto here = placeName(*player, *cell, *place, *ref);
         const auto given = cheats_tools::navigation::cleanBookmarkName(params.getString("name"));
-        const auto date = g_strings.format("bookmarks.dateShort", now.tm_mday, g_strings.get(std::format("bookmarks.monthShort.{}", now.tm_mon + 1)));
+        const auto date = common::formatText("bookmarks.dateShort", now.tm_mday, common::text(std::format("bookmarks.monthShort.{}", now.tm_mon + 1)));
         const auto name =
             cheats_tools::navigation::uniqueBookmarkName(read.bookmarks, given.empty() ? cheats_tools::navigation::placeTimeName(here, date, now.tm_hour, now.tm_min) : given);
         const auto position = player->GetPosition();
@@ -448,10 +448,10 @@ namespace
             .saved = cheats_tools::navigation::savedText(
                 { .year = now.tm_year + 1900, .month = now.tm_mon + 1, .day = now.tm_mday, .hour = now.tm_hour, .minute = now.tm_min, .second = now.tm_sec }) });
         if (const auto error = cheats_tools::areas::navigation::writeBookmarks(g_bookmarksFile, read.bookmarks); !error.empty()) {
-            return ActionResult::failed(g_strings.format("navigation.bookmarks.writeError", error));
+            return ActionResult::failed(common::formatText("navigation.bookmarks.writeError", error));
         }
         logger::info("Navigation: bookmark '{}' at {} ({} 0x{:X}) {:.0f}, {:.0f}, {:.0f}", name, here, ref->first, ref->second, position.x, position.y, position.z);
-        auto result = ActionResult::done(g_strings.format("navigation.bookmark.done", name));
+        auto result = ActionResult::done(common::formatText("navigation.bookmark.done", name));
         result.data = { { "name", name } };
         return result;
     }
@@ -467,22 +467,22 @@ namespace
         }
         const auto read = cheats_tools::areas::navigation::readBookmarks(g_bookmarksFile);
         if (!read.error.empty()) {
-            return ActionResult::refused(g_strings.format("navigation.bookmarks.fileError", read.error));
+            return ActionResult::refused(common::formatText("navigation.bookmarks.fileError", read.error));
         }
         const auto& name = params.getString("name");
         const auto found = cheats_tools::navigation::findBookmark(read.bookmarks, name);
         if (!found) {
-            return ActionResult::refused(g_strings.format("navigation.bookmark.notFound", name));
+            return ActionResult::refused(common::formatText("navigation.bookmark.notFound", name));
         }
         const auto& bookmark = read.bookmarks[*found];
         const auto [world, cell] = placeOf(formOf({ .plugin = bookmark.plugin, .localId = bookmark.localId }));
         if (!world && !cell) {
             return ActionResult::refused(
-                g_strings.format(fileOf(bookmark.plugin) ? "navigation.goBookmark.noPlace" : "navigation.goBookmark.notLoaded", bookmark.name, bookmark.plugin));
+                common::formatText(fileOf(bookmark.plugin) ? "navigation.goBookmark.noPlace" : "navigation.goBookmark.notLoaded", bookmark.name, bookmark.plugin));
         }
         queueMove(*loadedPlayer(), world, cell, RE::NiPoint3(bookmark.x, bookmark.y, bookmark.z), headingRadians(bookmark.heading));
         logger::info("Navigation: go to bookmark '{}' ({} 0x{:X})", bookmark.name, bookmark.plugin, bookmark.localId);
-        auto result = ActionResult::done(g_strings.format("navigation.goBookmark.done", bookmark.name));
+        auto result = ActionResult::done(common::formatText("navigation.goBookmark.done", bookmark.name));
         result.data = { { "name", bookmark.name } };
         return result;
     }
@@ -495,20 +495,20 @@ namespace
     {
         auto read = cheats_tools::areas::navigation::readBookmarks(g_bookmarksFile);
         if (!read.error.empty()) {
-            return ActionResult::refused(g_strings.format("navigation.bookmarks.fileError", read.error));
+            return ActionResult::refused(common::formatText("navigation.bookmarks.fileError", read.error));
         }
         const auto& name = params.getString("name");
         const auto found = cheats_tools::navigation::findBookmark(read.bookmarks, name);
         if (!found) {
-            return ActionResult::refused(g_strings.format("navigation.bookmark.notFound", name));
+            return ActionResult::refused(common::formatText("navigation.bookmark.notFound", name));
         }
         const auto removed = read.bookmarks[*found].name;
         read.bookmarks.erase(read.bookmarks.begin() + static_cast<std::ptrdiff_t>(*found));
         if (const auto error = cheats_tools::areas::navigation::writeBookmarks(g_bookmarksFile, read.bookmarks); !error.empty()) {
-            return ActionResult::failed(g_strings.format("navigation.bookmarks.writeError", error));
+            return ActionResult::failed(common::formatText("navigation.bookmarks.writeError", error));
         }
         logger::info("Navigation: bookmark '{}' removed", removed);
-        return ActionResult::done(g_strings.format("navigation.removeBookmark.done", removed));
+        return ActionResult::done(common::formatText("navigation.removeBookmark.done", removed));
     }
 
     /**
@@ -530,9 +530,9 @@ namespace
         const auto& editorId = params.getString("cell");
         const auto entry = std::ranges::find(TEST_CELLS, editorId, &cheats_tools::navigation::TestCell::editorId);
         if (entry == TEST_CELLS.end()) {
-            return g_strings.format("favorites.check.testCellUnknown", editorId);
+            return common::formatText("favorites.check.testCellUnknown", editorId);
         }
-        return cheats_tools::areas::navigation::testCellLoaded(*entry) ? std::string() : g_strings.format("favorites.check.notLoaded", editorId, entry->plugin);
+        return cheats_tools::areas::navigation::testCellLoaded(*entry) ? std::string() : common::formatText("favorites.check.notLoaded", editorId, entry->plugin);
     }
 
     /**
@@ -543,17 +543,17 @@ namespace
     {
         const auto read = cheats_tools::areas::navigation::readBookmarks(g_bookmarksFile);
         if (!read.error.empty()) {
-            return g_strings.format("favorites.check.bookmarksFile", read.error);
+            return common::formatText("favorites.check.bookmarksFile", read.error);
         }
         const auto& name = params.getString("name");
         const auto found = cheats_tools::navigation::findBookmark(read.bookmarks, name);
         if (!found) {
-            return g_strings.format("favorites.check.bookmarkGone", name);
+            return common::formatText("favorites.check.bookmarkGone", name);
         }
         const auto& bookmark = read.bookmarks[*found];
         const auto [world, cell] = placeOf(formOf({ .plugin = bookmark.plugin, .localId = bookmark.localId }));
         if (!world && !cell) {
-            return g_strings.format(fileOf(bookmark.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", bookmark.name, bookmark.plugin);
+            return common::formatText(fileOf(bookmark.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", bookmark.name, bookmark.plugin);
         }
         return {};
     }

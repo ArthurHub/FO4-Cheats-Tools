@@ -17,6 +17,7 @@
 #include "Rows.h"
 #include "Theme.h"
 #include "core/common/CommonUtils.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Dialogs.h"
 #include "core/imgui/controls/Footers.h"
 #include "core/imgui/controls/Icons.h"
@@ -28,11 +29,9 @@
 #include "core/imgui/controls/Text.h"
 #include "core/imgui/controls/TitleBars.h"
 #include "core/imgui/controls/Tree.h"
-#include "strings/Strings.h"
 
 namespace
 {
-    using cheats_tools::strings::g_strings;
     namespace controls = cheats_tools::controls;
 
     // the kinds of the area list's targets, for devbench: an area by its id, a page by `<area>.<page>`
@@ -56,7 +55,7 @@ namespace
      */
     std::string optionalText(const std::string& key)
     {
-        return g_strings.has(key) ? g_strings.get(key) : std::string();
+        return common::Texts::get().has(key) ? common::text(key) : std::string();
     }
 
     /**
@@ -145,6 +144,7 @@ namespace cheats_tools::ui
     void ToolPanel::draw()
     {
         _pressActed = false;
+        followTextsLanguage();
         _on.clear();
         for (const auto action : _tracker.onActions()) {
             _on.push_back({ .id = action->id, .name = action->onName ? action->onName() : actionName(action->id), .isOverride = action->isOverride });
@@ -169,7 +169,7 @@ namespace cheats_tools::ui
             if (_lastResult) {
                 _helpLine.show({ .text = _lastResult->name, .help = {}, .result = _lastResult->result.message, .status = _lastResult->result.status });
             } else {
-                _helpLine.show({ .text = {}, .help = g_strings.get("panel.idle") });
+                _helpLine.show({ .text = {}, .help = common::text("panel.idle") });
             }
         }
 
@@ -190,16 +190,16 @@ namespace cheats_tools::ui
     ToolPanel::Drawn ToolPanel::drawTitleBar()
     {
         const auto& selection = _navigation.selection();
-        std::vector<std::string> texts{ g_strings.get("panel.title") };
+        std::vector<std::string> texts{ common::text("panel.title") };
         std::vector<controls::Crumb> crumbs;
         if (selection.isFrontPage()) {
             crumbs.push_back({ .text = texts[0], .look = controls::CrumbLook::Selected });
         } else {
             const auto& area = _areas[*selection.area];
             const bool hasPageCrumb = !area.onePage;
-            texts.push_back(g_strings.get(areaKey(area)));
+            texts.push_back(common::text(areaKey(area)));
             if (hasPageCrumb) {
-                texts.push_back(g_strings.get(pageKey(area, area.pages[selection.page])));
+                texts.push_back(common::text(pageKey(area, area.pages[selection.page])));
             }
             for (std::size_t place = 0; place < texts.size(); ++place) {
                 crumbs.push_back({ .text = texts[place], .look = place + 1 == texts.size() ? controls::CrumbLook::Current : controls::CrumbLook::Link });
@@ -210,7 +210,7 @@ namespace cheats_tools::ui
         const std::array buttons{ controls::TitleButton{ .name = "Close", .icon = controls::Icon::Cross },
             controls::TitleButton{ .name = "Minimize", .icon = controls::Icon::Minimize } };
         const std::array buttonKeys{ "panel.close", "panel.minimize" };
-        const auto suffix = shownPageFound() ? g_strings.get("search.filtered") : std::string();
+        const auto suffix = shownPageFound() ? common::text("search.filtered") : std::string();
         const auto bar = controls::titleBar({ .crumbs = crumbs, .buttons = buttons, .suffix = suffix, .height = theme::TITLEBAR_HEIGHT });
 
         if (bar.pressedCrumb == 0u) {
@@ -226,7 +226,7 @@ namespace cheats_tools::ui
         Drawn drawn;
         if (bar.pointedButton) {
             const std::string key = buttonKeys[*bar.pointedButton];
-            drawn.pointed = PointedRow{ .text = g_strings.get(key), .help = g_strings.get(key + ".help") };
+            drawn.pointed = PointedRow{ .text = common::text(key), .help = common::text(key + ".help") };
         }
         return drawn;
     }
@@ -272,7 +272,7 @@ namespace cheats_tools::ui
     {
         const auto pos = ImGui::GetCursorScreenPos();
         _queryId = ImGui::GetID(QUERY_ID);
-        const auto placeholder = g_strings.get("search.placeholder");
+        const auto placeholder = common::text("search.placeholder");
         const auto field =
             controls::searchField(QUERY_ID, pos, rowWidth, _query, { .placeholder = placeholder, .count = _searchQuery.empty() ? std::nullopt : std::optional(_found.count) });
         if (field.write) {
@@ -283,9 +283,9 @@ namespace cheats_tools::ui
         }
         _pressActed = _pressActed || field.pulse;
         if (field.clearPointed) {
-            drawn.pointed = PointedRow{ .text = g_strings.get("search.clear"), .help = g_strings.get("search.clear.help") };
+            drawn.pointed = PointedRow{ .text = common::text("search.clear"), .help = common::text("search.clear.help") };
         } else if (field.pointed) {
-            drawn.pointed = PointedRow{ .text = placeholder, .help = g_strings.get("search.help") };
+            drawn.pointed = PointedRow{ .text = placeholder, .help = common::text("search.help") };
         }
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(rowWidth, controls::SEARCH_FIELD_HEIGHT));
@@ -297,7 +297,7 @@ namespace cheats_tools::ui
     void ToolPanel::drawFoundAreas(const float rowWidth, Drawn& drawn, std::optional<std::pair<std::size_t, std::size_t>>& pressed)
     {
         if (_found.areas.empty()) {
-            ui::drawMutedText(g_strings.format("search.nothing", _query), rowWidth);
+            ui::drawMutedText(common::formatText("search.nothing", _query), rowWidth);
             return;
         }
         for (const auto& area : _found.areas) {
@@ -323,7 +323,7 @@ namespace cheats_tools::ui
                 onInArea += onCount(page);
             }
         }
-        const auto name = g_strings.get(areaKey(area));
+        const auto name = common::text(areaKey(area));
         const auto nameFound = foundIn(_searchQuery, name);
         ImGui::PushID(static_cast<int>(areaPlace));
         const auto row = controls::treeRow({ .name = name,
@@ -349,7 +349,7 @@ namespace cheats_tools::ui
             const auto pagePlace = found ? found->pages[place].place : place;
             const auto& page = area.pages[pagePlace];
             const auto pageOn = onCount(page);
-            const auto pageName = g_strings.get(pageKey(area, page));
+            const auto pageName = common::text(pageKey(area, page));
             const auto pageFound = foundIn(_searchQuery, pageName);
             ImGui::PushID(static_cast<int>(pagePlace));
             const auto pageRow = controls::treeRow({ .name = pageName,
@@ -403,15 +403,15 @@ namespace cheats_tools::ui
     {
         Drawn drawn;
         if (!_searchQuery.empty()) {
-            ui::drawMutedText(_found.count > 0 ? g_strings.format("frontPage.searchFound", _found.count, _query) : g_strings.format("search.nothing", _query),
+            ui::drawMutedText(_found.count > 0 ? common::formatText("frontPage.searchFound", _found.count, _query) : common::formatText("search.nothing", _query),
                 controls::rowWidth());
         }
-        controls::sectionHeading(g_strings.get("frontPage.onNow"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+        controls::sectionHeading(common::text("frontPage.onNow"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
         if (_on.empty()) {
-            ui::drawText(g_strings.get("frontPage.nothingOn"), controls::rowWidth());
+            ui::drawText(common::text("frontPage.nothingOn"), controls::rowWidth());
         }
-        const auto turnOffText = g_strings.get("frontPage.turnOff");
-        const auto releaseText = g_strings.get("frontPage.release");
+        const auto turnOffText = common::text("frontPage.turnOff");
+        const auto releaseText = common::text("frontPage.release");
         std::size_t noStop = 0;
         for (const auto& on : _on) {
             const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
@@ -430,10 +430,10 @@ namespace cheats_tools::ui
                 keepResult(on.id, on.name, _tracker.turnOff(on.id));
             }
             if (row.hovered) {
-                const auto what = g_strings.get(on.isOverride ? "frontPage.releaseHelp" : "frontPage.turnOffHelp");
+                const auto what = common::text(on.isOverride ? "frontPage.releaseHelp" : "frontPage.turnOffHelp");
                 const auto where = pageOf(on.id);
                 const auto help =
-                    where ? g_strings.format("frontPage.onHelp", g_strings.get(areaKey(*where->first)), g_strings.get(pageKey(*where->first, *where->second)), what) : what;
+                    where ? common::formatText("frontPage.onHelp", common::text(areaKey(*where->first)), common::text(pageKey(*where->first, *where->second)), what) : what;
                 drawn.pointed = pointedRow(on.name, help, on.id);
             }
         }
@@ -451,10 +451,10 @@ namespace cheats_tools::ui
      */
     void ToolPanel::drawLastAction(Drawn& drawn)
     {
-        controls::sectionHeading(g_strings.get("frontPage.lastAction"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+        controls::sectionHeading(common::text("frontPage.lastAction"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
         const auto& last = _tracker.lastAction();
         if (!last) {
-            ui::drawText(g_strings.get("frontPage.nothingDone"), controls::rowWidth());
+            ui::drawText(common::text("frontPage.nothingDone"), controls::rowWidth());
             return;
         }
         if (last->serial != _lastActionSerial) {
@@ -467,7 +467,7 @@ namespace cheats_tools::ui
         }
         const auto name = last->name.empty() ? actionName(last->action) : last->name;
         const RowFavorite favorite{ .action = last->action, .params = last->params, .name = last->name };
-        const auto rerunText = g_strings.get("frontPage.rerun");
+        const auto rerunText = common::text("frontPage.rerun");
         std::size_t noStop = 0;
         const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = LAST_ACTION_KEY,
@@ -489,7 +489,7 @@ namespace cheats_tools::ui
             drawn.pointed = favoritePointed();
         } else if (row.hovered) {
             PointedRow pointed{ .text = name,
-                .help = _lastActionWhyNot.empty() ? g_strings.get("frontPage.lastActionHelp") : g_strings.format("favorites.row.cannotRun", _lastActionWhyNot) };
+                .help = _lastActionWhyNot.empty() ? common::text("frontPage.lastActionHelp") : common::formatText("favorites.row.cannotRun", _lastActionWhyNot) };
             _lastActionResult.tell(pointed);
             drawn.pointed = std::move(pointed);
         }
@@ -502,12 +502,12 @@ namespace cheats_tools::ui
      */
     void ToolPanel::drawSpawned(Drawn& drawn)
     {
-        controls::sectionHeading(g_strings.get("frontPage.spawned"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+        controls::sectionHeading(common::text("frontPage.spawned"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
         const auto& spawns = _tracker.spawns().spawns();
         if (spawns.empty()) {
-            ui::drawText(g_strings.get("frontPage.nothingSpawned"), controls::rowWidth());
+            ui::drawText(common::text("frontPage.nothingSpawned"), controls::rowWidth());
         }
-        const auto removeText = g_strings.get("frontPage.remove");
+        const auto removeText = common::text("frontPage.remove");
         std::size_t noStop = 0;
         std::optional<int> removeSpawn;
         for (const auto& spawn : spawns) {
@@ -516,10 +516,10 @@ namespace cheats_tools::ui
             const auto many = left == 1 ? "one" : "many";
             const auto label = spawn.kind == actors::SpawnKind::PowerArmor
                                    ? spawn.name
-                                   : g_strings.format("frontPage.spawnRow",
+                                   : common::formatText("frontPage.spawnRow",
                                          spawn.name,
-                                         left == spawn.count ? std::to_string(left) : g_strings.format("frontPage.spawnLeft", left, spawn.count),
-                                         g_strings.get(std::format("frontPage.spawnAs.{}.{}", many, actors::dispositionId(spawn.disposition))));
+                                         left == spawn.count ? std::to_string(left) : common::formatText("frontPage.spawnLeft", left, spawn.count),
+                                         common::text(std::format("frontPage.spawnAs.{}.{}", many, actors::dispositionId(spawn.disposition))));
             const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
                 { .key = key,
                     .label = label,
@@ -551,35 +551,35 @@ namespace cheats_tools::ui
     std::string ToolPanel::spawnHelp(const actors::Spawn& spawn) const
     {
         if (spawn.kind == actors::SpawnKind::PowerArmor) {
-            auto help = spawn.where.empty() ? g_strings.format("frontPage.placedWhen", spawn.when) : g_strings.format("frontPage.placedWhenWhere", spawn.when, spawn.where);
+            auto help = spawn.where.empty() ? common::formatText("frontPage.placedWhen", spawn.when) : common::formatText("frontPage.placedWhenWhere", spawn.when, spawn.where);
             if (_actions.spawnStates) {
                 const auto states = _actions.spawnStates(spawn);
                 if (states.worn) {
-                    help += " " + g_strings.get("frontPage.spawnWorn");
+                    help += " " + common::text("frontPage.spawnWorn");
                 } else if (states.nearestMeters) {
-                    help += " " + g_strings.format("frontPage.spawnDistance", static_cast<int>(*states.nearestMeters + 0.5f));
+                    help += " " + common::formatText("frontPage.spawnDistance", static_cast<int>(*states.nearestMeters + 0.5f));
                 }
             }
-            return help + " " + g_strings.get("frontPage.frameRemoveHelp");
+            return help + " " + common::text("frontPage.frameRemoveHelp");
         }
-        auto help = spawn.where.empty() ? g_strings.format("frontPage.spawnWhen", spawn.when) : g_strings.format("frontPage.spawnWhenWhere", spawn.when, spawn.where);
+        auto help = spawn.where.empty() ? common::formatText("frontPage.spawnWhen", spawn.when) : common::formatText("frontPage.spawnWhenWhere", spawn.when, spawn.where);
         if (_actions.spawnStates) {
             const auto states = _actions.spawnStates(spawn);
             std::vector<std::string> parts;
             if (states.dead > 0) {
-                parts.push_back(g_strings.format("frontPage.spawnDead", states.dead));
+                parts.push_back(common::formatText("frontPage.spawnDead", states.dead));
             }
             if (states.inCombat > 0) {
-                parts.push_back(g_strings.format("frontPage.spawnInCombat", states.inCombat));
+                parts.push_back(common::formatText("frontPage.spawnInCombat", states.inCombat));
             }
             if (!parts.empty()) {
-                help += " " + g_strings.format("frontPage.spawnStates", parts.size() == 1 ? parts[0] : parts[0] + ", " + parts[1]);
+                help += " " + common::formatText("frontPage.spawnStates", parts.size() == 1 ? parts[0] : parts[0] + ", " + parts[1]);
             }
             if (states.nearestMeters) {
-                help += " " + g_strings.format("frontPage.spawnNearest", static_cast<int>(*states.nearestMeters + 0.5f));
+                help += " " + common::formatText("frontPage.spawnNearest", static_cast<int>(*states.nearestMeters + 0.5f));
             }
         }
-        return help + " " + g_strings.get("frontPage.spawnRemoveHelp");
+        return help + " " + common::text("frontPage.spawnRemoveHelp");
     }
 
     /**
@@ -603,7 +603,7 @@ namespace cheats_tools::ui
                 drawn.pointed = std::move(pointed);
             }
         }
-        const auto runText = g_strings.get("row.run");
+        const auto runText = common::text("row.run");
         const auto found = shownPageFound();
         const std::string* section = nullptr;
         for (std::size_t place = 0; place < page.rows.size(); ++place) {
@@ -613,11 +613,11 @@ namespace cheats_tools::ui
                 continue;
             }
             if (!pageRow.section.empty() && (!section || *section != pageRow.section)) {
-                controls::sectionHeading(g_strings.get(sectionKey(area, page, pageRow.section)), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+                controls::sectionHeading(common::text(sectionKey(area, page, pageRow.section)), ImGui::GetCursorScreenPos().x + controls::rowWidth());
             }
             section = &pageRow.section;
             const auto key = actionKey(action->id);
-            const auto name = g_strings.get(key);
+            const auto name = common::text(key);
             const auto nameFound = foundIn(_searchQuery, name);
             const auto kind = rowKindOf(*action);
             if (kind == RowKind::Switch) {
@@ -644,7 +644,7 @@ namespace cheats_tools::ui
                 }
             } else {
                 const auto buttonKey = key + ".button";
-                const auto buttonText = g_strings.has(buttonKey) ? g_strings.get(buttonKey) : runText;
+                const auto buttonText = common::Texts::get().has(buttonKey) ? common::text(buttonKey) : runText;
                 const bool hasAmount = !pageRow.stops.empty();
                 auto& stop = _rowStops[action->id];
                 const RowFavorite favorite{ .action = action->id,
@@ -655,7 +655,7 @@ namespace cheats_tools::ui
                         .stops = pageRow.stops,
                         .buttonText =
                             [&](const int amount) {
-                                return hasAmount && g_strings.has(buttonKey) ? g_strings.format(buttonKey, amount) : buttonText;
+                                return hasAmount && common::Texts::get().has(buttonKey) ? common::formatText(buttonKey, amount) : buttonText;
                             },
                         .tone = action->actionClass == actions::ActionClass::Destructive ? controls::Tone::Error : controls::Tone::Normal,
                         .exactAmount = hasAmount,
@@ -766,12 +766,12 @@ namespace cheats_tools::ui
                 notDone = &entry.result;
             }
         }
-        auto result = notDone ? actions::ActionResult::failed(g_strings.format("frontPage.resetFailed", entries.size() - turnedOff, notDone->message))
-                              : actions::ActionResult::done(g_strings.format("frontPage.resetDone", turnedOff));
+        auto result = notDone ? actions::ActionResult::failed(common::formatText("frontPage.resetFailed", entries.size() - turnedOff, notDone->message))
+                              : actions::ActionResult::done(common::formatText("frontPage.resetDone", turnedOff));
         for (const auto& entry : entries) {
             result.data.emplace_back(entry.id, entry.result.isDone());
         }
-        rememberResult(RESET_ALL_KEY, g_strings.get(RESET_ALL_KEY), result);
+        rememberResult(RESET_ALL_KEY, common::text(RESET_ALL_KEY), result);
         return result;
     }
 
@@ -900,16 +900,16 @@ namespace cheats_tools::ui
             ImGui::Dummy(ImVec2(width, height));
         };
         const auto textColor = ImGui::GetColorU32(ImGuiCol_Text);
-        drawLine(g_strings.get(prefix + ".title"), textColor, look().titleFontSize);
-        drawLine(g_strings.get(prefix + ".text"), textColor, look().bodyFontSize);
+        drawLine(common::text(prefix + ".title"), textColor, look().titleFontSize);
+        drawLine(common::text(prefix + ".text"), textColor, look().bodyFontSize);
         const bool blocked = saveBlocked();
         if (blocked) {
-            drawLine(g_strings.get("confirm.saveBlocked"), colors().warning, look().bodyFontSize);
+            drawLine(common::text("confirm.saveBlocked"), colors().warning, look().bodyFontSize);
         }
 
-        const auto verb = g_strings.get(prefix + ".verb");
-        const auto saveFirst = g_strings.get("confirm.saveFirst");
-        const auto cancel = g_strings.get("confirm.cancel");
+        const auto verb = common::text(prefix + ".verb");
+        const auto saveFirst = common::text("confirm.saveFirst");
+        const auto cancel = common::text("confirm.cancel");
         const std::array buttons{ controls::DialogButton{ .label = verb, .look = controls::ButtonLook::Danger },
             controls::DialogButton{ .label = saveFirst, .look = controls::ButtonLook::Secondary, .disabled = blocked },
             controls::DialogButton{ .label = cancel, .look = controls::ButtonLook::Quiet } };
@@ -1047,6 +1047,28 @@ namespace cheats_tools::ui
     }
 
     /**
+     * The texts loaded in another language since the last draw, as Mods Config FO4 VR's menu picks one: every view takes
+     * the texts it keeps again, and the search finds its pages and rows by their names in it.
+     */
+    void ToolPanel::followTextsLanguage()
+    {
+        const auto& language = common::Texts::get().language();
+        if (language == _textsLanguage) {
+            return;
+        }
+        _textsLanguage = language;
+        for (const auto& area : _areas) {
+            for (const auto& page : area.pages) {
+                if (page.view) {
+                    page.view->textsChanged();
+                }
+            }
+        }
+        _searchStale = true;
+        _lastActionStale = true;
+    }
+
+    /**
      * Gives the search field a query, and ends its edit: as Clear does with none, and for devbench, which types no keys.
      */
     void ToolPanel::setSearchQuery(std::string query)
@@ -1071,15 +1093,15 @@ namespace cheats_tools::ui
         _searchQuery = search::SearchQuery(_query);
         std::vector<search::SearchArea> texts;
         for (const auto& area : _areas) {
-            auto& areaText = texts.emplace_back(search::SearchArea{ .name = g_strings.get(areaKey(area)) });
+            auto& areaText = texts.emplace_back(search::SearchArea{ .name = common::text(areaKey(area)) });
             for (const auto& page : area.pages) {
-                auto& pageText = areaText.pages.emplace_back(search::SearchPage{ .name = g_strings.get(pageKey(area, page)) });
+                auto& pageText = areaText.pages.emplace_back(search::SearchPage{ .name = common::text(pageKey(area, page)) });
                 if (page.view) {
                     pageText.viewCount = page.view->search(_searchQuery);
                 }
                 for (std::size_t place = 0; place < page.rows.size(); ++place) {
                     if (_registry.find(page.rows[place].actionId)) {
-                        pageText.rows.push_back({ .place = place, .name = g_strings.get(actionKey(page.rows[place].actionId)) });
+                        pageText.rows.push_back({ .place = place, .name = common::text(actionKey(page.rows[place].actionId)) });
                     }
                 }
             }

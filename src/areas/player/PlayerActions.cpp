@@ -12,10 +12,9 @@
 #include "Config.h"
 #include "areas/developer/SessionActions.h"
 #include "areas/items/Inventory.h"
+#include "core/common/Texts.h"
 #include "game/GameSettings.h"
-#include "strings/Strings.h"
 
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -166,29 +165,29 @@ namespace
 
     ActionResult noGame()
     {
-        return ActionResult::refused(g_strings.get("player.noGame"));
+        return ActionResult::refused(common::text("player.noGame"));
     }
 
     std::string actionName(const std::string& id)
     {
-        return g_strings.get("action." + id);
+        return common::text("action." + id);
     }
 
     ActionResult switched(const std::string& id, const bool on)
     {
-        auto result = ActionResult::done(g_strings.format(on ? "player.cheat.on" : "player.cheat.off", actionName(id)));
+        auto result = ActionResult::done(common::formatText(on ? "player.cheat.on" : "player.cheat.off", actionName(id)));
         result.data = { { "on", on } };
         return result;
     }
 
     ActionResult outOfRange(const std::string& id, const float min, const float max)
     {
-        return ActionResult::refused(g_strings.format("player.value.range", actionName(id), min, max));
+        return ActionResult::refused(common::formatText("player.value.range", actionName(id), min, max));
     }
 
     ActionResult valueSet(const std::string& id, const float value)
     {
-        auto result = ActionResult::done(g_strings.format("player.value.set", actionName(id), value));
+        auto result = ActionResult::done(common::formatText("player.value.set", actionName(id), value));
         result.data = { { "value", value } };
         return result;
     }
@@ -265,7 +264,7 @@ namespace
                 };
             }
             if (!holdSetting(setting, heldValue, std::move(onPutBack))) {
-                return ActionResult::failed(g_strings.format("player.noSetting", setting));
+                return ActionResult::failed(common::formatText("player.noSetting", setting));
             }
             if (carryWeight) {
                 refreshCarryWeight(*p);
@@ -364,7 +363,7 @@ namespace
      */
     ValueSpec ofMaximum(const float value, const float min, const float max)
     {
-        return { .value = value, .min = min, .max = (std::max)(max, min), .detail = g_strings.format("player.value.ofMax", value, max) };
+        return { .value = value, .min = min, .max = (std::max)(max, min), .detail = common::formatText("player.value.ofMax", value, max) };
     }
 
     /**
@@ -378,7 +377,7 @@ namespace
             .step = 0.05f,
             .decimals = 2,
             .unit = "×",
-            .detail = g_strings.format("player.value.default", "1.00×") };
+            .detail = common::formatText("player.value.default", "1.00×") };
     }
 
     /**
@@ -431,7 +430,7 @@ namespace
                 return ValueSpec{ .value = base,
                     .min = 1.0f,
                     .max = (std::max)(static_cast<float>(cap), base),
-                    .detail = g_strings.get(cap == SPECIAL_CAP ? "player.special.capped" : "player.special.uncapped") };
+                    .detail = common::text(cap == SPECIAL_CAP ? "player.special.capped" : "player.special.uncapped") };
             }) };
     }
 
@@ -443,11 +442,11 @@ namespace
     std::string carryDetail(RE::PlayerCharacter& player)
     {
         const float total = player.GetActorValue(*actorValues().carryWeight);
-        const auto defaultText = g_strings.format("player.value.default", "0");
+        const auto defaultText = common::formatText("player.value.default", "0");
         if (player.inventoryList) {
             const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
             if (const float carried = player.inventoryList->cachedWeight; carried >= 0.0f) {
-                return g_strings.format("player.carryWeight.carrying", carried, total) + " " + defaultText;
+                return common::formatText("player.carryWeight.carrying", carried, total) + " " + defaultText;
             }
         }
         return defaultText;
@@ -628,7 +627,7 @@ namespace cheats_tools::areas::player
                           const auto& ap = *actorValues().actionPoints;
                           setCurrent(*p, ap, p->GetPermanentActorValue(ap));
                           logger::info("Player: restored");
-                          return ActionResult::done(g_strings.get("player.restore.done"));
+                          return ActionResult::done(common::text("player.restore.done"));
                       } });
         registry.add(valueAction(
             CARRY_WEIGHT_BONUS,
@@ -677,7 +676,7 @@ namespace cheats_tools::areas::player
                     .min = MIN_JUMP_HEIGHT,
                     .max = ROW_MAX_JUMP_HEIGHT,
                     .step = 10.0f,
-                    .detail = g_strings.format("player.value.default", std::format("{:.0f}", settingDefault(JUMP_HEIGHT_SETTING))) };
+                    .detail = common::formatText("player.value.default", std::format("{:.0f}", settingDefault(JUMP_HEIGHT_SETTING))) };
             }));
 
         for (std::size_t stat = 0; stat < SPECIAL_STATS.size(); ++stat) {
@@ -695,11 +694,11 @@ namespace cheats_tools::areas::player
                          // the game's own level-up, as the console's setlevel: it only raises the level, with the perk points,
                          // health and experience of each level it passes
                          if (value < p->GetLevel()) {
-                             return ActionResult::refused(g_strings.format("player.level.lower", p->GetLevel()));
+                             return ActionResult::refused(common::formatText("player.level.lower", p->GetLevel()));
                          }
                          p->RaiseLevelTo(static_cast<std::uint32_t>(value));
                          logger::info("Player: level set to {}, now {}", value, p->GetLevel());
-                         auto result = ActionResult::done(g_strings.format("player.level.done", p->GetLevel()));
+                         auto result = ActionResult::done(common::formatText("player.level.done", p->GetLevel()));
                          result.data = { { "level", static_cast<int>(p->GetLevel()) } };
                          return result;
                      } };
@@ -721,7 +720,7 @@ namespace cheats_tools::areas::player
                           // direct: the amount as given, with no bonus from Intelligence or perks, as Game.RewardPlayerXP's abDirect
                           p->RewardExperience(static_cast<float>(count), true, nullptr, nullptr);
                           logger::info("Player: {} XP given", count);
-                          auto result = ActionResult::done(g_strings.format("player.addXP.done", count));
+                          auto result = ActionResult::done(common::formatText("player.addXP.done", count));
                           result.data = { { "count", count } };
                           return result;
                       } });
@@ -737,7 +736,7 @@ namespace cheats_tools::areas::player
                           const int points = (std::min)(static_cast<int>(static_cast<std::uint8_t>(p->perkCount)) + count, MAX_PERK_POINTS);
                           p->SetPerkCount(static_cast<std::uint8_t>(points));
                           logger::info("Player: {} perk points added, {} to spend", count, points);
-                          auto result = ActionResult::done(g_strings.format("player.addPerkPoints.done", count, points));
+                          auto result = ActionResult::done(common::formatText("player.addPerkPoints.done", count, points));
                           result.data = { { "perkPoints", points } };
                           return result;
                       } });

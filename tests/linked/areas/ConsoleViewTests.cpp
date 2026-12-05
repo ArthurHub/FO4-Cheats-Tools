@@ -9,8 +9,8 @@
 #include "../ui/TestPanel.h"
 #include "areas/developer/console/ConsoleActions.h"
 #include "areas/developer/console/ConsoleView.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
+#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using areas::developer::console::ConsoleView;
@@ -37,7 +37,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             view = std::make_shared<ConsoleView>(areas::developer::console::ConsoleViewHost{ .startCapture =
                                                                                                  [] {
                                                                                                      return true;
@@ -71,9 +71,9 @@ TEST_CASE("ConsoleView: the page has its command line and its buttons")
     TestSetup setup;
 
     CHECK(targetAt("row", "console.commandLine"));
-    CHECK(targetAt(BUTTON, strings::g_strings.get("console.earlier")));
-    CHECK(targetAt(BUTTON, strings::g_strings.get("console.later")));
-    CHECK(targetAt(BUTTON, strings::g_strings.get("console.run")));
+    CHECK(targetAt(BUTTON, common::text("console.earlier")));
+    CHECK(targetAt(BUTTON, common::text("console.later")));
+    CHECK(targetAt(BUTTON, common::text("console.run")));
 }
 
 TEST_CASE("ConsoleView: Run runs the command line, keeps it in the history and empties the line")
@@ -82,7 +82,7 @@ TEST_CASE("ConsoleView: Run runs the command line, keeps it in the history and e
     setup.view->setCommandLine("tgm");
     drawFrames(setup.panel, 1);
 
-    pressTarget(setup.panel, BUTTON, strings::g_strings.get("console.run"));
+    pressTarget(setup.panel, BUTTON, common::text("console.run"));
     CHECK(setup.ran == std::vector<std::string>{ "tgm" });
     CHECK(setup.view->commandLine().empty());
     CHECK(setup.view->history().commands() == std::vector<std::string>{ "tgm" });
@@ -97,11 +97,11 @@ TEST_CASE("ConsoleView: Earlier and Later recall the history")
     }
     drawFrames(setup.panel, 1);
 
-    pressTarget(setup.panel, BUTTON, strings::g_strings.get("console.earlier"));
+    pressTarget(setup.panel, BUTTON, common::text("console.earlier"));
     CHECK(setup.view->commandLine() == "tcl");
-    pressTarget(setup.panel, BUTTON, strings::g_strings.get("console.earlier"));
+    pressTarget(setup.panel, BUTTON, common::text("console.earlier"));
     CHECK(setup.view->commandLine() == "tgm");
-    pressTarget(setup.panel, BUTTON, strings::g_strings.get("console.later"));
+    pressTarget(setup.panel, BUTTON, common::text("console.later"));
     CHECK(setup.view->commandLine() == "tcl");
 }
 

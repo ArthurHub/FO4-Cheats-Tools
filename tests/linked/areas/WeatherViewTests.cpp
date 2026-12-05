@@ -9,8 +9,8 @@
 #include "../ui/TestPanel.h"
 #include "areas/world/WeatherActions.h"
 #include "areas/world/WeatherView.h"
-#include "strings/EmbeddedStrings.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
+#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using areas::world::WeatherView;
@@ -49,7 +49,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadEmbeddedStrings();
+            strings::loadTexts("en");
             view = std::make_shared<WeatherView>(areas::world::WeatherHost{ .list =
                                                                                 [this] {
                                                                                     return &list;

@@ -4,8 +4,9 @@
 #include "areas/developer/console/GameConsole.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/game/Console.h"
+#include "core/game/GameTranslations.h"
 #include "game/GameSettings.h"
-#include "strings/EmbeddedStrings.h"
+#include "strings/ModTexts.h"
 
 // F4SE's entry points, which hand its calls to the mod: the framework sets up logging and the config, then calls onModLoaded
 F4CF_PLUGIN_EXPORTS()
@@ -23,12 +24,11 @@ namespace cheats_tools
     }
 
     /**
-     * F4SE load, before the game's data loads: the texts, the held settings' way into the game, the actions and the
-     * panel's areas, the quick launch entry, and the mod's devbench tool.
+     * F4SE load, before the game's data loads: the held settings' way into the game, the actions and the panel's areas,
+     * and the mod's devbench tool.
      */
     void CheatsToolsFO4::onModLoaded(const F4SE::LoadInterface*)
     {
-        strings::loadEmbeddedStrings();
         _sessionTracker.settings().setAccess(game::settingAccess());
         _modules = areas::makeModules({ .registry = _actionRegistry, .tracker = _sessionTracker, .panel = _toolPanel });
         ui::setFavoriteStars(&_favoriteStars);
@@ -37,7 +37,6 @@ namespace cheats_tools
         g_config.subscribeForConfigChangedEvent("CheatsToolsFO4VR_areas", [this](const std::string&) {
             _toolPanel.setAreas(areas::panelAreas(_modules));
         });
-        _gamePanel.registerQuickLaunch();
         // a move minimizes the panel, from its row or from anywhere else, so the player sees where Go took them
         _actionRegistry.addRunListener([this](const actions::Action& action, const actions::Params&, const actions::ActionResult& result) {
             if (result.isDone() && std::ranges::contains(areas::navigation::MOVES, action.id)) {
@@ -87,10 +86,13 @@ namespace cheats_tools
     }
 
     /**
-     * Once, when the game finishes loading: set up what lives for the whole run, such as the VR UI.
+     * Once, when the game finishes loading: the texts in the game's language (Mods Config FO4 VR's menu's, where it gives
+     * one), the quick launch entry, which names them, then what lives for the whole run, such as the VR UI.
      */
     void CheatsToolsFO4::onGameLoaded()
     {
+        strings::loadTexts(f4cf::game::gameLanguage());
+        _gamePanel.registerQuickLaunch();
         for (const auto& module : _modules) {
             module->onGameDataLoaded();
         }

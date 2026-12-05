@@ -42,6 +42,11 @@ namespace cheats_tools::areas::favorites
         std::optional<ui::PointedRow> draw(float width, float height) override;
         void shown(bool searching) override;
 
+        void textsChanged() override
+        {
+            _list.markStale();
+        }
+
         // the favorites as the page last read them, which it lists until it is shown again
         [[nodiscard]] const cheats_tools::favorites::FavoritesRead& favorites() const
         {

@@ -15,10 +15,10 @@
 #include "actors/SpawnRegistry.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
+#include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
 #include "items/GameText.h"
 #include "search/Search.h"
-#include "strings/Strings.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::actors::Disposition;
@@ -26,7 +26,6 @@ using cheats_tools::actors::NpcEntry;
 using cheats_tools::actors::NpcIndex;
 using cheats_tools::actors::NpcType;
 using cheats_tools::actors::SpawnKind;
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -181,16 +180,16 @@ namespace
     {
         std::vector<std::string> sentences;
         if (actors > 0) {
-            sentences.push_back(actors > 1 ? g_strings.format("actors.removeSpawned.done", actors) : g_strings.get("actors.removeSpawned.doneOne"));
+            sentences.push_back(actors > 1 ? common::formatText("actors.removeSpawned.done", actors) : common::text("actors.removeSpawned.doneOne"));
         }
         if (frames > 0) {
-            sentences.push_back(frames > 1 ? g_strings.format("actors.removeSpawned.frames", frames) : g_strings.get("actors.removeSpawned.frameOne"));
+            sentences.push_back(frames > 1 ? common::formatText("actors.removeSpawned.frames", frames) : common::text("actors.removeSpawned.frameOne"));
         }
         if (sentences.empty()) {
-            sentences.push_back(g_strings.get("actors.removeSpawned.none"));
+            sentences.push_back(common::text("actors.removeSpawned.none"));
         }
         if (keptWorn) {
-            sentences.push_back(g_strings.get("actors.removeSpawned.wornKept"));
+            sentences.push_back(common::text("actors.removeSpawned.wornKept"));
         }
         std::string message;
         for (const auto& sentence : sentences) {
@@ -435,7 +434,7 @@ namespace
             return name;
         }
         const auto key = std::format("frontPage.spawnAs.{}.{}", params.getInt("count") == 1 ? "one" : "many", as);
-        return g_strings.format("favorites.describe.spawn", name, g_strings.get(key));
+        return common::formatText("favorites.describe.spawn", name, common::text(key));
     }
 
     /**
@@ -469,18 +468,18 @@ namespace
     {
         const auto player = loadedPlayer();
         if (!player || !player->GetParentCell()) {
-            return ActionResult::refused(g_strings.get("actors.spawn.noGame"));
+            return ActionResult::refused(common::text("actors.spawn.noGame"));
         }
         const auto& ref = params.getForm("npc");
         const auto record = findNpc(ref);
         const auto npc = record ? RE::TESForm::GetFormByID<RE::TESNPC>(record->formId) : nullptr;
         if (!npc) {
-            return ActionResult::refused(g_strings.format("actors.spawn.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(common::formatText("actors.spawn.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         const auto& asId = params.getString("as");
         const auto asked = cheats_tools::actors::dispositionById(asId);
         if (!asked) {
-            return ActionResult::refused(g_strings.format("actors.spawn.badAs", asId));
+            return ActionResult::refused(common::formatText("actors.spawn.badAs", asId));
         }
         const bool unique = npc->IsUnique();
         const auto disposition = unique ? Disposition::Neutral : *asked;
@@ -513,7 +512,7 @@ namespace
             ++placed;
         }
         if (placed == 0) {
-            return ActionResult::failed(g_strings.format("actors.spawn.failed", record->name));
+            return ActionResult::failed(common::formatText("actors.spawn.failed", record->name));
         }
         const auto index = cheats_tools::areas::actors::npcIndex();
         const auto number = g_spawns->add({ .record = record->formId,
@@ -526,8 +525,8 @@ namespace
             .where = placeName(*player),
             .references = std::move(references) });
         logger::info("Spawn {}: {} of {} x {} ({:08X}) as {}", number, placed, count, record->name, record->formId, cheats_tools::actors::dispositionId(disposition));
-        const auto as = g_strings.get(std::format("actors.as.{}", cheats_tools::actors::dispositionId(disposition)));
-        auto result = ActionResult::done(g_strings.format(unique ? "actors.spawn.doneUnique" : "actors.spawn.done", placed, record->name, as));
+        const auto as = common::text(std::format("actors.as.{}", cheats_tools::actors::dispositionId(disposition)));
+        auto result = ActionResult::done(common::formatText(unique ? "actors.spawn.doneUnique" : "actors.spawn.done", placed, record->name, as));
         result.data = { { "spawn", number },
             { "placed", placed },
             { "first", std::format("0x{:08X}", first) },
@@ -542,23 +541,23 @@ namespace
     ActionResult removeSpawn(const Params& params)
     {
         if (!loadedPlayer()) {
-            return ActionResult::refused(g_strings.get("actors.spawn.noGame"));
+            return ActionResult::refused(common::text("actors.spawn.noGame"));
         }
         const auto number = params.getInt("spawn");
         const auto spawn = g_spawns->find(number);
         if (!spawn) {
-            return ActionResult::refused(g_strings.format("actors.removeSpawn.notFound", number));
+            return ActionResult::refused(common::formatText("actors.removeSpawn.notFound", number));
         }
         const auto worn = wornFrameId();
         if (worn != 0 && std::ranges::contains(spawn->references, worn)) {
-            return ActionResult::refused(g_strings.get("actors.removeSpawn.worn"));
+            return ActionResult::refused(common::text("actors.removeSpawn.worn"));
         }
         const auto name = spawn->name;
         const auto kind = spawn->kind;
         const auto removed = removeReferences(*g_spawns->remove(number));
         logger::info("Spawn {}: {} x {} removed", number, removed, name);
         if (kind == SpawnKind::PowerArmor && removed > 0) {
-            auto result = ActionResult::done(g_strings.format("actors.removeSpawn.frameDone", name));
+            auto result = ActionResult::done(common::formatText("actors.removeSpawn.frameDone", name));
             result.data = { { "removed", removed }, { "frames", removed }, { "keptWorn", false } };
             return result;
         }
@@ -572,7 +571,7 @@ namespace
     ActionResult removeSpawned(const Params&)
     {
         if (!loadedPlayer()) {
-            return ActionResult::refused(g_strings.get("actors.spawn.noGame"));
+            return ActionResult::refused(common::text("actors.spawn.noGame"));
         }
         const auto worn = wornFrameId();
         const auto keep = [worn](const cheats_tools::actors::Spawn& spawn) {

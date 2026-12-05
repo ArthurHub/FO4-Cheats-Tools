@@ -8,10 +8,9 @@
 #include <vector>
 
 #include "areas/GameForms.h"
-#include "strings/Strings.h"
+#include "core/common/Texts.h"
 #include "tool/QueryArgs.h"
 
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -71,7 +70,7 @@ namespace
             return {};
         }
         const auto name = weatherName(*weather);
-        return params.getBool("blend") ? g_strings.format("favorites.describe.weatherBlended", name) : name;
+        return params.getBool("blend") ? common::formatText("favorites.describe.weatherBlended", name) : name;
     }
 
     json weatherJson(RE::TESWeather* weather)
@@ -115,7 +114,7 @@ namespace
 
     ActionResult noGame()
     {
-        return ActionResult::refused(g_strings.get("world.noGame"));
+        return ActionResult::refused(common::text("world.noGame"));
     }
 
     ActionResult setWeather(const Params& params)
@@ -128,7 +127,7 @@ namespace
         const auto form = cheats_tools::areas::formOf(ref);
         const auto weather = form ? form->As<RE::TESWeather>() : nullptr;
         if (!weather) {
-            return ActionResult::refused(g_strings.format("world.weather.notFound", ref.plugin, ref.localId));
+            return ActionResult::refused(common::formatText("world.weather.notFound", ref.plugin, ref.localId));
         }
         const bool blend = params.getBool("blend");
         if (blend) {
@@ -150,8 +149,8 @@ namespace
             : blend ? "blending in"
                     : "set",
             g_hold.on ? ", held" : "");
-        auto result = ActionResult::done(queued && sky->currentWeather ? g_strings.format("world.weather.blendAfter", name, weatherName(*sky->currentWeather))
-                                                                       : g_strings.format(blend ? "world.weather.blend" : "world.weather.set", name));
+        auto result = ActionResult::done(queued && sky->currentWeather ? common::formatText("world.weather.blendAfter", name, weatherName(*sky->currentWeather))
+                                                                       : common::formatText(blend ? "world.weather.blend" : "world.weather.set", name));
         result.data = { { "weather", name }, { "blend", blend } };
         return result;
     }
@@ -168,7 +167,7 @@ namespace
         if (on) {
             const auto weather = sky->currentWeather;
             if (!weather) {
-                return ActionResult::refused(g_strings.get("world.weather.none"));
+                return ActionResult::refused(common::text("world.weather.none"));
             }
             g_hold = { .on = true, .weather = weather };
             logger::info("World: weather {} ({:08X}) held", weatherName(*weather), weather->GetFormID());
@@ -176,7 +175,7 @@ namespace
             g_hold = {};
             logger::info("World: weather released");
         }
-        auto result = ActionResult::done(on ? g_strings.format("world.weather.held", weatherName(*g_hold.weather)) : g_strings.get("world.weather.released"));
+        auto result = ActionResult::done(on ? common::formatText("world.weather.held", weatherName(*g_hold.weather)) : common::text("world.weather.released"));
         result.data = { { "on", on } };
         return result;
     }
@@ -213,7 +212,7 @@ namespace cheats_tools::areas::world
                 },
             .onName =
                 [] {
-                    return g_strings.format("world.weather.heldName", g_hold.weather ? weatherName(*g_hold.weather) : "");
+                    return common::formatText("world.weather.heldName", g_hold.weather ? weatherName(*g_hold.weather) : "");
                 },
             .isOverride = true });
     }

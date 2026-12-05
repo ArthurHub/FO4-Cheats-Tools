@@ -42,6 +42,11 @@ namespace cheats_tools::areas::items
         std::size_t search(const search::SearchQuery& query) override;
         void shown(bool searching) override;
 
+        void textsChanged() override
+        {
+            _list.markStale();
+        }
+
         // the ids of the sets the list shows, in its order, as it last took them
         [[nodiscard]] std::vector<std::string> shownSets() const;
 

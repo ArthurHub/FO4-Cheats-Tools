@@ -67,6 +67,11 @@ namespace cheats_tools::areas::items
         std::size_t search(const search::SearchQuery& query) override;
         void shown(bool searching) override;
 
+        void textsChanged() override
+        {
+            _list.markStale();
+        }
+
         void setSource(std::size_t source);
         void setFilter(std::size_t filter);
 

@@ -8,16 +8,15 @@
 
 #include <imgui_internal.h>
 
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Rows.h"
 #include "core/imgui/controls/Targets.h"
-#include "strings/Strings.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 #include "ui/SectionedListPane.h"
 
-using cheats_tools::strings::g_strings;
 using cheats_tools::world::KIND_COUNT;
 using cheats_tools::world::KIND_IDS;
 using cheats_tools::world::Weather;
@@ -47,7 +46,7 @@ namespace
      */
     std::string kindName(const WeatherKind kind)
     {
-        return g_strings.get("weather.kind." + kindId(kind));
+        return common::text("weather.kind." + kindId(kind));
     }
 
     /**
@@ -88,9 +87,9 @@ namespace cheats_tools::areas::world
             { .id = "WeatherRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "weather.section",
-                .empty = g_strings.get(!list                   ? "weather.notReadYet"
-                                       : _list.query().empty() ? "weather.none"
-                                                               : "weather.nothingMatches"),
+                .empty = common::text(!list                   ? "weather.notReadYet"
+                                      : _list.query().empty() ? "weather.none"
+                                                              : "weather.nothingMatches"),
                 .leadHeight = look().controlHeight + (_weatherFolded ? 0.0f : rowStep * WEATHER_ROWS),
                 .lead =
                     [&](const float left, const float top) {
@@ -165,13 +164,13 @@ namespace cheats_tools::areas::world
         if (row.pressed) {
             controls::get().pulse();
         }
-        const auto name = g_strings.get("weather.section");
+        const auto name = common::text("weather.section");
         if (row.shown) {
             controls::drawFoldingHeading(name, pos, width, _weatherFolded);
             controls::targets().add(controls::target::ROW, WEATHER_SECTION_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = name, .help = g_strings.get(_weatherFolded ? "weather.section.weather.helpFolded" : "weather.section.weather.help") };
+            pointed = ui::PointedRow{ .text = name, .help = common::text(_weatherFolded ? "weather.section.weather.helpFolded" : "weather.section.weather.help") };
         }
         return pointed;
     }
@@ -188,25 +187,25 @@ namespace cheats_tools::areas::world
         const float rowStep = look().controlHeight + look().space2;
 
         ImGui::SetCursorPos(ImVec2(left, top));
-        const auto nowName = g_strings.get(NOW_KEY);
-        controls::labelledValue(nowName, now ? now->name : g_strings.get("weather.now.none"), { .slot = ui::slotWidth(), .key = NOW_KEY });
+        const auto nowName = common::text(NOW_KEY);
+        controls::labelledValue(nowName, now ? now->name : common::text("weather.now.none"), { .slot = ui::slotWidth(), .key = NOW_KEY });
         if (ImGui::IsItemHovered()) {
-            auto help = g_strings.get("weather.now.help");
+            auto help = common::text("weather.now.help");
             if (now && !now->plugin.empty()) {
-                help += " " + g_strings.format("weather.from", now->plugin);
+                help += " " + common::formatText("weather.from", now->plugin);
             }
             if (now && !now->blendingFrom.empty()) {
-                help += " " + g_strings.format("weather.now.blending", now->blendingFrom, std::lround(now->blended * 100.0f));
+                help += " " + common::formatText("weather.now.blending", now->blendingFrom, std::lround(now->blended * 100.0f));
             }
             if (now && !now->next.empty()) {
-                help += " " + g_strings.format("weather.now.next", now->next);
+                help += " " + common::formatText("weather.now.next", now->next);
             }
             pointed = ui::PointedRow{ .text = nowName, .help = help };
         }
 
-        const auto offText = g_strings.get("row.off");
-        const auto onText = g_strings.get("row.on");
-        const auto holdName = g_strings.get(std::string("action.") + HOLD_WEATHER);
+        const auto offText = common::text("row.off");
+        const auto onText = common::text("row.on");
+        const auto holdName = common::text(std::string("action.") + HOLD_WEATHER);
         const bool held = _host.held();
         ImGui::SetCursorPos(ImVec2(left, top + rowStep));
         bool hold = held;
@@ -236,7 +235,7 @@ namespace cheats_tools::areas::world
         if (onStar) {
             pointed = ui::favoritePointed();
         } else if (holdHovered) {
-            ui::PointedRow row{ .text = holdName, .help = g_strings.get(std::string("action.") + HOLD_WEATHER + ".help") };
+            ui::PointedRow row{ .text = holdName, .help = common::text(std::string("action.") + HOLD_WEATHER + ".help") };
             if (_resultHold) {
                 _result.tell(row);
             }
@@ -244,10 +243,10 @@ namespace cheats_tools::areas::world
         }
 
         ImGui::SetCursorPos(ImVec2(left, top + rowStep * 2.0f));
-        const auto blendName = g_strings.get(BLEND_KEY);
+        const auto blendName = common::text(BLEND_KEY);
         controls::labelledSwitcher(blendName, _blend, { .slot = ui::slotWidth(), .key = BLEND_KEY }, offText.c_str(), onText.c_str());
         if (ImGui::IsItemHovered()) {
-            pointed = ui::PointedRow{ .text = blendName, .help = g_strings.get("weather.blend.help") };
+            pointed = ui::PointedRow{ .text = blendName, .help = common::text("weather.blend.help") };
         }
         return pointed;
     }
@@ -263,7 +262,7 @@ namespace cheats_tools::areas::world
         const auto& weather = list.weathers()[place];
         const auto key = std::format("{}:0x{:X}", weather.record.plugin, weather.record.localId);
         const auto found = foundRanges(_list.query(), weather.name);
-        const auto nowTag = g_strings.get("weather.tag.now");
+        const auto nowTag = common::text("weather.tag.now");
         const bool showing = now && now->formId == weather.record.formId;
         std::size_t stop = 0;
         const ui::RowFavorite favorite{ .action = SET_WEATHER,
@@ -273,7 +272,7 @@ namespace cheats_tools::areas::world
                 .label = weather.name,
                 .buttonText =
                     [](int) {
-                        return g_strings.get("weather.set");
+                        return common::text("weather.set");
                     },
                 .enabled = now.has_value(),
                 .mark = _resultWeather == place ? _result.mark() : controls::Mark::None,
@@ -295,7 +294,7 @@ namespace cheats_tools::areas::world
             pointed = ui::favoritePointed();
         } else if (drawn.hovered) {
             ui::PointedRow row{ .text = weather.name,
-                .help = g_strings.format("weather.row.help", weather.record.plugin, g_strings.get("weather.kind." + kindId(weather.kind) + ".a")) };
+                .help = common::formatText("weather.row.help", weather.record.plugin, common::text("weather.kind." + kindId(weather.kind) + ".a")) };
             if (_resultWeather == place) {
                 _result.tell(row);
             }

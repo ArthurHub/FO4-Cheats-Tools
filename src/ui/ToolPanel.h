@@ -172,6 +172,7 @@ namespace cheats_tools::ui
         std::size_t onCount(const Page& page) const;
         std::optional<std::pair<const Area*, const Page*>> pageOf(const std::string& actionId) const;
         void pageShown();
+        void followTextsLanguage();
         bool showSearchedPageAgain(std::size_t area, std::size_t page);
 
         actions::ActionRegistry& _registry;
@@ -223,6 +224,9 @@ namespace cheats_tools::ui
 
         // what a press on Minimize or Close asks, done after the frame is drawn
         std::function<void()> _afterFrame;
+
+        // the language of the texts the panel last drew in, which the views' kept texts are in: none before the first draw
+        std::string _textsLanguage;
 
         // another page is shown since the last draw, which starts at its top
         bool _pageChanged = true;

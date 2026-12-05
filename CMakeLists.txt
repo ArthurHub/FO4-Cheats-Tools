@@ -96,7 +96,6 @@ source_group(TREE ${ROOT_DIR} FILES ${headers} ${sources} ${inls})
 list(APPEND resource_files
   "${ROOT_DIR}/data/config/CheatsToolsFO4.toml"
   "${ROOT_DIR}/data/strings/CheatsToolsFO4_en.txt"
-  "${ROOT_DIR}/data/strings/CheatsToolsFO4_flat_en.txt"
   "${ROOT_DIR}/data/config/ConsoleShortcuts.toml"
 )
 # NOTE: Additional resources added here
@@ -247,6 +246,7 @@ add_custom_target(package_mod
           "-DROOT_DIR=${ROOT_DIR}"
           "-DBUILD_DIR=${BUILD_DIR}"
           "-DGAME_DATA_DIR=${GAME_DATA_DIR}"
+          "-DFRAMEWORK_DIR=${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}"
           "-DTARGET_FILE=$<TARGET_FILE:${PROJECT_NAME}>"
           "-DTARGET_PDB_FILE=$<TARGET_PDB_FILE:${PROJECT_NAME}>"
           "-DCONFIG=$<CONFIG>"

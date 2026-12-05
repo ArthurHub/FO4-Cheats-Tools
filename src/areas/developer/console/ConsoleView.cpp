@@ -4,6 +4,7 @@
 
 #include "ConsoleActions.h"
 #include "ConsoleCommands.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Buttons.h"
 #include "core/imgui/controls/Frames.h"
 #include "core/imgui/controls/Icons.h"
@@ -13,12 +14,9 @@
 #include "core/imgui/controls/Targets.h"
 #include "core/imgui/controls/Text.h"
 #include "core/imgui/controls/TextInputs.h"
-#include "strings/Strings.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -112,7 +110,7 @@ namespace cheats_tools::areas::developer::console
     {
         if (!_host.startCapture() && !_captureFailedShown) {
             _captureFailedShown = true;
-            _lines.push_back({ .text = g_strings.get("console.notCaptured"), .error = true });
+            _lines.push_back({ .text = common::text("console.notCaptured"), .error = true });
         }
         if (!_shortcutsRead) {
             readShortcutsFile();
@@ -156,7 +154,7 @@ namespace cheats_tools::areas::developer::console
         }
         auto read = readShortcuts(_host.shortcutsFile);
         if (!read.error.empty()) {
-            _lines.push_back({ .text = g_strings.format("console.shortcuts.notRead", read.error), .error = true });
+            _lines.push_back({ .text = common::formatText("console.shortcuts.notRead", read.error), .error = true });
             return;
         }
         _shortcuts = std::move(read.shortcuts);
@@ -195,14 +193,14 @@ namespace cheats_tools::areas::developer::console
                 readShortcutsFile();
             }
         }
-        const auto title = g_strings.get("console.shortcuts");
+        const auto title = common::text("console.shortcuts");
         if (row.shown) {
             const std::array counts{ controls::MarkedCount{ .mark = controls::CountMark::None, .text = std::to_string(_shortcuts.size()), .color = colors().muted } };
             controls::drawFoldingHeading(title, pos, width, _shortcutsFolded, counts);
             controls::targets().add(controls::target::ROW, "console.shortcuts", ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = title, .help = g_strings.get(_shortcutsFolded ? "console.shortcuts.helpFolded" : "console.shortcuts.help") };
+            pointed = ui::PointedRow{ .text = title, .help = common::text(_shortcutsFolded ? "console.shortcuts.helpFolded" : "console.shortcuts.help") };
         }
         return pointed;
     }
@@ -219,10 +217,10 @@ namespace cheats_tools::areas::developer::console
         if (ImGui::BeginChild("ConsoleShortcuts", ImVec2(width, shortcutRowsHeight()), ImGuiChildFlags_None, ImGuiWindowFlags_None)) {
             if (_shortcuts.empty()) {
                 const auto at = ImGui::GetCursorScreenPos();
-                controls::drawText(at.x + controls::headingTextInset(), at.x + width, at.y, look().controlHeight, colors().muted, g_strings.get("console.shortcuts.none"));
+                controls::drawText(at.x + controls::headingTextInset(), at.x + width, at.y, look().controlHeight, colors().muted, common::text("console.shortcuts.none"));
                 ImGui::Dummy(ImVec2(width, look().controlHeight));
             }
-            const auto runText = g_strings.get("console.run");
+            const auto runText = common::text("console.run");
             const auto selected = _host.selectedReference();
             for (std::size_t i = 0; i < _shortcuts.size(); ++i) {
                 std::size_t noStop = 0;
@@ -249,7 +247,8 @@ namespace cheats_tools::areas::developer::console
                 } else if (drawn.hovered) {
                     const auto& commands = _shortcutCommands[i];
                     pointed = ui::PointedRow{ .text = _shortcuts[i].name,
-                        .help = selected.empty() ? g_strings.format("console.shortcut.help", commands) : g_strings.format("console.shortcut.helpSelected", commands, selected) };
+                        .help =
+                            selected.empty() ? common::formatText("console.shortcut.help", commands) : common::formatText("console.shortcut.helpSelected", commands, selected) };
                 }
             }
         }
@@ -375,7 +374,7 @@ namespace cheats_tools::areas::developer::console
                 pointed = std::move(latest);
             }
             if (!pointed && ImGui::IsWindowHovered()) {
-                pointed = ui::PointedRow{ .text = g_strings.get("console.output.name"), .help = g_strings.get("console.output.help") };
+                pointed = ui::PointedRow{ .text = common::text("console.output.name"), .help = common::text("console.output.help") };
             }
         }
         ImGui::EndChild();
@@ -391,7 +390,7 @@ namespace cheats_tools::areas::developer::console
      */
     std::optional<ui::PointedRow> ConsoleView::drawLatest(const ImVec2& corner)
     {
-        const auto label = _unseen > 0 ? g_strings.format(_unseen == 1 ? "console.latest.newOne" : "console.latest.new", _unseen) : g_strings.get("console.latest");
+        const auto label = _unseen > 0 ? common::formatText(_unseen == 1 ? "console.latest.newOne" : "console.latest.new", _unseen) : common::text("console.latest");
         const float arrowWidth = look().controlHeight * 0.5f;
         const float buttonWidth = controls::textWidth(label) + arrowWidth + look().space3 * 2.0f + look().space1;
         const ImRect box(ImVec2(corner.x - buttonWidth, corner.y - look().controlHeight), corner);
@@ -406,11 +405,11 @@ namespace cheats_tools::areas::developer::console
         controls::drawButtonFrame(box, hovered, ImGui::IsItemActive());
         drawVerticalArrow(ImVec2(box.Min.x + look().space3 + arrowWidth * 0.5f, box.GetCenter().y), false, colors().accent);
         controls::drawText(box.Min.x + look().space3 + arrowWidth + look().space1, box.Max.x, box.Min.y, box.GetHeight(), colors().accent, label);
-        controls::targets().add(controls::target::BUTTON, g_strings.get("console.latest"), box);
+        controls::targets().add(controls::target::BUTTON, common::text("console.latest"), box);
         if (!hovered) {
             return std::nullopt;
         }
-        return ui::PointedRow{ .text = g_strings.get("console.latest"), .help = g_strings.get("console.latest.help") };
+        return ui::PointedRow{ .text = common::text("console.latest"), .help = common::text("console.latest.help") };
     }
 
     /**
@@ -422,9 +421,9 @@ namespace cheats_tools::areas::developer::console
     {
         std::optional<ui::PointedRow> pointed;
         const float gap = look().space2;
-        const auto earlierText = g_strings.get("console.earlier");
-        const auto laterText = g_strings.get("console.later");
-        const auto runText = g_strings.get("console.run");
+        const auto earlierText = common::text("console.earlier");
+        const auto laterText = common::text("console.later");
+        const auto runText = common::text("console.run");
 
         // the buttons from the right
         auto runBox = buttonBox(0.0f, pos.y, runText);
@@ -437,7 +436,7 @@ namespace cheats_tools::areas::developer::console
         // the selected reference at the field's right, which a command without a reference acts on: the text is what
         // the field has left of it
         const auto selected = _host.selectedReference();
-        const auto selectedText = selected.empty() ? g_strings.get("console.noSelection") : selected;
+        const auto selectedText = selected.empty() ? common::text("console.noSelection") : selected;
         const float padding = controls::textInputPadding();
         ImGui::PushFont(nullptr, look().detailFontSize);
         const float selectedWidth =
@@ -458,8 +457,8 @@ namespace cheats_tools::areas::developer::console
             ImGui::SetCursorScreenPos(fieldBox.Min);
             pressed = ImGui::InvisibleButton(COMMAND_ID, fieldBox.GetSize());
             if (ImGui::IsItemHovered()) {
-                pointed = ui::PointedRow{ .text = g_strings.get("console.commandLine"),
-                    .help = selected.empty() ? g_strings.get("console.commandLine.help") : g_strings.format("console.commandLine.helpSelected", selected) };
+                pointed = ui::PointedRow{ .text = common::text("console.commandLine"),
+                    .help = selected.empty() ? common::text("console.commandLine.help") : common::formatText("console.commandLine.helpSelected", selected) };
             }
             controls::targets().add(controls::target::ROW, "console.commandLine", fieldBox);
         }
@@ -473,7 +472,7 @@ namespace cheats_tools::areas::developer::console
         if (!controls::get().isTextEdited(id)) {
             if (_commandLine.empty()) {
                 ImGui::PushFont(nullptr, look().detailFontSize);
-                controls::drawText(textBox.Min.x + padding, textBox.Max.x, textBox.Min.y, textBox.GetHeight(), colors().muted, g_strings.get("console.commandLine.placeholder"));
+                controls::drawText(textBox.Min.x + padding, textBox.Max.x, textBox.Min.y, textBox.GetHeight(), colors().muted, common::text("console.commandLine.placeholder"));
                 ImGui::PopFont();
             } else {
                 controls::drawText(textBox.Min.x + padding, textBox.Max.x, textBox.Min.y, textBox.GetHeight(), controls::get().tone(controls::Tone::Normal).color, _commandLine);
@@ -492,8 +491,8 @@ namespace cheats_tools::areas::developer::console
         controls::drawText(crosshairLeft + CROSSHAIR_SIZE + look().space1, selectedBox.Max.x - padding, selectedBox.Min.y, selectedBox.GetHeight(), colors().muted, selectedText);
         ImGui::PopFont();
         if (ImGui::IsMouseHoveringRect(selectedBox.Min, selectedBox.Max) && ImGui::IsWindowHovered()) {
-            pointed = ui::PointedRow{ .text = g_strings.get("console.selected"),
-                .help = selected.empty() ? g_strings.get("console.selected.helpNone") : g_strings.format("console.selected.help", selected) };
+            pointed = ui::PointedRow{ .text = common::text("console.selected"),
+                .help = selected.empty() ? common::text("console.selected.helpNone") : common::formatText("console.selected.help", selected) };
         }
 
         // the keyboard's Enter ends the edit and runs the line
@@ -507,7 +506,7 @@ namespace cheats_tools::areas::developer::console
             }
         }
         if (hovered) {
-            pointed = ui::PointedRow{ .text = earlierText, .help = g_strings.get("console.earlier.help") };
+            pointed = ui::PointedRow{ .text = earlierText, .help = common::text("console.earlier.help") };
         }
         if (arrowButton("##later", laterBox, false, _history.hasLater(), laterText, hovered)) {
             if (const auto recalled = _history.later()) {
@@ -515,13 +514,13 @@ namespace cheats_tools::areas::developer::console
             }
         }
         if (hovered) {
-            pointed = ui::PointedRow{ .text = laterText, .help = g_strings.get("console.later.help") };
+            pointed = ui::PointedRow{ .text = laterText, .help = common::text("console.later.help") };
         }
         ImGui::BeginDisabled(_commandLine.empty() && !edited);
         const bool run = controls::button(runText.c_str(), runBox, controls::ButtonLook::Primary);
         ImGui::EndDisabled();
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            pointed = ui::PointedRow{ .text = runText, .help = g_strings.get("console.run.help") };
+            pointed = ui::PointedRow{ .text = runText, .help = common::text("console.run.help") };
         }
         if ((run || enter) && !_commandLine.empty()) {
             if (controls::get().isTextEdited(id)) {

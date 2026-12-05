@@ -8,6 +8,7 @@
 
 #include "ItemActions.h"
 #include "ModActions.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Choices.h"
 #include "core/imgui/controls/Frames.h"
 #include "core/imgui/controls/Labelled.h"
@@ -16,7 +17,6 @@
 #include "core/imgui/controls/Targets.h"
 #include "core/imgui/controls/Text.h"
 #include "core/perf/Perf.h"
-#include "strings/Strings.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 #include "ui/SectionedListPane.h"
@@ -25,7 +25,6 @@ using cheats_tools::items::ItemType;
 using cheats_tools::items::ModFit;
 using cheats_tools::items::ModIndex;
 using cheats_tools::items::ModSlot;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -98,7 +97,7 @@ namespace cheats_tools::areas::items
         const auto pos = ImGui::GetCursorScreenPos();
         const auto index = _host.index();
         if (!index) {
-            ui::drawMutedText(g_strings.get("items.mods.notReadYet"), width);
+            ui::drawMutedText(common::text("items.mods.notReadYet"), width);
             return std::nullopt;
         }
         readStacks(false);
@@ -110,11 +109,11 @@ namespace cheats_tools::areas::items
         const auto* shown = item();
         std::string empty;
         if (!shown) {
-            empty = g_strings.get("items.mods.noItem");
+            empty = common::text("items.mods.noItem");
         } else if (_fullFit.slots.empty() || (_fullFit.count() == 0 && _list.query().empty())) {
-            empty = g_strings.format("items.mods.nothingFits", shownName(*shown));
+            empty = common::formatText("items.mods.nothingFits", shownName(*shown));
         } else {
-            empty = g_strings.format("items.mods.nothingMatches", shownName(*shown));
+            empty = common::formatText("items.mods.nothingMatches", shownName(*shown));
         }
         // the pane reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
         // at the pane's edge, as the other pages'
@@ -287,7 +286,7 @@ namespace cheats_tools::areas::items
         std::vector<ui::ListSection> sections;
         for (const auto& slot : _fit.slots) {
             const auto id = std::format("{:08X}", slot.attachPoint);
-            const auto name = slot.legendary ? g_strings.get("items.mods.legendary") : slot.name;
+            const auto name = slot.legendary ? common::text("items.mods.legendary") : slot.name;
             sections.push_back({ .id = id, .name = name, .count = slot.mods.size(), .rows = slot.mods.size() });
         }
         const auto headings = sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain;
@@ -332,11 +331,11 @@ namespace cheats_tools::areas::items
                 return _stacks[other].formId == stack.formId;
             }) > 1;
             if (stack.held()) {
-                _optionDetails.push_back(g_strings.get("items.mods.where.held"));
+                _optionDetails.push_back(common::text("items.mods.where.held"));
             } else if (stack.worn()) {
-                _optionDetails.push_back(g_strings.get("items.mods.where.worn"));
+                _optionDetails.push_back(common::text("items.mods.where.worn"));
             } else {
-                _optionDetails.push_back(twice ? g_strings.format("items.mods.where.stack", stack.stack + 1) : std::string());
+                _optionDetails.push_back(twice ? common::formatText("items.mods.where.stack", stack.stack + 1) : std::string());
             }
         }
     }
@@ -398,13 +397,13 @@ namespace cheats_tools::areas::items
     {
         std::optional<ui::PointedRow> pointed;
         ImGui::SetCursorScreenPos(pos);
-        std::string text = g_strings.get("items.mods.heading.none");
+        std::string text = common::text("items.mods.heading.none");
         if (const auto* shown = item()) {
             text = shownName(*shown);
             if (shown->held()) {
-                text += DOT + g_strings.get("items.mods.where.held");
+                text += DOT + common::text("items.mods.where.held");
             } else if (shown->worn()) {
-                text += DOT + g_strings.get("items.mods.where.worn");
+                text += DOT + common::text("items.mods.where.worn");
             }
         }
         const auto row = controls::addFoldingRow("##item", _itemFolded);
@@ -417,7 +416,7 @@ namespace cheats_tools::areas::items
             controls::targets().add(controls::target::ROW, HEADING_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = text, .help = g_strings.get(_itemFolded ? "items.mods.heading.helpFolded" : "items.mods.heading.help") };
+            pointed = ui::PointedRow{ .text = text, .help = common::text(_itemFolded ? "items.mods.heading.helpFolded" : "items.mods.heading.help") };
         }
         return pointed;
     }
@@ -431,7 +430,7 @@ namespace cheats_tools::areas::items
     {
         std::vector<std::string_view> texts;
         std::vector<std::string_view> details;
-        const auto none = g_strings.get("items.mods.item.none");
+        const auto none = common::text("items.mods.item.none");
         for (std::size_t option = 0; option < _options.size(); ++option) {
             texts.emplace_back(_optionNames[option]);
             details.emplace_back(_optionDetails[option]);
@@ -447,7 +446,7 @@ namespace cheats_tools::areas::items
                 chosen = option;
             }
         }
-        const auto label = g_strings.get(ITEM_KEY);
+        const auto label = common::text(ITEM_KEY);
         std::optional<std::size_t> pointedOption;
         ImGui::SetCursorScreenPos(pos);
         if (controls::labelledDropdown(label,
@@ -463,7 +462,7 @@ namespace cheats_tools::areas::items
             return ui::PointedRow{ .text = label, .help = std::string(texts[*pointedOption]) };
         }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            return ui::PointedRow{ .text = label, .help = g_strings.get(disabled ? "items.mods.item.helpNone" : "items.mods.item.help") };
+            return ui::PointedRow{ .text = label, .help = common::text(disabled ? "items.mods.item.helpNone" : "items.mods.item.help") };
         }
         return std::nullopt;
     }
@@ -477,14 +476,14 @@ namespace cheats_tools::areas::items
     {
         const auto* shown = item();
         const bool enabled = shown && !shown->equipped && !shown->powerArmor && itemRef(*shown);
-        const auto label = g_strings.get(EQUIP_KEY);
+        const auto label = common::text(EQUIP_KEY);
         std::size_t stop = 0;
         const auto drawn = ui::drawActionRow(pos,
             { .key = EQUIP_KEY,
                 .label = label,
                 .buttonText =
                     [](int) {
-                        return g_strings.get("items.mods.equip.button");
+                        return common::text("items.mods.equip.button");
                     },
                 .enabled = enabled,
                 .mark = _equipResultShown ? _equipResult.mark() : controls::Mark::None,
@@ -504,7 +503,7 @@ namespace cheats_tools::areas::items
         if (!drawn.hovered) {
             return std::nullopt;
         }
-        ui::PointedRow pointed{ .text = label, .help = shown ? equipHelp(*shown) : g_strings.get("items.mods.equip.none") };
+        ui::PointedRow pointed{ .text = label, .help = shown ? equipHelp(*shown) : common::text("items.mods.equip.none") };
         if (_equipResultShown) {
             _equipResult.tell(pointed);
         }
@@ -519,17 +518,17 @@ namespace cheats_tools::areas::items
     {
         const auto name = shownName(stack);
         if (stack.held()) {
-            return g_strings.format("items.mods.equip.held", name);
+            return common::formatText("items.mods.equip.held", name);
         }
         if (stack.worn()) {
-            return g_strings.format("items.mods.equip.worn", name);
+            return common::formatText("items.mods.equip.worn", name);
         }
         if (stack.powerArmor) {
-            return g_strings.format("items.mods.equip.powerArmor", name);
+            return common::formatText("items.mods.equip.powerArmor", name);
         }
         if (stack.target.kind == ItemType::Weapon) {
             const auto held = std::ranges::find_if(_stacks, &ModStack::held);
-            return held != _stacks.end() ? g_strings.format("items.mods.equip.replacesHeld", name, shownName(*held)) : g_strings.format("items.mods.equip.toHand", name);
+            return held != _stacks.end() ? common::formatText("items.mods.equip.replacesHeld", name, shownName(*held)) : common::formatText("items.mods.equip.toHand", name);
         }
         std::string replaced;
         for (const auto& other : _stacks) {
@@ -537,7 +536,7 @@ namespace cheats_tools::areas::items
                 replaced += (replaced.empty() ? "" : ", ") + shownName(other);
             }
         }
-        return replaced.empty() ? g_strings.format("items.mods.equip.wear", name) : g_strings.format("items.mods.equip.replacesWorn", name, replaced);
+        return replaced.empty() ? common::formatText("items.mods.equip.wear", name) : common::formatText("items.mods.equip.replacesWorn", name, replaced);
     }
 
     /**
@@ -555,8 +554,8 @@ namespace cheats_tools::areas::items
         const bool attached = slot.attached == place;
         const auto looseRef = entry.looseItem != 0 && _host.formRef ? _host.formRef(entry.looseItem) : std::nullopt;
         const bool removable = attached && slot.legendary;
-        const auto secondText = removable ? g_strings.get("items.mods.remove") : looseRef ? g_strings.get("items.mods.addLoose") : std::string();
-        const auto tag = attached ? g_strings.get("items.mods.tag.attached") : std::string();
+        const auto secondText = removable ? common::text("items.mods.remove") : looseRef ? common::text("items.mods.addLoose") : std::string();
+        const auto tag = attached ? common::text("items.mods.tag.attached") : std::string();
         const auto found = ui::foundIn(_list.query(), entry.name);
         const actions::FormRef modRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) };
         const ui::RowFavorite favorite{ .action = ATTACH_MOD,
@@ -568,7 +567,7 @@ namespace cheats_tools::areas::items
                 .label = entry.name,
                 .buttonText =
                     [](int) {
-                        return g_strings.get("action.items.attachMod.button");
+                        return common::text("action.items.attachMod.button");
                     },
                 .enabled = shown != nullptr,
                 .mark = _resultMod == place ? _result.mark() : controls::Mark::None,
@@ -625,20 +624,20 @@ namespace cheats_tools::areas::items
         const bool attached = slot.attached == place;
         std::vector<std::string> parts;
         if (slot.legendary) {
-            parts.push_back(attached ? g_strings.get("items.mods.row.legendaryAttached") : g_strings.format("items.mods.row.legendaryFrom", plugin));
+            parts.push_back(attached ? common::text("items.mods.row.legendaryAttached") : common::formatText("items.mods.row.legendaryFrom", plugin));
         } else {
-            parts.push_back(attached ? g_strings.format("items.mods.row.attached", slot.name) : g_strings.format("items.mods.row.from", plugin, slot.name));
+            parts.push_back(attached ? common::formatText("items.mods.row.attached", slot.name) : common::formatText("items.mods.row.from", plugin, slot.name));
         }
         if (!attached && slot.attached) {
             const auto& replaced = index.entries()[*slot.attached].name;
             if (!replaced.empty()) {
-                parts.push_back(g_strings.format("items.mods.row.replaces", replaced));
+                parts.push_back(common::formatText("items.mods.row.replaces", replaced));
             }
         }
         if (!slot.legendary && entry.looseItem != 0) {
-            parts.push_back(g_strings.get("items.mods.row.loose"));
+            parts.push_back(common::text("items.mods.row.loose"));
         }
-        parts.push_back(g_strings.get("items.mods.row.stays"));
+        parts.push_back(common::text("items.mods.row.stays"));
         std::string help;
         for (const auto& part : parts) {
             help += (help.empty() ? "" : " ") + part;

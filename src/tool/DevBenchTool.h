@@ -63,6 +63,8 @@ namespace cheats_tools::tool
         bool minimized = false;
         std::string page;
         std::string query;
+        // the language the texts are loaded in
+        std::string language;
         std::vector<std::string> on;
         std::optional<std::string> lastName;
         std::string lastStatus;

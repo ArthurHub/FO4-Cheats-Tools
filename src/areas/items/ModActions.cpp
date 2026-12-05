@@ -11,10 +11,9 @@
 #include "ItemScan.h"
 #include "ModScan.h"
 #include "areas/GameForms.h"
+#include "core/common/Texts.h"
 #include "items/GameText.h"
-#include "strings/Strings.h"
 
-using cheats_tools::strings::g_strings;
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
 using cheats_tools::areas::items::ModStack;
@@ -164,7 +163,7 @@ namespace
      */
     std::string notReady(const RE::PlayerCharacter* player, const ModIndex* index)
     {
-        return !player || !player->loadedData || !index ? g_strings.get("items.mods.notRead") : std::string();
+        return !player || !player->loadedData || !index ? common::text("items.mods.notRead") : std::string();
     }
 
     /**
@@ -396,12 +395,12 @@ namespace
         const auto& modRef = params.getForm("mod");
         const auto place = index->findForm(modRef.plugin, modRef.localId);
         if (!place) {
-            return ActionResult::refused(g_strings.format("items.attachMod.notFound", std::format("0x{:X}", modRef.localId), modRef.plugin));
+            return ActionResult::refused(common::formatText("items.attachMod.notFound", std::format("0x{:X}", modRef.localId), modRef.plugin));
         }
         const auto& entry = index->entries()[*place];
         const auto mod = RE::TESForm::GetFormByID<RE::BGSMod::Attachment::Mod>(entry.formId);
         if (!mod) {
-            return ActionResult::failed(g_strings.format("items.mods.noForm", std::format("{:08X}", entry.formId)));
+            return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", entry.formId)));
         }
         const auto name = modName(*index, entry.formId);
         const auto stacks = readStacks(*player);
@@ -409,36 +408,36 @@ namespace
         const ModStack* target = nullptr;
         if (!itemForm) {
             const auto& ref = params.getForm("item");
-            return ActionResult::refused(g_strings.format("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         if (*itemForm == 0) {
             const auto fitting = std::ranges::find_if(stacks, [&](const ModStack& stack) {
                 return stack.equipped && index->fits(*place, stack.target);
             });
             if (fitting == stacks.end()) {
-                return ActionResult::refused(g_strings.format("items.attachMod.nothingFits", name));
+                return ActionResult::refused(common::formatText("items.attachMod.nothingFits", name));
             }
             target = &*fitting;
         } else {
             target = givenStack(stacks, *itemForm, params.getInt("stack"));
             if (!target) {
                 const auto& ref = params.getForm("item");
-                return ActionResult::refused(g_strings.format("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+                return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
             }
             if (!index->fits(*place, target->target)) {
-                return ActionResult::refused(g_strings.format("items.attachMod.doesNotFit", target->name, name));
+                return ActionResult::refused(common::formatText("items.attachMod.doesNotFit", target->name, name));
             }
         }
         if (contains(target->target.attached, entry.formId)) {
-            return ActionResult::refused(g_strings.format("items.attachMod.already", name, target->name));
+            return ActionResult::refused(common::formatText("items.attachMod.already", name, target->name));
         }
         const auto item = RE::TESForm::GetFormByID<RE::TESBoundObject>(target->formId);
         if (!item) {
-            return ActionResult::failed(g_strings.format("items.mods.noForm", std::format("{:08X}", target->formId)));
+            return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", target->formId)));
         }
         const bool drawn = target->held() && player->GetWeaponMagicDrawn();
         if (!writeStackMod(*player, *item, *target, *mod, true)) {
-            return ActionResult::failed(g_strings.format("items.attachMod.notWritten", name, target->name));
+            return ActionResult::failed(common::formatText("items.attachMod.notWritten", name, target->name));
         }
         logger::info("Mods: attaching {} ({:08X}) to {} ({:08X}, stack {}{})",
             entry.name,
@@ -452,7 +451,7 @@ namespace
         const auto before = stacksWithMod(stacks, target->formId, entry.formId);
         const auto ask = std::make_shared<DrawAsk>();
         return ActionResult::pendingUntil(
-            g_strings.format("items.attachMod.attaching", name, target->name),
+            common::formatText("items.attachMod.attaching", name, target->name),
             [acted, before, ask]() -> std::optional<ActionResult> {
                 const auto now = stacksNow();
                 const auto modded = std::ranges::find_if(now, [&](const ModStack& stack) {
@@ -461,8 +460,8 @@ namespace
                 if (stacksWithMod(now, acted.formId, acted.mod) <= before || modded == now.end() || !drawnAgain(acted, *ask)) {
                     return std::nullopt;
                 }
-                auto result = modded->name != acted.name ? ActionResult::done(g_strings.format("items.attachMod.renamed", acted.modName, modded->name))
-                                                         : ActionResult::done(g_strings.format("items.attachMod.done", acted.modName, modded->name));
+                auto result = modded->name != acted.name ? ActionResult::done(common::formatText("items.attachMod.renamed", acted.modName, modded->name))
+                                                         : ActionResult::done(common::formatText("items.attachMod.done", acted.modName, modded->name));
                 addStackData(result, *modded);
                 logger::info("Mods: {}", result.message);
                 return result;
@@ -474,10 +473,10 @@ namespace
                     return stack.formId == acted.formId && contains(stack.target.attached, acted.mod) && stack.equipped == acted.equipped;
                 });
                 if (modded != now.end()) {
-                    return ActionResult::done(g_strings.format("items.mods.notDrawn", acted.modName, modded->name));
+                    return ActionResult::done(common::formatText("items.mods.notDrawn", acted.modName, modded->name));
                 }
-                return ActionResult::failed(stacksWithMod(now, acted.formId, acted.mod) > before ? g_strings.format("items.mods.notEquippedAgain", acted.modName, acted.name)
-                                                                                                 : g_strings.format("items.attachMod.timedOut", acted.modName, acted.name));
+                return ActionResult::failed(stacksWithMod(now, acted.formId, acted.mod) > before ? common::formatText("items.mods.notEquippedAgain", acted.modName, acted.name)
+                                                                                                 : common::formatText("items.attachMod.timedOut", acted.modName, acted.name));
             });
     }
 
@@ -505,7 +504,7 @@ namespace
         const bool fits = std::ranges::any_of(stacks, [&](const ModStack& stack) {
             return stack.equipped && index->fits(*place, stack.target);
         });
-        return fits ? std::string() : g_strings.format("items.attachMod.nothingFits", modName(*index, index->entries()[*place].formId));
+        return fits ? std::string() : common::formatText("items.attachMod.nothingFits", modName(*index, index->entries()[*place].formId));
     }
 
     /**
@@ -525,7 +524,7 @@ namespace
         const auto itemForm = itemFormOf(params);
         const auto& ref = params.getForm("item");
         if (!itemForm) {
-            return ActionResult::refused(g_strings.format("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         const ModStack* target = nullptr;
         if (*itemForm == 0) {
@@ -533,27 +532,27 @@ namespace
                 return stack.equipped && stack.legendary != 0;
             });
             if (legendary == stacks.end()) {
-                return ActionResult::refused(g_strings.get("items.removeLegendary.nothing"));
+                return ActionResult::refused(common::text("items.removeLegendary.nothing"));
             }
             target = &*legendary;
         } else {
             target = givenStack(stacks, *itemForm, params.getInt("stack"));
             if (!target) {
-                return ActionResult::refused(g_strings.format("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+                return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
             }
             if (target->legendary == 0) {
-                return ActionResult::refused(g_strings.format("items.removeLegendary.none", target->name));
+                return ActionResult::refused(common::formatText("items.removeLegendary.none", target->name));
             }
         }
         const auto item = RE::TESForm::GetFormByID<RE::TESBoundObject>(target->formId);
         const auto mod = RE::TESForm::GetFormByID<RE::BGSMod::Attachment::Mod>(target->legendary);
         if (!item || !mod) {
-            return ActionResult::failed(g_strings.format("items.mods.noForm", std::format("{:08X}", item ? target->legendary : target->formId)));
+            return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", item ? target->legendary : target->formId)));
         }
         const auto name = modName(*index, target->legendary);
         const bool drawn = target->held() && player->GetWeaponMagicDrawn();
         if (!writeStackMod(*player, *item, *target, *mod, false)) {
-            return ActionResult::failed(g_strings.format("items.removeLegendary.notWritten", name, target->name));
+            return ActionResult::failed(common::formatText("items.removeLegendary.notWritten", name, target->name));
         }
         logger::info("Mods: removing {} ({:08X}) from {} ({:08X}, stack {})", name, target->legendary, target->name, target->formId, target->stack);
 
@@ -563,7 +562,7 @@ namespace
         });
         const auto ask = std::make_shared<DrawAsk>();
         return ActionResult::pendingUntil(
-            g_strings.format("items.removeLegendary.removing", name, target->name),
+            common::formatText("items.removeLegendary.removing", name, target->name),
             [acted, before, ask]() -> std::optional<ActionResult> {
                 const auto now = stacksNow();
                 const auto left = std::ranges::count_if(now, [&](const ModStack& stack) {
@@ -575,7 +574,7 @@ namespace
                 if (left >= before || cleared == now.end() || !drawnAgain(acted, *ask)) {
                     return std::nullopt;
                 }
-                auto result = ActionResult::done(g_strings.format("items.removeLegendary.done", acted.modName, cleared->name));
+                auto result = ActionResult::done(common::formatText("items.removeLegendary.done", acted.modName, cleared->name));
                 addStackData(result, *cleared);
                 logger::info("Mods: {}", result.message);
                 return result;
@@ -590,10 +589,10 @@ namespace
                     return stack.formId == acted.formId && stack.legendary == 0 && stack.equipped == acted.equipped;
                 });
                 if (left < before && cleared != now.end()) {
-                    return ActionResult::done(g_strings.format("items.mods.notDrawn", acted.modName, cleared->name));
+                    return ActionResult::done(common::formatText("items.mods.notDrawn", acted.modName, cleared->name));
                 }
-                return ActionResult::failed(left < before ? g_strings.format("items.mods.notEquippedAgain", acted.modName, acted.name)
-                                                          : g_strings.format("items.removeLegendary.timedOut", acted.modName, acted.name));
+                return ActionResult::failed(left < before ? common::formatText("items.mods.notEquippedAgain", acted.modName, acted.name)
+                                                          : common::formatText("items.removeLegendary.timedOut", acted.modName, acted.name));
             });
     }
 
@@ -614,7 +613,7 @@ namespace
         const auto& ref = params.getForm("item");
         const auto itemForm = itemFormOf(params);
         if (itemForm && *itemForm == 0) {
-            return ActionResult::refused(g_strings.get("items.equip.noItem"));
+            return ActionResult::refused(common::text("items.equip.noItem"));
         }
         const auto stacks = readStacks(*player);
         const ModStack* target = nullptr;
@@ -627,13 +626,13 @@ namespace
             target = givenStack(stacks, *itemForm, params.getInt("stack"));
         }
         if (!target) {
-            return ActionResult::refused(g_strings.format("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         if (target->powerArmor) {
-            return ActionResult::refused(g_strings.format("items.equip.powerArmor", target->name));
+            return ActionResult::refused(common::formatText("items.equip.powerArmor", target->name));
         }
         if (target->equipped) {
-            return ActionResult::refused(g_strings.format(target->held() ? "items.equip.held" : "items.equip.worn", target->name));
+            return ActionResult::refused(common::formatText(target->held() ? "items.equip.held" : "items.equip.worn", target->name));
         }
 
         std::optional<RE::BGSObjectInstance> instance;
@@ -648,16 +647,16 @@ namespace
         }
         const auto manager = RE::ActorEquipManager::GetSingleton();
         if (!instance || !manager) {
-            return ActionResult::failed(g_strings.get("items.mods.callFailed"));
+            return ActionResult::failed(common::text("items.mods.callFailed"));
         }
         if (!manager->EquipObject(player, *instance, target->stack, 1, nullptr, false, false, true, true, false)) {
-            return ActionResult::failed(g_strings.format("items.equip.refusedByGame", target->name));
+            return ActionResult::failed(common::formatText("items.equip.refusedByGame", target->name));
         }
         logger::info("Mods: equipping {} ({:08X}, stack {})", target->name, target->formId, target->stack);
 
         const Acted acted{ .formId = target->formId, .name = target->name };
         return ActionResult::pendingUntil(
-            g_strings.format("items.equip.equipping", target->name),
+            common::formatText("items.equip.equipping", target->name),
             [acted]() -> std::optional<ActionResult> {
                 const auto now = stacksNow();
                 const auto equipped = std::ranges::find_if(now, [&](const ModStack& stack) {
@@ -666,13 +665,13 @@ namespace
                 if (equipped == now.end()) {
                     return std::nullopt;
                 }
-                auto result = ActionResult::done(g_strings.format("items.equip.done", equipped->name));
+                auto result = ActionResult::done(common::formatText("items.equip.done", equipped->name));
                 addStackData(result, *equipped);
                 return result;
             },
             cheats_tools::areas::items::MOD_TIMEOUT,
             [acted] {
-                return ActionResult::failed(g_strings.format("items.equip.timedOut", acted.name));
+                return ActionResult::failed(common::formatText("items.equip.timedOut", acted.name));
             });
     }
 

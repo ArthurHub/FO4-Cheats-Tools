@@ -7,11 +7,9 @@
 
 #include "ActionRows.h"
 #include "Drawing.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Rows.h"
 #include "core/imgui/controls/Targets.h"
-#include "strings/Strings.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -55,7 +53,7 @@ namespace
             controls::targets().add(controls::target::ROW, "section:" + section.id, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = cheats_tools::ui::PointedRow{ .text = section.name, .help = g_strings.format(help + (folded ? ".helpFolded" : ".help"), section.count) };
+            pointed = cheats_tools::ui::PointedRow{ .text = section.name, .help = common::formatText(help + (folded ? ".helpFolded" : ".help"), section.count) };
         }
         return pointed;
     }

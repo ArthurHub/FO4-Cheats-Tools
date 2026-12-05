@@ -5,15 +5,14 @@
 #include <utility>
 
 #include "NavigationActions.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Rows.h"
-#include "strings/Strings.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 
 using cheats_tools::navigation::Bookmark;
 using cheats_tools::navigation::BookmarkPlace;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -59,11 +58,11 @@ namespace cheats_tools::areas::navigation
             refresh();
         }
         auto pointed = drawHere();
-        controls::sectionHeading(g_strings.get("bookmarks.section"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+        controls::sectionHeading(common::text("bookmarks.section"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
         if (!_read.error.empty()) {
-            ui::drawMutedText(g_strings.format("bookmarks.fileError", _read.error), controls::rowWidth());
+            ui::drawMutedText(common::formatText("bookmarks.fileError", _read.error), controls::rowWidth());
         } else if (_shown.empty()) {
-            ui::drawMutedText(g_strings.get(_query.empty() ? "bookmarks.none" : "bookmarks.nothingMatches"), controls::rowWidth());
+            ui::drawMutedText(common::text(_query.empty() ? "bookmarks.none" : "bookmarks.nothingMatches"), controls::rowWidth());
         }
         for (const auto place : _shown) {
             if (auto rowPointed = drawBookmark(place)) {
@@ -71,7 +70,7 @@ namespace cheats_tools::areas::navigation
             }
         }
         if (_read.skipped > 0) {
-            ui::drawMutedText(g_strings.format("bookmarks.skipped", _read.skipped), controls::rowWidth());
+            ui::drawMutedText(common::formatText("bookmarks.skipped", _read.skipped), controls::rowWidth());
         }
         // a run's result can change the file as the rows are drawn
         if (_stale) {
@@ -133,9 +132,9 @@ namespace cheats_tools::areas::navigation
      */
     std::optional<ui::PointedRow> BookmarksView::drawHere()
     {
-        const auto label = g_strings.get(HERE_KEY);
-        const auto placeholder = g_strings.get("bookmarks.here.placeholder");
-        const auto button = g_strings.get("bookmarks.here.save");
+        const auto label = common::text(HERE_KEY);
+        const auto placeholder = common::text("bookmarks.here.placeholder");
+        const auto button = common::text("bookmarks.here.save");
         const auto drawn = _here.draw(ImGui::GetCursorScreenPos(),
             { .key = HERE_KEY,
                 .label = label,
@@ -156,7 +155,7 @@ namespace cheats_tools::areas::navigation
         if (!drawn.hovered) {
             return std::nullopt;
         }
-        ui::PointedRow pointed{ .text = label, .help = g_strings.get(drawn.onField ? "bookmarks.here.field.help" : std::string("action.") + BOOKMARK + ".help") };
+        ui::PointedRow pointed{ .text = label, .help = common::text(drawn.onField ? "bookmarks.here.field.help" : std::string("action.") + BOOKMARK + ".help") };
         _hereResult.tell(pointed);
         return pointed;
     }
@@ -173,7 +172,7 @@ namespace cheats_tools::areas::navigation
         const auto key = bookmarkKey(bookmark);
         const auto found = ui::foundIn(_query, bookmark.name);
         const auto available = _host.place ? _host.place(bookmark) : BookmarkPlace::Available;
-        const auto removeText = g_strings.get(std::string("action.") + REMOVE_BOOKMARK);
+        const auto removeText = common::text(std::string("action.") + REMOVE_BOOKMARK);
         const ui::RowFavorite favorite{ .action = GO_BOOKMARK, .params = { { "name", bookmark.name } } };
         std::size_t stop = 0;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
@@ -181,7 +180,7 @@ namespace cheats_tools::areas::navigation
                 .label = bookmark.name,
                 .buttonText =
                     [](int) {
-                        return g_strings.get(std::string("action.") + GO_BOOKMARK);
+                        return common::text(std::string("action.") + GO_BOOKMARK);
                     },
                 .enabled = available == BookmarkPlace::Available,
                 .mark = _resultName == bookmark.name ? _result.mark() : controls::Mark::None,
@@ -216,15 +215,15 @@ namespace cheats_tools::areas::navigation
         }
         std::string help;
         if (drawn.onSecond) {
-            help = g_strings.get(std::string("action.") + REMOVE_BOOKMARK + ".help");
+            help = common::text(std::string("action.") + REMOVE_BOOKMARK + ".help");
         } else {
             help = placeHelp(bookmark);
             if (available == BookmarkPlace::PluginMissing) {
-                help = g_strings.format("bookmarks.row.pluginMissing", bookmark.plugin) + " " + help;
+                help = common::formatText("bookmarks.row.pluginMissing", bookmark.plugin) + " " + help;
             } else if (available == BookmarkPlace::PlaceMissing) {
-                help = g_strings.format("bookmarks.row.placeMissing", bookmark.plugin) + " " + help;
+                help = common::formatText("bookmarks.row.placeMissing", bookmark.plugin) + " " + help;
             } else {
-                help += " " + g_strings.get("bookmarks.row.go");
+                help += " " + common::text("bookmarks.row.go");
             }
         }
         ui::PointedRow pointed{ .text = bookmark.name, .help = std::move(help) };
@@ -241,14 +240,14 @@ namespace cheats_tools::areas::navigation
     std::string BookmarksView::placeHelp(const Bookmark& bookmark) const
     {
         const auto placeText = bookmark.place.empty() ? std::format("{} 0x{:X}", bookmark.plugin, bookmark.localId) : bookmark.place;
-        const auto facing = g_strings.get(std::format("bookmarks.facing.{}", cheats_tools::navigation::compassPoint(bookmark.heading)));
+        const auto facing = common::text(std::format("bookmarks.facing.{}", cheats_tools::navigation::compassPoint(bookmark.heading)));
         const auto saved = cheats_tools::navigation::parseSaved(bookmark.saved);
         if (!saved) {
-            return g_strings.format("bookmarks.row.helpNoDate", placeText, facing);
+            return common::formatText("bookmarks.row.helpNoDate", placeText, facing);
         }
-        const auto month = g_strings.get(std::format("bookmarks.month.{}", saved->month));
+        const auto month = common::text(std::format("bookmarks.month.{}", saved->month));
         const auto date =
-            saved->year == currentYear() ? g_strings.format("bookmarks.date", saved->day, month) : g_strings.format("bookmarks.dateYear", saved->day, month, saved->year);
-        return g_strings.format("bookmarks.row.help", placeText, facing, date, std::format("{:02}:{:02}", saved->hour, saved->minute));
+            saved->year == currentYear() ? common::formatText("bookmarks.date", saved->day, month) : common::formatText("bookmarks.dateYear", saved->day, month, saved->year);
+        return common::formatText("bookmarks.row.help", placeText, facing, date, std::format("{:02}:{:02}", saved->hour, saved->minute));
     }
 }

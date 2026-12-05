@@ -6,10 +6,8 @@
 
 #include "SaveNames.h"
 #include "areas/navigation/NavigationActions.h"
+#include "core/common/Texts.h"
 #include "core/game/Console.h"
-#include "strings/Strings.h"
-
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -35,7 +33,7 @@ namespace
     {
         const auto place = cheats_tools::areas::navigation::readPosition();
         if (!place.value("loaded", false)) {
-            return ActionResult::refused(g_strings.get("developer.whereAmI.noCell"));
+            return ActionResult::refused(common::text("developer.whereAmI.noCell"));
         }
         const RE::NiPoint3 pos(place["position"][0].get<float>(), place["position"][1].get<float>(), place["position"][2].get<float>());
         const auto cellName = placeLabel(place["cell"]);
@@ -51,8 +49,8 @@ namespace
         const int minutes = static_cast<int>(std::floor(hour * 60.0f));
         const auto time = std::format("{:02}:{:02}", (minutes / 60) % 24, minutes % 60);
 
-        auto result = ActionResult::done(interior ? g_strings.format("developer.whereAmI.interior", cellName, pos.x, pos.y, pos.z, time, daysPassed)
-                                                  : g_strings.format("developer.whereAmI.exterior", cellName, worldspace, pos.x, pos.y, pos.z, time, daysPassed));
+        auto result = ActionResult::done(interior ? common::formatText("developer.whereAmI.interior", cellName, pos.x, pos.y, pos.z, time, daysPassed)
+                                                  : common::formatText("developer.whereAmI.exterior", cellName, worldspace, pos.x, pos.y, pos.z, time, daysPassed));
         result.data = { { "cell", cellName },
             { "cellFormId", place["cell"]["formId"].get<std::string>() },
             { "interior", interior },
@@ -85,18 +83,18 @@ namespace
     ActionResult saveGame(const Params& params)
     {
         if (cheats_tools::areas::developer::isSurvival()) {
-            return ActionResult::refused(g_strings.get("session.save.survival"));
+            return ActionResult::refused(common::text("session.save.survival"));
         }
         const auto& given = params.getString("name");
-        const auto name = cheats_tools::areas::developer::cleanSaveName(given.empty() ? timedName(g_strings.get("session.save.defaultName")) : given);
+        const auto name = cheats_tools::areas::developer::cleanSaveName(given.empty() ? timedName(common::text("session.save.defaultName")) : given);
         if (name.empty()) {
-            return ActionResult::refused(g_strings.get("session.save.noName"));
+            return ActionResult::refused(common::text("session.save.noName"));
         }
         logger::info("Session: save '{}'", name);
         f4cf::game::console::executeCommand(std::format("save \"{}\"", name));
 
-        auto result = ActionResult::pending(g_strings.format("session.save.saving", name), name, [name] {
-            auto saved = ActionResult::done(g_strings.format("session.save.saved", name));
+        auto result = ActionResult::pending(common::formatText("session.save.saving", name), name, [name] {
+            auto saved = ActionResult::done(common::formatText("session.save.saved", name));
             saved.data = { { "save", name } };
             return saved;
         });
@@ -110,7 +108,7 @@ namespace
     std::string saveFirstName(const Action& action)
     {
         const auto key = "action." + action.id;
-        return timedName(g_strings.format("session.save.before", g_strings.has(key) ? g_strings.get(key) : action.id));
+        return timedName(common::formatText("session.save.before", common::Texts::get().has(key) ? common::text(key) : action.id));
     }
 }
 
@@ -147,7 +145,7 @@ namespace cheats_tools::areas::developer
                 [&registry, &tracker](const Params&) {
                     const auto& last = tracker.lastAction();
                     if (!last) {
-                        return ActionResult::refused(g_strings.get("session.rerun.none"));
+                        return ActionResult::refused(common::text("session.rerun.none"));
                     }
                     // copies, as the run replaces the last action
                     const auto action = last->action;
@@ -163,7 +161,7 @@ namespace cheats_tools::areas::developer
                 [](const Params& params) {
                     g_testSwitchOn = params.getBool("on");
                     logger::info("Test switch: {}", g_testSwitchOn ? "on" : "off");
-                    return ActionResult::done(g_strings.get(g_testSwitchOn ? "developer.testSwitch.on" : "developer.testSwitch.off"));
+                    return ActionResult::done(common::text(g_testSwitchOn ? "developer.testSwitch.on" : "developer.testSwitch.off"));
                 },
             .isOn =
                 [] {
@@ -173,7 +171,7 @@ namespace cheats_tools::areas::developer
                 [] {
                     g_testSwitchOn = false;
                     logger::info("Test switch: off by Reset");
-                    return ActionResult::done(g_strings.get("developer.testSwitch.off"));
+                    return ActionResult::done(common::text("developer.testSwitch.off"));
                 } });
     }
 }

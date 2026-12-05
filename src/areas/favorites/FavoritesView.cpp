@@ -6,17 +6,16 @@
 #include <utility>
 #include <variant>
 
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Rows.h"
 #include "navigation/Bookmarks.h"
-#include "strings/Strings.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 #include "ui/SectionedListPane.h"
 
 using cheats_tools::favorites::Favorite;
 using cheats_tools::favorites::FavoriteSection;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -76,7 +75,7 @@ namespace cheats_tools::areas::favorites
             { .id = "FavoriteRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "favorites.section",
-                .empty = _read.error.empty() ? g_strings.get("favorites.page.none") : g_strings.format("favorites.page.fileError", _read.error),
+                .empty = _read.error.empty() ? common::text("favorites.page.none") : common::formatText("favorites.page.fileError", _read.error),
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
                     return drawFavorite(_sections[section].favorites[row]);
                 } });
@@ -112,7 +111,7 @@ namespace cheats_tools::areas::favorites
             for (const auto& section : _sections) {
                 const auto areaKey = "area." + section.area;
                 sections.push_back({ .id = section.area,
-                    .name = g_strings.has(areaKey) ? g_strings.get(areaKey) : section.area,
+                    .name = common::Texts::get().has(areaKey) ? common::text(areaKey) : section.area,
                     .count = section.favorites.size(),
                     .rows = section.favorites.size() });
             }
@@ -191,14 +190,14 @@ namespace cheats_tools::areas::favorites
     std::string FavoritesView::verb(const Favorite& favorite) const
     {
         const auto key = "action." + favorite.action + ".button";
-        if (!g_strings.has(key)) {
-            return g_strings.get("row.run");
+        if (!common::Texts::get().has(key)) {
+            return common::text("row.run");
         }
         // the defaults filled in, so a count left out of the file says the one it runs with
         const auto filled = _registry.favoriteParams(favorite.action, favorite.params);
         const auto values = std::get_if<actions::ParamValues>(&filled);
         const auto count = countOf(values ? *values : favorite.params);
-        return count ? g_strings.format(key, *count) : g_strings.get(key);
+        return count ? common::formatText(key, *count) : common::text(key);
     }
 
     /**
@@ -208,17 +207,18 @@ namespace cheats_tools::areas::favorites
     std::string FavoritesView::rowHelp(const std::size_t place, const bool kept) const
     {
         if (!_whyNot[place].empty()) {
-            return g_strings.format("favorites.row.cannotRun", _whyNot[place]);
+            return common::formatText("favorites.row.cannotRun", _whyNot[place]);
         }
         if (!kept) {
-            return g_strings.get("favorites.row.removed");
+            return common::text("favorites.row.removed");
         }
         const auto time = cheats_tools::navigation::parseSaved(_read.favorites[place].kept);
         if (!time) {
-            return g_strings.get("favorites.row.helpNoDate");
+            return common::text("favorites.row.helpNoDate");
         }
-        const auto month = g_strings.get(std::format("bookmarks.month.{}", time->month));
-        const auto date = time->year == currentYear() ? g_strings.format("bookmarks.date", time->day, month) : g_strings.format("bookmarks.dateYear", time->day, month, time->year);
-        return g_strings.format("favorites.row.help", date, std::format("{:02}:{:02}", time->hour, time->minute));
+        const auto month = common::text(std::format("bookmarks.month.{}", time->month));
+        const auto date =
+            time->year == currentYear() ? common::formatText("bookmarks.date", time->day, month) : common::formatText("bookmarks.dateYear", time->day, month, time->year);
+        return common::formatText("favorites.row.help", date, std::format("{:02}:{:02}", time->hour, time->minute));
     }
 }

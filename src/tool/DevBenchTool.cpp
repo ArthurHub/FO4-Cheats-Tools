@@ -5,11 +5,10 @@
 #include <stdexcept>
 
 #include "ActionJson.h"
+#include "core/common/Texts.h"
 #include "core/devbench/DevBench.h"
-#include "strings/Strings.h"
 #include "ui/Pages.h"
 
-using cheats_tools::strings::g_strings;
 using json = nlohmann::json;
 
 namespace
@@ -81,7 +80,8 @@ namespace cheats_tools::tool
             devbench::addAction({ .name = query.name, .description = query.description, .arguments = query.arguments, .handler = query.handler });
         }
         devbench::setStateProvider<ToolState>(
-            "panel: open, minimized, page (<area>.<page> or front), query; on: the ids of the temporary actions that are on; lastResult: the name, "
+            "panel: open, minimized, page (<area>.<page> or front), query, language (the texts' language, lower case); on: the ids of the temporary actions that are on; "
+            "lastResult: the name, "
             "status and message of the result the help line tells last, null before any; lastAction: the front page's last action, which "
             "session.rerun runs again (action, params, name: what its describe names, empty for the action's own, result), null before any; pending: the run waiting for a save "
             "(action, save, waitedMs), "
@@ -298,6 +298,7 @@ namespace cheats_tools::tool
         state.minimized = _host.isMinimized();
         state.page = shownPage();
         state.query = _panel.searchQuery();
+        state.language = common::Texts::get().language();
         for (const auto action : _tracker.onActions()) {
             state.on.push_back(action->id);
         }
@@ -344,7 +345,7 @@ namespace cheats_tools::tool
         if (state.confirmAction) {
             confirmation = { { "action", *state.confirmAction }, { "saveBlocked", state.confirmSaveBlocked } };
         }
-        return { { "panel", { { "open", state.open }, { "minimized", state.minimized }, { "page", state.page }, { "query", state.query } } },
+        return { { "panel", { { "open", state.open }, { "minimized", state.minimized }, { "page", state.page }, { "query", state.query }, { "language", state.language } } },
             { "on", state.on },
             { "lastResult", std::move(last) },
             { "lastAction", state.lastAction },

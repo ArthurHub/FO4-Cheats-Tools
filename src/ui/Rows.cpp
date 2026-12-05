@@ -4,12 +4,12 @@
 
 #include <imgui_internal.h>
 
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Frames.h"
 #include "core/imgui/controls/Icons.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Rows.h"
 #include "core/imgui/controls/Targets.h"
-#include "strings/Strings.h"
 
 namespace
 {
@@ -93,8 +93,8 @@ namespace cheats_tools::ui
     PointedRow favoritePointed()
     {
         const auto& star = g_pointedStar;
-        const auto help = star.pressedKey == star.key && !star.result.empty() ? star.result : strings::g_strings.get(star.kept ? "row.favorite.helpKept" : "row.favorite.help");
-        return { .text = strings::g_strings.get("row.favorite"), .help = help };
+        const auto help = star.pressedKey == star.key && !star.result.empty() ? star.result : common::text(star.kept ? "row.favorite.helpKept" : "row.favorite.help");
+        return { .text = common::text("row.favorite"), .help = help };
     }
 
     /**
@@ -105,8 +105,8 @@ namespace cheats_tools::ui
         namespace controls = f4cf::imgui::controls;
         const auto rowPos = ImGui::GetCursorScreenPos();
         bool flipped = row.on;
-        const auto offText = strings::g_strings.get("row.off");
-        const auto onText = strings::g_strings.get("row.on");
+        const auto offText = common::text("row.off");
+        const auto onText = common::text("row.on");
         SwitchDrawn drawn;
         drawn.pressed = controls::labelledSwitcher(row.name,
             flipped,

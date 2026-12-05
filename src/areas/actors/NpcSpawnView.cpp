@@ -7,6 +7,7 @@
 #include <imgui_internal.h>
 
 #include "ActorActions.h"
+#include "core/common/Texts.h"
 #include "core/imgui/controls/Choices.h"
 #include "core/imgui/controls/Frames.h"
 #include "core/imgui/controls/Labelled.h"
@@ -15,7 +16,6 @@
 #include "core/imgui/controls/Targets.h"
 #include "core/imgui/controls/Text.h"
 #include "core/perf/Perf.h"
-#include "strings/Strings.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
@@ -25,7 +25,6 @@ using cheats_tools::actors::Disposition;
 using cheats_tools::actors::NpcIndex;
 using cheats_tools::actors::NpcSource;
 using cheats_tools::actors::NpcType;
-using cheats_tools::strings::g_strings;
 
 namespace
 {
@@ -73,7 +72,7 @@ namespace cheats_tools::areas::actors
         const auto pos = ImGui::GetCursorScreenPos();
         const auto index = _host.index();
         if (!index) {
-            ui::drawMutedText(g_strings.get("actors.notReadYet"), width);
+            ui::drawMutedText(common::text("actors.notReadYet"), width);
             return std::nullopt;
         }
         if (_list.stale() || _shownIndex != index || _shownRevision != index->revision()) {
@@ -97,8 +96,8 @@ namespace cheats_tools::areas::actors
             { .id = "NpcRows",
                 .size = ImVec2(listWidth, std::max(rowStep, height - (listTop - pos.y))),
                 .headingHelp = "actors.section",
-                .empty = _matchesElsewhere > 0 ? g_strings.format("actors.matchesElsewhere", _matchesElsewhere)
-                                               : g_strings.get(_list.query().empty() ? "actors.nothingHere" : "actors.nothingMatches"),
+                .empty = _matchesElsewhere > 0 ? common::formatText("actors.matchesElsewhere", _matchesElsewhere)
+                                               : common::text(_list.query().empty() ? "actors.nothingHere" : "actors.nothingMatches"),
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
                     return drawNpc(*index, _sections[section].npcs[row]);
                 } });
@@ -110,11 +109,11 @@ namespace cheats_tools::areas::actors
             if (auto options = drawOptions(*index, ImVec2(pos.x, pinnedTop + rowStep * 3.0f), width, rowStep)) {
                 pointed = std::move(options);
             }
-            const auto fromHelp = g_strings.format("actors.from.help", index->count(_source, std::nullopt));
+            const auto fromHelp = common::formatText("actors.from.help", index->count(_source, std::nullopt));
             if (auto from = drawChoice(FROM_KEY, ImVec2(pos.x, pinnedTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, ALL_PLUGINS, fromHelp)) {
                 pointed = std::move(from);
             }
-            const auto typeHelp = g_strings.format("actors.type.help", index->count(_source, typeAt(_type)));
+            const auto typeHelp = common::formatText("actors.type.help", index->count(_source, typeAt(_type)));
             if (auto type = drawChoice(TYPE_KEY, ImVec2(pos.x, pinnedTop + rowStep), _type, _typePlaces, _typeNames, _typeCounts, std::nullopt, typeHelp)) {
                 pointed = std::move(type);
             }
@@ -188,7 +187,7 @@ namespace cheats_tools::areas::actors
      */
     std::string NpcSpawnView::typeName(const std::optional<NpcType> type) const
     {
-        return type ? g_strings.get("actors.type." + std::string(cheats_tools::actors::npcTypeId(*type))) : g_strings.get("actors.type.all");
+        return type ? common::text("actors.type." + std::string(cheats_tools::actors::npcTypeId(*type))) : common::text("actors.type.all");
     }
 
     /**
@@ -225,10 +224,10 @@ namespace cheats_tools::areas::actors
             }
             switch (source.kind) {
             case NpcSource::Kind::Common:
-                _sourceNames.push_back(g_strings.get("actors.source.common"));
+                _sourceNames.push_back(common::text("actors.source.common"));
                 break;
             case NpcSource::Kind::AllPlugins:
-                _sourceNames.push_back(g_strings.get("actors.source.all"));
+                _sourceNames.push_back(common::text("actors.source.all"));
                 break;
             default:
                 _sourceNames.push_back(index.plugins()[source.plugin]);
@@ -297,7 +296,7 @@ namespace cheats_tools::areas::actors
         if (_type != 0) {
             text += " \xC2\xB7 " + typeName(typeAt(_type));
         }
-        text += " \xC2\xB7 " + g_strings.get("actors.heading." + std::string(cheats_tools::actors::dispositionId(_disposition)));
+        text += " \xC2\xB7 " + common::text("actors.heading." + std::string(cheats_tools::actors::dispositionId(_disposition)));
         const auto row = controls::addFoldingRow("##filters", _filtersFolded);
         if (row.pressed) {
             controls::get().pulse();
@@ -308,7 +307,7 @@ namespace cheats_tools::areas::actors
             controls::targets().add(controls::target::ROW, FILTERS_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = text, .help = g_strings.get(_filtersFolded ? "actors.filters.helpFolded" : "actors.filters.help") };
+            pointed = ui::PointedRow{ .text = text, .help = common::text(_filtersFolded ? "actors.filters.helpFolded" : "actors.filters.help") };
         }
         return pointed;
     }
@@ -336,7 +335,7 @@ namespace cheats_tools::areas::actors
             texts.emplace_back(names[place]);
             details.emplace_back(counts[place]);
         }
-        const auto label = g_strings.get(key);
+        const auto label = common::text(key);
         std::optional<std::size_t> pointedOption;
         ImGui::SetCursorScreenPos(pos);
         if (controls::labelledDropdown(label, option, texts, { .slot = ui::slotWidth(), .key = key }, { .details = details, .ruleAfter = rule }, &pointedOption) &&
@@ -363,17 +362,17 @@ namespace cheats_tools::areas::actors
         std::array<std::string, 3> names;
         std::array<std::string_view, 3> texts;
         for (std::size_t place = 0; place < names.size(); ++place) {
-            names[place] = g_strings.get("actors.spawnAs." + std::string(cheats_tools::actors::DISPOSITION_IDS[place]));
+            names[place] = common::text("actors.spawnAs." + std::string(cheats_tools::actors::DISPOSITION_IDS[place]));
             texts[place] = names[place];
         }
-        const auto label = g_strings.get(SPAWN_AS_KEY);
+        const auto label = common::text(SPAWN_AS_KEY);
         auto chosen = static_cast<std::size_t>(_disposition);
         ImGui::SetCursorScreenPos(pos);
         if (controls::labelledStepper(label, chosen, texts, { .slot = ui::slotWidth(), .key = SPAWN_AS_KEY }) && chosen < texts.size()) {
             _disposition = static_cast<Disposition>(chosen);
         }
         if (ImGui::IsItemHovered()) {
-            return ui::PointedRow{ .text = label, .help = g_strings.get("actors.spawnAs.help") };
+            return ui::PointedRow{ .text = label, .help = common::text("actors.spawnAs.help") };
         }
         return std::nullopt;
     }
@@ -387,7 +386,7 @@ namespace cheats_tools::areas::actors
     {
         std::optional<ui::PointedRow> pointed;
         ImGui::SetCursorScreenPos(pos);
-        const auto title = g_strings.get(OPTIONS_KEY);
+        const auto title = common::text(OPTIONS_KEY);
         const auto row = controls::addFoldingRow("##options", _optionsFolded);
         if (row.pressed) {
             controls::get().pulse();
@@ -397,23 +396,23 @@ namespace cheats_tools::areas::actors
             controls::targets().add(controls::target::ROW, OPTIONS_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = ui::PointedRow{ .text = title, .help = g_strings.get(_optionsFolded ? "actors.options.helpFolded" : "actors.options.help") };
+            pointed = ui::PointedRow{ .text = title, .help = common::text(_optionsFolded ? "actors.options.helpFolded" : "actors.options.help") };
         }
         if (_optionsFolded) {
             return pointed;
         }
 
-        const auto offText = g_strings.get("row.off");
-        const auto onText = g_strings.get("row.on");
+        const auto offText = common::text("row.off");
+        const auto onText = common::text("row.on");
         bool on = index.options().oneOfEachName;
-        const auto label = g_strings.get(ONE_OF_EACH_NAME_KEY);
+        const auto label = common::text(ONE_OF_EACH_NAME_KEY);
         ImGui::SetCursorScreenPos(ImVec2(pos.x, pos.y + rowStep));
         if (controls::labelledSwitcher(label, on, { .slot = ui::slotWidth(), .key = ONE_OF_EACH_NAME_KEY }, offText.c_str(), onText.c_str()) && _host.setOneOfEachName) {
             _host.setOneOfEachName(on);
             _list.markStale();
         }
         if (ImGui::IsItemHovered()) {
-            pointed = ui::PointedRow{ .text = label, .help = g_strings.get(std::string(ONE_OF_EACH_NAME_KEY) + ".help") };
+            pointed = ui::PointedRow{ .text = label, .help = common::text(std::string(ONE_OF_EACH_NAME_KEY) + ".help") };
         }
         return pointed;
     }
@@ -430,7 +429,7 @@ namespace cheats_tools::areas::actors
         const auto& entry = index.entries()[npc];
         const auto key = npcKey(index, entry);
         const auto found = ui::foundIn(_list.query(), entry.name);
-        const auto tag = entry.unique ? g_strings.get("actors.tag.unique") : std::string();
+        const auto tag = entry.unique ? common::text("actors.tag.unique") : std::string();
         auto& stop = _amounts[npc];
         const ui::RowFavorite favorite{ .action = SPAWN,
             .params = { { "npc", actions::FormRef{ .plugin = index.plugins()[entry.plugin], .localId = entry.localId } },
@@ -442,7 +441,7 @@ namespace cheats_tools::areas::actors
                 .stops = SPAWN_STOPS,
                 .buttonText =
                     [](const int amount) {
-                        return g_strings.format("actors.spawn.button", amount);
+                        return common::formatText("actors.spawn.button", amount);
                     },
                 .mark = _resultNpc == npc ? _result.mark() : controls::Mark::None,
                 .found = found,
@@ -465,18 +464,18 @@ namespace cheats_tools::areas::actors
         } else if (drawn.hovered) {
             std::vector<std::string> parts;
             if (entry.unique) {
-                parts.push_back(g_strings.get("actors.row.unique"));
+                parts.push_back(common::text("actors.row.unique"));
             } else if (entry.leveled) {
-                parts.push_back(g_strings.get("actors.row.leveled"));
+                parts.push_back(common::text("actors.row.leveled"));
             }
             if (index.options().oneOfEachName) {
                 if (const auto same = index.sameNameCount(npc); same > 1) {
-                    parts.push_back(g_strings.format("actors.row.sameName", same - 1));
+                    parts.push_back(common::formatText("actors.row.sameName", same - 1));
                 }
             }
-            const auto as = g_strings.get("actors.as." + std::string(cheats_tools::actors::dispositionId(_disposition)));
-            parts.push_back(
-                entry.unique ? g_strings.format("actors.row.fromUnique", index.plugins()[entry.plugin]) : g_strings.format("actors.row.from", as, index.plugins()[entry.plugin]));
+            const auto as = common::text("actors.as." + std::string(cheats_tools::actors::dispositionId(_disposition)));
+            parts.push_back(entry.unique ? common::formatText("actors.row.fromUnique", index.plugins()[entry.plugin])
+                                         : common::formatText("actors.row.from", as, index.plugins()[entry.plugin]));
             std::string help;
             for (const auto& part : parts) {
                 help += (help.empty() ? "" : " ") + part;
