@@ -29,8 +29,8 @@ Not every operation has the same consequences. Each action has a class, which de
 | --- | --- | --- |
 | Read-only | Inspect a reference, read actor values | Nothing changes |
 | Temporary | God mode, AI frozen, a debug view; an override (a held weather, a frozen time of day) | Listed on the front page while on; Reset turns it off, and an override is released: the game chooses its own again |
-| Persistent | Add items, add a perk; every value (movement speed, carry weight, timescale, difficulty, the level) | Part of the save from then on; Reset does not undo it. A value is set back by hand, its default in the help line: if the player set it, they want it |
-| Destructive | Delete a reference, set a quest stage, load a checkpoint, remove every item | Asks for a confirmation that says what cannot be undone, but where the action runs at once from its red row (load a checkpoint, remove every item). It makes no save: a checkpoint made beforehand is the way back |
+| Persistent | Add items, add a perk, complete or fail a quest objective; every value (movement speed, carry weight, timescale, difficulty, the level) | Part of the save from then on; Reset does not undo it. A value is set back by hand, its default in the help line: if the player set it, they want it |
+| Destructive | Delete a reference, set a quest stage, start, stop, complete or reset a quest, load a checkpoint, remove every item | Asks for a confirmation that says what cannot be undone, but where the action runs at once from its red row (load a checkpoint, remove every item). It makes no save: a checkpoint made beforehand is the way back |
 
 - The class follows where the change lives. A cheat the DLL holds on (a flag, [the hook](#how-the-cheats-work)) is temporary: a load starts without it. A value written to an actor value or a global is persistent, and the game saves it. It outlives the session, so the help line shows the game's default for its row where one is known (timescale 20): the cue that a value was left changed, and the number to set it back to. A game setting set as a value (jump height) is not saved by the game: the mod puts back the game's value when a save loads, with no Reset of its own.
 - What the mod tracks (the cheats that are on, the game settings it changed, the spawn registry) lasts for the session: until a save loads or the game quits. The mod writes nothing of its own to the save.
@@ -204,8 +204,8 @@ Setting a stage runs the quest's scripts; their side effects cannot be undone by
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Quest browser | Find quests by name, plugin or form ID; their stage, status and objectives; set a stage from the quest's own stages; move to its target. Replaces Cheat Terminal's quest fixes | New | 13 |
-| Quest lifecycle | Start, stop, complete or reset a quest; complete or fail an objective | New | 13 |
+| Quest browser | Find quests by name, editor ID or form ID, by plugin and type, listed by status (World » Quests); each opens a page of its own with its status and stage, objectives and stages; set a stage from the quest's own stages, after a question; move to its target. Replaces Cheat Terminal's quest fixes | New | 13 |
+| Quest lifecycle | Start, stop, complete or reset a quest, each after a question (destructive); complete or fail an objective, at once (persistent) | New | 13 |
 
 ## Developer tools
 

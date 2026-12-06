@@ -125,3 +125,28 @@ Done when: in VR, the bounds, axes and names of the references near the player a
 | M81 | The damage readout: the hit sink, the damage at the hit, the last 20 hits; the record unit tested | todo |
 | M82 | Developer » Debug views: Kinds and Within, then the three switches; disabled on flat | todo |
 | M83 | Developer » Damage: the readout's switch and Last hits | todo |
+
+## Milestone 13: Quest browser
+
+Done when: a quest found by name, editor ID or form ID opens a page of its own with its status, stage, objectives and stages; a stage is set from its own stages after a question; the quest is started, stopped, completed or reset; an objective completed or failed; and the player moves to where the compass points for it.
+
+### How it is built
+
+- **Checked first, from devbench.** Whether a stage's log entry text is in the quest's runtime data; the values of the quest type field; how the shown objective's target is read; whether the lifecycle from the DLL matches the console's `startquest`, `stopquest`, `completequest`, `resetquest` and `setstage` ([Open questions](open-questions.md#feasibility)). What does not hold stops the milestone for a decision.
+- **The quest index** is plain std, as the item and NPC indexes, unit tested: each quest's plugin, local form ID, editor ID, name and type, with the query (name, editor ID, form ID), read the first time the page opens. Status and stage are read live, as the page draws: running, completed or not running, the current stage, the done stages, the objectives and their states.
+- **World » Quests** (`QuestsPage`): From and Type at the top of the list, Named quests only under Options (on; a session switch, `[Quests]` in the config), the quests in folding sections by status, each row with Open. The area list's search finds quests and opens a result's page.
+- **A quest's page** (`QuestPage`), the first page under a page: the fourth crumb, Back to the list, Quests kept selected in the area list. The quest's table, Quest target with Go, Start or stop and Complete or reset, Objectives with Fail and Complete, Stages with Set.
+- **Destructive**, each through `ConfirmDialog`, which uses setting a stage as its example: `quest.setStage` (`quest`, `stage`), `quest.start`, `quest.stop`, `quest.complete`, `quest.reset` (`quest`). No favorite, no last action.
+- **Persistent**: `quest.completeObjective` and `quest.failObjective` (`quest`, `objective`), at once; `quest.goToTarget` (`quest`), a teleport that minimizes the panel, as every Go. None has a star, and none is the last action: a quest is reached from its page.
+- **devbench:** `quests` finds quests by a query, a plugin and a type, with each one's status and stage; with `form`, one quest's stages, objectives and target.
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M84 | This plan, and its decisions in the design docs | done |
+| M85 | Checked from devbench: the log entries, the type values, the target, the lifecycle against the console; devbench's `quests` | todo |
+| M86 | The quest index and its query, unit tested; status, stage and objectives read live | todo |
+| M87 | The actions: set stage, start, stop, complete, reset, through the confirmation; complete and fail an objective; go to the target | todo |
+| M88 | World » Quests: From, Type, Named quests only, the sections by status, the search | todo |
+| M89 | A quest's page, the first page under a page: the crumb, Back, its table, target, lifecycle, objectives and stages | todo |

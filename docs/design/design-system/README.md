@@ -58,8 +58,8 @@ Every row belongs to one of the four classes of Features. The class decides the 
 | --- | --- | --- | --- | --- |
 | Read-only | An inspection, actor values read | Nothing changes | None | Nothing |
 | Temporary | God mode, AI frozen, a debug view; an override (holding the weather, freezing the time of day) | Amber dot; the On cell amber; listed on the front page. A load starts with it off | Favorite star | Turns it off; an override is released, and the game chooses its own again |
-| Persistent | Add items, add a perk; every value (movement speed, carry weight, timescale, SPECIAL, level) | No amber: the result says what changed, a value shows it. A value's help line has the game's default | Favorite star, or nothing for a value | Nothing |
-| Destructive | Delete a reference, set a quest stage, load a checkpoint, remove every item | The button in `red`; a confirmation first, but where the action runs at once (remove every item, load a checkpoint) | None | Nothing; the dialog or the help line says so |
+| Persistent | Add items, add a perk, complete or fail a quest objective; every value (movement speed, carry weight, timescale, SPECIAL, level) | No amber: the result says what changed, a value shows it. A value's help line has the game's default | Favorite star, or nothing for a value | Nothing |
+| Destructive | Delete a reference, set a quest stage, start, stop, complete or reset a quest, load a checkpoint, remove every item | The button in `red`; a confirmation first, but where the action runs at once (remove every item, load a checkpoint) | None | Nothing; the dialog or the help line says so |
 
 - The help line says a row's class in words; a switch's state shows it once on (the amber dot, the amber On cell). Sections group by topic, and may mix classes.
 - A game setting set as a value (jump height) is not saved by the game: the mod puts back the game's value when a save loads, and the help line says so. It has no amber and no Reset, as any value.
@@ -92,11 +92,12 @@ Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework
 ## Layout
 
 - **Panel** (`ToolPanel`): the title bar (`titlebar-height`) with the breadcrumbs, Minimize and Close (no `?`: no Help page); then the area list (`nav-width`), with the search as its header, and the content pane side by side with a `space-4` gap; then the help line (`footer-height`).
-- **Breadcrumbs**: `CHEATS & TOOLS » <area> » <page>` in `t-title`, as Mods Config's: the last crumb `green`, the others `green-muted` and pressable. Favorites, the one area with one page, has no page crumb.
+- **Breadcrumbs**: `CHEATS & TOOLS » <area> » <page>` in `t-title`, as Mods Config's: the last crumb `green`, the others `green-muted` and pressable. Favorites, the one area with one page, has no page crumb. A page under a page adds its name as a fourth crumb.
 - **Front page** (`FrontPage`): where the panel opens, every time. The first breadcrumb opens it from any page. It lists what is on, each with Turn off, the last action with Rerun, what was spawned, each spawn with Remove, and the named saves with Save and Load.
-- **Back** goes from a page to its area's first page, from there to the front page, and from the front page closes the panel.
+- **Back** goes from a page under a page to the page it is under, from a page to its area's first page, from there to the front page, and from the front page closes the panel.
+- **A page under a page** (`QuestPage`): where a list's entry has more than one row can hold (a quest's stages, objectives and lifecycle), its row's **Open** opens a page of its own, a level down. The area list keeps the list's page selected. Only where a dropdown at the top of one page would not do: the Mods page picks its item from a short list (`ModsPage`), a quest is one of hundreds.
 - **Area list** (`AreaNav`): Favorites, then the areas in the order a test session uses them: Items, Player, Navigation, World, Actors, Target, Developer. Each area has pages, as Mods Config's tree has a mod's pages: selecting an area expands it and opens its first page, and the open page is the solid `green` row ending in the 10 px tip. Favorites is the one area with one page, with no arrow: a page that stands alone goes under the area it fits (World » Quests, Target » Inspect, Developer » Checkpoints). A row where the mod changed something shows the amber dot. An area or page whose milestone has not shipped is left out, not disabled. About ten rows fit; past that the list scrolls. The pages are listed in `AreaNav`.
-- **Search** (`SearchPage`, `SearchField`): the one search of the panel, the area list's header, as Mods Config's tree. It finds the name of every row and the entries of every list: actions, values, items, NPCs, map markers, perks, weathers. While there is a query, the area list keeps only the pages with a match, each with how many, and the open page shows only its rows that match, its crumb saying `(filtered)`. A page has no search field of its own.
+- **Search** (`SearchPage`, `SearchField`): the one search of the panel, the area list's header, as Mods Config's tree. It finds the name of every row and the entries of every list: actions, values, items, NPCs, map markers, perks, weathers, quests (by name, editor ID or form ID). While there is a query, the area list keeps only the pages with a match, each with how many, and the open page shows only its rows that match, its crumb saying `(filtered)`. A page has no search field of its own.
 - **Favorites, Last action, Checkpoints** (`FavoritesPage`, `FrontPage`, `CheckpointsPage`): every action is one registered action with its parameters, so a favorite, the front page's last action and a row all run the same action. An action on a target keeps no target: from Favorites or by Rerun, it acts on what is picked now. The mod keeps the last action only, not a history.
 - **Content pane**: sections of rows (the page's help is the help line's as the ray is on its name in the area list, not drawn above its rows), which scroll with the thumbstick behind a `scrollbar-size` position bar. A page that acts on a picked thing has the target bar pinned above its rows.
 - **Folding** (`SectionHeader`): on a list page, the filters sit under a folding heading that sums them up, open by default, and the list's sections fold when there is more than one, each with its count. Player » Cheats folds its sections too, as its cheats are many; other settings pages keep plain headings.
@@ -166,10 +167,11 @@ Every page of phase 1 has a component:
 | 10 Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
 | 11 Entry-point cheats | `CheatsPage`: its Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections, the sections folding |
 | 12 Debug views | `DebugViewsPage`, `DamagePage` |
+| 13 Quest browser | `QuestsPage`, `QuestPage`; setting a stage as `ConfirmDialog`'s example |
 | 15–17 (phase 3) | `TargetBar`, `InspectList` |
 
 ## What this system does not have yet
 
-- Phase 2: the quest browser (13); the Cheat Terminal remainder: reputation, companion and vendor teleports, Survival, workshops, settlements, storage (14).
+- Phase 2: the Cheat Terminal remainder: reputation, companion and vendor teleports, Survival, workshops, settlements, storage (14).
 - Phase 3: the nearby list (15); the actor page: AI, factions, equipment, actor values (18); the views on the target (19).
 - Backlog: the pick's outline in the world, the item preview card and browser filters, the weapon and armor inspectors, the form, cell and globals browsers, game and INI settings, events, sharing bookmarks, missing content, the collision view.

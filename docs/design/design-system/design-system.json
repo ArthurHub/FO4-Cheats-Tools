@@ -17,9 +17,9 @@
     "sections": []
   },
   "lastChange": {
-    "at": "2026-12-06T19:45:00Z",
+    "at": "2026-12-06T20:05:00Z",
     "by": "Arthur",
     "via": "Claude (chat)",
-    "note": "Milestone 12 split: Developer » Debug views (which references, then what to draw) and Developer » Damage (the readout and the last hits)."
+    "note": "Milestone 13: World » Quests and a quest's page under it, the first page under a page; setting a stage is ConfirmDialog's example."
   }
 }
