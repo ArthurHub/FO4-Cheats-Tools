@@ -282,8 +282,6 @@ namespace cheats_tools
 #endif
                               },
                           .wristTitle = common::text("panel.title"),
-                          .restoreText = common::text("wrist.restore"),
-                          .exitText = common::text("wrist.exit"),
                           .restorePressed =
                               [this] {
                                   _restoreRequested = true;

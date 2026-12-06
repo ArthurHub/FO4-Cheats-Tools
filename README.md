@@ -77,7 +77,8 @@ cmake --build --preset package          # a versioned .7z in build/package/, rea
 
 - **Copy to the game on each build:** copy `CMakeUserPresets.json.template` from
   `external/F4VR-CommonFramework/mod-template/` to `CMakeUserPresets.json`, delete its comment block, set
-  `COPY_PLUGIN_BASE_PATH` to your MO2 mod folder or the game's `Data` folder, then use the `custom` presets.
+  `COPY_PLUGIN_BASE_PATH` to your MO2 mod folder or the game's `Data` folder, then use the `custom` presets: each
+  build copies the DLL and the changed files of `data/mod/` (and the game's `data/mod-vr/`) there.
 - **Profiling:** the `tracy` preset is a Release build whose perf sites are also [Tracy](https://github.com/wolfpld/tracy) zones.
 - **Code style:** [pre-commit](https://pre-commit.com/) runs clang-format for C++ and Prettier for JSON.
   Run `pre-commit install` once after cloning.

@@ -100,8 +100,6 @@ $lists.notKept	{}: not restored, {} cannot be written.
 $lists.restored	{}: restored, your file kept as {}.
 $lists.nothingMissing	Every list has every shipped entry.
 $lists.nothingChanged	Every list is as shipped.
-$wrist.restore	RESTORE
-$wrist.exit	EXIT
 $search.placeholder	Search
 $search.help	Finds a row by its name on every page: the start of each word, in any order.
 $search.clear	Clear
