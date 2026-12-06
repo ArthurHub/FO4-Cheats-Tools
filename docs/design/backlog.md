@@ -85,6 +85,7 @@ Fallout 4 VR keeps an editor ID map (VR `0x59357F0`; 211,531 entries in the test
 | Game settings, INI settings | Search and edit live; put one back to its value at start | New |
 | Events | Watch chosen game events as they happen | New |
 | Papyrus and animation | Script and animation-graph state ([open](open-questions.md#feasibility)) | New |
+| Collision view | The collision shapes of what is near, drawn by CollisionVisualizerF4VR while it is installed, as a debug view; how another mod turns its drawing on is not known yet | New |
 
 ## Shared capabilities
 

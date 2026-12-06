@@ -100,3 +100,28 @@ Done when: the cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power a
 | M69 | Power armor: infinite fusion core, never breaks | todo |
 | M70 | Instant terminals with its setting, infinite items, always legendary drops | todo |
 | M71 | Player » Cheats: the six sections, the sections folding with the amber dot, the magnitude rows, the hook's cheats disabled if it does not hold | todo |
+
+## Milestone 12: Debug views
+
+Done when: in VR, the bounds, axes and names of the references near the player are drawn in the world, each a switch listed on the front page while on and turned off by Reset and a load; a hit the player deals shows its damage where it lands, and every hit, dealt and taken, is listed on the page.
+
+### How it is built
+
+- **Checked first, from devbench.** Whether Fallout 4 VR fills the hit data of `TESHitEvent` for every hit, and what a beam weapon reports ([Open questions](open-questions.md#feasibility)); the references within a range found from the loaded cells, and what drawing 200 of them costs a frame.
+- **Drawing** is CommonFramework's debug draw (`f4cf::debug`), each frame while a switch is on: a box from each reference's bounds (`nodeBounds()`), its axes (`nodeAxes()`), its name and form ID as a world label (`label()`), on top, through walls; untagged, so the framework's watch table shows no heading. The overlay is VR only: on flat it draws nothing, so the page's world rows are disabled, saying why.
+- **Which references**: those of the loaded cells of the kinds **Kinds** picks (All but statics at first; Actors, Items, Doors and containers, Activators and furniture, Statics, All), within **Within** of the player (2, 5, 10, 25, 50 m; 10 at first), the nearest 200 when more, gathered again a few times a second, not each frame. Both are config values in `[DebugViews]`, set from their rows and saved, as the cheats' magnitudes are. The selection is plain std, unit tested.
+- **Damage readout**: a sink on `TESHitEvent`, registered while the switch is on. A hit the player deals puts its health damage and limb as a label at the hit for 2 seconds (the debug draw's timed shapes, VR only); every hit dealt or taken by the player is recorded, the last 20, newest first, for the session: who and where, the damage to health of the total, resisted, the share blocked. The record is plain std, unit tested.
+- **Two pages**, as the design system has them. Developer » Debug views (`DebugViewsPage`): Which references, Kinds then Within, settings never amber; then Draw, the three switches, the help line saying how many are drawn; every row disabled on flat. Developer » Damage (`DamagePage`), after it: the readout's switch and Last hits, a read-only table; it works on flat, with nothing drawn in the world.
+- **Not here**: interaction zones are dropped; the collision view is in the [backlog](backlog.md#developer-tools); the skeleton and the readout on the target are milestone 19.
+- **Actions.** Temporary switches `debug.bounds`, `debug.axes`, `debug.names` and `debug.damage`, each on the front page while on, off with Reset and a load, kept on by a checkpoint loaded from the panel. devbench's `debugviews` lists what is drawn, how many, and the hits recorded.
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M78 | This plan, and its decisions in the design docs | done |
+| M79 | Checked from devbench: the hit data, the references within a range, the cost of drawing 200; devbench's `debugviews` | todo |
+| M80 | Nearby references: bounds, axes and names, with Within and References in the config, the nearest 200; the selection unit tested | todo |
+| M81 | The damage readout: the hit sink, the damage at the hit, the last 20 hits; the record unit tested | todo |
+| M82 | Developer » Debug views: Kinds and Within, then the three switches; disabled on flat | todo |
+| M83 | Developer » Damage: the readout's switch and Last hits | todo |

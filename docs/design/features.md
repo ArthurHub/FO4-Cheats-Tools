@@ -213,8 +213,8 @@ Setting a stage runs the quest's scripts; their side effects cannot be undone by
 | --- | --- | --- | --- |
 | Console | Everything the console prints; a command line on the framework keyboard or the real one, with history | PALM | 2 ✓ |
 | Console shortcuts | Rows from `ConsoleShortcuts.toml`, each running its commands in order | PALM | 2 ✓ |
-| Damage readout | Damage dealt and taken, by type, as it happens, from the hit data the hit event carries (`TESHitEvent`: health, total, physical and resisted damage, blocked share, limb) ([open](open-questions.md#feasibility)) | IDT | 12 |
-| Debug views | Bounds, axes and names of nearby references; interaction zones; collision (CollisionVisualizerF4VR while installed), drawn with CommonFramework's debug draw | New | 12 |
+| Damage readout | Damage dealt and taken, as it happens, from the hit data the hit event carries (`TESHitEvent`: health, total, physical and resisted damage, blocked share, limb) ([open](open-questions.md#feasibility)): a hit the player deals shows its damage where it lands, for 2 seconds (VR); every hit, dealt and taken, is listed on Developer » Damage | IDT | 12 |
+| Debug views | Bounds, axes and names of the references near the player, of the kinds picked and within a range (Developer » Debug views), the nearest 200, drawn through walls with CommonFramework's debug draw; VR only | New | 12 |
 | Views on the target | The picked actor's skeleton and bones; the damage readout narrowed to the hits on the target | New | 19 |
 
 ## Testing sessions
@@ -233,7 +233,7 @@ Examples of a test set up once and kept as a checkpoint, from the author's own m
 - **Weapons** (ROCK, True Scopes): a weapon equipped, ammo, god mode, a target with its AI off, damage shown.
 - **Combat**: a test cell, a loadout, five hostile raiders and two friendly settlers, the difficulty set.
 - **Lighting** (Immersive Flashlight): a bookmark, midnight, clear weather, the time of day frozen, objects at known distances.
-- **Body and interaction** (FRIK, ROCK): a weapon and an outfit equipped, objects to handle, hostile AI off, the skeleton and interaction zones shown.
+- **Body and interaction** (FRIK, ROCK): a weapon and an outfit equipped, objects to handle, hostile AI off, the skeleton shown.
 
 The cheats and debug views of a setup are not in its save. A checkpoint loaded from the panel keeps on the ones that are on; after the game was quit, they are turned on again from Favorites.
 

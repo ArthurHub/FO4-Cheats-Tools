@@ -17,7 +17,7 @@ The areas and their pages, in the list's order, each page with its milestone in 
 | World | Time (7); Weather (7); Difficulty (7); Quests (13): the quest browser; Toggles (18): world toggles, clearing the area; Survival (14); Workshops (14) |
 | Actors | Spawn (6); Companions (14): teleports, cheats, affinity and values; Vendors (14): each comes to you or you go to them |
 | Target | Nearby (15): the references near the player, to pick one; Inspect (17): the picked reference; Actor (18): the picked actor's AI, state, factions, equipment and values |
-| Developer | Console (2); Checkpoints (10): the named saves; Debug views (12), with the damage readout; Globals (bl); Game settings (bl), with INI settings; Events (bl) |
+| Developer | Console (2); Checkpoints (10): the named saves; Debug views (12): the references near you, drawn in the world; Damage (12): the damage readout and the last hits; Globals (bl); Game settings (bl), with INI settings; Events (bl) |
 
 The areas come in the order a test session uses them, not in the order of Features: what you add and change first, then where you go and what you set, then what you spawn and pick, then the tools.
 

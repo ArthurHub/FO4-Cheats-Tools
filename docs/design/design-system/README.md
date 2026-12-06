@@ -115,7 +115,7 @@ Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework
 
 ## Flat Fallout 4
 
-VR leads the design; flat draws the same panel, rows and help line as a window on the screen (`ToolPanel`), 0.7 x 0.75 of it at first, moved and resized with the mouse and kept by the config, with its text sized 0.6 to 1.6. The mouse takes the ray's place, a gamepad's right stick the mouse's; B is Back. Dragging the gap beside the area list sets its width. Minimized, the panel is a badge at the top right of the screen that says how to restore it. It opens from Mods Config as in VR, and from an open key (none at first); Shift+Insert minimizes and restores it. A string whose VR words name the ray or the headset has a flat wording of its own.
+VR leads the design; flat draws the same panel, rows and help line as a window on the screen (`ToolPanel`), 0.7 x 0.75 of it at first, moved and resized with the mouse and kept by the config, with its text sized 0.6 to 1.6. The mouse takes the ray's place, a gamepad's right stick the mouse's; B is Back. Dragging the gap beside the area list sets its width. Minimized, the panel is a badge at the top right of the screen that says how to restore it. It opens from Mods Config as in VR, and from an open key (none at first); Shift+Insert minimizes and restores it. A string whose VR words name the ray or the headset has a flat wording of its own. The debug views draw in VR only: on flat their rows are disabled, saying why (`DebugViewsPage`).
 
 ## Iconography
 
@@ -165,10 +165,11 @@ Every page of phase 1 has a component:
 | 9 Mods and legendary | `ModsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
 | 10 Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
 | 11 Entry-point cheats | `CheatsPage`: its Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections, the sections folding |
+| 12 Debug views | `DebugViewsPage`, `DamagePage` |
 | 15–17 (phase 3) | `TargetBar`, `InspectList` |
 
 ## What this system does not have yet
 
-- Phase 2: debug views and the damage readout (12); the quest browser (13); the Cheat Terminal remainder: reputation, companion and vendor teleports, Survival, workshops, settlements, storage (14).
+- Phase 2: the quest browser (13); the Cheat Terminal remainder: reputation, companion and vendor teleports, Survival, workshops, settlements, storage (14).
 - Phase 3: the nearby list (15); the actor page: AI, factions, equipment, actor values (18); the views on the target (19).
-- Backlog: the pick's outline in the world, the item preview card and browser filters, the weapon and armor inspectors, the form, cell and globals browsers, game and INI settings, events, sharing bookmarks, missing content.
+- Backlog: the pick's outline in the world, the item preview card and browser filters, the weapon and armor inspectors, the form, cell and globals browsers, game and INI settings, events, sharing bookmarks, missing content, the collision view.
