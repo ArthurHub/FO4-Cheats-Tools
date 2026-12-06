@@ -44,6 +44,7 @@ npcs = [
     { plugin = "Fallout4.esm", form = 0x0EDCCB }, # Super Mutant Master
     { plugin = "Fallout4.esm", form = 0x14AE58 }, # Super Mutant Suicider
     { plugin = "Fallout4.esm", form = 0x14238B }, # Super Mutant Overlord
+    { plugin = "Fallout4.esm", form = 0x090C37 }, # Mutant Hound
 ]
 
 [[group]]
@@ -79,6 +80,14 @@ npcs = [
 ]
 
 [[group]]
+name = "Turrets"
+npcs = [
+    { plugin = "Fallout4.esm", form = 0x0B3036 }, # Machinegun Turret
+    { plugin = "Fallout4.esm", form = 0x0ED4C7 }, # Heavy Machinegun Turret
+    { plugin = "Fallout4.esm", form = 0x11EA4F }, # Laser Turret
+]
+
+[[group]]
 name = "Animals"
 npcs = [
     { plugin = "Fallout4.esm", form = 0x01D966 }, # Mole Rat
@@ -88,6 +97,7 @@ npcs = [
     { plugin = "Fallout4.esm", form = 0x020480 }, # Brahmin
     { plugin = "Fallout4.esm", form = 0x0A0F33 }, # Yao Guai
     { plugin = "Fallout4.esm", form = 0x024002 }, # Mirelurk
+    { plugin = "Fallout4.esm", form = 0x064C5E }, # Mirelurk Hunter
     { plugin = "Fallout4.esm", form = 0x0E12AB }, # Mirelurk Queen
     { plugin = "Fallout4.esm", form = 0x01DB4C }, # Deathclaw
 ]
@@ -100,6 +110,16 @@ npcs = [
     { plugin = "Fallout4.esm", form = 0x1423B4 }, # Bloodbug
     { plugin = "Fallout4.esm", form = 0x05FBB3 }, # Stingwing
     { plugin = "Fallout4.esm", form = 0x0636AA }, # Radscorpion
+]
+
+[[group]]
+name = "Bosses"
+npcs = [
+    { plugin = "Fallout4.esm", form = 0x05BCA5 }, # Vertibird
+    { plugin = "Fallout4.esm", form = 0x0BB7DD }, # Behemoth
+    { plugin = "Fallout4.esm", form = 0x0B7F95 }, # Mirelurk King
+    { plugin = "Fallout4.esm", form = 0x1423A7 }, # Alpha Deathclaw
+    { plugin = "Fallout4.esm", form = 0x1423A9 }, # Deathclaw Matriarch
 ]
 
 [[group]]
@@ -118,6 +138,14 @@ npcs = [
 name = "Minutemen"
 npcs = [
     { plugin = "Fallout4.esm", form = 0x0BB873 }, # Minuteman
+]
+
+[[group]]
+name = "Factions"
+npcs = [
+    { plugin = "Fallout4.esm", form = 0x042DDC }, # Triggerman
+    { plugin = "Fallout4.esm", form = 0x02A4E5 }, # Forged
+    { plugin = "Fallout4.esm", form = 0x02FB83 }, # Child of Atom
 ]
 
 [[group]]
