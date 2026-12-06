@@ -616,9 +616,8 @@ svg.ct-info .i { fill: var(--green); stroke: none; }
 
 /* a column page: a list of sources beside the rows (map markers, NPCs) */
 .ct-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-/* a browser page's filters: standard dropdown rows, pinned above the list, a rule under them */
-.ct-pinned { flex: none; display: flex; flex-direction: column; gap: var(--space-2); padding-right: calc(var(--scrollbar-size) + var(--space-2)); }
-.ct-pinned + .mc-scroll { border-top: var(--border-frame) solid var(--rule); padding-top: var(--space-2); }
+/* a list page's filters: standard dropdown rows at the top of the list, scrolling with it as the whole page does, a rule under them */
+.ct-filters { padding-bottom: var(--space-1); margin-bottom: var(--space-2); border-bottom: var(--border-frame) solid var(--rule); }
 .ct-list .rows .mc-section { padding-top: var(--space-2); }
 
 /* the console: the output, the shortcuts folding below it, the command line */

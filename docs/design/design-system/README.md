@@ -1,4 +1,4 @@
-Cheats and Tools FO4 VR is one panel in the world for changing and testing the running game in Fallout 4 VR, operated with a controller ray. It looks like Mods Config FO4 VR because the two mods sit side by side: the same dark glass, the same phosphor green, Roboto Medium, 48 px targets and drawn icons. Its layout, though, is built around what this mod does. You pick an area, act on a row or on the thing the ray picked, see what each action did, and put changes back with Reset. These rules are for the C++ that draws it with Dear ImGui on a CommonFramework panel. The previews recreate the ImGui output at 1 layout pixel to 1 CSS pixel.
+Cheats and Tools FO4 VR is one panel in the world for changing and testing the running game in Fallout 4 VR, operated with a controller ray; on flat Fallout 4, Cheats and Tools FO4, the same panel is a window on the screen, operated with the mouse. It looks like Mods Config FO4 VR because the two mods sit side by side: the same dark glass, the same phosphor green, Roboto Medium, 48 px targets and drawn icons. Its layout, though, is built around what this mod does. You pick an area, act on a row or on the thing the ray picked, see what each action did, and put changes back with Reset. These rules are for the C++ that draws it with Dear ImGui on a CommonFramework panel. The previews recreate the ImGui output at 1 layout pixel to 1 CSS pixel.
 
 The source of the components is the mod's design docs (`docs/design`: Features, Mod work plan, Cheat Terminal and PALM parity, Open questions). The tokens, type and icon style are Mods Config FO4 VR's design system, copied with this mod's meaning for each color.
 
@@ -30,7 +30,7 @@ The `mc-` classes in `components/bundle.css` are Mods Config's preview style, co
 
 ## Scale
 
-As Mods Config FO4 VR. A `UIImGuiPanel` gets 48 px per vrui unit, so the panel at 24 x 15 units is `panel-width` x `panel-height`, 1152 x 720 px. Set `setFontSizePixels` to the `t-body` size, 21, keep `setSupersample` at 1.5, and set `TouchExtraPadding` to `space-1` on each side. The panel's controls are CommonFramework's, and the shell copies Mods Config FO4 VR's, so the sizes are the same.
+As Mods Config FO4 VR. A `UIImGuiPanel` gets 48 px per vrui unit, so the panel at 24 x 15 units, its smallest, is `panel-width` x `panel-height`, 1152 x 720 px, the size the previews are drawn at. VR opens it at 28 x 18 units (1344 x 864 px) by default, the config's `fPanelWidth` and `fPanelHeight`: a larger panel shows more of a page at the same text size. Set `setFontSizePixels` to the `t-body` size, 21, keep `setSupersample` at 1.5, and set `TouchExtraPadding` to `space-1` on each side. The panel's controls are CommonFramework's, and the shell copies Mods Config FO4 VR's, so the sizes are the same.
 
 ## Color
 
@@ -87,7 +87,7 @@ Mods Config's states: idle, hover, focused, active, selected and disabled, drawn
 
 ## ImGui style
 
-Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework's default `imgui::Theme` is this system's tokens, and the panel is drawn in it; `src/ui/Theme.h` keeps the tokens the drawing code reads, by hand from `tokens.json`. The one size that differs is `nav-width` (240 px, 5 units), and the new sizes are `toggle-cell`, `prop-row` and `prop-key-width`.
+Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework's default `imgui::Theme` is this system's tokens, and the panel is drawn in it; `src/ui/Theme.h` keeps the tokens the drawing code reads, by hand from `tokens.json`. The one size that differs is `nav-width` (288 px, 6 units, set by the config's `fAreaListWidth`), the glass is as opaque as the config's `iBackgroundOpacity` (225 by default, where Mods Config's is 217), and the new sizes are `toggle-cell`, `prop-row` and `prop-key-width`.
 
 ## Layout
 
@@ -107,11 +107,15 @@ Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework
 - **Empty** (`EmptyStates`): a page with nothing to show keeps its rows and sections; a row that cannot act is disabled and says why in its name, and an empty section has one line in `green-muted`.
 - **Naming a save or a place**: a row named for what it does ("Save here", "Bookmark here"), a Name field, and **Save**. Left empty, the name is the place and the time, a bookmark's with the date too.
 - **No two-line rows.** Every row is one line; what it has beyond its name and control is in the help line.
-- **Opening**: only from the mod's entry in Mods Config FO4 VR's quick launch, which closes Mods Config and opens the panel on the front page. No binding or holotape.
-- **Minimized**: the panel is hidden and keeps the open page; Restore brings it back there. The wrist keeps the Restore and Exit buttons, as Mods Config's. Close forgets the page: the next open is the front page.
+- **Opening**: in VR only from Mods Config: the mod's quick launch entry, or the **Open** button under About on the mod's own Mods Config page, each closing Mods Config and opening the panel on the front page. No binding or holotape. On flat, the open key opens and closes it too (none at first).
+- **Minimized**: the panel is hidden and keeps the open page; Restore brings it back there. On flat it is a badge at the top right of the screen that says how to restore it, and the minimize key (Shift+Insert) minimizes and restores it. The wrist keeps the Restore and Exit buttons, as Mods Config's. Close forgets the page: the next open is the front page.
 - **Go minimizes.** An action that moves the player (a map marker, a bookmark, a test cell) minimizes the panel before the move, and its loading screen leaves a minimized panel as it is: Restore brings it back on the same page, to go on to the next place.
 - **A filter is a dropdown, an option is a stepper.** A filter above a list (From, Type, a map marker's Filter) is a standard dropdown row: it picks from data that can be long, each option with its count. An option of one action (Spawn as, the difficulty) is Mods Config's choice stepper: a few fixed choices, stepped through.
 - Open dropdowns, the nearby list and the dialog inside the panel. The ray never has to leave it.
+
+## Flat Fallout 4
+
+VR leads the design; flat draws the same panel, rows and help line as a window on the screen (`ToolPanel`), 0.7 x 0.75 of it at first, moved and resized with the mouse and kept by the config, with its text sized 0.6 to 1.6. The mouse takes the ray's place, a gamepad's right stick the mouse's; B is Back. Dragging the gap beside the area list sets its width. Minimized, the panel is a badge at the top right of the screen that says how to restore it. It opens from Mods Config as in VR, and from an open key (none at first); Shift+Insert minimizes and restores it. A string whose VR words name the ray or the headset has a flat wording of its own.
 
 ## Iconography
 
@@ -130,7 +134,7 @@ No icon font. Draw every icon at 24 px in a 48 px button, with 2.5 px strokes, i
 - Write plain, literal sentences. No exclamation marks, no jokes, no "please". No console words in a common operation: "Spawn", not "placeatme"; "Raider Waster", not its editor ID.
 - Name each action by its verb, on its button: **Add**, **Spawn**, **Go**, **Remove**, **Delete**, **Set stage**, **Load**, **Run**, **Refill**, **Restore**. With an amount, the button says it: "Add 25"; its slider has no value box of its own (`ActionRow`). A weather is applied with **Set**; holding it and blending in are switches on the Weather page.
 - **Rerun**, never "Run again", "Repeat" or "Redo". **Save first**, for the save a confirmation offers. **Release**, for giving an override back to the game. **Back** is only the panel's: from a page to the page above it. No action is named Back.
-- Every string the panel shows goes through one lookup, so translation files can be added later. Names from the game data come from the game, in its own language.
+- Every string the panel shows goes through one lookup, the framework's: `Interface\Translations\CheatsToolsFO4VR_<language>.txt` (`CheatsToolsFO4_` on flat) translates the panel, its quick launch entry and the mod's Mods Config page, in Mods Config's menu language and again as the player picks another. Flat's own wording is a `.flat` key beside the VR one (the mouse, not the ray). Names from the game data come from the game, in its own language.
 - A result says what happened, then what follows: "Added 25 × Stimpak. 31 in the inventory." "Spawned 5 × Raider Waster in front of you, as foes. The front page lists them, with Remove." A failure or a refusal starts with "Not" and the verb: "Not killed: Preston Garvey is quest-critical." In the help line the row's name comes first, so the result does not repeat it: "Stimpak: Added 25. 31 in the inventory."
 - A row's help says what it does, then what it has that the row does not show, then the default in brackets, as Mods Config: "Timescale: How much faster game time runs than real time. It stays in the save. (Default: 20)"
 - **Reset** turns off what the mod holds on. It is never "Undo": Reset does not undo a persistent or destructive action, and the words must not suggest it does.

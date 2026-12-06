@@ -17,9 +17,9 @@
     "sections": []
   },
   "lastChange": {
-    "at": "2026-12-04T02:00:00Z",
+    "at": "2026-12-06T16:20:00Z",
     "by": "Arthur",
     "via": "Claude (chat)",
-    "note": "Items » Mods: Equip the item, under the Item picker; picking never equips."
+    "note": "From the code: list filters scroll with the list, the Items order, Kits and Power armor previews, the area list 6 units, the glass at 225, the panel's default size, opening from the mod's Mods Config page, VR handling, flat, translations, the shipped lists."
   }
 }

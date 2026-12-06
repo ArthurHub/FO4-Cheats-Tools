@@ -21,4 +21,6 @@ The areas and their pages, in the list's order, each page with its milestone in 
 
 The areas come in the order a test session uses them, not in the order of Features: what you add and change first, then where you go and what you set, then what you spawn and pick, then the tools.
 
+Its width is `nav-width`, 6 units, by default: the config's `[Panel]` `fAreaListWidth` (4 at least), for area and page names a translation makes longer. On flat, dragging the gap beside the list sets it. A panel too narrow for it shows it narrower, leaving the page 18 units.
+
 Milestones decide what shows: a phase 1 build has Favorites, Items (Browser, Bulk adds), Player (Cheats, Character, Perks), Navigation (Map markers, Bookmarks, Test cells), World (Time, Weather, Difficulty), Actors (Spawn), and Developer (Console); the spawns of the session are on the front page. The rest comes with its milestone in the mod work plan.
