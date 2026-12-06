@@ -604,6 +604,7 @@ svg.ct-info .i { fill: var(--green); stroke: none; }
 .mc-crumb.is-selected { background: var(--green); color: var(--on-green); }
 /* a read-only value in a row's control column, as the weather now */
 .mc-row .ctl .ct-now { color: var(--green); font-variant-numeric: tabular-nums; padding-right: var(--space-2); }
+.mc-row .ctl .ct-when { color: var(--green-muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: var(--space-3); }
 .mc-row .ctl .mc-btn.ct-wide { min-width: 160px; }
 .mc-row.is-wide .name { min-width: 0; }
 .mc-row.is-wide { grid-template-columns: minmax(0, 1fr) auto; }

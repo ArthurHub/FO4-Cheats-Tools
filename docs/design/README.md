@@ -29,7 +29,7 @@ A proposed order, not dates or releases; when to release is decided separately. 
 
 | Phase | Goal |
 | --- | --- |
-| 1. Core | The action model, run from the panel and from devbench, and the Console; the item browser, the main cheats, teleporting, NPCs, time and weather; favorites, the spawn registry, Reset and Save first |
+| 1. Core | The action model, run from the panel and from devbench, and the Console; the item browser, the main cheats, teleporting, NPCs, time and weather; favorites, the spawn registry and Reset |
 | 2. Sandbox | Mods and legendary effects, checkpoints, the entry-point cheats and debug views; then the quest browser and what is carried of the rest of Cheat Terminal |
 | 3. Inspection and manipulation | A thing in the world as the target of actions: picked from a nearby list, then with the ray; acted on, inspected, spawned at and teleported to; changing actors; the debug views on the target |
 | 4. Developer toolkit | The backlog, planned when phase 3 ends: the weapon and armor inspectors, the form, cell and globals browsers, moving references, game and INI settings, events, the snapshot, sharing bookmarks, the extension API |

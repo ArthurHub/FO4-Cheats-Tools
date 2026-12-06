@@ -20,11 +20,11 @@ The `mc-` classes in `components/bundle.css` are Mods Config's preview style, co
 - **Immediate.** A change takes effect as it is made, while the game runs. There is no Save, and no pending state. A row always shows the game's current value, not a copy of it.
 - **Visible.** Every action says what it did in the help line, with the info mark on its row until it is read. What the mod has on is listed on the front page, where the panel opens; Minimize keeps the panel at hand while testing.
 - **Amber means "Reset turns this off".** A cheat or an override that is on is drawn in amber, with the dot after the name. A value is not: if the player set it, they want it, and the slider is the way back, with the game's default in the help line. Nothing else is amber except a warning's hollow triangle, as in Mods Config.
-- **Say what Reset does, where the player acts.** Every row's help line ends with what Reset does to it, or what keeps it: "Reset turns it off.", "It stays in the save: Reset does not take it back.", or for a game setting "A load puts it back." The ray is on the row whenever it is pressed, so the sentence is always in view. Headings group by topic and carry no tag. A destructive action asks first, says what cannot be undone, and offers Save first.
-- **A named save is the way back.** Reset turns off what the mod holds on in this session. Everything else (a value, a persistent or destructive action) is set back by hand or undone by loading a named save, made from the panel or by Save first. The front page shows both ways back.
+- **Say what Reset does, where the player acts.** Every row's help line ends with what Reset does to it, or what keeps it: "Reset turns it off.", "It stays in the save: Reset does not take it back.", or for a game setting "A load puts it back." The ray is on the row whenever it is pressed, so the sentence is always in view. Headings group by topic and carry no tag. A destructive action asks first and says what cannot be undone.
+- **A named save is the way back.** Reset turns off what the mod holds on in this session. Everything else (a value, a persistent or destructive action) is set back by hand or undone by loading a named save made from the panel beforehand, a checkpoint. The front page shows both ways back.
 - **Point at it.** Whatever acts on a thing in the world acts on the target bar's pick, outlined in `accent` in the panel and in the world.
 - **Nothing moves.** The help line, the control column and each row's slot keep their place whether in use or not. A button that cannot act is disabled, not hidden.
-- **Rows say state, the help line explains.** After a row's name go only marks and tags: the amber dot, the info mark, the warning triangles, and a state tag (`Not discovered`, `Not visited`, `Dead`, `Save first`). Defaults, maximums, counts, plugins, requirements and why a row is disabled go in the help line, as Mods Config has it.
+- **Rows say state, the help line explains.** After a row's name go only marks and tags: the amber dot, the info mark, the warning triangles, and a state tag (`Not discovered`, `Not visited`, `Dead`). Defaults, maximums, counts, plugins, requirements and why a row is disabled go in the help line, as Mods Config has it. One exception: a list sorted by when its rows were made shows each row's short date and time, muted, beside its button (`ct-when`, Checkpoints' saves).
 - **Tables are the exception.** A read-only property table (the inspection) puts a short note after a value ("created in game", "exterior -3, -2"): it is read, not operated, and is denser than rows on purpose.
 - **Big enough for a ray.** Every pressable thing is at least `control-height` (48 px, one vrui unit) tall. Read-only lines (an inspection) may be `prop-row` (32 px).
 
@@ -59,7 +59,7 @@ Every row belongs to one of the four classes of Features. The class decides the 
 | Read-only | An inspection, actor values read | Nothing changes | None | Nothing |
 | Temporary | God mode, AI frozen, a debug view; an override (holding the weather, freezing the time of day) | Amber dot; the On cell amber; listed on the front page. A load starts with it off | Favorite star | Turns it off; an override is released, and the game chooses its own again |
 | Persistent | Add items, add a perk; every value (movement speed, carry weight, timescale, SPECIAL, level) | No amber: the result says what changed, a value shows it. A value's help line has the game's default | Favorite star, or nothing for a value | Nothing |
-| Destructive | Delete a reference, set a quest stage, remove every item | The button in `red`; a confirmation first, with Save first, but where the action runs at once (remove every item) | Favorite star | Nothing; the dialog or the help line says so |
+| Destructive | Delete a reference, set a quest stage, load a checkpoint, remove every item | The button in `red`; a confirmation first, but where the action runs at once (remove every item, load a checkpoint) | None | Nothing; the dialog or the help line says so |
 
 - The help line says a row's class in words; a switch's state shows it once on (the amber dot, the amber On cell). Sections group by topic, and may mix classes.
 - A game setting set as a value (jump height) is not saved by the game: the mod puts back the game's value when a save loads, and the help line says so. It has no amber and no Reset, as any value.
@@ -105,11 +105,11 @@ Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework
 - **Rows**: the name `space-3` inside the row's frame, with the amber dot after it while changed, then the `control-width` control column: the control right-aligned, then the 48 px slot. The slot holds the favorite star (a cheat, an action); a value's slot is empty. The slot is always reserved, so controls line up.
 - **Help line** (`HelpLine`): Mods Config's help line, `footer-height`, at the foot of every page, the front page's too. "Name: help" for the row under the ray, its result first; the last result when the ray is off the rows. No buttons: Rerun and Turn off are on the front page.
 - **Empty** (`EmptyStates`): a page with nothing to show keeps its rows and sections; a row that cannot act is disabled and says why in its name, and an empty section has one line in `green-muted`.
-- **Naming a save or a place**: a row named for what it does ("Save here", "Bookmark here"), a Name field, and **Save**. Left empty, the name is the place and the time, a bookmark's with the date too.
+- **Naming a save or a place**: a row named for what it does ("Save here", "Bookmark here"), a Name field, and **Save**. Left empty, a bookmark's name is the place, the date and the time; a save's is the place alone, its date shown beside its button.
 - **No two-line rows.** Every row is one line; what it has beyond its name and control is in the help line.
 - **Opening**: in VR only from Mods Config: the mod's quick launch entry, or the **Open** button under About on the mod's own Mods Config page, each closing Mods Config and opening the panel on the front page. No binding or holotape. On flat, the open key opens and closes it too (none at first).
 - **Minimized**: the panel is hidden and keeps the open page; Restore brings it back there. On flat it is a badge at the top right of the screen that says how to restore it, and the minimize key (Shift+Insert) minimizes and restores it. The wrist keeps the Restore and Exit buttons, as Mods Config's. Close forgets the page: the next open is the front page.
-- **Go minimizes.** An action that moves the player (a map marker, a bookmark, a test cell) minimizes the panel before the move, and its loading screen leaves a minimized panel as it is: Restore brings it back on the same page, to go on to the next place.
+- **Go minimizes.** An action that moves the player (a map marker, a bookmark, a test cell) or loads a checkpoint minimizes the panel before the move, and its loading screen leaves a minimized panel as it is: Restore brings it back on the same page, to go on to the next place.
 - **A filter is a dropdown, an option is a stepper.** A filter above a list (From, Type, a map marker's Filter) is a standard dropdown row: it picks from data that can be long, each option with its count. An option of one action (Spawn as, the difficulty) is Mods Config's choice stepper: a few fixed choices, stepped through.
 - Open dropdowns, the nearby list and the dialog inside the panel. The ray never has to leave it.
 
@@ -133,13 +133,13 @@ No icon font. Draw every icon at 24 px in a 48 px button, with 2.5 px strokes, i
 
 - Write plain, literal sentences. No exclamation marks, no jokes, no "please". No console words in a common operation: "Spawn", not "placeatme"; "Raider Waster", not its editor ID.
 - Name each action by its verb, on its button: **Add**, **Spawn**, **Go**, **Remove**, **Delete**, **Set stage**, **Load**, **Run**, **Refill**, **Restore**. With an amount, the button says it: "Add 25"; its slider has no value box of its own (`ActionRow`). A weather is applied with **Set**; holding it and blending in are switches on the Weather page.
-- **Rerun**, never "Run again", "Repeat" or "Redo". **Save first**, for the save a confirmation offers. **Release**, for giving an override back to the game. **Back** is only the panel's: from a page to the page above it. No action is named Back.
+- **Rerun**, never "Run again", "Repeat" or "Redo". **Release**, for giving an override back to the game. **Back** is only the panel's: from a page to the page above it. No action is named Back.
 - Every string the panel shows goes through one lookup, the framework's: `Interface\Translations\CheatsToolsFO4VR_<language>.txt` (`CheatsToolsFO4_` on flat) translates the panel, its quick launch entry and the mod's Mods Config page, in Mods Config's menu language and again as the player picks another. Flat's own wording is a `.flat` key beside the VR one (the mouse, not the ray). Names from the game data come from the game, in its own language.
 - A result says what happened, then what follows: "Added 25 × Stimpak. 31 in the inventory." "Spawned 5 × Raider Waster in front of you, as foes. The front page lists them, with Remove." A failure or a refusal starts with "Not" and the verb: "Not killed: Preston Garvey is quest-critical." In the help line the row's name comes first, so the result does not repeat it: "Stimpak: Added 25. 31 in the inventory."
 - A row's help says what it does, then what it has that the row does not show, then the default in brackets, as Mods Config: "Timescale: How much faster game time runs than real time. It stays in the save. (Default: 20)"
 - **Reset** turns off what the mod holds on. It is never "Undo": Reset does not undo a persistent or destructive action, and the words must not suggest it does.
 - The help line's last sentence says what Reset does: "Reset turns it off." "Reset releases it." "It stays in the save." "A load puts it back." for a game setting. A read-only row has none.
-- A confirmation names its verb on its button, says what cannot be undone and what Save first does: "Reset does not bring it back. Save first makes a named save, then removes them."
+- A confirmation names its verb on its button and says what cannot be undone: "Reset does not bring it back." It offers no save: a checkpoint made beforehand is the way back.
 - Counts use the number and the noun: "1 in the inventory", "6 spawned".
 - Numbers are plain digits, with no separator for thousands: "9812", "18204", "Add 10000". The same in every language.
 
@@ -156,14 +156,14 @@ Every page of phase 1 has a component:
 | --- | --- |
 | 1 Foundation | `ToolPanel`, `AreaNav`, `SearchField`, `SearchPage`, `HelpLine`, `FrontPage`, `EmptyStates`; the mod's settings live in Mods Config FO4 VR's own design system |
 | 2 Console | `ConsolePage` |
-| 3 Item browser | `ItemBrowser`, `SourcePicker`, `BulkAddsPage`, `ConfirmDialog` with Save first |
+| 3 Item browser | `ItemBrowser`, `SourcePicker`, `BulkAddsPage`, `ConfirmDialog` |
 | 4 Player | `CheatsPage`, `CharacterPage`, `PerksPage` |
 | 5 Teleport | `MapMarkersPage`, `BookmarksPage`, `TestCellsPage` |
 | 6 NPCs | `NpcSpawnPage`; the spawns on the front page (`FrontPage`) |
 | 7 World | `TimePage`, `WeatherPage`, `DifficultyPage` |
 | 8 Workflow | `FavoritesPage`; Last action with Rerun on `FrontPage` |
 | 9 Mods and legendary | `ModsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
-| 10 Checkpoints | `CheckpointsPage` |
+| 10 Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
 | 11 Entry-point cheats | `CheatsPage`: its Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections, the sections folding |
 | 15–17 (phase 3) | `TargetBar`, `InspectList` |
 

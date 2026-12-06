@@ -30,12 +30,12 @@ Not every operation has the same consequences. Each action has a class, which de
 | Read-only | Inspect a reference, read actor values | Nothing changes |
 | Temporary | God mode, AI frozen, a debug view; an override (a held weather, a frozen time of day) | Listed on the front page while on; Reset turns it off, and an override is released: the game chooses its own again |
 | Persistent | Add items, add a perk; every value (movement speed, carry weight, timescale, difficulty, the level) | Part of the save from then on; Reset does not undo it. A value is set back by hand, its default in the help line: if the player set it, they want it |
-| Destructive | Delete a reference, set a quest stage | Asks for a confirmation that says what cannot be undone, and offers Save first, which makes a save before the action |
+| Destructive | Delete a reference, set a quest stage, load a checkpoint, remove every item | Asks for a confirmation that says what cannot be undone, but where the action runs at once from its red row (load a checkpoint, remove every item). It makes no save: a checkpoint made beforehand is the way back |
 
 - The class follows where the change lives. A cheat the DLL holds on (a flag, [the hook](#how-the-cheats-work)) is temporary: a load starts without it. A value written to an actor value or a global is persistent, and the game saves it. It outlives the session, so the help line shows the game's default for its row where one is known (timescale 20): the cue that a value was left changed, and the number to set it back to. A game setting set as a value (jump height) is not saved by the game: the mod puts back the game's value when a save loads, with no Reset of its own.
 - What the mod tracks (the cheats that are on, the game settings it changed, the spawn registry) lasts for the session: until a save loads or the game quits. The mod writes nothing of its own to the save.
 - Loading a save turns the cheats off and empties what was tracked. A checkpoint loaded from the panel keeps the cheats and debug views on: the player asked for that load. A spawn that was saved with the game is the game's own after the load: Remove spawned no longer acts on it.
-- The way back from a test, and the way to repeat it, is a named save: [Save first and Checkpoints](#testing-sessions).
+- The way back from a test, and the way to repeat it, is a named save made from the panel: [Checkpoints](#testing-sessions).
 - Extra care, and a refusal where it is unsafe: references the mod did not create, quest-critical actors, persistent references, unloaded objects, and edits to a base record, which change every copy.
 
 ## Player
@@ -226,8 +226,7 @@ The mod knows what it created and what it changed in this session, so a test can
 | Spawn registry | Every reference the mod spawned in this session, with its base record, where it was placed and how; on the front page, a row per spawn | New | 6 ✓ |
 | Remove spawned | Remove one spawn from the front page, or every one with devbench; one reference with the target actions (15) | New | 6 ✓ |
 | Reset | Every temporary change off: the cheats, the overrides released ([classes](#operation-classes)) | New | 8 ✓ |
-| Save first | A named save made from the panel, and offered in the confirmation of a destructive action: the way back from what Reset does not undo. Named after the action and the time, so one does not overwrite another; disabled in Survival | New | 3 ✓ |
-| Checkpoints | The named saves, listed and loaded from the panel. A test is set up by hand once and saved; loading the save starts it again, and is its cleanup | New | 10 |
+| Checkpoints | Named saves made from the panel (Save here, on Developer » Checkpoints and the front page), listed newest first for the character loaded and loaded from the panel: the way back from what Reset does not undo. A test is set up by hand once and saved; loading the save starts it again, and is its cleanup, with what is on and the game settings the mod sets kept on. Named as typed, the place where left empty, never written over; each listed with when it was saved, beside Load; disabled in Survival | New | 10 |
 
 Examples of a test set up once and kept as a checkpoint, from the author's own mods:
 

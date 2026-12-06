@@ -56,7 +56,7 @@ The [item browser](palm.md#spawner) is the base of this section: every item of t
 | Crafting [33] | Each component; Add Every Component, at the top or bottom by a setting | As in CT, with an amount beside Add. Add Every Component has a fixed place |
 | Caps [6] | 100 to 6 928 128 | Improved: one amount and Add |
 | Keys | Every key | As in CT, with DLC keys while loaded |
-| Remove All Items From Player | Empties the inventory | Improved: keeps the Pip-Boy and quest items, after a confirmation that offers Save first |
+| Remove All Items From Player | Empties the inventory | Improved: keeps the Pip-Boy and quest items, run at once from its red row |
 
 ## Cheats
 

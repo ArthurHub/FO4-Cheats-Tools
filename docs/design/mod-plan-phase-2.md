@@ -46,6 +46,32 @@ Done when: a mod of the load order is attached to the held weapon, a legendary e
 | M62 | Items » Kits, a page of its own: the kits out of Bulk adds, by a `section` each kit of `ItemKits.toml` names; the scope kits named "<rifle> with scopes" in Scopes | done |
 | M63 | Remove every item runs at once from its red row, no confirmation: a destructive action that does not `ask` | done |
 
+## Milestone 10: Checkpoints
+
+Done when: a test set up by hand is saved under a name from the panel; loading it from the panel starts the test again, with its cheats, overrides and game settings still on; no action offers Save first.
+
+### How it is built
+
+- **Checked first, from devbench.** The console's `load "<name>"` run by the DLL loads a named save in VR with the panel minimized; what the mod holds on is put back after a load it started; a save's place and game time are read when it is made ([Open questions](open-questions.md#dll-only)).
+- **Save first goes.** The registry's Save first and the dialog's button are removed: a confirmation is Cancel and the verb (`ConfirmDialog`). The way back is a checkpoint made beforehand.
+- **Saving** is `session.save` as today, the console's `save "<name>"`, pending until F4SE says the save is done, refused in a Survival save. The name is kept as typed; left empty, it is the place alone ("Corvega Assembly Plant"), the date not in it, as the list shows when each was saved; at most 40 characters, and a name already used, case and accents ignored, gets " 2", " 3", so no save is written over.
+- **The list** is the mod's own file, `Mods_Config\CheatsToolsFO4VR\Checkpoints.toml`, plain std, unit tested: each save the panel made, its name, character, place, game time and when it was saved. The page lists the character loaded's, newest first; one whose save is gone from the game's saves folder (deleted in the game's Load menu) drops out. The panel deletes no save.
+- **Loading** (`session.load`, destructive, run at once as Remove every item, `ask` off): the panel minimizes, as Go does, the mod marks the load as its own, and runs the console's `load`; after it, the session tracker turns back on what was on (cheats, overrides, debug views) and holds again the game settings it sets (jump height, the damage multipliers). Restore brings the panel back on the same page. A spawn saved with the game is the game's own after the load.
+- **Developer » Session goes**: its Save is Save here, Where am I is devbench's alone, and its test switch, under the config's `[Debug]` flag, moves to Developer » Console.
+- **Pages**, as the design system has them: Developer » Checkpoints, Save here and the list, each save with when it was saved, short and muted beside Load ("6 Dec 09:41"), Load outlined red and run at once (`CheckpointsPage`); the front page's Saves, Save here, the newest checkpoint with its time and Load and Every checkpoint with Open (`FrontPage`).
+- **Actions.** `session.save` (persistent, no last action), `session.load` (`name`; destructive, no favorite, no last action). devbench's `checkpoints` lists the file's saves with whether each is still on disk.
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M72 | This plan, and its decisions in the design docs | done |
+| M73 | Save first removed: the confirmation is Cancel and the verb; Save here's names as typed, else the place, never written over; Developer » Session gone, its test switch on Console | todo |
+| M74 | Checkpoints.toml: the saves the panel makes, by character, a save gone dropping out; unit tests | todo |
+| M75 | Load checked from devbench: the console's load, the panel minimized, what is on and the game settings put back after it; devbench's `checkpoints` | todo |
+| M76 | Developer » Checkpoints: Save here and the list, each save's time beside Load, run at once | todo |
+| M77 | The front page's Saves: Save here, the newest checkpoint with Load, Every checkpoint with Open | todo |
+
 ## Milestone 11: Entry-point cheats
 
 Done when: the cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections turn on and off, each listed on the front page while on and turned off by Reset and a load; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off.

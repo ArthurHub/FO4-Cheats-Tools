@@ -17,9 +17,9 @@
     "sections": []
   },
   "lastChange": {
-    "at": "2026-12-06T16:50:00Z",
+    "at": "2026-12-06T18:07:00Z",
     "by": "Arthur",
     "via": "Claude (chat)",
-    "note": "Milestone 11: Player » Cheats with Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items, its sections folding, the magnitudes kept in the config, the hook's cheats disabled if it does not hold."
+    "note": "Checkpoints show when each was saved, muted beside Load; names kept as typed, the place alone when empty."
   }
 }
