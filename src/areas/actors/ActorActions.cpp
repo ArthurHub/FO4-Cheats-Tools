@@ -417,7 +417,7 @@ namespace
     }
 
     /**
-     * What a spawn spawns, its NPC and how, as the front page names a spawn: "Raider Waster, as foes", a neutral one by
+     * What a spawn spawns, its NPC and how, as the front page names a spawn: "Raider Waster, as foes", a default one by
      * its name alone; empty where the NPC is not in the game.
      */
     std::string describeSpawn(const Params& params)
@@ -430,7 +430,7 @@ namespace
             name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*npc, false));
         }
         const auto& as = params.getString("as");
-        if (name.empty() || as == cheats_tools::actors::dispositionId(Disposition::Neutral) || !cheats_tools::actors::dispositionById(as)) {
+        if (name.empty() || as == cheats_tools::actors::dispositionId(Disposition::Default) || !cheats_tools::actors::dispositionById(as)) {
             return name;
         }
         const auto key = std::format("frontPage.spawnAs.{}.{}", params.getInt("count") == 1 ? "one" : "many", as);
@@ -442,7 +442,7 @@ namespace
      * as it is, whose faction changes the game writes to its record). Ally: out of its record's factions and into
      * PlayerFaction. Foe: out of its record's factions and into RaiderFaction, hostile to the player and the player's
      * allies and not to other foes, with Aggression raised to Aggressive so one that would flee comes at the player,
-     * and combat with the player started once its AI process is up (onFrameUpdate). Neutral: nothing.
+     * and combat with the player started once its AI process is up (onFrameUpdate). Default: nothing.
      */
     void applyDisposition(RE::Actor& actor, const Disposition disposition)
     {
@@ -482,7 +482,7 @@ namespace
             return ActionResult::refused(common::formatText("actors.spawn.badAs", asId));
         }
         const bool unique = npc->IsUnique();
-        const auto disposition = unique ? Disposition::Neutral : *asked;
+        const auto disposition = unique ? Disposition::Default : *asked;
         const auto count = std::clamp(params.getInt("count"), 1, cheats_tools::actors::MAX_SPAWN_COUNT);
 
         const auto origin = player->GetPosition();
@@ -667,7 +667,7 @@ namespace cheats_tools::areas::actors
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "npc", .type = ParamType::Form },
                 { .name = "count", .type = ParamType::Int, .defaultValue = Value(1) },
-                { .name = "as", .type = ParamType::String, .defaultValue = Value(std::string(cheats_tools::actors::dispositionId(Disposition::Neutral))) } },
+                { .name = "as", .type = ParamType::String, .defaultValue = Value(std::string(cheats_tools::actors::dispositionId(Disposition::Default))) } },
             .run = spawn,
             .describe = describeSpawn });
         registry.add(

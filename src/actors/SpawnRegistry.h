@@ -40,7 +40,7 @@ namespace cheats_tools::actors
         std::string plugin;
         std::uint32_t localId = 0;
         int count = 0;
-        Disposition disposition = Disposition::Neutral;
+        Disposition disposition = Disposition::Default;
         std::string when;
         std::string where;
         std::vector<std::uint32_t> references;

@@ -72,8 +72,8 @@ $frontPage.spawnRow	{} · {} · {}
 $frontPage.spawnLeft	{} of {}
 $frontPage.spawnAs.one.ally	as an ally
 $frontPage.spawnAs.many.ally	as allies
-$frontPage.spawnAs.one.neutral	neutral
-$frontPage.spawnAs.many.neutral	neutral
+$frontPage.spawnAs.one.default	default
+$frontPage.spawnAs.many.default	default
 $frontPage.spawnAs.one.foe	as a foe
 $frontPage.spawnAs.many.foe	as foes
 $frontPage.remove	Remove
@@ -826,16 +826,16 @@ $navigation.goBookmark.noPlace	Not moved: {} is in {}, which no longer has its p
 $navigation.goBookmark.done	Going to {}.
 $navigation.removeBookmark.done	Removed {}.
 $action.actors.spawn	Spawn
-$action.actors.spawn.help	Spawns the NPC in front of you, as an ally, neutral or a foe. The front page lists each spawn, with Remove.
+$action.actors.spawn.help	Spawns the NPC in front of you, as an ally, as a foe or as its record has it. The front page lists each spawn, with Remove.
 $action.actors.spawn.button	Spawn {}
 $action.actors.removeSpawned	Remove spawned
 $action.actors.removeSpawned.help	Takes away every actor and power armor frame the mod spawned this session, and nothing else; the power armor you are in stays.
 $actors.as.ally	an ally
-$actors.as.neutral	neutral
+$actors.as.default	its record has it
 $actors.as.foe	a foe
 $actors.spawn.noGame	Not spawned: no game is loaded.
 $actors.spawn.notFound	Not spawned: no NPC {} of {}.
-$actors.spawn.badAs	Not spawned: {} is not ally, neutral or foe.
+$actors.spawn.badAs	Not spawned: {} is not ally, default or foe.
 $actors.spawn.failed	Not spawned: the game did not place {}.
 $actors.spawn.done	Spawned {} × {}, as {}. The front page lists them, with Remove.
 $actors.spawn.doneUnique	Spawned {} × {}, a copy of a unique NPC, as its record has it: its disposition is not changed. The front page lists it, with Remove.
@@ -851,9 +851,9 @@ $actors.removeSpawned.wornKept	The power armor you are in stays.
 $actors.removeSpawn.frameDone	Removed the {}.
 $actors.removeSpawn.worn	Not removed: you are in it. Exit the power armor first.
 $area.actors	Actors
-$area.actors.help	NPCs of the load order, to spawn beside you as allies, neutral or foes.
+$area.actors.help	NPCs of the load order, to spawn beside you as allies, as foes or as their records have them.
 $page.actors.spawn	Spawn
-$page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you as allies, neutral or foes. The front page lists each spawn, with Remove. A search finds an NPC by name.
+$page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you as allies, as foes or as their records have them. The front page lists each spawn, with Remove. A search finds an NPC by name.
 $actors.notReadYet	The NPCs are read once a game is loaded.
 $actors.nothingHere	This source has no NPCs of this type.
 $actors.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
@@ -873,12 +873,12 @@ $actors.type.robots	Robots
 $actors.type.creatures	Creatures
 $actors.type.other	Other
 $actors.spawnAs	Spawn as
-$actors.spawnAs.help	How every row of the page spawns, for this game: Ally fights for you and does not follow; Foe comes at you, on the raiders' side; Neutral is the record as it is. A unique NPC spawns as its record has it.
+$actors.spawnAs.help	How every row of the page spawns, for this game: Ally fights for you and does not follow; Foe comes at you, on the raiders' side; Default leaves the NPC as its record has it. A unique NPC spawns as its record has it.
 $actors.spawnAs.ally	Ally
-$actors.spawnAs.neutral	Neutral
+$actors.spawnAs.default	Default
 $actors.spawnAs.foe	Foe
 $actors.heading.ally	as allies
-$actors.heading.neutral	neutral
+$actors.heading.default	default
 $actors.heading.foe	as foes
 $actors.filters.help	From, Type, Spawn as and Options. A press folds them, so more of the list fits.
 $actors.filters.helpFolded	From, Type, Spawn as and Options, folded. A press opens them.

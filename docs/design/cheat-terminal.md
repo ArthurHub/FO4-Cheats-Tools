@@ -189,7 +189,7 @@ The DLC have no sections of their own. Their items, perks, map markers and NPCs 
 | Spawn grenade | A grenade that spawns the chosen NPC where it lands | Replaced: the NPC spawns at the pointed spot |
 | NPCs [47] | 10 groups: animals, synths, raiders, robots, bugs, Gunners, Brotherhood, Minutemen, ghouls, super mutants; DLC NPCs in DLC menus | Improved: any NPC of the load order, a curated list of the mod's own first; a count per spawn |
 | Fighter grenades [8] | Deathclaw, Liberty Prime, Mr. Gutsy, Sentry Bot, Behemoth, Synth, La Cucaracha, Brotherhood power armor: an ally that fights for a while (5 s to 5 min) | Replaced: any NPC spawned as an ally at the pointed spot, and taken away by Remove spawned. No timer |
-| Affinity | Temporary ally, companion, foe | Ally, neutral or foe, a choice per spawn. Companion is milestone 18's, [open](open-questions.md#dll-only) |
+| Affinity | Temporary ally, companion, foe | Ally, default (as the record has it) or foe, a choice per spawn. Companion is milestone 18's, [open](open-questions.md#dll-only) |
 | Spawn and leave effects [11] | Teleport, debug, mini nuke, bottlecap mine, smoke screen, plasma ball, kersploosh, bird, sandbags, goop and guts, green boom | Not carried, with the grenades |
 | Dismiss follower | Custom companions only | Not carried, with the custom companions |
 

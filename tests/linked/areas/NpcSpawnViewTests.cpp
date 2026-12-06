@@ -182,7 +182,7 @@ TEST_CASE("NpcSpawnView: Options' switch lists every record of a name, for the s
     CHECK(setup.shownNames() == std::vector<std::string>{ "Piper Wright", "Raider", "Raider" });
 }
 
-TEST_CASE("NpcSpawnView: a press on Spawn spawns 1 neutral at first, a unique NPC too")
+TEST_CASE("NpcSpawnView: a press on Spawn spawns 1 as default at first, a unique NPC too")
 {
     TestSetup setup;
     setup.panel.openPage(0, 0);
@@ -195,7 +195,7 @@ TEST_CASE("NpcSpawnView: a press on Spawn spawns 1 neutral at first, a unique NP
     REQUIRE(setup.spawned.size() == 2);
     CHECK(std::get<0>(setup.spawned[0]) == actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x1E6D3 });
     CHECK(std::get<1>(setup.spawned[0]) == 1);
-    CHECK(std::get<2>(setup.spawned[0]) == Disposition::Neutral);
+    CHECK(std::get<2>(setup.spawned[0]) == Disposition::Default);
     CHECK(std::get<0>(setup.spawned[1]) == actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x2F1E });
     CHECK(std::get<1>(setup.spawned[1]) == 1);
 }

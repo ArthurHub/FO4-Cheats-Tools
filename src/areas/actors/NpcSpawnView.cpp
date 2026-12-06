@@ -291,7 +291,7 @@ namespace cheats_tools::areas::actors
 
     /**
      * The filters' folding heading, at the top: what they choose, "Common NPCs · as foes" or "Fallout4.esm · Robots ·
-     * neutral", and how many NPCs the list holds. A press folds From, Type, Spawn as and Options away, so more of the
+     * default", and how many NPCs the list holds. A press folds From, Type, Spawn as and Options away, so more of the
      * list fits, or opens them.
      */
     std::optional<ui::PointedRow> NpcSpawnView::drawFiltersHeading(const ImVec2& pos, const float width)
@@ -359,8 +359,8 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * Spawn as, Mods Config's choice stepper of Ally, Neutral and Foe: the disposition every row of the page spawns
-     * with, an option of the action and not a filter, so the list stays as it is. Neutral at first, kept while the game
+     * Spawn as, Mods Config's choice stepper of Ally, Default and Foe: the disposition every row of the page spawns
+     * with, an option of the action and not a filter, so the list stays as it is. Default at first, kept while the game
      * runs.
      */
     std::optional<ui::PointedRow> NpcSpawnView::drawSpawnAs(const ImVec2& pos)

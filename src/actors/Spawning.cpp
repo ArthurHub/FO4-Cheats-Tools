@@ -61,7 +61,7 @@ namespace cheats_tools::actors
     }
 
     /**
-     * A disposition by its id (ally, neutral, foe); none for any other.
+     * A disposition by its id (ally, default, foe); none for any other.
      */
     std::optional<Disposition> dispositionById(const std::string_view id)
     {

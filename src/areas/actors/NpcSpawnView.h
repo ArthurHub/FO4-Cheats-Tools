@@ -113,7 +113,7 @@ namespace cheats_tools::areas::actors
         std::size_t _source = 0;
         // the Type list's choice by its place: All, then each type in NPC_TYPE_IDS' order
         std::size_t _type = 0;
-        cheats_tools::actors::Disposition _disposition = cheats_tools::actors::Disposition::Neutral;
+        cheats_tools::actors::Disposition _disposition = cheats_tools::actors::Disposition::Default;
 
         // the NPCs of the source and the type that match the query, and the From and Type lists' texts, taken again as
         // one of those or the index changes

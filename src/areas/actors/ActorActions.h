@@ -11,7 +11,7 @@
 
 namespace cheats_tools::areas::actors
 {
-    // persistent: places `count` (1 to 25) of an NPC (`npc`, its record) in front of the player, `as` ally, neutral or
+    // persistent: places `count` (1 to 25) of an NPC (`npc`, its record) in front of the player, `as` ally, default or
     // foe; a Unique NPC's copy spawns as its record has it
     inline constexpr auto SPAWN = "actors.spawn";
     // persistent: disables and marks for deletion the references of one spawn of the session (`spawn`, its number),

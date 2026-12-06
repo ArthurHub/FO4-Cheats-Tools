@@ -33,7 +33,7 @@ TEST_CASE("Spawning: a race's kind is the first actor type keyword it has")
 TEST_CASE("Spawning: a disposition by its id")
 {
     CHECK(dispositionById("ally") == Disposition::Ally);
-    CHECK(dispositionById("neutral") == Disposition::Neutral);
+    CHECK(dispositionById("default") == Disposition::Default);
     CHECK(dispositionById("foe") == Disposition::Foe);
     CHECK_FALSE(dispositionById("companion").has_value());
     CHECK(dispositionId(Disposition::Foe) == "foe");

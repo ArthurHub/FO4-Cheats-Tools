@@ -760,7 +760,7 @@ TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss 
         .actionClass = actions::ActionClass::Persistent,
         .params = { { .name = "npc", .type = actions::ParamType::Form },
             { .name = "count", .type = actions::ParamType::Int, .defaultValue = actions::Value(1) },
-            { .name = "as", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string("neutral")) } },
+            { .name = "as", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string("default")) } },
         .run = done });
     registry.add({ .id = "world.setWeather",
         .actionClass = actions::ActionClass::Persistent,

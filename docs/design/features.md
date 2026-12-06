@@ -119,7 +119,7 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 | Spawn an NPC | Any NPC of the load order, by plugin and type, a curated list of the mod's own first (`CommonNpcs.toml`), with a count; a unique NPC is a copy, tagged | CT | 6 ✓ |
 | Where | In front of the player, in rows of five facing the player | CT | 6 ✓ |
 | Where, pointed | At the pointed spot, or beside the pointed actor | New | 16 |
-| Disposition | Ally (fights the player's enemies, does not follow), neutral (as the record has it) or foe (hostile and aggressive), on the spawned reference only; a unique NPC as its record has it | CT | 6 ✓ |
+| Disposition | Ally (fights the player's enemies, does not follow), default (as the record has it) or foe (hostile and aggressive), on the spawned reference only; a unique NPC as its record has it | CT | 6 ✓ |
 | Companion | A spawned or pointed actor as a teammate or a companion, if the game allows it without a quest of the mod ([open](open-questions.md#dll-only)) | CT | 18 |
 | State | Normal, frozen, passive, invulnerable | New | 18 |
 

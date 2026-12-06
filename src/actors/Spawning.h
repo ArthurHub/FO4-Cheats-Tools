@@ -46,17 +46,17 @@ namespace cheats_tools::actors
     inline constexpr std::array<std::string_view, 7> NPC_TYPE_IDS{ "humans", "ghouls", "superMutants", "synths", "robots", "creatures", "other" };
 
     /**
-     * How a spawned actor stands to the player: Ally (in the player's faction), Neutral (its record as it is), Foe
+     * How a spawned actor stands to the player: Ally (in the player's faction), Default (as its record has it), Foe
      * (hostile and aggressive).
      */
     enum class Disposition : std::uint8_t
     {
         Ally,
-        Neutral,
+        Default,
         Foe,
     };
 
-    inline constexpr std::array<std::string_view, 3> DISPOSITION_IDS{ "ally", "neutral", "foe" };
+    inline constexpr std::array<std::string_view, 3> DISPOSITION_IDS{ "ally", "default", "foe" };
 
     /**
      * Where one actor of a spawn stands, relative to the player: ahead along the player's facing, and to the right of it.
