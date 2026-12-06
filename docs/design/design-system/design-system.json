@@ -17,9 +17,9 @@
     "sections": []
   },
   "lastChange": {
-    "at": "2026-12-06T16:20:00Z",
+    "at": "2026-12-06T16:50:00Z",
     "by": "Arthur",
     "via": "Claude (chat)",
-    "note": "From the code: list filters scroll with the list, the Items order, Kits and Power armor previews, the area list 6 units, the glass at 225, the panel's default size, opening from the mod's Mods Config page, VR handling, flat, translations, the shipped lists."
+    "note": "Milestone 11: Player » Cheats with Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items, its sections folding, the magnitudes kept in the config, the hook's cheats disabled if it does not hold."
   }
 }

@@ -45,3 +45,32 @@ Done when: a mod of the load order is attached to the held weapon, a legendary e
 | M61 | Power armor in the panel: Items » Power armor, a page of its own; the spawn registry taking a placed frame with Remove on the front page, refused while worn | done |
 | M62 | Items » Kits, a page of its own: the kits out of Bulk adds, by a `section` each kit of `ItemKits.toml` names; the scope kits named "<rifle> with scopes" in Scopes | done |
 | M63 | Remove every item runs at once from its red row, no confirmation: a destructive action that does not `ask` | done |
+
+## Milestone 11: Entry-point cheats
+
+Done when: the cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections turn on and off, each listed on the front page while on and turned off by Reset and a load; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off.
+
+### How it is built
+
+- **Checked first, from devbench.** Before any page, each route is tried in the game on the test set ([How the cheats work](features.md#how-the-cheats-work)): the detour on `BGSEntryPoint::HandleEntryPoint`, and for each of its cheats where the entry point's result lives; whether the outgoing damage multiplier is Difficulty's game setting and covers explosions; whether the detection toggle stops only the player being seen; whether the save keeps a keyword added to the player; how an enemy is made legendary. What does not hold stops the milestone for a decision ([Open questions](open-questions.md#dll-only)).
+- **The hook** is one detour, installed at the first load, that reads one flag while no cheat of it is on, so it costs nothing then; with one on, it looks up the entry point in a table of the cheats on, and overwrites its result: each cheat's entry points as Cheat Terminal's perks have them (no spread is `kModConeOfFireMult` at 0). The table is plain std, unit tested. If the detour does not install, its cheats are disabled, saying why, and devbench's `cheats` says so.
+- **The magnitudes**, chem strength (5, 10, 25, 50, 100; 5 by default) and stored criticals (4, 5, 10, 25, 100, 1000, 9999; 10 by default), are config values in `[Cheats]`, set from their rows under the cheat and saved, so the next session has them; the cheat reads the value when the entry point asks.
+- **One-shot kill** holds the outgoing damage multiplier; if it is Difficulty's setting, the cheat keeps the slider's value and puts it back when off, the slider disabled while on. **Perfect stealth** goes through the detection toggle if it stops only the player being seen, else through the hook.
+- **Weapon in hand**: No recoil, Rapid fire and Automatic change the held weapon's instance data (its recoil, its speed, its automatic flag) on each equip and load while on, the weapon's own values kept and put back when the cheat goes off or the weapon is unequipped.
+- **Power armor**: Infinite fusion core keeps the core of the frame worn full, as infinite AP refills; Power armor never breaks puts `PowerArmorPreventArmorDamageKeyword` on the player while on, taken off before a save if the save keeps it.
+- **Stealth and locks, Items**: Instant terminals opens a terminal unlocked as it is activated, a Mods Config setting saying whether it opens again by itself; Infinite items gives back an aid item as it is used; Always legendary drops by the route checked first; No limit on placed mines through the hook.
+- **Player » Cheats**, as the design system has it (`CheatsPage`): nine sections that fold with their counts (`SectionedList`), a folded one with a cheat on dotted amber, the folds kept until the game quits; a magnitude a value row under its cheat, amber while it is on.
+- **Actions.** Temporary switches `player.<cheat>`, each on the front page while on and off with Reset and a load. devbench's `cheats` lists each with its route, whether it is on and whether the hook holds.
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M64 | This plan, and its decisions in the design docs | done |
+| M65 | The hook checked from devbench: the detour, a no-op while no cheat is on; each entry point's result found in the game | todo |
+| M66 | The hook's cheats: always critical, no spread, no sway, perfect VATS, more stored criticals and chem strength with their config values, easy lockpicking, no limit on placed mines; the table unit tested | todo |
+| M67 | One-shot kill with Difficulty's setting, and perfect stealth, by the routes checked | todo |
+| M68 | Weapon in hand: no recoil, rapid fire, automatic, on each equip and load, put back when off | todo |
+| M69 | Power armor: infinite fusion core, never breaks | todo |
+| M70 | Instant terminals with its setting, infinite items, always legendary drops | todo |
+| M71 | Player » Cheats: the six sections, the sections folding with the amber dot, the magnitude rows, the hook's cheats disabled if it does not hold | todo |

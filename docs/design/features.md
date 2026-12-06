@@ -51,10 +51,12 @@ Not every operation has the same consequences. Each action has a class, which de
 | Infinite AP | Action points refilled while on, outside god mode | CT, FCM | 4 ✓ |
 | Carry weight | More by an amount; infinite | CT, FCM | 4 ✓ |
 | Fall damage | None | FCM | 4 ✓ |
-| Combat cheats | One-shot kill, always critical, no spread, no sway, perfect VATS, more stored VATS criticals, chem strength, infinite power armor battery, power armor never breaks | CT | 11 |
+| Combat cheats | One-shot kill, always critical, no spread, no sway, chem strength (×5 to ×100, kept in the config) | CT | 11 |
+| VATS cheats | Perfect VATS, more stored criticals (4 to 9999, kept in the config) | CT | 11 |
+| Power armor cheats | Infinite fusion core, power armor never breaks | CT | 11 |
 | Weapon cheats | No recoil, rapid fire, automatic, on the held weapon | CT | 11 |
-| Stealth and locks | Perfect stealth, easy lockpicking, instantly unlocked terminals | CT | 11 |
-| Item cheats | Infinite items, always legendary drops | CT | 11 |
+| Stealth and locks | Perfect stealth, easy lockpicking, instantly unlocked terminals (whether a terminal opens again by itself, a setting) | CT | 11 |
+| Item cheats | Infinite items, always legendary drops, no limit on placed mines | CT, New | 11 |
 | Travel | No time passes on fast travel | CT | 14 |
 | Movement | Movement speed, animation speed, jump height | CT, FCM | 4 ✓ |
 | SPECIAL | Each stat, to 99 or capped at 11 by a setting (on by default) | CT | 4 ✓ |
@@ -79,7 +81,7 @@ A flag the game has shows the game's state whoever set it: one the console turne
 | The outgoing damage multiplier | One-shot kill |
 | The detection toggle of the [world toggles](#world) | Perfect stealth |
 | The held weapon's data, changed again on each equip and load | No recoil, rapid fire, automatic |
-| Logic of the DLL's own, where Cheat Terminal runs a quest script | Infinite ammo, grenades and items; infinite AP and no reload, refilled each frame; infinite power armor battery; always legendary drops; no time on fast travel; instantly unlocked terminals |
+| Logic of the DLL's own, where Cheat Terminal runs a quest script | Infinite ammo, grenades and items; infinite AP and no reload, refilled each frame; infinite fusion core; always legendary drops; no time on fast travel; instantly unlocked terminals |
 | A vanilla global the game reads, set as a [persistent](#operation-classes) value | Pacify chance (`holdupPacifyChanceGlobal`, 40 by default), Mysterious Stranger chance (`VATSStrangerOdds`, 0.10) |
 | A vanilla keyword the engine checks, on the player while the cheat is on | Power armor never breaks (`PowerArmorPreventArmorDamageKeyword`; whether the save keeps a keyword added at runtime is [open](open-questions.md#dll-only)) |
 

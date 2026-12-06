@@ -58,7 +58,7 @@ What each milestone holds:
 | --- | --- | --- | --- |
 | 9 | Mods and legendary | A mod of the load order is attached to the held weapon, a legendary effect added; a power armor set is placed ready to enter | done |
 | 10 | Checkpoints | A test set up by hand is saved under a name from the panel; loading it from the panel starts the test again, with its cheats still on | todo |
-| 11 | Entry-point cheats | No spread, no sway, perfect VATS, easy locks, chem strength, always critical, stored VATS criticals, infinite AP and infinite carry weight work through one hook; one-shot kill, perfect stealth and infinite items work their own way; each is listed on the front page while on ([open](open-questions.md#dll-only)) | todo |
+| 11 | Entry-point cheats | The cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections turn on and off, each listed on the front page while on; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off ([open](open-questions.md#dll-only)) | todo |
 | 12 | Debug views | The bounds, axes and names of nearby references are drawn in the world, each a switch listed on the front page while on; the damage of each hit shows as it happens | todo |
 | 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | todo |
 | 14 | Cheat Terminal's remainder | Reputation, the vendor and companion teleport lists, the Survival settings, workshop spawns and actions, and personal storage work, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
