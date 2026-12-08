@@ -452,7 +452,7 @@ $items.kit.missing.one	{} is not in the load order.
 $items.kit.missing.other	{} are not in the load order.
 $items.kit.modsSkipped.one	{} mod was skipped: not in the load order, or it does not fit.
 $items.kit.modsSkipped.other	{} mods were skipped: not in the load order, or they do not fit.
-$items.kit.unknownNot added: there is no kit {}.
+$items.kit.unknown	Not added: there is no kit {}.
 $items.kit.badFile	Not added: ItemKits.toml has an error, {}
 $action.items.removeAll	Remove every item
 $action.items.removeAll.button	Remove

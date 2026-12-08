@@ -6,6 +6,7 @@
 #include <tuple>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "Config.h"
 #include "areas/Areas.h"
 #include "areas/actors/ActorActions.h"
@@ -85,6 +86,32 @@ TEST_CASE("Areas: every row of the areas runs a registered action")
                 CHECK(made.registry.find(row.actionId));
             }
         }
+    }
+    g_config.showTestSwitch = false;
+}
+
+TEST_CASE("Areas: every area, page and action has its name in the English, and a page's row its help, the keys built from their ids")
+{
+    const Modules made;
+    g_config.showTestSwitch = true;
+    test_texts::loadEnglish();
+    const auto& texts = common::Texts::get();
+
+    for (const auto& area : made.areas()) {
+        INFO(area.id);
+        CHECK(texts.has("area." + area.id));
+        for (const auto& page : area.pages) {
+            INFO(page.id);
+            CHECK(texts.has("page." + area.id + "." + page.id));
+            for (const auto& row : page.rows) {
+                INFO(row.actionId);
+                CHECK(texts.has(ui::actionKey(row.actionId) + ".help"));
+            }
+        }
+    }
+    for (const auto* action : made.registry.actions()) {
+        INFO(action->id);
+        CHECK(texts.has(ui::actionKey(action->id)));
     }
     g_config.showTestSwitch = false;
 }

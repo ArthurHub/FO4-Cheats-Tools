@@ -15,8 +15,8 @@ namespace
     using cheats_tools::ui::colors;
 
     // the keys of the rows that are not one action's own: their targets
-    constexpr auto AMMO_HELD_KEY = "items.addAmmo.held";
-    constexpr auto AMMO_CARRIED_KEY = "items.addAmmo.carried";
+    constexpr auto AMMO_HELD_KEY = "items.addAmmo:held";
+    constexpr auto AMMO_CARRIED_KEY = "items.addAmmo:carried";
 
     /**
      * The params of an action that takes only an amount, as `count`.

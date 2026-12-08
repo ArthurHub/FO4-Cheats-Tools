@@ -230,8 +230,10 @@ target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE
   CHEATS_TOOLS_TEST_OUTPUT_DIR="${CMAKE_CURRENT_BINARY_DIR}/render"
   # the texts as the game reads them (strings/TestTexts.h)
   CHEATS_TOOLS_TEST_STRINGS_DIR="${TEST_STRINGS_DIR}"
-  # the English file, which the texts test checks the translations beside it against
+  # the English file and its translations, and the sources and the config spec whose keys the texts test checks
   CHEATS_TOOLS_STRINGS_EN="${ROOT_DIR}/data/strings/CheatsToolsFO4_en.txt"
+  CHEATS_TOOLS_SOURCE_DIR="${SOURCE_DIR}"
+  CHEATS_TOOLS_SPEC_DIR="${ROOT_DIR}/data/mod/ModsConfigFO4/Config"
 )
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${BUILD_DIR}/include ${SOURCE_DIR})
 target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH.h)

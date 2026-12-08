@@ -96,7 +96,7 @@ TEST_CASE("BulkAddsView: a section's rows, each by its action, and no kit: they 
     // the rows under them, out of the pane's sight, brought up by the search
     setup.panel.setSearchQuery("magazines");
     drawFrames(setup.panel, 2);
-    for (const auto* key : { "items.addAmmo.held", "items.addAmmo.carried" }) {
+    for (const auto* key : { "items.addAmmo:held", "items.addAmmo:carried" }) {
         CHECK(test_panel::targetAt(ROW, key));
     }
     setup.panel.setSearchQuery("kit");
@@ -112,7 +112,7 @@ TEST_CASE("BulkAddsView: a press on a row's button runs its action with the slid
     setup.pressButton(areas::items::ADD_BOBBLEHEADS);
     setup.panel.setSearchQuery("carried");
     drawFrames(setup.panel, 2);
-    setup.pressButton("items.addAmmo.carried");
+    setup.pressButton("items.addAmmo:carried");
 
     REQUIRE(setup.runs.size() == 3);
     CHECK(setup.runs[0].id == areas::items::ADD_CAPS);
