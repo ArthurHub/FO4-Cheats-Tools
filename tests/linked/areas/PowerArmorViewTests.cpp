@@ -107,7 +107,7 @@ namespace
                         placed.push_back(std::get<std::string>(params.at("set")));
                         onResult(actions::ActionResult::done("Placed T-60 power armor in front of you."));
                     } });
-            panel.setAreas({ { .id = "items", .pages = { { .id = "powerArmor", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "items", .pages = { { .id = "powerArmor", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

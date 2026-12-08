@@ -138,7 +138,7 @@ namespace
                         }
                         onResult(actions::ActionResult::done("Done."));
                     } });
-            panel.setAreas({ { .id = "items", .pages = { { .id = "mods", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "items", .pages = { { .id = "mods", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

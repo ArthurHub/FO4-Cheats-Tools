@@ -158,7 +158,7 @@ TEST_CASE("ActionRegistry: a bad definition throws")
 namespace
 {
     /**
-     * A save action as Developer » Session's: pending until the game says a save of its name is done.
+     * A save action as the mod's: pending until the game says a save of its name is done.
      */
     Action saveAction()
     {
@@ -187,7 +187,7 @@ namespace
     }
 
     /**
-     * A registry with the save action, the destructive action, Save first set up and a clock the test moves.
+     * A registry with the save action, the destructive action and a clock the test moves.
      */
     struct SavingRegistry
     {
@@ -199,9 +199,6 @@ namespace
         {
             registry.add(saveAction());
             registry.add(removeAction(removes));
-            registry.setSaveFirst({ .saveAction = "test.save", .saveName = [](const Action& action) {
-                                       return "Before " + action.id;
-                                   } });
             registry.setClock([this] {
                 return now;
             });
@@ -209,14 +206,13 @@ namespace
     };
 }
 
-TEST_CASE("ActionRegistry: a destructive action gets confirm and saveFirst, and runs only with confirm")
+TEST_CASE("ActionRegistry: a destructive action gets confirm, and runs only with it")
 {
     SavingRegistry s;
 
     const auto params = s.registry.find("test.removeAll")->params;
-    REQUIRE(params.size() == 2);
+    REQUIRE(params.size() == 1);
     CHECK(params[0].name == CONFIRM_PARAM);
-    CHECK(params[1].name == SAVE_FIRST_PARAM);
 
     CHECK(s.registry.run("test.removeAll").status == ResultStatus::Refused);
     CHECK(s.removes == 0);
@@ -249,93 +245,44 @@ TEST_CASE("ActionRegistry: a save is pending until the game says it is done")
     CHECK(heard == std::vector<std::string>{ "test.save Saving as Mine.", "test.save Saved as Mine." });
 }
 
-TEST_CASE("ActionRegistry: Save first saves, then runs the action once the save is done")
-{
-    SavingRegistry s;
-
-    const auto result = s.registry.run("test.removeAll", { { "confirm", true }, { "saveFirst", true } });
-
-    CHECK(result.status == ResultStatus::Pending);
-    CHECK(result.message == "Saving as Before test.removeAll.");
-    CHECK(s.removes == 0);
-    REQUIRE(s.registry.pending());
-    CHECK(s.registry.pending()->actionId == "test.removeAll");
-
-    const auto finished = s.registry.onGameSaved("Before test.removeAll");
-
-    CHECK(s.removes == 1);
-    REQUIRE(finished.size() == 2);
-    CHECK(finished[0].actionId == "test.save");
-    CHECK(finished[1].actionId == "test.removeAll");
-    CHECK(finished[1].result.isDone());
-    CHECK(finished[1].result.message == "Removed. Saved first as Before test.removeAll.");
-}
-
 TEST_CASE("ActionRegistry: one run waits for a save at a time")
 {
     SavingRegistry s;
     s.registry.run("test.save");
 
     CHECK(s.registry.run("test.save").status == ResultStatus::Refused);
-    CHECK(s.registry.run("test.removeAll", { { "confirm", true }, { "saveFirst", true } }).status == ResultStatus::Refused);
-    // without Save first it waits for nothing
+    // an action that does not pend waits for nothing
     CHECK(s.registry.run("test.removeAll", { { "confirm", true } }).isDone());
 }
 
-TEST_CASE("ActionRegistry: a save not done in time fails, and its action does not run")
+TEST_CASE("ActionRegistry: a save not done in time fails")
 {
     SavingRegistry s;
-    s.registry.run("test.removeAll", { { "confirm", true }, { "saveFirst", true } });
+    s.registry.run("test.save", { { "name", std::string("Mine") } });
 
     s.now += SAVE_TIMEOUT - std::chrono::seconds(1);
     CHECK(s.registry.update().empty());
     s.now += std::chrono::seconds(1);
     const auto finished = s.registry.update();
 
-    REQUIRE(finished.size() == 2);
-    CHECK(finished[0].result.status == ResultStatus::Failed);
-    CHECK(finished[1].result.status == ResultStatus::Failed);
-    CHECK(finished[1].result.message == "Not run: the save Before test.removeAll was not done within 20 s.");
+    REQUIRE(finished.size() == 1);
+    CHECK(finished[0].actionId == "test.save");
+    CHECK(finished[0].result.message == "Failed: the save Mine was not done within 20 s.");
     CHECK_FALSE(s.registry.pending());
-    CHECK(s.registry.onGameSaved("Before test.removeAll").empty());
-    CHECK(s.removes == 0);
+    CHECK(s.registry.onGameSaved("Mine").empty());
 }
 
 TEST_CASE("ActionRegistry: a game loaded drops the run waiting for a save")
 {
     SavingRegistry s;
-    s.registry.run("test.removeAll", { { "confirm", true }, { "saveFirst", true } });
+    s.registry.run("test.save", { { "name", std::string("Mine") } });
 
     const auto finished = s.registry.dropPending();
 
-    REQUIRE(finished.size() == 2);
-    CHECK(finished[1].result.message == "Not run: a game was loaded before the save Before test.removeAll was done.");
+    REQUIRE(finished.size() == 1);
+    CHECK(finished[0].result.message == "Failed: a game was loaded before the save Mine was done.");
     CHECK_FALSE(s.registry.pending());
     CHECK(s.registry.dropPending().empty());
-    CHECK(s.removes == 0);
-}
-
-TEST_CASE("ActionRegistry: a save that does not start refuses Save first")
-{
-    SavingRegistry s;
-    s.registry.add({ .id = "test.refusingSave",
-        .actionClass = ActionClass::Persistent,
-        .params = { { .name = "name", .type = ParamType::String } },
-        .run =
-            [](const Params&) {
-                return ActionResult::refused("Not saved: Survival.");
-            },
-        .pends = true });
-    s.registry.setSaveFirst({ .saveAction = "test.refusingSave", .saveName = [](const Action&) {
-                                 return std::string("Before");
-                             } });
-
-    const auto result = s.registry.run("test.removeAll", { { "confirm", true }, { "saveFirst", true } });
-
-    CHECK(result.status == ResultStatus::Refused);
-    CHECK(result.message == "Not run: Save first did not start. Not saved: Survival.");
-    CHECK_FALSE(s.registry.pending());
-    CHECK(s.removes == 0);
 }
 
 TEST_CASE("ActionRegistry: a pending result from an action that does not pend, or with nothing to wait for, has failed")

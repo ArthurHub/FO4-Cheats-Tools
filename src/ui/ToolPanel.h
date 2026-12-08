@@ -21,15 +21,13 @@
 namespace cheats_tools::ui
 {
     /**
-     * What the title bar's Minimize and Close do, which the host does, and whether the game can save now, which Save
-     * first needs: the panel does not know the game.
+     * What the title bar's Minimize and Close do, which the host does, and what the front page tells of the game: the
+     * panel does not know the game.
      */
     struct PanelActions
     {
         std::function<void()> minimize;
         std::function<void()> close;
-        // true where the game does not save now, as in a Survival save; none saves
-        std::function<bool()> saveBlocked;
         // a spawn's actors as the game has them now, for the front page's help line; none tells nothing of them
         std::function<actors::SpawnStates(const actors::Spawn&)> spawnStates;
         // the area list's width, in the panel's pixels, as a drag of the gap beside it left it; none keeps the gap still
@@ -108,11 +106,6 @@ namespace cheats_tools::ui
             return _confirmation;
         }
 
-        [[nodiscard]] bool saveBlocked() const
-        {
-            return _actions.saveBlocked && _actions.saveBlocked();
-        }
-
         [[nodiscard]] const std::vector<Area>& areas() const
         {
             return _areas;
@@ -171,7 +164,7 @@ namespace cheats_tools::ui
         Drawn drawPage(const Area& area, const Page& page);
         std::string drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found);
         void drawConfirmation();
-        void runConfirmed(bool saveFirst);
+        void runConfirmed();
         void runNow(const std::string& actionId, const actions::ParamValues& params, const RowResultHandler& onResult);
         void updateSearch();
         [[nodiscard]] const search::PageFound* shownPageFound() const;

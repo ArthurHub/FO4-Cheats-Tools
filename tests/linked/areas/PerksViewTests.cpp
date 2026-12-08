@@ -93,7 +93,7 @@ namespace
                     [](const std::uint32_t formId) {
                         return std::format("Text of 0x{:X}", formId);
                     } });
-            panel.setAreas({ { .id = "player", .pages = { { .id = "perks", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "player", .pages = { { .id = "perks", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

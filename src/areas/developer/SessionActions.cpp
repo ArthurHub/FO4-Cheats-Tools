@@ -1,20 +1,19 @@
 #include "SessionActions.h"
 
 #include <cmath>
-#include <ctime>
+#include <filesystem>
 #include <format>
 
 #include "SaveNames.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/common/Texts.h"
+#include "core/config/ConfigBase.h"
 #include "core/game/Console.h"
+#include "core/game/GameUtils.h"
 
 namespace
 {
     using namespace cheats_tools::actions;
-
-    // the test switch's state: the DLL holds it, as a cheat it holds on, and nothing of the game changes
-    bool g_testSwitchOn = false;
 
     /**
      * A place's name as devbench's position gives it, else its form ID, so a result never has an empty name.
@@ -64,32 +63,49 @@ namespace
     }
 
     /**
-     * A name after a prefix and the computer's time of day, as the save's names have it.
+     * The names of the game's saves, its `.fos` files in the saves folder: `sLocalSavePath` of the INI under the game's
+     * folder of My Games, `Saves\` by default. None where the folder cannot be read.
      */
-    std::string timedName(const std::string& prefix)
+    std::vector<std::string> savedGameNames()
     {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return cheats_tools::areas::developer::timedSaveName(prefix, local.tm_hour, local.tm_min, local.tm_sec);
+        std::string folder = "Saves\\";
+        if (const auto setting = f4cf::game::getIniSetting("sLocalSavePath:General");
+            setting && setting->GetType() == RE::Setting::SETTING_TYPE::kString && !setting->GetString().empty()) {
+            folder = setting->GetString();
+        }
+        const auto path = std::filesystem::path(f4cf::config::myGamesPath()) / folder;
+        std::vector<std::string> names;
+        std::error_code error;
+        for (const auto& entry : std::filesystem::directory_iterator(path, error)) {
+            if (entry.path().extension() == ".fos") {
+                const auto stem = entry.path().stem().u8string();
+                names.emplace_back(stem.begin(), stem.end());
+            }
+        }
+        if (error) {
+            logger::warn("Session: the saves folder {} cannot be read: {}", path.string(), error.message());
+        }
+        return names;
     }
 
     /**
      * Makes a named save with the console's `save "<name>"` (f4sevr's own SaveGame is not used, as its VR address and
-     * signature are not verified). The game saves on a later frame, so the result is pending until F4SE says a save of
-     * that name is done. With no name, "Cheats and Tools" and the time. Refused in a Survival save, which saves only in
-     * a bed.
+     * signature are not verified). The name is kept as typed, else it is where the player is; a name a save has
+     * already gets " 2", " 3", so no save is written over. The game saves on a later frame, so the result is pending
+     * until F4SE says a save of that name is done. Refused in a Survival save, which saves only in a bed.
      */
     ActionResult saveGame(const Params& params)
     {
-        if (cheats_tools::areas::developer::isSurvival()) {
+        using namespace cheats_tools::areas;
+        if (developer::isSurvival()) {
             return ActionResult::refused(common::text("session.save.survival"));
         }
         const auto& given = params.getString("name");
-        const auto name = cheats_tools::areas::developer::cleanSaveName(given.empty() ? timedName(common::text("session.save.defaultName")) : given);
-        if (name.empty()) {
-            return ActionResult::refused(common::text("session.save.noName"));
+        const auto cleaned = developer::cleanSaveName(given.empty() ? navigation::placeNameHere() : given);
+        if (cleaned.empty()) {
+            return ActionResult::refused(common::text(given.empty() ? "session.save.noPlace" : "session.save.noName"));
         }
+        const auto name = developer::uniqueSaveName(savedGameNames(), cleaned);
         logger::info("Session: save '{}'", name);
         f4cf::game::console::executeCommand(std::format("save \"{}\"", name));
 
@@ -100,15 +116,6 @@ namespace
         });
         result.data = { { "save", name } };
         return result;
-    }
-
-    /**
-     * The name of the save Save first makes before an action: "Before", the action's name in the panel and the time.
-     */
-    std::string saveFirstName(const Action& action)
-    {
-        const auto key = "action." + action.id;
-        return timedName(common::formatText("session.save.before", common::Texts::get().has(key) ? common::text(key) : action.id));
     }
 }
 
@@ -125,10 +132,9 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Registers Developer » Session's actions: Where am I, read-only; Save, persistent, which is also the save the
-     * registry's Save first makes, and no last action; the test switch, a temporary action that only writes to the log,
-     * to try the panel's switches, the front page and Reset; and the front page's Rerun, which runs the tracker's last
-     * action again with its parameters, answering that run's result, and is no favorite nor a last action itself.
+     * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and no last action; and the
+     * front page's Rerun, which runs the tracker's last action again with its parameters, answering that run's result,
+     * and is no favorite nor a last action itself.
      */
     void registerSessionActions(ActionRegistry& registry, const SessionTracker& tracker)
     {
@@ -153,25 +159,5 @@ namespace cheats_tools::areas::developer
                     return registry.run(action, params);
                 },
             .favorite = false });
-        registry.setSaveFirst({ .saveAction = SAVE, .saveName = saveFirstName });
-        registry.add({ .id = TEST_SWITCH,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [](const Params& params) {
-                    g_testSwitchOn = params.getBool("on");
-                    logger::info("Test switch: {}", g_testSwitchOn ? "on" : "off");
-                    return ActionResult::done(common::text(g_testSwitchOn ? "developer.testSwitch.on" : "developer.testSwitch.off"));
-                },
-            .isOn =
-                [] {
-                    return g_testSwitchOn;
-                },
-            .turnOff =
-                [] {
-                    g_testSwitchOn = false;
-                    logger::info("Test switch: off by Reset");
-                    return ActionResult::done(common::text("developer.testSwitch.off"));
-                } });
     }
 }

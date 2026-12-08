@@ -123,7 +123,7 @@ namespace cheats_tools::actions
     /**
      * Registers an action, at load. A bad definition is a bug in the mod, so it throws: an empty or taken id, no
      * handler, a temporary action that cannot tell it is on or turn itself off, or a parameter's name taken or its
-     * default of another type. A destructive action gets `confirm` and `saveFirst`, both false by default.
+     * default of another type. A destructive action gets `confirm`, false by default.
      */
     void ActionRegistry::add(Action action)
     {
@@ -138,7 +138,6 @@ namespace cheats_tools::actions
         }
         if (action.actionClass == ActionClass::Destructive) {
             action.params.push_back({ .name = CONFIRM_PARAM, .type = ParamType::Bool, .defaultValue = Value(false) });
-            action.params.push_back({ .name = SAVE_FIRST_PARAM, .type = ParamType::Bool, .defaultValue = Value(false) });
         }
         for (auto it = action.params.begin(); it != action.params.end(); ++it) {
             if (std::any_of(action.params.begin(), it, [&](const ParamDef& def) {
@@ -245,10 +244,9 @@ namespace cheats_tools::actions
 
     /**
      * Runs the action of the id with the given parameters, and tells the listeners. An unknown id or a bad parameter is
-     * refused before the handler, as is a destructive action without `confirm`, and a run that may wait (an action that
-     * `pends`, Save first) while another waits. With `saveFirst`, a destructive action saves first and runs once the
-     * save is done. A handler that throws has failed, with what it threw as the message; one that answers Pending
-     * waits for its save or the game, one at a time.
+     * refused before the handler, as is a destructive action without `confirm`, and a run of an action that `pends`
+     * while another waits. A handler that throws has failed, with what it threw as the message; one that answers
+     * Pending waits for its save or the game, one at a time.
      */
     ActionResult ActionRegistry::run(const std::string_view id, const ParamValues& given)
     {
@@ -266,13 +264,9 @@ namespace cheats_tools::actions
         if (destructive && !params.getBool(CONFIRM_PARAM)) {
             return ActionResult::refused(std::format("Not run: {} is destructive, so it runs only with {}.", id, CONFIRM_PARAM));
         }
-        const bool saveFirst = destructive && params.getBool(SAVE_FIRST_PARAM);
-        if ((action->pends || saveFirst) && _waiting) {
+        if (action->pends && _waiting) {
             return ActionResult::refused(
                 _waiting->poll ? std::format("Not run: waiting for {} to be done.", _waiting->action->id) : std::format("Not run: waiting for the save {}.", _waiting->save));
-        }
-        if (saveFirst) {
-            return runSavingFirst(*action, params);
         }
 
         auto result = runChecked(*action, params);
@@ -303,44 +297,20 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Save first: runs the save action with the save's name for this action, and keeps the action to run once the
-     * save is done. Its result is pending, with the save action's message and the save's name; a save that does not
-     * start refuses the action, saying why.
-     */
-    ActionResult ActionRegistry::runSavingFirst(const Action& action, const Params& params)
-    {
-        if (!_saveFirst.saveName || !find(_saveFirst.saveAction)) {
-            return ActionResult::refused(std::format("Not run: {} cannot save first here.", action.id));
-        }
-        const auto saving = run(_saveFirst.saveAction, { { "name", _saveFirst.saveName(action) } });
-        if (saving.status != ResultStatus::Pending || !_waiting) {
-            return ActionResult::refused(std::format("Not run: Save first did not start. {}", saving.message));
-        }
-        _waiting->then = &action;
-        _waiting->thenParams = params;
-
-        auto result = ActionResult::pending(saving.message, saving.awaitedSave, {});
-        result.data.emplace_back("save", saving.awaitedSave);
-        tell(action, params, result);
-        return result;
-    }
-
-    /**
-     * The run waiting, if one does: the action that runs once the save is done or that waits for the game, the save's
-     * name (empty for the game) and since when.
+     * The run waiting, if one does: the action that waits for its save or for the game, the save's name (empty for the
+     * game) and since when.
      */
     std::optional<PendingRun> ActionRegistry::pending() const
     {
         if (!_waiting) {
             return std::nullopt;
         }
-        return PendingRun{ .actionId = (_waiting->then ? _waiting->then : _waiting->action)->id, .save = _waiting->save, .since = _waiting->since };
+        return PendingRun{ .actionId = _waiting->action->id, .save = _waiting->save, .since = _waiting->since };
     }
 
     /**
-     * The game saved: a run waiting for a save of that name ends, the save action with its result once saved, then the
-     * action that waited for it with Save first, its message naming the save. A save of another name is not the one
-     * waited for. Answers the final results, in that order.
+     * The game saved: a run waiting for a save of that name ends with its result once saved. A save of another name is
+     * not the one waited for. Answers the final result.
      */
     std::vector<FinishedRun> ActionRegistry::onGameSaved(const std::string_view name)
     {
@@ -350,7 +320,6 @@ namespace cheats_tools::actions
         auto waiting = std::move(*_waiting);
         _waiting.reset();
 
-        std::vector<FinishedRun> finished;
         ActionResult saved;
         try {
             saved = waiting.onSaved();
@@ -358,23 +327,12 @@ namespace cheats_tools::actions
             saved = ActionResult::failed(std::format("Failed: {}", e.what()));
         }
         tell(*waiting.action, waiting.params, saved);
-        finished.push_back({ .actionId = waiting.action->id, .result = saved });
-
-        if (waiting.then) {
-            auto result = saved.isDone() ? runChecked(*waiting.then, waiting.thenParams) : ActionResult::failed(std::format("Not run: {}", saved.message));
-            if (result.isDone()) {
-                result.message = std::format("{} Saved first as {}.", result.message, waiting.save);
-            }
-            result.data.emplace_back("save", waiting.save);
-            tell(*waiting.then, waiting.thenParams, result);
-            finished.push_back({ .actionId = waiting.then->id, .result = std::move(result) });
-        }
-        return finished;
+        return { { .actionId = waiting.action->id, .result = std::move(saved) } };
     }
 
     /**
      * Each frame: the run waiting for the game is asked whether it is done; a run that has waited for its save
-     * SAVE_TIMEOUT or more fails, and its action does not run.
+     * SAVE_TIMEOUT or more fails.
      */
     std::vector<FinishedRun> ActionRegistry::update()
     {
@@ -430,8 +388,8 @@ namespace cheats_tools::actions
     }
 
     /**
-     * A game was loaded: a run waiting for a save ends without running, as the save it waited for is of another game,
-     * and a run waiting for the game fails, as that game is gone.
+     * A game was loaded: a run waiting for a save fails, as the save it waited for is of another game, and a run
+     * waiting for the game fails, as that game is gone.
      */
     std::vector<FinishedRun> ActionRegistry::dropPending()
     {
@@ -445,25 +403,16 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Ends the run waiting for a save without the save: the save action fails, and the action that waited for it is not
-     * run, each saying why. Answers their results, in that order.
+     * Ends the run waiting for a save without the save: it fails, saying why. Answers its result.
      */
     std::vector<FinishedRun> ActionRegistry::endWaiting(const std::string& why)
     {
         auto waiting = std::move(*_waiting);
         _waiting.reset();
 
-        std::vector<FinishedRun> finished;
-        auto saveResult = ActionResult::failed(std::format("Failed: {}.", why));
-        tell(*waiting.action, waiting.params, saveResult);
-        finished.push_back({ .actionId = waiting.action->id, .result = std::move(saveResult) });
-        if (waiting.then) {
-            auto result = ActionResult::failed(std::format("Not run: {}.", why));
-            result.data.emplace_back("save", waiting.save);
-            tell(*waiting.then, waiting.thenParams, result);
-            finished.push_back({ .actionId = waiting.then->id, .result = std::move(result) });
-        }
-        return finished;
+        auto result = ActionResult::failed(std::format("Failed: {}.", why));
+        tell(*waiting.action, waiting.params, result);
+        return { { .actionId = waiting.action->id, .result = std::move(result) } };
     }
 
     /**

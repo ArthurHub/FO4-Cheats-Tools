@@ -86,7 +86,7 @@ namespace
                     [this](const std::string& id, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                         panel.runRow(id, params, std::move(onResult));
                     } });
-            panel.setAreas({ { .id = "navigation", .pages = { { .id = "bookmarks", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "navigation", .pages = { { .id = "bookmarks", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

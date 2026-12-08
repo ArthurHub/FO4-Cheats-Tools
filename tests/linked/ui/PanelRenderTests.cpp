@@ -10,14 +10,12 @@
 #include <string>
 
 #include "../strings/TestTexts.h"
-#include "Config.h"
 #include "Resources.h"
 #include "TestPanel.h"
 #include "TestRender.h"
 #include "actors/NpcIndex.h"
 #include "areas/Areas.h"
 #include "areas/actors/NpcSpawnView.h"
-#include "areas/developer/SessionActions.h"
 #include "areas/developer/console/ConsoleView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
@@ -85,7 +83,7 @@ namespace
                     [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
                         onResult(actions::ActionResult::done("Added 1 10mm Pistol, with 60 10mm Round. You have 1."));
                     } });
-            panel.setAreas({ { .id = "items", .pages = { { .id = "browser", .view = view } } }, { .id = "developer", .pages = { { .id = "session" }, { .id = "console" } } } });
+            panel.setAreas({ { .id = "items", .pages = { { .id = "browser", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             view->setSource(*index.sourceById("Fallout4.esm"));
             view->setFilter(*index.filterById("weapons"));
@@ -252,7 +250,7 @@ namespace
     {
         return { { .id = "player", .pages = { { .id = "cheats", .rows = { { .actionId = "player.godMode" } } }, { .id = "character" } } },
             { .id = "world", .pages = { { .id = "time" }, { .id = "difficulty" } } },
-            { .id = "developer", .pages = { { .id = "session" } } } };
+            { .id = "developer", .pages = { { .id = "console" } } } };
     }
 }
 
@@ -332,31 +330,6 @@ TEST_CASE("Panel render: the front page, a spawn as the last action, the ray on 
     WARN("Saved " << test_render::saveRender("front-page-last-action"));
 }
 
-TEST_CASE("Panel render: Developer » Session, the test switch on, the ray on its row", "[.render]")
-{
-    test_panel::PanelContext context;
-    test_texts::loadEnglish();
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    const auto modules = areas::makeModules({ .registry = registry, .tracker = tracker, .panel = panel });
-    g_config.showTestSwitch = true;
-    panel.setAreas(areas::panelAreas(modules));
-    registry.run(areas::developer::TEST_SWITCH, { { "on", true } });
-    // by its id, as the areas before it, Player first, read the game, which the test has none of
-    const auto developer = std::ranges::find(panel.areas(), std::string("developer"), &ui::Area::id);
-    REQUIRE(developer != panel.areas().end());
-    panel.openPage(static_cast<std::size_t>(developer - panel.areas().begin()), 0);
-    test_panel::drawFrames(panel, 2);
-    const auto at = test_panel::targetAt("row", areas::developer::TEST_SWITCH);
-    REQUIRE(at);
-    for (int frame = 0; frame < 3; ++frame) {
-        test_panel::drawFrame(panel, *at);
-    }
-    WARN("Saved " << test_render::saveRender("session-switch"));
-    g_config.showTestSwitch = false;
-}
-
 namespace
 {
     /**
@@ -397,7 +370,7 @@ namespace
             view = std::make_shared<areas::navigation::MapMarkersView>(areas::navigation::MapMarkersHost{ .markers = [this] {
                 return &list;
             } });
-            panel.setAreas({ { .id = "navigation", .pages = { { .id = "markers", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "navigation", .pages = { { .id = "markers", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             test_panel::drawFrames(panel, 3);
         }
@@ -442,7 +415,7 @@ TEST_CASE("Panel render: Navigation » Test cells, Fallout4.esm folded, the ray 
         return static_cast<const navigation::MarkerList*>(nullptr);
     } });
     panel.setAreas({ { .id = "navigation", .pages = { { .id = "markers", .view = markers }, { .id = "testCells", .view = view } } },
-        { .id = "developer", .pages = { { .id = "session" } } } });
+        { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 1);
     test_panel::drawFrames(panel, 3);
     test_panel::pressTarget(panel, "row", "section:Fallout4.esm");
@@ -475,7 +448,7 @@ TEST_CASE("Panel render: Navigation » Bookmarks, the ray on one whose plugin is
             [](const navigation::Bookmark& bookmark) {
                 return bookmark.plugin == "Fallout4.esm" ? navigation::BookmarkPlace::Available : navigation::BookmarkPlace::PluginMissing;
             } });
-    panel.setAreas({ { .id = "navigation", .pages = { { .id = "bookmarks", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+    panel.setAreas({ { .id = "navigation", .pages = { { .id = "bookmarks", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 0);
     test_panel::drawFrames(panel, 3);
     const auto at = test_panel::targetAt("row", "bookmark:Nuka-Town market");
@@ -531,7 +504,7 @@ namespace
                     [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
                         onResult(actions::ActionResult::done("Set."));
                     } });
-            panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 1);
             test_panel::drawFrames(panel, 3);
         }
@@ -617,7 +590,7 @@ TEST_CASE("Panel render: Player » Perks, Perception folded, the ray on Big Leag
                 return std::string("Melee weapons do 20% more damage");
             } });
     panel.setAreas(
-        { { .id = "player", .pages = { { .id = "cheats" }, { .id = "character" }, { .id = "perks", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+        { { .id = "player", .pages = { { .id = "cheats" }, { .id = "character" }, { .id = "perks", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 2);
     test_panel::drawFrames(panel, 3);
     test_panel::pressTarget(panel, "row", "section:perception");
@@ -653,7 +626,7 @@ TEST_CASE("Panel render: Actors » Spawn, All plugins by type, Humans folded, th
             [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
                 onResult(actions::ActionResult::done("Spawned."));
             } });
-    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 0);
     view->setSource(*index.sourceById("all"));
     test_panel::drawFrames(panel, 3);
@@ -707,7 +680,7 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
                                              [] {
                                                  return std::string("With yours on top: you deal 1.50\u00d7 damage and take 1.50\u00d7.");
                                              } } } } } },
-        { .id = "developer", .pages = { { .id = "session" } } } });
+        { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 1);
     test_panel::drawFrames(panel, 3);
     const auto at = test_panel::targetAt("row", "world.damageDealt");
@@ -808,7 +781,7 @@ TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss 
         { .id = "navigation", .pages = { { .id = "markers" }, { .id = "bookmarks" } } },
         { .id = "world", .pages = { { .id = "time" }, { .id = "weather" } } },
         { .id = "actors", .pages = { { .id = "spawn" } } },
-        { .id = "developer", .pages = { { .id = "session" }, { .id = "console" } } } });
+        { .id = "developer", .pages = { { .id = "console" } } } });
     registry.run("player.godMode", { { "on", true } });
     panel.openPage(0, 0);
     test_panel::drawFrames(panel, 2);
@@ -891,7 +864,7 @@ TEST_CASE("Panel render: Items » Mods, the held combat rifle, the ray on Automa
                 onResult(actions::ActionResult::done("Attached Long Barrel."));
             } });
     panel.setAreas(
-        { { .id = "items", .pages = { { .id = "browser" }, { .id = "mods", .view = view }, { .id = "bulk" } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+        { { .id = "items", .pages = { { .id = "browser" }, { .id = "mods", .view = view }, { .id = "bulk" } } }, { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 1);
     test_panel::drawFrames(panel, 3);
     const auto at = test_panel::targetAt("row", "Fallout4.esm:0x1002");
@@ -931,7 +904,7 @@ TEST_CASE("Panel render: Items » Power armor, the vanilla sets, the ray on T-60
                 onResult(actions::ActionResult::done(common::formatText("items.placePowerArmor.done", "T-60 power armor")));
             } });
     panel.setAreas({ { .id = "items", .pages = { { .id = "browser" }, { .id = "mods" }, { .id = "powerArmor", .view = view }, { .id = "bulk" } } },
-        { .id = "developer", .pages = { { .id = "session" } } } });
+        { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 2);
     test_panel::drawFrames(panel, 3);
     const auto at = test_panel::targetAt("row", "T60");
@@ -971,7 +944,7 @@ TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added
                 onResult(actions::ActionResult::done(common::pluralText("items.kit.done", 61, "Chems", 61)));
             } });
     panel.setAreas({ { .id = "items", .pages = { { .id = "browser" }, { .id = "mods" }, { .id = "powerArmor" }, { .id = "kits", .view = view }, { .id = "bulk" } } },
-        { .id = "developer", .pages = { { .id = "session" } } } });
+        { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 3);
     test_panel::drawFrames(panel, 3);
     for (const auto& target : controls::targets().targets()) {
@@ -987,4 +960,37 @@ TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added
         }
     }
     WARN("Saved " << test_render::saveRender("items-kits"));
+}
+
+TEST_CASE("Panel render: the confirmation, Cancel and the verb, the ray on Cancel", "[.render]")
+{
+    test_panel::PanelContext context;
+    // no shipped action asks yet: the design's sample texts, written beside a copy of the English for this test
+    const auto folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-confirm-render";
+    std::filesystem::create_directories(folder);
+    test_texts::copyEnglishTo(folder);
+    {
+        std::ofstream english(folder / std::format("{}_en.txt", Version::PROJECT), std::ios::app | std::ios::binary);
+        english << "\r\n$action.quests.setStage.confirm.title\tSet stage 40 of The Molecular Level?"
+                << "\r\n$action.quests.setStage.confirm.text\tThis runs the stage's scripts. What they change stays: setting another stage does not undo it, "
+                   "and Reset does not either."
+                << "\r\n$action.quests.setStage.confirm.verb\tSet stage\r\n";
+    }
+    strings::loadTexts("en", folder);
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    registry.add({ .id = "quests.setStage", .actionClass = actions::ActionClass::Destructive, .run = [](const actions::Params&) {
+                      return actions::ActionResult::done("Done.");
+                  } });
+    panel.setAreas(frontPageAreas());
+    panel.ask("quests.setStage", {});
+    test_panel::drawFrames(panel, 3);
+    const auto at = test_panel::targetAt("button", common::text("confirm.cancel"));
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("confirmation"));
+    test_texts::loadEnglish();
 }

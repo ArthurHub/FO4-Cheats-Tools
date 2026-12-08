@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "../strings/TestTexts.h"
-#include "Config.h"
 #include "areas/Areas.h"
 #include "areas/actors/ActorActions.h"
 #include "areas/developer/SessionActions.h"
@@ -77,7 +76,6 @@ TEST_CASE("Areas: the seven area modules, made without the game, register every 
 TEST_CASE("Areas: every row of the areas runs a registered action")
 {
     const Modules made;
-    g_config.showTestSwitch = true;
 
     for (const auto& area : made.areas()) {
         CHECK_FALSE(area.pages.empty());
@@ -87,13 +85,11 @@ TEST_CASE("Areas: every row of the areas runs a registered action")
             }
         }
     }
-    g_config.showTestSwitch = false;
 }
 
 TEST_CASE("Areas: every area, page and action has its name in the English, and a page's row its help, the keys built from their ids")
 {
     const Modules made;
-    g_config.showTestSwitch = true;
     test_texts::loadEnglish();
     const auto& texts = common::Texts::get();
 
@@ -113,7 +109,6 @@ TEST_CASE("Areas: every area, page and action has its name in the English, and a
         INFO(action->id);
         CHECK(texts.has(ui::actionKey(action->id)));
     }
-    g_config.showTestSwitch = false;
 }
 
 TEST_CASE("Areas: the areas in the order a test session uses them, each with its pages, a page of its own a view")
@@ -139,7 +134,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "navigation", { "markers", "bookmarks", "testCells" } },
                         { "world", { "time", "weather", "difficulty" } },
                         { "actors", { "spawn" } },
-                        { "developer", { "session", "console" } } });
+                        { "developer", { "console" } } });
 }
 
 TEST_CASE("Areas: the modules add their devbench queries, in the area list's order")
@@ -153,23 +148,6 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
 
     CHECK(tool.queryNames() ==
           std::vector<std::string>{ "favorites", "items", "inventory", "mods", "powerArmor", "player", "perks", "markers", "position", "world", "weathers", "npcs", "spawned" });
-}
-
-TEST_CASE("Areas: the Session page has Where am I, Save, and the test switch only while the config shows it")
-{
-    const Modules made;
-    g_config.showTestSwitch = false;
-    auto session = areaOf(made.areas(), "developer").pages[0];
-    REQUIRE(session.rows.size() == 2);
-    CHECK(session.rows[0].actionId == areas::developer::WHERE_AM_I);
-    CHECK(session.rows[1].actionId == areas::developer::SAVE);
-
-    g_config.showTestSwitch = true;
-    session = areaOf(made.areas(), "developer").pages[0];
-    REQUIRE(session.rows.size() == 3);
-    CHECK(session.rows[2].actionId == areas::developer::TEST_SWITCH);
-    CHECK(ui::rowKindOf(*made.registry.find(session.rows[2].actionId)) == ui::RowKind::Switch);
-    g_config.showTestSwitch = false;
 }
 
 TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections")

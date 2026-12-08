@@ -8,8 +8,7 @@
 namespace cheats_tools::areas::developer
 {
     /**
-     * Developer: the session's actions (Where am I, Save, Rerun, the test switch), the console, and the Console page's
-     * view.
+     * Developer: the session's actions (Where am I, Save, Rerun), the console, and the Console page's view.
      */
     class DeveloperModule : public AreaModule
     {

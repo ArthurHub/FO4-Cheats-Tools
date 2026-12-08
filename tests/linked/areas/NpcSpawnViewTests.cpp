@@ -71,7 +71,7 @@ namespace
                     [this] {
                         ++reloads;
                     } });
-            panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
         }
 
         /**

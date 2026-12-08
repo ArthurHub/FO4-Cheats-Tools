@@ -36,8 +36,8 @@ namespace cheats_tools::tool
         devbench::addAction({ .name = "run",
             .description = "run an action by id with its params, as its row does, and answer its result: status (done, failed, refused, pending), message "
                            "(what the help line tells), data. A refusal (an unknown id, a missing or wrong param) is a result, not an error. A destructive "
-                           "action runs only with confirm: true; saveFirst: true saves first (session.save) and answers pending with data save, the save's "
-                           "name: the action runs once the game says the save is done, and state's lastResult tells its result, pending null then",
+                           "action runs only with confirm: true. A pending result waits for a save or the game: state's lastResult tells its final "
+                           "result, pending null then",
             .arguments = { { "id", { { "type", "string" }, { "description", "run: the action's id, as actions lists it (developer.whereAmI)" } } },
                 { "params",
                     { { "type", "object" },
@@ -63,7 +63,7 @@ namespace cheats_tools::tool
                                    { "description", "panel: true opens the panel on the front page (shows it again while minimized), false closes it; done first" } } },
                 { "page",
                     { { "type", "string" },
-                        { "description", "panel: the page to show: <area>.<page> (developer.session), an area's id for its first page, or front; needs the panel open" } } },
+                        { "description", "panel: the page to show: <area>.<page> (developer.console), an area's id for its first page, or front; needs the panel open" } } },
                 { "search", { { "type", "string" }, { "description", "panel: the area list's search query, empty to clear it; needs the panel open" } } } },
             .handler = [this](const json& args) {
                 return panel(args);
@@ -85,8 +85,8 @@ namespace cheats_tools::tool
             "status and message of the result the help line tells last, null before any; lastAction: the front page's last action, which "
             "session.rerun runs again (action, params, name: what its describe names, empty for the action's own, result), null before any; pending: the run waiting for a save "
             "(action, save, waitedMs), "
-            "null when none; confirmation: the destructive action the panel's confirmation asks about (action, saveBlocked: Save first is "
-            "disabled), null while none is open; console: capturing, lastLine (the latest line's number), "
+            "null when none; confirmation: the destructive action the panel's confirmation asks about (action), null while none is open; console: capturing, lastLine (the latest "
+            "line's number), "
             "selected (the console's selected reference, empty for none)",
             [this](ToolState& state) {
                 captureState(state);
@@ -321,7 +321,6 @@ namespace cheats_tools::tool
         }
         if (const auto& confirmation = _panel.confirmation()) {
             state.confirmAction = confirmation->actionId;
-            state.confirmSaveBlocked = _panel.saveBlocked();
         }
         state.consoleCapturing = _console.isCapturing();
         state.consoleLastLine = _console.lines->lastNumber();
@@ -343,7 +342,7 @@ namespace cheats_tools::tool
         }
         json confirmation = nullptr;
         if (state.confirmAction) {
-            confirmation = { { "action", *state.confirmAction }, { "saveBlocked", state.confirmSaveBlocked } };
+            confirmation = { { "action", *state.confirmAction } };
         }
         return { { "panel", { { "open", state.open }, { "minimized", state.minimized }, { "page", state.page }, { "query", state.query }, { "language", state.language } } },
             { "on", state.on },

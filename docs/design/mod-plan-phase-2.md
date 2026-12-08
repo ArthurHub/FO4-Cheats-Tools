@@ -57,7 +57,7 @@ Done when: a test set up by hand is saved under a name from the panel; loading i
 - **Saving** is `session.save` as today, the console's `save "<name>"`, pending until F4SE says the save is done, refused in a Survival save. The name is kept as typed; left empty, it is the place alone ("Corvega Assembly Plant"), the date not in it, as the list shows when each was saved; at most 40 characters, and a name already used, case and accents ignored, gets " 2", " 3", so no save is written over.
 - **The list** is the mod's own file, `Mods_Config\CheatsToolsFO4VR\Checkpoints.toml`, plain std, unit tested: each save the panel made, its name, character, place, game time and when it was saved. The page lists the character loaded's, newest first; one whose save is gone from the game's saves folder (deleted in the game's Load menu) drops out. The panel deletes no save.
 - **Loading** (`session.load`, destructive, run at once as Remove every item, `ask` off): the panel minimizes, as Go does, the mod marks the load as its own, and runs the console's `load`; after it, the session tracker turns back on what was on (cheats, overrides, debug views) and holds again the game settings it sets (jump height, the damage multipliers). Restore brings the panel back on the same page. A spawn saved with the game is the game's own after the load.
-- **Developer » Session goes**: its Save is Save here, Where am I is devbench's alone, and its test switch, under the config's `[Debug]` flag, moves to Developer » Console.
+- **Developer » Session goes**: its Save is Save here, Where am I is devbench's alone, and its test switch, milestone 1's way to try a switch before any cheat existed, is removed with its `[Debug]` flag.
 - **Pages**, as the design system has them: Developer » Checkpoints, Save here and the list, each save with when it was saved, short and muted beside Load ("6 Dec 09:41"), Load outlined red and run at once (`CheckpointsPage`); the front page's Saves, Save here, the newest checkpoint with its time and Load and Every checkpoint with Open (`FrontPage`).
 - **Actions.** `session.save` (persistent, no last action), `session.load` (`name`; destructive, no favorite, no last action). devbench's `checkpoints` lists the file's saves with whether each is still on disk.
 
@@ -66,7 +66,7 @@ Done when: a test set up by hand is saved under a name from the panel; loading i
 | # | Commit | Status |
 | --- | --- | --- |
 | M72 | This plan, and its decisions in the design docs | done |
-| M73 | Save first removed: the confirmation is Cancel and the verb; Save here's names as typed, else the place, never written over; Developer » Session gone, its test switch on Console | todo |
+| M73 | Save first removed: the confirmation is Cancel and the verb; Save here's names as typed, else the place, never written over; Developer » Session and its test switch gone | done |
 | M74 | Checkpoints.toml: the saves the panel makes, by character, a save gone dropping out; unit tests | todo |
 | M75 | Load checked from devbench: the console's load, the panel minimized, what is on and the game settings put back after it; devbench's `checkpoints` | todo |
 | M76 | Developer » Checkpoints: Save here and the list, each save's time beside Load, run at once | todo |

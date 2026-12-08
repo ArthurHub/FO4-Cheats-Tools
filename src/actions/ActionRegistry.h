@@ -15,26 +15,15 @@
 
 namespace cheats_tools::actions
 {
-    // the parameters the registry adds to every destructive action: it runs only with confirm, and saveFirst saves first
+    // the parameter the registry adds to every destructive action, which runs only with it
     inline constexpr auto CONFIRM_PARAM = "confirm";
-    inline constexpr auto SAVE_FIRST_PARAM = "saveFirst";
 
     // how long a pending run waits for its save before it fails
     inline constexpr std::chrono::seconds SAVE_TIMEOUT{ 20 };
 
     /**
-     * How the registry saves before a destructive action: the action that saves, run with its `name`, and the name of
-     * the save made before an action.
-     */
-    struct SaveFirst
-    {
-        std::string saveAction;
-        std::function<std::string(const Action&)> saveName;
-    };
-
-    /**
-     * The run waiting, as devbench's state tells it: the action that runs once the save is done or that waits for the
-     * game, the save's name (empty while it waits for the game), and since when it waits.
+     * The run waiting, as devbench's state tells it: the action that waits for its save or for the game, the save's name
+     * (empty while it waits for the game), and since when it waits.
      */
     struct PendingRun
     {
@@ -89,11 +78,6 @@ namespace cheats_tools::actions
             _formCheck = std::move(check);
         }
 
-        void setSaveFirst(SaveFirst saveFirst)
-        {
-            _saveFirst = std::move(saveFirst);
-        }
-
         void setClock(Clock clock)
         {
             _clock = std::move(clock);
@@ -106,9 +90,8 @@ namespace cheats_tools::actions
 
     private:
         /**
-         * A run that waits, its action and its parameters, for a save: its name, what its result is once the save is
-         * done, and with Save first the destructive action that runs then; or for the game: what asks it each frame,
-         * how long, and the result after that.
+         * A run that waits, its action and its parameters, for a save: its name and what its result is once the save
+         * is done; or for the game: what asks it each frame, how long, and the result after that.
          */
         struct Waiting
         {
@@ -117,15 +100,12 @@ namespace cheats_tools::actions
             std::string save;
             std::function<ActionResult()> onSaved;
             std::chrono::steady_clock::time_point since;
-            const Action* then = nullptr;
-            Params thenParams;
             std::function<std::optional<ActionResult>()> poll;
             std::chrono::milliseconds timeout{ 0 };
             std::function<ActionResult()> timedOut;
         };
 
         ActionResult runChecked(const Action& action, const Params& params);
-        ActionResult runSavingFirst(const Action& action, const Params& params);
         std::vector<FinishedRun> pollWaiting();
         std::vector<FinishedRun> endPolled(ActionResult result);
         std::vector<FinishedRun> endWaiting(const std::string& why);
@@ -135,7 +115,6 @@ namespace cheats_tools::actions
         std::vector<std::unique_ptr<Action>> _actions;
         std::vector<RunListener> _listeners;
         FormCheck _formCheck;
-        SaveFirst _saveFirst;
         Clock _clock = [] {
             return std::chrono::steady_clock::now();
         };

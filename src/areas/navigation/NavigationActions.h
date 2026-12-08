@@ -2,6 +2,7 @@
 
 #include <array>
 #include <filesystem>
+#include <string>
 #include <string_view>
 
 #include <nlohmann/json.hpp>
@@ -43,4 +44,5 @@ namespace cheats_tools::areas::navigation
     cheats_tools::navigation::MarkerList* markerList();
     nlohmann::json readMarkers(const nlohmann::json& args);
     nlohmann::json readPosition();
+    std::string placeNameHere();
 }

@@ -97,7 +97,7 @@ namespace
                         flagsSet.emplace_back(actionId, ref);
                         onResult(actions::ActionResult::done("Shown."));
                     } });
-            panel.setAreas({ { .id = "navigation", .pages = { { .id = "markers", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "navigation", .pages = { { .id = "markers", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

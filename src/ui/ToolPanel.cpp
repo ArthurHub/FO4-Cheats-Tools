@@ -889,25 +889,22 @@ namespace cheats_tools::ui
     }
 
     /**
-     * The confirmed run of the confirmation's action, which closes it: with `confirm`, and with `saveFirst` for Save first.
+     * The confirmed run of the confirmation's action, with `confirm`, which closes it.
      */
-    void ToolPanel::runConfirmed(const bool saveFirst)
+    void ToolPanel::runConfirmed()
     {
         auto confirmation = std::move(*_confirmation);
         _confirmation.reset();
         auto params = confirmation.params;
         params[std::string(actions::CONFIRM_PARAM)] = true;
-        if (saveFirst) {
-            params[std::string(actions::SAVE_FIRST_PARAM)] = true;
-        }
         _pressActed = true;
         runNow(confirmation.actionId, params, confirmation.onResult);
     }
 
     /**
      * The confirmation, as the design system's ConfirmDialog, while one is open: its title asks the question, its text
-     * says what cannot be put back, and its buttons from the right are the verb, Save first and Cancel. Save first is
-     * disabled where the game does not save now, and a line in the warning color says why, as the scrim dims the help line.
+     * says what cannot be put back, and its buttons from the right are the verb and Cancel. It makes no save: the way
+     * back is a checkpoint made beforehand.
      */
     void ToolPanel::drawConfirmation()
     {
@@ -926,22 +923,16 @@ namespace cheats_tools::ui
         const auto textColor = ImGui::GetColorU32(ImGuiCol_Text);
         drawLine(common::text(prefix + ".title"), textColor, look().titleFontSize);
         drawLine(common::text(prefix + ".text"), textColor, look().bodyFontSize);
-        const bool blocked = saveBlocked();
-        if (blocked) {
-            drawLine(common::text("confirm.saveBlocked"), colors().warning, look().bodyFontSize);
-        }
 
         const auto verb = common::text(prefix + ".verb");
-        const auto saveFirst = common::text("confirm.saveFirst");
         const auto cancel = common::text("confirm.cancel");
         const std::array buttons{ controls::DialogButton{ .label = verb, .look = controls::ButtonLook::Danger },
-            controls::DialogButton{ .label = saveFirst, .look = controls::ButtonLook::Secondary, .disabled = blocked },
             controls::DialogButton{ .label = cancel, .look = controls::ButtonLook::Quiet } };
         const int pressed = controls::dialogButtons(buttons);
         ImGui::EndPopup();
-        if (pressed == 0 || pressed == 1) {
-            runConfirmed(pressed == 1);
-        } else if (pressed == 2) {
+        if (pressed == 0) {
+            runConfirmed();
+        } else if (pressed == 1) {
             _pressActed = true;
             dropConfirmation();
         }

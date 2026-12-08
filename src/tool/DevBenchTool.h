@@ -75,7 +75,6 @@ namespace cheats_tools::tool
         std::string pendingSave;
         std::int64_t pendingMs = 0;
         std::optional<std::string> confirmAction;
-        bool confirmSaveBlocked = false;
         bool consoleCapturing = false;
         std::uint64_t consoleLastLine = 0;
         std::string selectedReference;

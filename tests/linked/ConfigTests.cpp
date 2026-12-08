@@ -41,7 +41,4 @@ TEST_CASE("Config: the shipped config loads with its values")
     CHECK(config.openKey.key == 0);
     CHECK(config.minimizeKey == f4cf::input::KeyCombo{ .modifiers = f4cf::input::MODIFIER_SHIFT, .held = {}, .key = 0x2D });
     CHECK(config.panelChanged);
-
-    // [Debug]: the test switch is hidden
-    CHECK_FALSE(config.showTestSwitch);
 }

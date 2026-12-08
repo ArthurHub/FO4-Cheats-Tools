@@ -73,7 +73,7 @@ namespace
             panel.setAreas({ { .id = "testing",
                                  .pages = { { .id = "switches", .rows = { { .actionId = "test.switch" } } },
                                      { .id = "actions", .rows = { { .actionId = "test.ping" }, { .actionId = "test.missing" } } } } },
-                { .id = "developer", .pages = { { .id = "session", .rows = { { .actionId = "test.ping" } } } } } });
+                { .id = "developer", .pages = { { .id = "console", .rows = { { .actionId = "test.ping" } } } } } });
             panel.setActions({ .minimize =
                                    [this] {
                                        ++minimized;
@@ -420,8 +420,8 @@ namespace
     constexpr auto REMOVE_NOW = "test.removeNow";
 
     /**
-     * A registry with a save action that waits for the game and a destructive action, the panel over them with a page
-     * of the destructive one's row, and a host that says whether the game saves now.
+     * A registry with a destructive action that asks and one that does not, and the panel over them with a page of
+     * their rows.
      */
     struct ConfirmSetup
     {
@@ -431,23 +431,10 @@ namespace
         ui::ToolPanel panel{ registry, tracker };
         int removes = 0;
         int removedNow = 0;
-        bool saveBlocked = false;
-        std::vector<actions::ActionResult> rowResults;
 
         ConfirmSetup()
         {
             test_texts::loadEnglish();
-            registry.add({ .id = "test.save",
-                .actionClass = actions::ActionClass::Persistent,
-                .params = { { .name = "name", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string("Quick")) } },
-                .run =
-                    [](const actions::Params& params) {
-                        const auto name = params.getString("name");
-                        return actions::ActionResult::pending("Saving.", name, [] {
-                            return actions::ActionResult::done("Saved.");
-                        });
-                    },
-                .pends = true });
             registry.add({ .id = REMOVE_ALL, .actionClass = actions::ActionClass::Destructive, .run = [this](const actions::Params&) {
                               ++removes;
                               return actions::ActionResult::done("Removed.");
@@ -460,13 +447,7 @@ namespace
                         return actions::ActionResult::done("Removed now.");
                     },
                 .ask = false });
-            registry.setSaveFirst({ .saveAction = "test.save", .saveName = [](const actions::Action&) {
-                                       return std::string("Before");
-                                   } });
             panel.setAreas({ { .id = "items", .pages = { { .id = "danger", .rows = { { .actionId = REMOVE_ALL }, { .actionId = REMOVE_NOW } } } } } });
-            panel.setActions({ .saveBlocked = [this] {
-                return saveBlocked;
-            } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }
@@ -490,6 +471,7 @@ TEST_CASE("ToolPanel: a destructive row opens the confirmation and runs nothing,
     CHECK(setup.panel.confirmation()->actionId == REMOVE_ALL);
     CHECK(setup.removes == 0);
     CHECK(targetAt("button", common::text("action.test.removeAll.confirm.verb")));
+    CHECK(targetAt("button", common::text("confirm.cancel")));
 
     CHECK(setup.pressButton("confirm.cancel"));
     CHECK_FALSE(setup.panel.confirmation());
@@ -531,40 +513,6 @@ TEST_CASE("ToolPanel: a destructive row that does not ask runs at once, confirme
     CHECK(setup.removedNow == 1);
     REQUIRE(setup.panel.lastResult());
     CHECK(setup.panel.lastResult()->result.message == "Removed now.");
-}
-
-TEST_CASE("ToolPanel: Save first saves, and the row gets the run's last result once the game has saved")
-{
-    ConfirmSetup setup;
-    setup.panel.ask(REMOVE_ALL, {}, [&setup](const actions::ActionResult& result) {
-        setup.rowResults.push_back(result);
-    });
-    drawFrames(setup.panel, 2);
-
-    CHECK(setup.pressButton("confirm.saveFirst"));
-    CHECK(setup.removes == 0);
-    REQUIRE(setup.rowResults.size() == 1);
-    CHECK(setup.rowResults[0].status == actions::ResultStatus::Pending);
-
-    for (auto& finished : setup.registry.onGameSaved("Before")) {
-        setup.panel.showResult(finished.actionId, std::move(finished.result));
-    }
-    CHECK(setup.removes == 1);
-    REQUIRE(setup.rowResults.size() == 2);
-    CHECK(setup.rowResults[1].isDone());
-    CHECK(setup.rowResults[1].message.starts_with("Removed."));
-}
-
-TEST_CASE("ToolPanel: Save first is disabled where the game does not save now")
-{
-    ConfirmSetup setup;
-    setup.saveBlocked = true;
-    pressTarget(setup.panel, ROW, REMOVE_ALL);
-
-    CHECK_FALSE(setup.pressButton("confirm.saveFirst"));
-    REQUIRE(setup.panel.confirmation());
-    CHECK(setup.removes == 0);
-    CHECK_FALSE(setup.registry.pending());
 }
 
 namespace

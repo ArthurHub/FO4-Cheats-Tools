@@ -64,7 +64,7 @@ namespace
                         gone.push_back(std::get<std::string>(params.at("cell")));
                         onResult(actions::ActionResult::done("Going."));
                     } });
-            panel.setAreas({ { .id = "navigation", .pages = { { .id = "testCells", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "navigation", .pages = { { .id = "testCells", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

@@ -57,8 +57,6 @@ namespace cheats_tools
         obtainableOnly = config["Items"]["bObtainableOnly"].value_or(true);
         oneNpcOfEachName = config["Actors"]["bOneNpcOfEachName"].value_or(true);
 
-        showTestSwitch = config["Debug"]["bShowTestSwitch"].value_or(false);
-
         // last, so the panel takes the values when all of them are read
         panelChanged = true;
     }

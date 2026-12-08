@@ -77,7 +77,7 @@ namespace
                     [this](const areas::items::BrowserOption option, const bool on) {
                         options.emplace_back(option, on);
                     } });
-            panel.setAreas({ { .id = "items", .pages = { { .id = "browser", .view = view } } }, { .id = "developer", .pages = { { .id = "session" }, { .id = "console" } } } });
+            panel.setAreas({ { .id = "items", .pages = { { .id = "browser", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
         }
 
         /**

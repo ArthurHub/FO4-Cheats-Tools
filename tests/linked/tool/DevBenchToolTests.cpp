@@ -234,8 +234,7 @@ TEST_CASE("DevBenchTool: the state has the confirmation while it is open")
     tool::ToolState state;
     setup.tool.captureState(state);
     const auto asked = tool::DevBenchTool::stateToJson(state)["confirmation"];
-    CHECK(asked["action"] == "test.add");
-    CHECK(asked["saveBlocked"] == false);
+    CHECK(asked == json{ { "action", "test.add" } });
 
     setup.panel.dropConfirmation();
     tool::ToolState after;

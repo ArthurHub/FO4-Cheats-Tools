@@ -260,16 +260,6 @@
           "storage": {
             "path": ["Debug", "bDebugDrawEnabled"]
           }
-        },
-        {
-          "type": "switcher",
-          "valueType": "bool",
-          "text": "$config.testSwitch",
-          "help": "$config.testSwitch.help",
-          "default": false,
-          "storage": {
-            "path": ["Debug", "bShowTestSwitch"]
-          }
         }
       ]
     }

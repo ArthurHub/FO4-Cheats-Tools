@@ -35,14 +35,10 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Developer: Session, Where am I and Save, and the test switch while the config shows it; then Console, its view.
+     * Developer: Console, its view.
      */
     ui::Area DeveloperModule::panelArea() const
     {
-        std::vector<ui::PageRow> sessionRows{ { .actionId = WHERE_AM_I }, { .actionId = SAVE } };
-        if (g_config.showTestSwitch) {
-            sessionRows.push_back({ .actionId = TEST_SWITCH });
-        }
-        return { .id = "developer", .pages = { { .id = "session", .rows = std::move(sessionRows) }, { .id = "console", .view = _consoleView } } };
+        return { .id = "developer", .pages = { { .id = "console", .view = _consoleView } } };
     }
 }

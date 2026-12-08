@@ -2,7 +2,6 @@
 
 #include "Config.h"
 #include "areas/actors/ActorActions.h"
-#include "areas/developer/SessionActions.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
@@ -91,7 +90,6 @@ namespace cheats_tools
                 [this] {
                     _closeRequested = true;
                 },
-            .saveBlocked = areas::developer::isSurvival,
             .spawnStates = areas::actors::spawnStates,
 #ifndef ENABLE_FALLOUT_VR
             // on flat the mouse drags the gap beside the area list, and the width it leaves is kept

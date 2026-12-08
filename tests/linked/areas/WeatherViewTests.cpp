@@ -78,7 +78,7 @@ namespace
                         sets.emplace_back(found->name, std::get<bool>(params.at("blend")));
                         onResult(actions::ActionResult::done("Set."));
                     } });
-            panel.setAreas({ { .id = "world", .pages = { { .id = "weather", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "world", .pages = { { .id = "weather", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

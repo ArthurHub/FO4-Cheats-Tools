@@ -5,9 +5,8 @@
 
 namespace cheats_tools::areas::developer
 {
-    // the ids of Developer » Session's actions
+    // the ids of the session's actions: Where am I (devbench's), Save (`name`, empty for where the player is) and Rerun
     inline constexpr auto WHERE_AM_I = "developer.whereAmI";
-    inline constexpr auto TEST_SWITCH = "developer.testSwitch";
     inline constexpr auto SAVE = "session.save";
     inline constexpr auto RERUN = actions::RERUN_ACTION;
 

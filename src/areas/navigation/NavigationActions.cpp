@@ -742,7 +742,7 @@ namespace cheats_tools::areas::navigation
     }
 
     /**
-     * Where the player is, for devbench's `position` and Developer » Session's Where am I: the cell (and its worldspace
+     * Where the player is, for devbench's `position` and its Where am I: the cell (and its worldspace
      * for an exterior), whether it is an interior, the location, the position and heading (degrees), the furniture the
      * player sits in, why Go refuses now, and the queued move's state.
      */
@@ -770,5 +770,22 @@ namespace cheats_tools::areas::navigation
         answer["goBlocked"] = goBlocked();
         answer["queuedMove"] = player->queuedTargetLoc.isValid;
         return answer;
+    }
+
+    /**
+     * The name of where the player is, as a bookmark's place and a save with no name have it: the location's, else the
+     * cell's, else the worldspace's, else the place's plugin and local form ID. Empty while the player is in no cell.
+     */
+    std::string placeNameHere()
+    {
+        const auto player = loadedPlayer();
+        const auto cell = player ? player->GetParentCell() : nullptr;
+        if (!cell) {
+            return {};
+        }
+        const auto world = worldOf(*cell);
+        RE::TESForm* place = world ? static_cast<RE::TESForm*>(world) : cell;
+        const auto ref = pluginOf(*place);
+        return placeName(*player, *cell, *place, ref ? *ref : std::pair{ std::string("Runtime"), place->GetFormID() });
     }
 }

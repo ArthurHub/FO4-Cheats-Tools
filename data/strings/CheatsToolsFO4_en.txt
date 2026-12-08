@@ -111,8 +111,6 @@ $search.filtered	 (filtered)
 $frontPage.searchFound.one	{} row matches “{}”. The area list has its page.
 $frontPage.searchFound.other	{} rows match “{}”. The area list has their pages.
 $area.developer	Developer
-$page.developer.session	Session
-$page.developer.session.help	The running game as it is now, a named save, and a switch to try the panel with.
 $action.developer.whereAmI	Where am I
 $action.developer.whereAmI.button	Show
 $action.developer.whereAmI.help	Tells the cell, worldspace and position you are at, and the game's time. Nothing changes.
@@ -124,20 +122,13 @@ $action.session.save.button	Save
 $action.session.rerun	Rerun
 $action.session.rerun.help	Runs the front page's last action again, with its parameters.
 $session.rerun.none	Not run: nothing has run yet this session.
-$action.session.save.help	Makes a named save, "Cheats and Tools" and the time: the way back from what Reset does not undo. It stays: Reset does not take it back.
-$session.save.defaultName	Cheats and Tools
-$session.save.before	Before {}
+$action.session.save.help	Makes a named save of now, under the name given, else where you are; a name a save has already gets a number, so no save is written over. The way back from what Reset does not undo.
 $session.save.saving	Saving as {}.
 $session.save.saved	Saved as {}.
 $session.save.survival	Not saved: a Survival save saves only in a bed.
 $session.save.noName	Not saved: the name has nothing a file name can take.
+$session.save.noPlace	Not saved: you are in no place to name the save after.
 $confirm.cancel	Cancel
-$confirm.saveFirst	Save first
-$confirm.saveBlocked	Save first is off: a Survival save saves only in a bed.
-$action.developer.testSwitch	Test switch
-$action.developer.testSwitch.help	Only writes to the log, to try a switch, the front page's list and Reset. Reset turns it off.
-$developer.testSwitch.on	On. It only writes to the log.
-$developer.testSwitch.off	Off.
 $action.developer.console	Console command
 $action.developer.console.help	Gives a command to the game, as typed into its console; several lines run in order. What it prints shows in the console a moment later.
 $developer.console.ranOne	Ran {}.
@@ -1002,8 +993,6 @@ $config.logLevel.trace	Trace
 $config.logLevel.trace.help	A lot of logs, every frame. Slows the game.
 $config.debugDraw	Debug draw
 $config.debugDraw.help	Draws the mod's debug overlay in the world.
-$config.testSwitch	Test switch
-$config.testSwitch.help	Shows a switch on Developer » Session that only writes to the log, to try the panel's switches, the front page and Reset.
 $config.page.panel	Panel
 $config.page.panel.help	How large the panel is, where it opens in front of you, and the bindings that move it.
 $config.section.sizeAndPlace	Size and place

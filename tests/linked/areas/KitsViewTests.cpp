@@ -73,7 +73,7 @@ namespace
                         added.push_back(std::get<std::string>(params.at("kit")));
                         onResult(actions::ActionResult::done("Added Chems: 1 items."));
                     } });
-            panel.setAreas({ { .id = "items", .pages = { { .id = "kits", .view = view } } }, { .id = "developer", .pages = { { .id = "session" } } } });
+            panel.setAreas({ { .id = "items", .pages = { { .id = "kits", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }

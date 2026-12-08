@@ -222,9 +222,5 @@ bSceneDepthDiagnostics = false
 # Without it the sphere is shown only while no hand is drawn at the controller (no FRIK).
 bVRUIShowFingerTip = false
 
-# Shows a test switch on Developer » Session that only writes to the log, to try the panel's switches,
-# the front page's list of what is on, and Reset.
-bShowTestSwitch = false
-
 # Internal use for versioning
 iVersion = 1
