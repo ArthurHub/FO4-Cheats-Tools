@@ -39,6 +39,7 @@ namespace cheats_tools::session
 
     bool sameSaveName(std::string_view a, std::string_view b);
     void keepCheckpoint(std::vector<Checkpoint>& checkpoints, Checkpoint checkpoint);
+    std::size_t forgetCheckpoint(std::vector<Checkpoint>& checkpoints, std::string_view file);
     std::vector<std::size_t> listedCheckpoints(const std::vector<Checkpoint>& checkpoints, std::string_view playerId, const std::vector<std::string>& saves);
     std::string gameTimeText(int year, int month, int day, int hour, int minute);
     std::string playerIdText(std::uint64_t playerId);

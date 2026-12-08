@@ -30,6 +30,17 @@ namespace cheats_tools::session
     }
 
     /**
+     * Takes out the checkpoints whose save file (saveFileName) is the file given, as sameSaveName compares them, for a
+     * save deleted. Answers how many went.
+     */
+    std::size_t forgetCheckpoint(std::vector<Checkpoint>& checkpoints, const std::string_view file)
+    {
+        return std::erase_if(checkpoints, [file](const Checkpoint& kept) {
+            return sameSaveName(saveFileName(kept.name, kept.playerId), file);
+        });
+    }
+
+    /**
      * The places of the checkpoints the panel lists for a character, newest first: those of its player ID and those
      * with none, whose save file (saveFileName) is among the saves folder's (the names of its saves), so one deleted in
      * the game's Load menu, or of another saves folder, is left out. Those saved at once keep the file's order.

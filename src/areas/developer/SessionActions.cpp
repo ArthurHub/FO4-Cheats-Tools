@@ -321,6 +321,51 @@ namespace cheats_tools::areas::developer
     }
 
     /**
+     * Deletes a checkpoint's save by its file's name with the game's own delete, BGSSaveLoadManager::DeleteSaveFile,
+     * which the Load menu's Delete calls and F4SE hooks to delete the co-save too; then its entry in the checkpoints
+     * file. The game's list of saves (saveGameList) needs no change: the Load menu builds it as it opens and frees it as
+     * it closes, and a game menu refuses the delete. Refused where the saves folder has no such save, a game menu takes
+     * the input or a save waits to be done; failed where the file is still there after.
+     */
+    actions::ActionResult deleteCheckpoint(const actions::ActionRegistry& registry, const std::string& file)
+    {
+        using actions::ActionResult;
+        const auto save = saveOnDisk(file);
+        if (!save) {
+            return ActionResult::refused(common::formatText("session.delete.gone", file));
+        }
+        if (f4cf::game::isGameMenuTakingInput()) {
+            return ActionResult::refused(common::text("session.delete.menu"));
+        }
+        if (const auto pending = registry.pending(); pending && !pending->save.empty()) {
+            return ActionResult::refused(common::formatText("session.delete.saving", pending->save));
+        }
+        const auto manager = RE::BGSSaveLoadManager::GetSingleton();
+        if (!manager) {
+            return ActionResult::failed(common::text("session.delete.noGame"));
+        }
+        logger::info("Session: delete '{}'", *save);
+        manager->DeleteSaveFile(save->c_str());
+        if (saveOnDisk(*save)) {
+            logger::warn("Session: '{}' is still in the saves folder after its delete", *save);
+            return ActionResult::failed(common::formatText("session.delete.failed", cheats_tools::session::checkpointName(*save)));
+        }
+
+        const auto name = cheats_tools::session::checkpointName(*save);
+        auto result = ActionResult::done(common::formatText("session.delete.deleted", name));
+        auto read = cheats_tools::session::readCheckpoints(g_checkpointsFile);
+        if (!read.error.empty()) {
+            logger::warn("Session: '{}' deleted, left in Checkpoints.toml: {}", *save, read.error);
+        } else if (cheats_tools::session::forgetCheckpoint(read.checkpoints, *save) > 0) {
+            if (const auto error = cheats_tools::session::writeCheckpoints(g_checkpointsFile, read.checkpoints); !error.empty()) {
+                logger::warn("Session: '{}' deleted, left in Checkpoints.toml: {}", *save, error);
+            }
+        }
+        result.data = { { "save", *save } };
+        return result;
+    }
+
+    /**
      * At F4SE's pre-load message: the save's name where the load starting is the one the mod asked for, the save of
      * that name (the message's, where it has one) within OWN_LOAD_START of asking; none for another load. The mark is dropped either way, so a load the engine
      * dropped never makes a later one the mod's.
@@ -351,7 +396,8 @@ namespace cheats_tools::areas::developer
 
     /**
      * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and no last action, each save
-     * done kept in the checkpoints file; Load, destructive and run at once, no favorite nor last action; and the front
+     * done kept in the checkpoints file; Load, destructive and run at once, no favorite nor last action; Delete,
+     * destructive and asking first, no favorite nor last action; and the front
      * page's Rerun, which runs the tracker's last action again with its parameters, answering that run's result,
      * and is no favorite nor a last action itself.
      */
@@ -375,6 +421,15 @@ namespace cheats_tools::areas::developer
             .favorite = false,
             .rerun = false,
             .ask = false });
+        registry.add({ .id = DELETE_CHECKPOINT,
+            .actionClass = ActionClass::Destructive,
+            .params = { { .name = "save", .type = ParamType::String } },
+            .run =
+                [&registry](const Params& params) {
+                    return deleteCheckpoint(registry, params.getString("save"));
+                },
+            .favorite = false,
+            .rerun = false });
         registry.add({ .id = RERUN,
             .actionClass = ActionClass::Persistent,
             .run =

@@ -154,6 +154,18 @@ $session.load.keptOn	Loaded {}; still on: {}.
 $session.load.gone	Not loaded: the saves folder has no save {}.
 $session.load.menu	Not loaded: close the game's menu first.
 $session.load.saving	Not loaded: the save {} is still being written.
+$action.session.deleteCheckpoint	Delete checkpoint
+$action.session.deleteCheckpoint.button	Delete
+$action.session.deleteCheckpoint.help	Deletes the checkpoint's save from the saves folder, as the game's Load menu does, after asking. It cannot be put back.
+$action.session.deleteCheckpoint.confirm.title	Delete this checkpoint?
+$action.session.deleteCheckpoint.confirm.text	Its save is deleted from the saves folder, with the F4SE co-save. Nothing brings it back.
+$action.session.deleteCheckpoint.confirm.verb	Delete
+$session.delete.deleted	Deleted {}.
+$session.delete.failed	Not deleted: the game left the save {} in the saves folder.
+$session.delete.gone	Not deleted: the saves folder has no save {}.
+$session.delete.menu	Not deleted: close the game's menu first.
+$session.delete.saving	Not deleted: the save {} is still being written.
+$session.delete.noGame	Not deleted: the game's saves are not ready.
 $confirm.cancel	Cancel
 $action.developer.console	Console command
 $action.developer.console.help	Gives a command to the game, as typed into its console; several lines run in order. What it prints shows in the console a moment later.

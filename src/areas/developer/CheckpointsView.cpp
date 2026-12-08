@@ -213,8 +213,9 @@ namespace cheats_tools::areas::developer
 
     /**
      * A checkpoint's row at the cursor, an action row (ui::drawActionRow): its name, when it was saved as its muted
-     * detail, and Load in the error tone, pressed on its button only and run at once, as a destructive row that does
-     * not ask; its slot empty, as Load is no favorite. The help line says where and when it was made and what Load does.
+     * detail, Delete, which asks first, then Load in the error tone, run at once, as a destructive row that does not
+     * ask; pressed on its buttons only, its slot empty, as neither is a favorite. A Delete done reads the list again. The
+     * help line says where and when it was made and what Load does, or what Delete does.
      */
     std::optional<ui::PointedRow> CheckpointsView::drawCheckpoint(const std::size_t place)
     {
@@ -223,6 +224,7 @@ namespace cheats_tools::areas::developer
         const auto save = session::saveFileName(checkpoint.name, checkpoint.playerId);
         const auto found = ui::foundIn(_query, checkpoint.name);
         const auto detail = savedShort(checkpoint);
+        const auto deleteText = common::text(std::string("action.") + DELETE_CHECKPOINT + ".button");
         std::size_t stop = 0;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = key,
@@ -234,6 +236,7 @@ namespace cheats_tools::areas::developer
                 .tone = controls::Tone::Error,
                 .mark = _resultSave == save ? _result.mark() : controls::Mark::None,
                 .found = found,
+                .secondText = deleteText,
                 .wholeRow = false,
                 .detail = detail },
             stop);
@@ -242,6 +245,14 @@ namespace cheats_tools::areas::developer
                 _result.set(result);
                 _resultSave = save;
             });
+        } else if (drawn.second && _host.run) {
+            _host.run(DELETE_CHECKPOINT, { { "save", save } }, [this, save](const actions::ActionResult& result) {
+                _result.set(result);
+                _resultSave = save;
+                if (result.isDone()) {
+                    _stale = true;
+                }
+            });
         }
         if (_resultSave == save) {
             _result.follow(drawn.hovered);
@@ -249,7 +260,7 @@ namespace cheats_tools::areas::developer
         if (!drawn.hovered) {
             return std::nullopt;
         }
-        ui::PointedRow pointed{ .text = checkpoint.name, .help = checkpointHelp(checkpoint) };
+        ui::PointedRow pointed{ .text = checkpoint.name, .help = drawn.onSecond ? common::text(std::string("action.") + DELETE_CHECKPOINT + ".help") : checkpointHelp(checkpoint) };
         if (_resultSave == save) {
             _result.tell(pointed);
         }

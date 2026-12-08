@@ -70,6 +70,17 @@ namespace
                     },
                 .favorite = false,
                 .ask = false });
+            registry.add({ .id = areas::developer::DELETE_CHECKPOINT,
+                .actionClass = actions::ActionClass::Destructive,
+                .params = { { .name = "save", .type = actions::ParamType::String } },
+                .run =
+                    [this](const actions::Params& params) {
+                        std::erase(saves, params.getString("save"));
+                        session::forgetCheckpoint(file, params.getString("save"));
+                        return actions::ActionResult::done("Deleted.");
+                    },
+                .favorite = false,
+                .rerun = false });
             view = std::make_shared<CheckpointsView>(areas::developer::CheckpointsHost{ .read =
                                                                                             [this] {
                                                                                                 return session::CheckpointsRead{ .checkpoints = file };
@@ -157,6 +168,40 @@ TEST_CASE("CheckpointsView: Load runs at once with the checkpoint's save file, a
 
     CHECK(setup.loaded == std::vector<std::string>{ "Combat test (_8B197FC5)" });
     CHECK_FALSE(setup.panel.confirmation());
+}
+
+TEST_CASE("CheckpointsView: Delete asks first, and once confirmed the checkpoint's row is gone")
+{
+    TestSetup setup;
+    constexpr auto KEY = "checkpoint:Lighting test (_8B197FC5)";
+    CHECK(targetAt(BUTTON, std::string(KEY) + "/Delete"));
+
+    pressTarget(setup.panel, BUTTON, std::string(KEY) + "/Delete");
+    REQUIRE(setup.panel.confirmation());
+    CHECK(setup.panel.confirmation()->actionId == areas::developer::DELETE_CHECKPOINT);
+    CHECK(setup.shownNames() == std::vector<std::string>{ "Combat test", "Lighting test", "New game" });
+
+    CHECK(pressTarget(setup.panel, BUTTON, common::text("action.session.deleteCheckpoint.confirm.verb")));
+    CHECK_FALSE(setup.panel.confirmation());
+    drawFrames(setup.panel, 2);
+    CHECK(setup.shownNames() == std::vector<std::string>{ "Combat test", "New game" });
+    CHECK_FALSE(targetAt(ROW, KEY));
+    CHECK(setup.loaded.empty());
+}
+
+TEST_CASE("CheckpointsView: Cancel deletes nothing, and the help line on Delete says what it does")
+{
+    TestSetup setup;
+    constexpr auto KEY = "checkpoint:Combat test (_8B197FC5)";
+
+    pointAt(setup.panel, BUTTON, std::string(KEY) + "/Delete");
+    CHECK(setup.panel.helpLine().text().find(common::text("action.session.deleteCheckpoint.help")) != std::string::npos);
+
+    pressTarget(setup.panel, BUTTON, std::string(KEY) + "/Delete");
+    REQUIRE(setup.panel.confirmation());
+    CHECK(pressTarget(setup.panel, BUTTON, common::text("confirm.cancel")));
+    drawFrames(setup.panel, 2);
+    CHECK(setup.shownNames() == std::vector<std::string>{ "Combat test", "Lighting test", "New game" });
 }
 
 TEST_CASE("CheckpointsView: in a Survival save Save here saves nothing and says why, and Load still runs")

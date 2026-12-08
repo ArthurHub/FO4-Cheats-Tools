@@ -19,11 +19,14 @@ namespace cheats_tools::areas::developer
     inline constexpr auto SAVE = "session.save";
     // a checkpoint loaded (`save`, its file's name), destructive and run at once
     inline constexpr auto LOAD = "session.load";
+    // a checkpoint's save deleted (`save`, its file's name), destructive, asking first
+    inline constexpr auto DELETE_CHECKPOINT = "session.deleteCheckpoint";
     inline constexpr auto RERUN = actions::RERUN_ACTION;
 
     void registerSessionActions(actions::ActionRegistry& registry, const actions::SessionTracker& tracker, const std::filesystem::path& checkpointsFile);
     [[nodiscard]] bool isSurvival();
     actions::ActionResult loadCheckpoint(const actions::ActionRegistry& registry, const std::string& file);
+    actions::ActionResult deleteCheckpoint(const actions::ActionRegistry& registry, const std::string& file);
     std::optional<std::string> takeOwnLoad(std::string_view loading);
     nlohmann::json readCheckpointsJson();
     std::string currentPlayerIdText();

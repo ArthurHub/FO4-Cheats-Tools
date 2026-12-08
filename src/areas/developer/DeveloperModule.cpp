@@ -49,12 +49,14 @@ namespace cheats_tools::areas::developer
     void DeveloperModule::addQueries(tool::DevBenchTool& tool)
     {
         tool.addQuery({ .name = "checkpoints",
-            .summary = "checkpoints lists the named saves made with run session.save, one loaded with run session.load and its save",
-            .description = "the checkpoints of Checkpoints.toml, in the file's order: playerId (the loaded character's), listed (how many its list "
-                           "shows), error where the file is not TOML, skipped for entries left out, and checkpoints, each its name, playerId, character, "
-                           "place, gameTime, saved (local time), save (its file's name, \"Combat test (_8B197FC5)\", which session.load takes), onDisk (its "
-                           "save is in the saves folder) "
-                           "and listed (its place in the character's list, newest first, null where it is not shown)",
+            .summary = "checkpoints lists the named saves made with run session.save, one loaded with run session.load and its save, or deleted with run session.deleteCheckpoint "
+                       "and its save and confirm",
+            .description =
+                "the checkpoints of Checkpoints.toml, in the file's order: playerId (the loaded character's), listed (how many its list "
+                "shows), error where the file is not TOML, skipped for entries left out, and checkpoints, each its name, playerId, character, "
+                "place, gameTime, saved (local time), save (its file's name, \"Combat test (_8B197FC5)\", which session.load and session.deleteCheckpoint take), onDisk (its "
+                "save is in the saves folder) "
+                "and listed (its place in the character's list, newest first, null where it is not shown)",
             .arguments = nlohmann::json::object(),
             .handler = [](const nlohmann::json&) {
                 return readCheckpointsJson();

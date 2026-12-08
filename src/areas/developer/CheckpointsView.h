@@ -36,8 +36,8 @@ namespace cheats_tools::areas::developer
     /**
      * Developer » Checkpoints, as the design system's CheckpointsPage: Save here, a Name field and Save, then under a
      * plain Saves heading the loaded character's checkpoints newest first, which the panel's search narrows by name.
-     * Each is a row with its name, when it was saved, short and muted, and Load in the error tone, run at once, its
-     * slot empty. The help line says where it was made, the game's time and when it was saved.
+     * Each is a row with its name, when it was saved, short and muted, Delete, which asks first, and Load in the error
+     * tone, run at once, its slot empty. The help line says where it was made, the game's time and when it was saved.
      */
     class CheckpointsView : public ui::PageView
     {
@@ -74,7 +74,7 @@ namespace cheats_tools::areas::developer
         ui::NameRow _here;
         ui::RowResult _hereResult;
 
-        // the last Load's save and result, its mark on the row until it is read
+        // the last Load's or Delete's save and result, its mark on the row until it is read
         std::string _resultSave;
         ui::RowResult _result;
     };

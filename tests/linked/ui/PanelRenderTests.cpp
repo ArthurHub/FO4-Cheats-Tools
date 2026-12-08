@@ -17,6 +17,7 @@
 #include "areas/Areas.h"
 #include "areas/actors/NpcSpawnView.h"
 #include "areas/developer/CheckpointsView.h"
+#include "areas/developer/SessionActions.h"
 #include "areas/developer/console/ConsoleView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
@@ -966,7 +967,7 @@ TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added
 TEST_CASE("Panel render: the confirmation, Cancel and the verb, the ray on Cancel", "[.render]")
 {
     test_panel::PanelContext context;
-    // no shipped action asks yet: the design's sample texts, written beside a copy of the English for this test
+    // the design's sample of a quest stage, a milestone still to come: its texts written beside a copy of the English for this test
     const auto folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-confirm-render";
     std::filesystem::create_directories(folder);
     test_texts::copyEnglishTo(folder);
@@ -1040,7 +1041,17 @@ namespace
                     .saveBlocked =
                         [this] {
                             return survival;
+                        },
+                    .run =
+                        [this](const std::string& id, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                            panel.runRow(id, params, std::move(onResult));
                         } });
+            registry.add({ .id = areas::developer::DELETE_CHECKPOINT,
+                .actionClass = actions::ActionClass::Destructive,
+                .params = { { .name = "save", .type = actions::ParamType::String } },
+                .run = [](const actions::Params&) {
+                    return actions::ActionResult::done("Deleted.");
+                } });
             panel.setAreas({ { .id = "favorites", .pages = { { .id = "favorites" } }, .onePage = true },
                 { .id = "items", .pages = { { .id = "browser" } } },
                 { .id = "player", .pages = { { .id = "cheats" } } },
@@ -1081,4 +1092,18 @@ TEST_CASE("Panel render: Developer » Checkpoints in a Survival save, the ray on
         test_panel::drawFrame(render.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("developer-checkpoints-survival"));
+}
+
+TEST_CASE("Panel render: Developer » Checkpoints, Delete on Combat test asking, the ray on Cancel", "[.render]")
+{
+    CheckpointsRender render;
+    test_panel::pressTarget(render.panel, "button", "checkpoint:Combat test (_8B197FC5)/Delete");
+    REQUIRE(render.panel.confirmation());
+    test_panel::drawFrames(render.panel, 3);
+    const auto at = test_panel::targetAt("button", common::text("confirm.cancel"));
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(render.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("developer-checkpoints-delete"));
 }

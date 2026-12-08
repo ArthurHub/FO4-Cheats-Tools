@@ -37,6 +37,21 @@ TEST_CASE("Checkpoints: a checkpoint kept goes last, in place of one of the same
     CHECK(checkpoints.size() == 3);
 }
 
+TEST_CASE("Checkpoints: a save deleted takes out the checkpoints of its file, and only those")
+{
+    std::vector<Checkpoint> checkpoints{ checkpoint("Combat test", "26BDD57B", "2026-12-01T10:00:00"),
+        checkpoint("Combat test", "B8ED9118", "2026-12-01T11:00:00"),
+        checkpoint("New game", "", "2026-12-02T10:00:00") };
+
+    CHECK(forgetCheckpoint(checkpoints, "combat test (_26bdd57b)") == 1);
+    REQUIRE(checkpoints.size() == 2);
+    CHECK(checkpoints[0].playerId == "B8ED9118");
+
+    CHECK(forgetCheckpoint(checkpoints, "New game") == 1);
+    CHECK(forgetCheckpoint(checkpoints, "Gone (_26BDD57B)") == 0);
+    CHECK(checkpoints.size() == 1);
+}
+
 TEST_CASE("Checkpoints: the list is the character's and those of no character, whose save is on disk, newest first")
 {
     const std::vector<Checkpoint> checkpoints{ checkpoint("Old", "26BDD57B", "2026-12-01T10:00:00"),
