@@ -1,2 +1,0 @@
-$panel.minimize.help	Hides the panel as you left it. Cheats & Tools in Mods Config's quick launch shows it again.
-$badge.restore	Restore from Mods Config's quick launch

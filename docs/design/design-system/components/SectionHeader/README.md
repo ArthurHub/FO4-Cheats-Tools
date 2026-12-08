@@ -4,7 +4,7 @@ A heading that groups rows by topic: Mods Config's section heading, unchanged.
 - It says nothing about what Reset does. Each row's help line says it, and the row's state shows it once it has changed: the amber dot and the amber On cell for a cheat or an override.
 - A section may mix classes where the topic does (the weather now, holding it, and the weathers to set).
 
-**Folding** (`ct-fold`), CommonFramework's `drawFoldingHeading` and `addFoldingRow`, on list pages, and on Player » Cheats, whose 27 cheats would be four screens of plain sections (`CheatsPage`):
+**Folding** (`ct-fold`), CommonFramework's `drawFoldingHeading` and `addFoldingRow`, on list pages, and on Player » Cheats, whose 29 cheats would be four screens of plain sections; there Common is open at first and the other sections folded (`CheatsPage`):
 
 - A 48 px row, as anything pressed: the arrow (down while open, right while folded), the title, the rule, and the count at the rule's end in `t-detail`, all `green-muted`. Under the ray it has the row's hover look; a press folds or opens it.
 - **A browser page's filters** sit under one: its title sums them up ("Fallout4.esm · Weapons", "Common NPCs · as foes") and its count is how many the list holds, so folded it still says what is listed. Open by default.

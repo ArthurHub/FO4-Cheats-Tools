@@ -74,7 +74,7 @@ Done when: a test set up by hand is saved under a name from the panel; loading i
 
 ## Milestone 11: Entry-point cheats
 
-Done when: the cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections turn on and off, each listed on the front page while on and turned off by Reset and a load; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off.
+Done when: the cheats milestone 11 adds to Player » Cheats turn on and off, each listed on the front page while on and turned off by Reset and a load; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off.
 
 ### How it is built
 
@@ -85,7 +85,7 @@ Done when: the cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power a
 - **Weapon in hand**: No recoil, Rapid fire and Automatic change the held weapon's instance data (its recoil, its speed, its automatic flag) on each equip and load while on, the weapon's own values kept and put back when the cheat goes off or the weapon is unequipped.
 - **Power armor**: Infinite fusion core keeps the core of the frame worn full, as infinite AP refills; Power armor never breaks puts `PowerArmorPreventArmorDamageKeyword` on the player while on, taken off before a save if the save keeps it.
 - **Stealth and locks, Items**: Instant terminals opens a terminal unlocked as it is activated, a Mods Config setting saying whether it opens again by itself; Infinite items gives back an aid item as it is used; Always legendary drops by the route checked first; No limit on placed mines through the hook.
-- **Player » Cheats**, as the design system has it (`CheatsPage`): nine sections that fold with their counts (`SectionedList`), a folded one with a cheat on dotted amber, the folds kept until the game quits; a magnitude a value row under its cheat, amber while it is on.
+- **Player » Cheats**, as the design system has it (`CheatsPage`): four sections that fold with their counts (`SectionedList`): Common first, with the most used (god mode, immortality, infinite ammo and AP, infinite carry weight, no clip, one-shot kill, no recoil, infinite items, infinite fusion core), open at first; Combat, Weapons and armor, Survival and exploration folded at first; a folded one with a cheat on dotted amber, the folds kept until the game quits; a magnitude a value row under its cheat, amber while it is on.
 - **Actions.** Temporary switches `player.<cheat>`, each on the front page while on and off with Reset and a load. devbench's `cheats` lists each with its route, whether it is on and whether the hook holds.
 
 ### Commits
@@ -99,7 +99,7 @@ Done when: the cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power a
 | M68 | Weapon in hand: no recoil, rapid fire, automatic, on each equip and load, put back when off | todo |
 | M69 | Power armor: infinite fusion core, never breaks | todo |
 | M70 | Instant terminals with its setting, infinite items, always legendary drops | todo |
-| M71 | Player » Cheats: the six sections, the sections folding with the amber dot, the magnitude rows, the hook's cheats disabled if it does not hold | todo |
+| M71 | Player » Cheats: the four sections, Common first and open, the others folded at first, the sections folding with the amber dot, the magnitude rows, the hook's cheats disabled if it does not hold | todo |
 
 ## Milestone 12: Debug views
 
@@ -150,3 +150,98 @@ Done when: a quest found by name, editor ID or form ID opens a page of its own w
 | M87 | The actions: set stage, start, stop, complete, reset, through the confirmation; complete and fail an objective; go to the target | todo |
 | M88 | World » Quests: From, Type, Named quests only, the sections by status, the search | todo |
 | M89 | A quest's page, the first page under a page: the crumb, Back, its table, target, lifecycle, objectives and stages | todo |
+
+## Milestone 14a: Cheat Terminal's remainder, the player
+
+Milestone 14 is split in five, 14a to 14e, so phase 3 keeps its numbers; this plan covers all five.
+
+Done when: no survival needs and no time on fast travel turn on and off as cheats; the pacify and Mysterious Stranger chances are set; the 22 factions' relations are set.
+
+### How it is built
+
+- **Checked first, from devbench.** The chances' route ([Open questions](open-questions.md#feasibility)). What does not hold stops the milestone for a decision.
+- **Two cheats** join Player » Cheats (`CheatsPage`): No survival needs and No time on fast travel, both in Survival and exploration, temporary, by the routes Cheat Terminal's perks take ([How the cheats work](features.md#how-the-cheats-work)).
+- **Chances**, a section of Player » Character (`CharacterPage`): two value rows with their defaults.
+- **Player » Reputation** (`ReputationPage`): Cheat Terminal's 22 factions as the mod's own data, `Reputation.toml`, the defaults embedded, as the item kits; each a choice stepper over Enemy, Neutral, Ally and Friend reading the game's relation.
+- **Not here**: the looks menu and rename (Cheat Terminal's Change appearance, change name) are dropped, as [Cheat Terminal parity](cheat-terminal.md) says.
+- **Actions.** Temporary switches `player.noSurvivalNeeds` and `player.noFastTravelTime`; persistent `player.setChance` (`chance`, `value`), `faction.setRelation` (`faction`, `relation`).
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M90 | This plan, 14a to 14e, and its decisions in the design docs | done |
+| M91 | Checked from devbench: the chances' route | todo |
+| M92 | No survival needs and no time on fast travel; the chances on Character | todo |
+| M93 | Player » Reputation: Reputation.toml, the factions' relations; unit tests for the file | todo |
+
+## Milestone 14b: Storage
+
+Done when: the eight personal storage containers open from the panel, and one is emptied after a question.
+
+### How it is built
+
+- **Checked first, from devbench.** The vanilla containers, in a cell the player never visits, that hold storage, and how one opens from the panel while its cell is not loaded ([Open questions](open-questions.md#feasibility)).
+- **Items » Storage** (`StoragePage`): eight personal containers, each with Open, showing it beside the inventory, the panel minimized, and Empty, destructive, asking first (`ConfirmDialog`); the help line has how many items each holds. Cheat Terminal's scratch containers are not carried.
+- **Actions.** Persistent `storage.open` (`container`); destructive `storage.empty` (`container`; asks; no favorite, no last action). devbench's `storage` lists the containers and their counts.
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M94 | Checked from devbench: the storage containers; devbench's `storage` | todo |
+| M95 | Items » Storage: open, and empty after a question | todo |
+
+## Milestone 14c: Survival
+
+Done when: the game's save and autosave run from the panel, in Survival too; the Survival rules are set; the cell respawn times are set; Survival mode is turned on again, if its route is found.
+
+### How it is built
+
+- **Checked first, from devbench.** Whether the Survival rules are saved by the game or are game settings; the cell respawn times' defaults and where they live; how Cheat Terminal turns Survival on again, and whether it needs a script of its own ([Open questions](open-questions.md)).
+- **World » Survival** (`SurvivalPage`): Save now (Save) and Autosave now (Autosave), the game's own, which work in Survival; the rules as settings, toggles never amber, disabled outside Survival; cell respawn as two sliders over round stops in days that hold the game's default; Survival mode's Turn on, destructive, asking first, only if its route is found, else to the backlog and the section left out.
+- **Not here**: automatic saving on or off; the game's Settings menu has the autosave options.
+- **Actions.** Persistent `game.save`, `game.autosave`, and the settings as values; destructive `survival.turnOn`.
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M96 | Checked from devbench: the Survival settings, cell respawn, turning Survival on again | todo |
+| M97 | World » Survival: saving, the rules, cell respawn; Survival mode if found | todo |
+
+## Milestone 14d: Workshops
+
+Done when: in a settlement, the player spawns settlers assigned to it and places workbenches, listed on the front page with Remove, which takes a settler out of the settlement too; and runs the workshop actions on it; every workshop unlock is added anywhere.
+
+### How it is built
+
+- **Checked first, from devbench.** How the workshop whose area the player is in is found; the vanilla workshop script's own call that adds an actor to a workshop (`WorkshopParentScript`, `AddActorToWorkshopPUBLIC` as far as is known) and the one that takes one out, for Remove ([Open questions](open-questions.md#feasibility)).
+- **World » Workshops** (`WorkshopsPage`), on the settlement the player is in, named first, every row but Every workshop unlock disabled outside one: settlers spawned in front of the player and assigned to it, workbenches placed, both in the spawn registry with Remove (`FrontPage`), whether a workbench stays after a load a setting in Mods Config; the actions Build size (Halve, Double), Happiness to 100 (Set), Damaged objects (Repair), Every component and Every workshop unlock (Add). Cheat Terminal's all-workshops scope is not carried.
+- **Not here**: going to a settlement; Map markers has every settlement's marker.
+- **Actions.** Persistent `actors.spawnSettler` (`kind`, `count`), `workshop.place` (`bench`), `workshop.buildSize` (`factor`), `workshop.happiness`, `workshop.repair`, `workshop.components`, each on the settlement the player is in; `workshop.unlocks`. devbench's `workshops` lists the workshops with their build size and happiness.
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M98 | Checked from devbench: the current workshop, adding an actor to it and taking one out; devbench's `workshops` | todo |
+| M99 | World » Workshops: on the current settlement; settlers assigned and workbenches placed, in the spawn registry; the actions | todo |
+
+## Milestone 14e: Companions and vendors
+
+Done when: any companion and vendor is brought to the player or gone to; the companion's cheats are turned on and off, held on that actor; its next affinity talk is unlocked.
+
+### How it is built
+
+- **Checked first, from devbench.** How the companion with the player is found; whether Essential on a companion is the actor's own flag the save keeps; whether a vendor or companion brought walks back by its own routine ([Open questions](open-questions.md#feasibility)).
+- **Actors » Companions and Vendors** (`CompanionsPage`, `VendorsPage`): the lists as the mod's own data, `Companions.toml` and `Vendors.toml`, the defaults embedded; Bring and Go on each row. With you, a line first; Your companion, open at first: its cheats temporary, held on that actor and named on the front page ("Essential: Piper"), Essential persistent if the save keeps it; Next affinity talk with Unlock. The list under it.
+- **Not here**: a companion's SPECIAL, height and speed; the actor page has them for any actor (milestone 18).
+- **Actions.** Persistent `actor.bring` and `actor.goTo` (`actor`), `companion.nextAffinity`; temporary `companion.<cheat>` (`actor`).
+
+### Commits
+
+| # | Commit | Status |
+| --- | --- | --- |
+| M100 | Checked from devbench: the companion with you, Essential | todo |
+| M101 | Actors » Companions and Vendors: the lists as data, Bring and Go; the companion's cheats and next affinity talk | todo |

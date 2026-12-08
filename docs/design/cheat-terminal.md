@@ -83,7 +83,7 @@ Each cheat is a switch that shows whether it is on; a cheat with a magnitude has
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
 | Levels and perk points [12] | Add 1, 5, 10, 20, 50 or 100 levels, or perk points | Improved: an amount and Add |
-| Item manipulation [9] | Two scratch containers: open, purge, copy 1 to 2. Making quest items droppable: "add held item to quest" potions, remove the quest status of the items in container 1, reset it for every added item | The containers as in CT, as [vanilla containers](features.md#items). Making quest items droppable is not carried: it rests on Cheat Terminal's quest and scripts |
+| Item manipulation [9] | Two scratch containers: open, purge, copy 1 to 2. Making quest items droppable: "add held item to quest" potions, remove the quest status of the items in container 1, reset it for every added item | Not carried: the scratch containers and their copy and purge; a personal storage container is emptied from its own row instead. Making quest items droppable rests on Cheat Terminal's quest and scripts |
 | Weather [7] | Clear, dark skies, dusty, foggy, misty, radiation storm, rain | Improved: every weather of the load order, CT's 7 first |
 | Timescale | A list of rates | Improved: a slider over round stops, which hold CT's rates |
 | Date and time [~100] | Month; day +1, −1, 1st, 15th, 28th; year +1, −1; hour +1, −1, every 3 hours; each with its current value | Improved: time of day, day, month and year as rows with sliders, the date written out in the help line |
@@ -96,7 +96,7 @@ Each cheat is a switch that shows whether it is on; a cheat with a magnitude has
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Change appearance, change name | The looks menu; the rename menu | As in CT. The name is typed on the framework's keyboard |
+| Change appearance, change name | The looks menu; the rename menu | Not carried: in Fallout 4 VR the game's own character creation offers only the presets and the sex, and whether the looks menu works in the headset is not known; the console's `showlooksmenu` remains |
 | Movement speed, animation speed, jump height | 0.25× to 10× | Improved: a slider each |
 | Height | 11 presets from Micro to Nonsense | Improved: a slider whose stops are the presets |
 | Carry weight | +0 to +5000, not with infinite carry weight | Improved: a slider |
@@ -109,10 +109,10 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Saving | Request a save or an autosave; automatic saving on or off | As in CT |
+| Saving | Request a save or an autosave; automatic saving on or off | As in CT, without automatic saving on or off: the game's Settings menu has the autosave options |
 | Survival rules | Fast travel; stimpaks heal limbs; companions heal; encumbrance effects | As in CT |
 | Damage | Incoming and outgoing damage ×0 to ×10 | Improved: a slider each |
-| Cell respawn | Hours to respawn a cell, and a cleared cell: 0 to 72 hours | Improved: a slider each |
+| Cell respawn | Hours to respawn a cell, and a cleared cell: 0 to 72 hours | Improved: a slider each, over stops that hold the game's default |
 | Re-enable Survival mode | | As in CT, if it is not a script of CT's own ([open](open-questions.md#dll-only)) |
 | Surviving a load | Toggles applied again on each load; the console allowed in Survival | Replaced: cheats last for the session, and stay on across a checkpoint loaded from the panel ([classes](features.md#operation-classes)). Whether Survival blocks what the mod does is [open](open-questions.md#survival-mode) |
 
@@ -120,10 +120,10 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Spawn settlers [10] | Random, male, female, ghoul male, ghoul female, guard, Minuteman, male and female Minuteman, brahmin | Improved: at the pointed spot |
-| Spawn workbenches [5], trade caravan post | Weapon, armor, power armor, chemistry, cooking | Improved: at the pointed spot. Workbenches persist is a setting, as in CT |
+| Spawn settlers [10] | Random, male, female, ghoul male, ghoul female, guard, Minuteman, male and female Minuteman, brahmin | As in CT, in the settlement you are in and assigned to it, only there; at the pointed spot with milestone 16 |
+| Spawn workbenches [5], trade caravan post | Weapon, armor, power armor, chemistry, cooking | As in CT, in the settlement you are in, only there; at the pointed spot with milestone 16. Workbenches persist is a setting, as in CT |
 | Build size | ×2, ÷2 | As in CT |
-| Happiness, repair, components | Happiness to 100, repair items, add every component to the workbench: at the current workshop or all | As in CT |
+| Happiness, repair, components | Happiness to 100, repair items, add every component to the workbench: at the current workshop or all | At the settlement you are in only; all workshops at once is not carried |
 | Unlocks | Add every material and workshop unlock | As in CT |
 | Clean up | Delete all scrap items, or store all workshop items in the workbench, at the current workshop | Not carried: one script per action |
 
@@ -133,8 +133,8 @@ Shown in Survival mode, as in CT.
 | --- | --- | --- |
 | Custom companions | Add a male, female or synth companion; dismiss it | Not carried: they are Cheat Terminal's NPCs and quest |
 | Teleport [13] | Each vanilla companion; they come or you go (a setting) | As in CT; coming or going is a choice in the action |
-| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, essential | As in CT |
-| Affinity, SPECIAL, height, speed | Unlock the next dialogue; each stat to 1, 5 or 10, ±1; height presets; speed 0.25× to 10× | Improved: the same controls as the player's |
+| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, essential | As in CT, held on the companion they were turned on for |
+| Affinity, SPECIAL, height, speed | Unlock the next dialogue; each stat to 1, 5 or 10, ±1; height presets; speed 0.25× to 10× | Affinity as in CT. SPECIAL, height and speed: the actor page's values, for any actor ([milestone 18](features.md#changing-actors)) |
 | Fixes | Stop attacking you; change appearance; out of power armor; stuck on the floor | Not carried: one script per fix, as the [quest fixes](#quests) |
 | Target | The current companion | Improved: the current companion, or the actor pointed at |
 
@@ -150,7 +150,7 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Storage [8] | Containers that open from the menu: weapons, armor, ammo, aid, misc, general 1 to 3 | As in CT, as [vanilla containers](features.md#items) |
+| Storage [8] | Containers that open from the menu: weapons, armor, ammo, aid, misc, general 1 to 3 | Improved: as [vanilla containers](features.md#items), each emptied after a question |
 
 ## Move to Location
 

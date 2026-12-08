@@ -46,7 +46,7 @@ Not every operation has the same consequences. Each action has a class, which de
 | Immortality | Takes damage, never dies | CT | 4 ✓ |
 | Health, AP, radiation | Set; restore all three and the crippled limbs | CT, New | 4 ✓ |
 | No radiation | Radiation never builds up | FCM | 4 ✓ |
-| No survival needs | No hunger, thirst or sleep in Survival | FCM | 14 |
+| No survival needs | No hunger, thirst or sleep in Survival | FCM | 14a |
 | Ammo | Infinite ammo, grenades and mines; no reload, the magazine in hand filled again as it is fired | CT, FCM | 4 ✓ |
 | Infinite AP | Action points refilled while on, outside god mode | CT, FCM | 4 ✓ |
 | Carry weight | More by an amount; infinite | CT, FCM | 4 ✓ |
@@ -57,13 +57,12 @@ Not every operation has the same consequences. Each action has a class, which de
 | Weapon cheats | No recoil, rapid fire, automatic, on the held weapon | CT | 11 |
 | Stealth and locks | Perfect stealth, easy lockpicking, instantly unlocked terminals (whether a terminal opens again by itself, a setting) | CT | 11 |
 | Item cheats | Infinite items, always legendary drops, no limit on placed mines | CT, New | 11 |
-| Travel | No time passes on fast travel | CT | 14 |
+| Travel | No time passes on fast travel | CT | 14a |
 | Movement | Movement speed, animation speed, jump height | CT, FCM | 4 ✓ |
 | SPECIAL | Each stat, to 99 or capped at 11 by a setting (on by default) | CT | 4 ✓ |
 | XP and level | Add perk points or XP; raise the level, the game's level-up with its perk points | CT, New | 4 ✓ |
 | Perks | The perk chart from the game data with a rank slider per perk, a switch for a perk of one rank; companion perks | CT | 4 ✓ |
-| Appearance and name | The looks menu; rename | CT | 14 |
-| Chances | Pacify chance, Mysterious Stranger chance | CT | 14 |
+| Chances | Pacify chance, Mysterious Stranger chance | CT | 14a |
 | No clip | Walk through everything | PALM | 4 ✓ |
 | Actor values | Every actor value, a slider each | New | 18 |
 
@@ -102,9 +101,8 @@ Cheat Terminal's script features that this mod carries run through vanilla forms
 | Item kits | Named sets of items added in one go from Items » Kits, kept in `ItemKits.toml` so a mod's items join, in the sections the file names: shipped with a survival kit, the common weapons, chems, explosives, armor sets and the unique weapons | New | 3 ✓ |
 | Mods and legendary effects | The mods that fit the held, worn or chosen item, attached at once or added loose, and the item equipped from the same page; legendary effects the same way, the one attached removed. A kit's item names its mods, added with them attached: a kit per weapon with each of its scopes, for testing scopes | CT | 9 ✓ |
 | Remove | Every item but the Pip-Boy and quest items (after a confirmation), or chosen items | CT, New | 3 ✓ |
-| Personal storage | Eight containers that open from the panel | CT | 14 |
-| Scratch containers | Two containers to open, purge and copy | CT | 14 |
-| Vanilla containers | Personal storage and the scratch containers are containers that already exist in a vanilla cell the player never visits, known by their form IDs, so nothing of the mod's own is in the save. Which ones is picked when milestone 14 starts | New | 14 |
+| Personal storage | Eight containers that open from the panel; each emptied, after a question | CT | 14b |
+| Vanilla containers | The personal storage containers are containers that already exist in a vanilla cell the player never visits, known by their form IDs, so nothing of the mod's own is in the save. Which ones is picked when milestone 14b starts | New | 14b |
 | Spawn in the world | At the pointed spot | New | 16 |
 | Power armor, ready to wear | A frame with a full set and a fusion core, placed in front of the player from Items » Power armor, and listed on the front page with Remove; at the pointed spot with milestone 16 | GME | 9 ✓ |
 
@@ -127,7 +125,7 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Reputation | The player's standing with Cheat Terminal's 22 factions | CT | 14 |
+| Reputation | The player's standing with Cheat Terminal's 22 factions | CT | 14a |
 | Health and mortality | Heal, damage, kill, resurrect, essential, invulnerable | New | 15 |
 | AI and combat | Enable, disable or freeze AI; start or stop combat; pacify | New | 18 |
 | Any faction | Relations and membership for any faction of the load order | New | 18 |
@@ -140,10 +138,10 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Teleport companions | Each vanilla and DLC companion comes to the player, or the player goes to it; the list as data | CT | 14 |
-| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, essential | CT | 14 |
-| Companion values | Affinity (the next dialogue), SPECIAL, height, speed | CT | 14 |
-| Teleport vendors | 67 named vendors, the list as data | CT | 14 |
+| Teleport companions | Each vanilla and DLC companion comes to the player, or the player goes to it; the list as data | CT | 14e |
+| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, essential, held on the companion they were turned on for | CT | 14e |
+| Companion affinity | The next affinity dialogue unlocked. A companion's SPECIAL, height and speed are the actor page's, for any actor (milestone 18) | CT | 14e |
+| Teleport vendors | 67 named vendors, the list as data | CT | 14e |
 
 ## World
 
@@ -160,17 +158,17 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Saving | Request a save or an autosave; automatic saving on or off | CT | 14 |
-| Survival rules | Fast travel, stimpaks heal limbs, companions heal, encumbrance effects | CT | 14 |
-| Cell respawn | Hours to respawn a cell, and a cleared cell | CT | 14 |
-| Re-enable Survival mode | How Cheat Terminal does it is [open](open-questions.md#dll-only) | CT | 14 |
+| Saving | Request a save or an autosave, in Survival too | CT | 14c |
+| Survival rules | Fast travel, stimpaks heal limbs, companions heal, encumbrance effects | CT | 14c |
+| Cell respawn | Time to respawn a cell, and a cleared cell, over stops that hold the game's default | CT | 14c |
+| Re-enable Survival mode | How Cheat Terminal does it is [open](open-questions.md#dll-only); built only if found without a script of its own, else to the backlog | CT | 14c |
 
 ### Workshops
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Spawn settlers and workbenches | Cheat Terminal's 10 settler types, 5 workbenches and the trade caravan post, in front of the player; at the pointed spot with milestone 16 | CT | 14 |
-| Workshop actions | Build size ×2 or ÷2; happiness to 100, repair, every component (current workshop or all); every unlock | CT | 14 |
+| Spawn settlers and workbenches | Cheat Terminal's 10 settler types, 5 workbenches and the trade caravan post, in front of the player in the settlement they are in, a settler assigned to it; only in a settlement; at the pointed spot with milestone 16 | CT | 14d |
+| Workshop actions | Build size halved or doubled, happiness to 100, repair, every component, at the settlement the player is in; every workshop unlock, anywhere | CT | 14d |
 
 ## Navigation
 
@@ -178,7 +176,6 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 | --- | --- | --- | --- |
 | Map markers | Every map marker of the load order by worldspace, with search and a filter (enabled, discovered, visited); a marker discovered, or visited for fast travel, by its own button. Go moves the player, in Survival too | CT | 5 ✓ |
 | Test cells | Cheat Terminal's debug cells and five of the DLC's. Left by a Go to a map marker or a bookmark, or by loading a save | CT | 5 ✓ |
-| Workshops | Go to any settlement's workbench, from a list | F4S | 14 |
 | Bookmarks | Named places with their cell or worldspace, position and facing, kept across saves; names unique; one whose plugin is not loaded is disabled | CT | 5 ✓ |
 | Teleport to the pointed spot | A blink to where the ray hits | New | 16 |
 | Go to an actor or reference | Move the player to it | New | 15 |
@@ -263,7 +260,7 @@ Studied on 26 November 2026, from their Nexus pages (or search excerpts where th
 | Mod | Game | What it adds to this list | Not taken |
 | --- | --- | --- | --- |
 | [Fallout 4 Cheat Menu](https://www.nexusmods.com/fallout4/mods/110913) (FCM) | Fallout 4, F4SE | No radiation; no hunger, thirst or sleep; an item preview with stats; 11 languages | The preview's 3D model; a master switch that leaves cheats on |
-| [F4Settings](https://www.nexusmods.com/fallout4/mods/105617) (F4S) | Fallout 4, F4SE, PrismaUI | Globals with filters and quick steps; weather grouped by kind; teleport to workshops | |
+| [F4Settings](https://www.nexusmods.com/fallout4/mods/105617) (F4S) | Fallout 4, F4SE, PrismaUI | Globals with filters and quick steps; weather grouped by kind | Teleport to workshops: Map markers has every settlement's marker |
 | [In-Game Dev Tools](https://www.nexusmods.com/fallout4/mods/105619) (IDT) | Fallout 4, F4SE, PrismaUI | The damage readout; missing masters in the snapshot | Load-order conflict scanning: previs, record overrides, leveled lists, scripts, navmesh ([not goals](README.md#not-goals)) |
 | [Modex](https://www.nexusmods.com/skyrimspecialedition/mods/137877) (MX) | Skyrim SE, SKSE | Browser filters, the item preview | The blacklist; kits; multi-select |
 | [Proteus](https://www.nexusmods.com/skyrimspecialedition/mods/62934) (PR) | Skyrim SE | Idles, armor and weapon edits | Outfits copied between actors; renaming an item; control of an actor; edits kept as files; character save and switch, its death system, spell edits |

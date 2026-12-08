@@ -58,13 +58,17 @@ What each milestone holds:
 | --- | --- | --- | --- |
 | 9 | Mods and legendary | A mod of the load order is attached to the held weapon, a legendary effect added; a power armor set is placed ready to enter | done |
 | 10 | Checkpoints | A test set up by hand is saved under a name from the panel; loading it from the panel starts the test again, with its cheats, overrides and game settings still on; no action offers Save first | todo |
-| 11 | Entry-point cheats | The cheats of Player » Cheats' Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections turn on and off, each listed on the front page while on; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off ([open](open-questions.md#dll-only)) | todo |
+| 11 | Entry-point cheats | The cheats milestone 11 adds to Player » Cheats turn on and off, the page in four sections with Common first, each listed on the front page while on; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off ([open](open-questions.md#dll-only)) | todo |
 | 12 | Debug views | The bounds, axes and names of nearby references are drawn in the world, each a switch listed on the front page while on; the damage of each hit shows as it happens | todo |
 | 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | todo |
-| 14 | Cheat Terminal's remainder | Reputation, the vendor and companion teleport lists, the Survival settings, workshop spawns and actions, and personal storage work, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
+| 14a | Cheat Terminal's remainder: Player | No survival needs and no time on fast travel turn on and off, the chances are set, and the 22 factions' relations are set, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
+| 14b | Storage | The eight personal storage containers open from the panel, and are emptied after a question | todo |
+| 14c | Survival | The game's save and autosave, the Survival rules, cell respawn, and Survival mode turned on again if its route is found | todo |
+| 14d | Workshops | Settlers and workbenches placed, and the workshop actions on this workshop or every one | todo |
+| 14e | Companions and vendors | Every companion and vendor brought or gone to; the companion's cheats and its next affinity talk | todo |
 
 - Milestone 11 starts with the hook and no spread alone, tried in the headset. If the hook does not hold, the cheats that need it are not carried, and the milestone keeps the others.
-- Milestone 14 holds only what general features carry. What Cheat Terminal does with one script per action (the DLC's own actions, the quest and companion fixes, custom companions, workshop clean-up) is not built. The Survival rules, affinity and the workshop actions run through vanilla forms and scripts ([How the cheats work](features.md#how-the-cheats-work)); how it re-enables Survival is checked first ([open](open-questions.md#dll-only)).
+- Milestones 14a to 14e hold only what general features carry; they are one milestone split in five, so phase 3 keeps its numbers. What Cheat Terminal does with one script per action (the DLC's own actions, the quest and companion fixes, custom companions, workshop clean-up) is not built. The Survival rules, affinity and the workshop actions run through vanilla forms and scripts ([How the cheats work](features.md#how-the-cheats-work)); how it re-enables Survival is checked first ([open](open-questions.md#dll-only)).
 - What phase 2 places in the world (power armor, settlers, workbenches) goes in front of the player; the pointed spot comes with milestone 16.
 
 ### Phase 3: Inspection and manipulation

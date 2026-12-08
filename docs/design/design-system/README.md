@@ -58,8 +58,8 @@ Every row belongs to one of the four classes of Features. The class decides the 
 | --- | --- | --- | --- | --- |
 | Read-only | An inspection, actor values read | Nothing changes | None | Nothing |
 | Temporary | God mode, AI frozen, a debug view; an override (holding the weather, freezing the time of day) | Amber dot; the On cell amber; listed on the front page. A load starts with it off | Favorite star | Turns it off; an override is released, and the game chooses its own again |
-| Persistent | Add items, add a perk, complete or fail a quest objective; every value (movement speed, carry weight, timescale, SPECIAL, level) | No amber: the result says what changed, a value shows it. A value's help line has the game's default | Favorite star, or nothing for a value | Nothing |
-| Destructive | Delete a reference, set a quest stage, start, stop, complete or reset a quest, load a checkpoint, remove every item | The button in `red`; a confirmation first, but where the action runs at once (remove every item, load a checkpoint) | None | Nothing; the dialog or the help line says so |
+| Persistent | Add items, add a perk, complete or fail a quest objective, bring a companion; every value and setting (movement speed, carry weight, timescale, SPECIAL, level) | No amber: the result says what changed, a value shows it. A value's help line has the game's default | Favorite star, or nothing for a value | Nothing |
+| Destructive | Delete a reference, set a quest stage, start, stop, complete or reset a quest, load a checkpoint, remove every item, empty a storage container | The button in `red`; a confirmation first, but where the action runs at once (remove every item, load a checkpoint) | None | Nothing; the dialog or the help line says so |
 
 - The help line says a row's class in words; a switch's state shows it once on (the amber dot, the amber On cell). Sections group by topic, and may mix classes.
 - A game setting set as a value (jump height) is not saved by the game: the mod puts back the game's value when a save loads, and the help line says so. It has no amber and no Reset, as any value.
@@ -134,7 +134,7 @@ No icon font. Draw every icon at 24 px in a 48 px button, with 2.5 px strokes, i
 
 - Write plain, literal sentences. No exclamation marks, no jokes, no "please". No console words in a common operation: "Spawn", not "placeatme"; "Raider Waster", not its editor ID.
 - Name each action by its verb, on its button: **Add**, **Spawn**, **Go**, **Remove**, **Delete**, **Set stage**, **Load**, **Run**, **Refill**, **Restore**. With an amount, the button says it: "Add 25"; its slider has no value box of its own (`ActionRow`). A weather is applied with **Set**; holding it and blending in are switches on the Weather page.
-- **Rerun**, never "Run again", "Repeat" or "Redo". **Release**, for giving an override back to the game. **Back** is only the panel's: from a page to the page above it. No action is named Back.
+- **Rerun**, never "Run again", "Repeat" or "Redo". **Release**, for giving an override back to the game. **Bring** moves an actor (a companion, a vendor) in front of you; **Go** moves you. **Back** is only the panel's: from a page to the page above it. No action is named Back.
 - Every string the panel shows goes through one lookup, the framework's: `Interface\Translations\CheatsToolsFO4VR_<language>.txt` (`CheatsToolsFO4_` on flat) translates the panel, its quick launch entry and the mod's Mods Config page, in Mods Config's menu language and again as the player picks another. Flat's own wording is a `.flat` key beside the VR one (the mouse, not the ray). Names from the game data come from the game, in its own language.
 - A result says what happened, then what follows: "Added 25 × Stimpak. 31 in the inventory." "Spawned 5 × Raider Waster in front of you, as foes. The front page lists them, with Remove." A failure or a refusal starts with "Not" and the verb: "Not killed: Preston Garvey is quest-critical." In the help line the row's name comes first, so the result does not repeat it: "Stimpak: Added 25. 31 in the inventory."
 - A row's help says what it does, then what it has that the row does not show, then the default in brackets, as Mods Config: "Timescale: How much faster game time runs than real time. It stays in the save. (Default: 20)"
@@ -165,13 +165,17 @@ Every page of phase 1 has a component:
 | 8 Workflow | `FavoritesPage`; Last action with Rerun on `FrontPage` |
 | 9 Mods and legendary | `ModsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
 | 10 Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
-| 11 Entry-point cheats | `CheatsPage`: its Combat, VATS, Weapon in hand, Power armor, Stealth and locks and Items sections, the sections folding |
+| 11 Entry-point cheats | `CheatsPage`: the hook's cheats in their sections, the sections folding |
 | 12 Debug views | `DebugViewsPage`, `DamagePage` |
 | 13 Quest browser | `QuestsPage`, `QuestPage`; setting a stage as `ConfirmDialog`'s example |
+| 14a Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel, the four sections with Common first; `CharacterPage`: Chances; `ReputationPage` |
+| 14b Storage | `StoragePage` |
+| 14c Survival | `SurvivalPage` |
+| 14d Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
+| 14e Companions and vendors | `CompanionsPage`, `VendorsPage` |
 | 15–17 (phase 3) | `TargetBar`, `InspectList` |
 
 ## What this system does not have yet
 
-- Phase 2: the Cheat Terminal remainder: reputation, companion and vendor teleports, Survival, workshops, settlements, storage (14).
 - Phase 3: the nearby list (15); the actor page: AI, factions, equipment, actor values (18); the views on the target (19).
 - Backlog: the pick's outline in the world, the item preview card and browser filters, the weapon and armor inspectors, the form, cell and globals browsers, game and INI settings, events, sharing bookmarks, missing content, the collision view.

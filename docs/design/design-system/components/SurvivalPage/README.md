@@ -1,0 +1,7 @@
+World » Survival (milestone 14c): saving, the Survival rules, cell respawn, and Survival mode turned on again.
+
+- **Saving**: **Save now** with **Save** and **Autosave now** with **Autosave**: the game's own save and autosave, which work in Survival, where Save here does not (`CheckpointsPage`); each with the star. The autosave options themselves (on rest, wait, travel, every so many minutes) are the game's Settings menu's, not the panel's.
+- **Survival rules**: **Fast travel**, **Stimpaks heal limbs**, **Companions heal**, **Encumbrance effects**. Each is a setting: Mods Config's toggle showing the game's value, never amber, no Reset, the default in the help line (`ValueRow`). Outside a Survival save they are disabled, and the help line says why: "Not available: this is not a Survival save."
+- **Cell respawn**: **A cell respawns after** and **A cleared cell respawns after**, sliders over round stops in days that hold the game's own default, whatever it is (checked first: Cheat Terminal's 0 to 72 hours may not reach it). The help line has the default, and whether the game saves the value or a load puts it back.
+- **Survival mode**: one row, **Turn on**, outlined in `red`, asking first: it turns Survival on again in a save where it was turned off. It ships only if 14c's check finds how, with no script of Cheat Terminal's own; if not, it goes to the backlog and the section is not there.
+- Saving and cell respawn work in any save. No page is left out for not being in Survival: nothing moves.
