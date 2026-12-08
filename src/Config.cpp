@@ -11,8 +11,9 @@ namespace
     constexpr input::InputBinding BACK_BINDING{ .hand = input::Hand::Any, .type = input::ActivationType::Tap, .button = vr::k_EButton_Grip };
 
     /**
-     * The panel where the config has no key: 28 by 18 units, and at least the framework's 24 by 15, as the rows are laid
-     * out for it; the framework's window on flat.
+     * The panel where the config has no key: 28 by 18 units, at least the framework's 24 by 15, as the rows are laid out
+     * for it, and at most 55 by 35, more than the eyes take in at its distance, as Mods Config's; the framework's window
+     * on flat. Walking away from it minimizes it, and Restore brings it back in front of the player on its page.
      */
     f4cf::imgui::PanelSettings panelDefaults()
     {
@@ -21,6 +22,9 @@ namespace
         defaults.minHeight = defaults.height;
         defaults.width = 28.0f;
         defaults.height = 18.0f;
+        defaults.maxWidth = 55.0f;
+        defaults.maxHeight = 35.0f;
+        defaults.walkAway = f4cf::imgui::PanelWalkAway::Minimize;
         return defaults;
     }
 
@@ -73,6 +77,17 @@ namespace cheats_tools
         panel.window.centerX = shares.centerX;
         panel.window.centerY = shares.centerY;
         imgui::savePanelWindow(*this, shares);
+    }
+
+    /**
+     * Keeps the VR panel's size as a drag of its corner left it, in its units, in memory and in the file at once: a drag
+     * has no Save. Game thread.
+     */
+    void Config::savePanelSize(const float width, const float height)
+    {
+        panel.width = width;
+        panel.height = height;
+        saveConfigValues(PANEL_SECTION, { { "fPanelWidth", width }, { "fPanelHeight", height } });
     }
 
     /**

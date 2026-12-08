@@ -12,10 +12,11 @@ namespace cheats_tools
      * The panel in the game: opened from the mod's quick launch entry in Mods Config, which closes the menu, and on flat
      * by its open and minimize keys too. It hosts
      * the game-free `ui::ToolPanel` on the framework's `imgui::PanelSurface`: in VR put in front of the player and left
-     * there, moved by a hold of the grip, and minimized to the Restore and Exit buttons on the offhand wrist; on flat a
-     * window on the screen, moved and resized with the mouse, and minimized to a badge at the screen's top right, restored
-     * from the quick launch or the minimize key. It keeps the lifecycle, and does what a press asks in the frame update, not where the press
-     * is seen.
+     * there, moved by a hold of the grip, resized by its bottom right corner, and minimized to the Restore and Exit buttons
+     * on the offhand wrist, also as the player walks away from it; on flat a window on the screen, moved and resized with
+     * the mouse, and minimized to a badge at the screen's top right, restored from the quick launch or the minimize key,
+     * and minimized while another menu takes its input. It keeps the lifecycle, and does what a press asks in the frame
+     * update, not where the press is seen.
      */
     class GamePanel
     {

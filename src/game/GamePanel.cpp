@@ -263,8 +263,9 @@ namespace cheats_tools
     }
 
     /**
-     * Makes the panel on the front page, shown, with its wrist buttons or its badge hidden. A drag of the flat window is
-     * kept in the config.
+     * Makes the panel on the front page, shown, with its wrist buttons or its badge hidden. A drag of the flat window or
+     * of the VR panel's corner is kept in the config. The surface minimizes it as the player walks away from it in VR, and
+     * on flat while another menu takes its input, until that menu closes.
      */
     void GamePanel::open()
     {
@@ -272,7 +273,8 @@ namespace cheats_tools
         _content.reset();
         g_config.panelChanged = false;
         applyConfigLook(_content);
-        _surface.open({ .draw =
+        _surface.open({
+                          .draw =
                               [this] {
                                   _content.draw();
 #ifndef ENABLE_FALLOUT_VR
@@ -288,13 +290,24 @@ namespace cheats_tools
                               [this] {
                                   _closeRequested = true;
                               },
+                          .minimizePressed =
+                              [this] {
+                                  _minimizeRequested = true;
+                              },
 #ifndef ENABLE_FALLOUT_VR
                           .drawBadge = drawBadge,
 #endif
                           .windowChanged =
                               [](const f4cf::imgui::FlatPanelShares& shares) {
                                   g_config.savePanelWindow(shares);
-                              } },
+                              },
+#ifdef ENABLE_FALLOUT_VR
+                          .panelResized =
+                              [](const float width, const float height) {
+                                  g_config.savePanelSize(width, height);
+                              },
+#endif
+                      },
             g_config.panel);
         _open = true;
         _minimized = false;

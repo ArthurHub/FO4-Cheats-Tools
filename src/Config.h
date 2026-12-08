@@ -41,11 +41,13 @@ namespace cheats_tools
             : ConfigBase(Version::PROJECT, IDR_CONFIG)
         {}
 
-        // [Panel], as the framework's panel reads it: in VR its size, where it opens, and Back, the move and the
-        // recenter; on flat its window, as shares of the screen, and its text size, which a drag of the window writes
+        // [Panel], as the framework's panel reads it: in VR its size, which a drag of its corner writes, where it opens,
+        // and Back, the move and the recenter; on flat its window, as shares of the screen, and its text size, which a
+        // drag of the window writes
         imgui::PanelSettings panel;
 
         void savePanelWindow(const imgui::FlatPanelShares& shares);
+        void savePanelSize(float width, float height);
 
         // [Panel]: how wide the area list is, in the panel's units, which a drag of the gap beside it writes on flat; the panel
         // shows it narrower where the page would have less than its least room

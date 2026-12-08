@@ -40,7 +40,8 @@ iBackgroundOpacity = 225
 fScale = 6.0
 
 # VR only. How much room the panel has for its rows: its width and its height, in its own units, which fScale
-# makes larger. A larger panel shows more of a page, with its text at the same size. At least 24 by 15.
+# makes larger. A larger panel shows more of a page, with its text at the same size. At least 24 by 15, at
+# most 55 by 35. Dragging the panel's bottom right corner with the trigger writes them.
 fPanelWidth = 28.0
 fPanelHeight = 18.0
 
@@ -73,8 +74,9 @@ fMoveSmoothing = 0.05
 # to press in the offhand thumbstick and hold it.
 kRecenterBinding = { hand = "offhand", type = "longpress", button = "thumbstick" }
 
-# VR only. The panel is also put in front of you again by itself when you are further than this from it, in
-# game units, about 1.4 cm each. 0 leaves it where it is at any distance.
+# VR only. The panel minimizes by itself when you are further than this from it, in game units, about 1.4 cm
+# each, and Restore on your offhand wrist brings it back in front of you. 0 leaves it where it is at any
+# distance.
 # A change applies the next time the panel opens.
 fRecenterDistance = 350.0
 

@@ -354,7 +354,7 @@
               "default": 28.0,
               "valueOptions": {
                 "min": 24.0,
-                "max": 60.0,
+                "max": 55.0,
                 "step": 1.0
               },
               "storage": {
@@ -369,7 +369,7 @@
               "default": 18.0,
               "valueOptions": {
                 "min": 15.0,
-                "max": 40.0,
+                "max": 35.0,
                 "step": 1.0
               },
               "storage": {

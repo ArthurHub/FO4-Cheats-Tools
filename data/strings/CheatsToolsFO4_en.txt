@@ -1034,9 +1034,9 @@ $config.panel.backgroundOpacity.help.flat	How much the background hides the game
 $config.section.layout	Layout
 $config.section.layout.help	How much the panel shows, with its text at the same size.
 $config.panel.width	Width
-$config.panel.width.help	The room the panel has for its rows, across. A wider panel shows more of a row, with its text at the same size.
+$config.panel.width.help	The room the panel has for its rows, across. A wider panel shows more of a row, with its text at the same size. Dragging the panel's bottom right corner with the trigger sets it too.
 $config.panel.height	Height
-$config.panel.height.help	The room the panel has for its rows, up and down. A higher panel shows more of a page, with its text at the same size.
+$config.panel.height.help	The room the panel has for its rows, up and down. A higher panel shows more of a page, with its text at the same size. Dragging the panel's bottom right corner with the trigger sets it too.
 $config.panel.areaListWidth	Area list width
 $config.panel.areaListWidth.help	How wide the list of areas on the left is. Widen it if the names of areas or pages are cut short. A panel too narrow for it shows it narrower.
 $config.panel.areaListWidth.help.flat	How wide the list of areas on the left is. Widen it if the names of areas or pages are cut short. Dragging the gap beside it with the mouse sets it too.
@@ -1053,8 +1053,8 @@ $config.panel.tilt	Tilt
 $config.panel.tilt.help	How far the top of the panel leans back, in degrees.
 $config.panel.curve	Curve
 $config.panel.curve.help	How much the panel curves around you: at 1 its sides are as far from your eyes as its middle, higher is flatter, and 0 is flat.
-$config.panel.recenterDistance	Recenter distance
-$config.panel.recenterDistance.help	The panel comes back in front of you when you are further than this from it, in game units. 0 leaves it where it is. Applies the next time the panel opens.
+$config.panel.recenterDistance	Minimize distance
+$config.panel.recenterDistance.help	The panel minimizes when you are further than this from it, in game units, and Restore brings it back in front of you. 0 leaves it where it is. Applies the next time the panel opens.
 $config.panel.moveSmoothing	Move smoothing
 $config.panel.moveSmoothing.help	How long the panel takes to catch up with the hand that moves it, in seconds. Higher is steadier. 0 is no smoothing.
 $config.page.panel.help.flat	The panel's text, its window on the screen, and the gamepad's speeds.
