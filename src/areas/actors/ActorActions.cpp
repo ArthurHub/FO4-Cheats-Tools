@@ -180,10 +180,10 @@ namespace
     {
         std::vector<std::string> sentences;
         if (actors > 0) {
-            sentences.push_back(actors > 1 ? common::formatText("actors.removeSpawned.done", actors) : common::text("actors.removeSpawned.doneOne"));
+            sentences.push_back(common::pluralText("actors.removeSpawned.done", actors, actors));
         }
         if (frames > 0) {
-            sentences.push_back(frames > 1 ? common::formatText("actors.removeSpawned.frames", frames) : common::text("actors.removeSpawned.frameOne"));
+            sentences.push_back(common::pluralText("actors.removeSpawned.frames", frames, frames));
         }
         if (sentences.empty()) {
             sentences.push_back(common::text("actors.removeSpawned.none"));
@@ -433,8 +433,9 @@ namespace
         if (name.empty() || as == cheats_tools::actors::dispositionId(Disposition::Default) || !cheats_tools::actors::dispositionById(as)) {
             return name;
         }
-        const auto key = std::format("frontPage.spawnAs.{}.{}", params.getInt("count") == 1 ? "one" : "many", as);
-        return common::formatText("favorites.describe.spawn", name, common::text(key));
+        const auto count = params.getInt("count");
+        const auto asText = common::pluralText(std::format("frontPage.spawnAs.{}", as), count > 0 ? static_cast<std::size_t>(count) : 0);
+        return common::formatText("favorites.describe.spawn", name, asText);
     }
 
     /**

@@ -3,9 +3,9 @@
 #include <stdexcept>
 #include <string>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "core/common/Texts.h"
-#include "strings/ModTexts.h"
 #include "tool/DevBenchTool.h"
 
 using namespace cheats_tools;
@@ -36,7 +36,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             registry.add({ .id = "test.switch",
                 .actionClass = actions::ActionClass::Temporary,
                 .params = { { .name = "on", .type = actions::ParamType::Bool } },

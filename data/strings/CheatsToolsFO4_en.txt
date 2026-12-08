@@ -46,8 +46,10 @@ $area.favorites.help	Actions kept with the star in a row's slot, each with the a
 $page.favorites.favorites	Favorites
 $favorites.page.none	The star in a row's slot keeps that action here.
 $favorites.page.fileError	Favorites.toml has an error, so it is left as it is: {}
-$favorites.section.help	{} favorites. A press folds them.
-$favorites.section.helpFolded	{} favorites, folded. A press shows them.
+$favorites.section.help.one	{} favorite. A press folds it.
+$favorites.section.help.other	{} favorites. A press folds them.
+$favorites.section.helpFolded.one	{} favorite, folded. A press shows it.
+$favorites.section.helpFolded.other	{} favorites, folded. A press shows them.
 $favorites.row.help	Kept {}, {}. A press runs it as its own row does.
 $favorites.row.helpNoDate	A press runs it as its own row does.
 $favorites.row.removed	Not a favorite now: the row stays until you leave the page, and the star puts it back.
@@ -70,12 +72,12 @@ $frontPage.spawned	Spawned this session
 $frontPage.nothingSpawned	Nothing spawned this session.
 $frontPage.spawnRow	{} · {} · {}
 $frontPage.spawnLeft	{} of {}
-$frontPage.spawnAs.one.ally	as an ally
-$frontPage.spawnAs.many.ally	as allies
-$frontPage.spawnAs.one.default	default
-$frontPage.spawnAs.many.default	default
-$frontPage.spawnAs.one.foe	as a foe
-$frontPage.spawnAs.many.foe	as foes
+$frontPage.spawnAs.ally.one	as an ally
+$frontPage.spawnAs.ally.other	as allies
+$frontPage.spawnAs.default.one	default
+$frontPage.spawnAs.default.other	default
+$frontPage.spawnAs.foe.one	as a foe
+$frontPage.spawnAs.foe.other	as foes
 $frontPage.remove	Remove
 $frontPage.spawnWhenWhere	Spawned at {} in {}.
 $frontPage.spawnWhen	Spawned at {}.
@@ -106,7 +108,8 @@ $search.clear	Clear
 $search.clear.help	Empties the search, and shows every area again.
 $search.nothing	Nothing matches “{}”.
 $search.filtered	 (filtered)
-$frontPage.searchFound	{} rows match “{}”. The area list has their pages.
+$frontPage.searchFound.one	{} row matches “{}”. The area list has its page.
+$frontPage.searchFound.other	{} rows match “{}”. The area list has their pages.
 $area.developer	Developer
 $page.developer.session	Session
 $page.developer.session.help	The running game as it is now, a named save, and a switch to try the panel with.
@@ -145,8 +148,8 @@ $page.developer.console	Console
 $console.output.name	Output
 $console.output.help	Everything the console prints. Your commands show after >. Scroll up to stop following new lines.
 $console.latest	Latest
-$console.latest.new	{} new lines
-$console.latest.newOne	{} new line
+$console.latest.new.one	{} new line
+$console.latest.new.other	{} new lines
 $console.latest.help	Goes down to the latest lines, and keeps to them as more come.
 $console.commandLine	Command
 $console.commandLine.placeholder	Type a console command
@@ -183,9 +186,11 @@ $area.items	Items
 $area.items.help	Every item of the load order, to add to your inventory.
 $page.items.browser	Browser
 $items.from	From
-$items.from.help	Where the items come from: every plugin, or one plugin. This one has {} items.
+$items.from.help.one	Where the items come from: every plugin, or one plugin. This one has {} item.
+$items.from.help.other	Where the items come from: every plugin, or one plugin. This one has {} items.
 $items.type	Type
-$items.type.help	The type of the items, or a group of a type. {} items here.
+$items.type.help.one	The type of the items, or a group of a type. {} item here.
+$items.type.help.other	The type of the items, or a group of a type. {} items here.
 $items.source.all	All plugins
 $items.type.all	All
 $items.type.weapons	Weapons
@@ -224,11 +229,13 @@ $items.add.button	Add {}
 $items.row.help	{}. From {}.
 $items.row.none	None in the inventory
 $items.row.have	{} in the inventory
-$items.row.sameName	{} more items share this name (disable in config).
+$items.row.sameName.one	{} more item shares this name (disable in config).
+$items.row.sameName.other	{} more items share this name (disable in config).
 $items.notReadYet	The items are read once a game is loaded.
 $items.nothingHere	This plugin has no items of this type.
 $items.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
-$items.matchesElsewhere	{} items match the search with every plugin and type, none with this From and Type. Press Browser in the area list to show them.
+$items.matchesElsewhere.one	{} item matches the search with every plugin and type, none with this From and Type. Press Browser in the area list to show it.
+$items.matchesElsewhere.other	{} items match the search with every plugin and type, none with this From and Type. Press Browser in the area list to show them.
 $action.items.addEach	Add each
 $action.items.addEach.help	Adds an amount of every item the item browser lists for a source, a type and a search.
 $action.items.addEach.button	Add {} each
@@ -275,8 +282,10 @@ $items.mods.equip.toHand	Equips {} in your hand.
 $items.mods.equip.replacesWorn	Equips {} in place of {}.
 $items.mods.equip.wear	Equips {}.
 $items.mods.legendary	Legendary
-$items.mods.section.help	{} mods fit this slot. A press folds the section.
-$items.mods.section.helpFolded	{} mods fit this slot, folded. A press opens the section.
+$items.mods.section.help.one	{} mod fits this slot. A press folds the section.
+$items.mods.section.help.other	{} mods fit this slot. A press folds the section.
+$items.mods.section.helpFolded.one	{} mod fits this slot, folded. A press opens the section.
+$items.mods.section.helpFolded.other	{} mods fit this slot, folded. A press opens the section.
 $items.mods.tag.attached	Attached
 $items.mods.addLoose	Add loose
 $items.mods.remove	Remove
@@ -324,7 +333,8 @@ $items.each.help	Adds the amount of every item the list holds, here {}'s {}, fol
 $items.each.helpAll	Adds the amount of every item the list holds, here all plugins' {}, folded sections included, with the search's query if there is one. Up to {} at once.
 $items.each.helpNone	Nothing is listed: choose a source and a type that have items.
 $items.each.helpTooMany	{} are listed, more than {} at once: narrow the list with From, Type or the search.
-$items.each.done	Added {} each of {} items.
+$items.each.done.one	Added {} each of {} item.
+$items.each.done.other	Added {} each of {} items.
 $items.each.none	Not added: nothing is listed.
 $items.each.tooMany	Not added: {} items are listed, more than {} at once.
 $items.each.unknown	Not added: there is no source {} or no type {}.
@@ -337,8 +347,10 @@ $items.option.obtainableOnly	Obtainable weapons and armor only
 $items.option.obtainableOnly.help	Lists only the weapons and armor a leveled list gives, a container or an NPC holds or a recipe makes, as the player gets them. For this session; Mods Config sets it for good.
 $items.option.collapseSameNames	One item of each name
 $items.option.collapseSameNames.help	Lists one item of each name, the first in load order. For this session; Mods Config sets it for good.
-$items.section.help	{} items. A press folds the section.
-$items.section.helpFolded	{} items, folded. A press opens the section.
+$items.section.help.one	{} item. A press folds the section.
+$items.section.help.other	{} items. A press folds the section.
+$items.section.helpFolded.one	{} item, folded. A press opens the section.
+$items.section.helpFolded.other	{} items, folded. A press opens the section.
 $items.section.other	Other
 $items.part.outfits	Outfits
 $items.part.hats	Hats
@@ -370,9 +382,12 @@ $items.powerArmor.nothingMatches	No power armor set matches the search.
 $page.items.kits	Kits
 $page.items.kits.help	The kits of ItemKits.toml in the mod's folder, each a set of items added in one action. They stay in the save: Reset does not take them back.
 $items.kits.section.kits	Kits
-$items.kits.section.help	{} kits. A press folds the section.
-$items.kits.section.helpFolded	{} kits, folded. A press opens the section.
-$items.kits.row.help	Adds the kit's {} items, a weapon with its ammo. The kits are in ItemKits.toml in the mod's folder.
+$items.kits.section.help.one	{} kit. A press folds the section.
+$items.kits.section.help.other	{} kits. A press folds the section.
+$items.kits.section.helpFolded.one	{} kit, folded. A press opens the section.
+$items.kits.section.helpFolded.other	{} kits, folded. A press opens the section.
+$items.kits.row.help.one	Adds the kit's {} item. The kits are in ItemKits.toml in the mod's folder.
+$items.kits.row.help.other	Adds the kit's {} items, a weapon with its ammo. The kits are in ItemKits.toml in the mod's folder.
 $items.kits.none	No kits: add them to ItemKits.toml in the mod's folder.
 $items.kits.nothingMatches	No kit matches the search.
 $items.kits.error	ItemKits.toml has an error, {}
@@ -387,23 +402,28 @@ $items.bulk.section.remove	Remove
 $action.items.addComponents	Every crafting component, of each
 $action.items.addComponents.help	Adds the amount of every crafting component of the load order: the scrap item of each, as steel and adhesive.
 $action.items.addComponents.button	Add {}
-$items.bulk.componentsDone	Added {} of each of {} components.
+$items.bulk.componentsDone.one	Added {} of each of {} component.
+$items.bulk.componentsDone.other	Added {} of each of {} components.
 $action.items.addCaps	Caps
 $action.items.addCaps.help	Adds the amount of caps.
 $action.items.addCaps.button	Add {}
-$items.bulk.capsDone	Added {} caps. You have {}.
+$items.bulk.capsDone.one	Added {} cap. You have {}.
+$items.bulk.capsDone.other	Added {} caps. You have {}.
 $action.items.addKeys	Every key
 $action.items.addKeys.help	Adds one of every key and password of the load order you do not have, the DLC's and mods' too.
 $action.items.addKeys.button	Add
-$items.bulk.keysDone	Added {} keys. You had {}.
+$items.bulk.keysDone.one	Added {} key. You had {}.
+$items.bulk.keysDone.other	Added {} keys. You had {}.
 $action.items.addMagazines	Every magazine
 $action.items.addMagazines.help	Adds one of every magazine issue of the load order you do not have. Each gives its perk at once.
 $action.items.addMagazines.button	Add
-$items.bulk.magazinesDone	Added {} magazines, each with its perk. You had {}.
+$items.bulk.magazinesDone.one	Added {} magazine, with its perk. You had {}.
+$items.bulk.magazinesDone.other	Added {} magazines, each with its perk. You had {}.
 $action.items.addBobbleheads	Every bobblehead
 $action.items.addBobbleheads.help	Picks up each of the game's 20 bobbleheads from where it stands, as finding it does: its effect comes with it, and the stand counts it. One you took is skipped. A mod's bobbleheads are not covered.
 $action.items.addBobbleheads.button	Add
-$items.bulk.bobbleheadsDone	Picked up {} bobbleheads, each with its effect. You had taken {}.
+$items.bulk.bobbleheadsDone.one	Picked up {} bobblehead, with its effect. You had taken {}.
+$items.bulk.bobbleheadsDone.other	Picked up {} bobbleheads, each with its effect. You had taken {}.
 $action.items.addAmmo	Ammo for weapons
 $action.items.addAmmo.help	Adds magazines of ammo for the weapon in hand, or for every weapon you carry.
 $action.items.addAmmo.button	Add
@@ -412,7 +432,13 @@ $items.bulk.ammoHeld.help	Adds the amount of magazines of its ammo, as the weapo
 $items.bulk.ammoCarried	Magazines for every weapon carried
 $items.bulk.ammoCarried.help	Adds the amount of magazines of each ammo your weapons take, in the largest magazine of a weapon that takes it.
 $items.bulk.ammoHeldDone	Added {} {}. You have {}.
-$items.bulk.ammoCarriedDone	Added {} magazines of {} kinds of ammo, for {} weapons.
+$items.bulk.ammoCarriedDone	Added {} of {}, for {}.
+$items.bulk.ammoMagazines.one	{} magazine
+$items.bulk.ammoMagazines.other	{} magazines
+$items.bulk.ammoKinds.one	{} kind of ammo
+$items.bulk.ammoKinds.other	{} kinds of ammo
+$items.bulk.ammoWeapons.one	{} weapon
+$items.bulk.ammoWeapons.other	{} weapons
 $items.bulk.ammoNoWeapon	Not added: no weapon is in your hand.
 $items.bulk.ammoNoWeapons	Not added: you carry no weapon that takes ammo.
 $items.bulk.ammoNone	Not added: {} takes no ammo.
@@ -420,24 +446,36 @@ $items.bulk.ammoUnknown	Not added: the weapons are held or carried, not {}.
 $action.items.addKit	Add kit
 $action.items.addKit.help	Adds every item of a kit of ItemKits.toml, by its name.
 $action.items.addKit.button	Add
-$items.kit.done	Added {}: {} items.
-$items.kit.doneMissing	Added {}: {} items. {} are not in the load order.
-$items.kit.modsSkipped	{} mods were skipped: not in the load order, or they do not fit.
+$items.kit.done.one	Added {}: {} item.
+$items.kit.done.other	Added {}: {} items.
+$items.kit.missing.one	{} is not in the load order.
+$items.kit.missing.other	{} are not in the load order.
+$items.kit.modsSkipped.one	{} mod was skipped: not in the load order, or it does not fit.
+$items.kit.modsSkipped.other	{} mods were skipped: not in the load order, or they do not fit.
 $items.kit.unknownNot added: there is no kit {}.
 $items.kit.badFile	Not added: ItemKits.toml has an error, {}
 $action.items.removeAll	Remove every item
 $action.items.removeAll.button	Remove
 $action.items.removeAll.help	Removes everything you carry but the Pip-Boy, quest items and holotapes, worn items too, at once. Reset does not bring them back: make a save first to come back to.
-$items.removeAll.done	Removed {} items in {} stacks.
+$items.removeAll.done	Removed {} in {}.
+$items.removeAll.items.one	{} item
+$items.removeAll.items.other	{} items
+$items.removeAll.stacks.one	{} stack
+$items.removeAll.stacks.other	{} stacks
 $items.removeAll.nothing	Nothing to remove.
 $items.removeAll.kept	Kept {}.
 $items.removeAll.keptPipBoy	the Pip-Boy
-$items.removeAll.keptQuest	{} quest items
-$items.removeAll.keptHolotapes	{} holotapes
-$items.removeAll.keptPowerArmor	{} worn power armor pieces
-$items.removeAll.keptOthers	{} others
+$items.removeAll.keptQuest.one	{} quest item
+$items.removeAll.keptQuest.other	{} quest items
+$items.removeAll.keptHolotapes.one	{} holotape
+$items.removeAll.keptHolotapes.other	{} holotapes
+$items.removeAll.keptPowerArmor.one	{} worn power armor piece
+$items.removeAll.keptPowerArmor.other	{} worn power armor pieces
+$items.removeAll.keptOthers.one	{} other
+$items.removeAll.keptOthers.other	{} others
 $items.removeAll.keptLast	and
-$items.removeAll.left	{} stacks could not be removed.
+$items.removeAll.left.one	{} stack could not be removed.
+$items.removeAll.left.other	{} stacks could not be removed.
 $items.removeAll.noPlayer	Not removed: there is no player loaded.
 $area.player	Player
 $area.player.help	Cheats for your character, and its condition, movement, SPECIAL, level and perks.
@@ -465,8 +503,10 @@ $page.player.perks.other	Other
 $perks.notReadYet	The perks are read once a game is loaded.
 $perks.none	The load order has no perks to show.
 $perks.nothingMatches	No perk matches the search.
-$perks.section.help	{} perks. A press folds the section.
-$perks.section.helpFolded	{} perks, folded. A press opens the section.
+$perks.section.help.one	{} perk. A press folds the section.
+$perks.section.help.other	{} perks. A press folds the section.
+$perks.section.helpFolded.one	{} perk, folded. A press opens the section.
+$perks.section.helpFolded.other	{} perks, folded. A press opens the section.
 $perks.row.rank	Rank {} of {}
 $perks.row.needs	, needs {} {}
 $perks.row.next	Rank {}: {}
@@ -549,7 +589,8 @@ $player.carryWeight.carrying	Carrying {:.0f} of {:.0f}.
 $player.level.done	Level {}.
 $player.level.lower	Not changed: the level only goes up from {}. Load an earlier save to go back.
 $player.addXP.done	Gave {} experience.
-$player.addPerkPoints.done	Added {} perk points: {} to spend.
+$player.addPerkPoints.done.one	Added {} perk point: {} to spend.
+$player.addPerkPoints.done.other	Added {} perk points: {} to spend.
 $area.world	World
 $area.world.help	The game's date and time, how fast its clock runs, the weather, and the difficulty.
 $page.world.time	Time
@@ -628,8 +669,10 @@ $weather.blend.help	How Set changes the weather: on, it blends in from the weath
 $weather.set	Set
 $weather.tag.now	Now
 $weather.row.help	From {}, {}. Set changes the weather to it; with Hold the weather on, it stays until Hold is turned off.
-$weather.section.help	{} weathers. A press folds the section.
-$weather.section.helpFolded	{} weathers, folded. A press opens the section.
+$weather.section.help.one	{} weather. A press folds the section.
+$weather.section.help.other	{} weathers. A press folds the section.
+$weather.section.helpFolded.one	{} weather, folded. A press opens the section.
+$weather.section.helpFolded.other	{} weathers, folded. A press opens the section.
 $weather.notReadYet	The weathers are read once a game is loaded.
 $weather.none	The load order has no weathers to show.
 $weather.nothingMatches	No weather matches the search.
@@ -667,8 +710,10 @@ $page.navigation.testCells	Test cells
 $page.navigation.testCells.help	The game's test and debug cells, gone to as the console's coc does. A map marker's Go takes you out.
 $testCells.none	The load order has none of the test cells.
 $testCells.nothingMatches	No test cell matches the search.
-$testCells.section.help	{} test cells. A press folds the plugin.
-$testCells.section.helpFolded	{} test cells, folded. A press opens the plugin.
+$testCells.section.help.one	{} test cell. A press folds the plugin.
+$testCells.section.help.other	{} test cells. A press folds the plugin.
+$testCells.section.helpFolded.one	{} test cell, folded. A press opens the plugin.
+$testCells.section.helpFolded.other	{} test cells, folded. A press opens the plugin.
 $testCells.row.help	Go moves you into the cell and minimizes the panel. A map marker's Go takes you out.
 $testCell.QASmoke.help	The QA hall: power armor stations, and chests of every consumable, component and scrap.
 $testCell.DebugCompanions.help	Companion tests: their terminals, a vendor, test citizens and boss trunks.
@@ -691,11 +736,13 @@ $testCell.TestCory01.help	Nuka-World's rides and arcade: the Nukacade games, a F
 $markers.notReadYet	The map markers are read once a game is loaded.
 $markers.none	No map marker here passes the filter.
 $markers.nothingMatches	No map marker here matches the search and the filter. From All worldspaces searches every worldspace.
-$markers.matchesElsewhere	{} map markers match the search in every worldspace with no filter, none with this From and Filter. Press Map markers in the area list to show them.
+$markers.matchesElsewhere.one	{} map marker matches the search in every worldspace with no filter, none with this From and Filter. Press Map markers in the area list to show it.
+$markers.matchesElsewhere.other	{} map markers match the search in every worldspace with no filter, none with this From and Filter. Press Map markers in the area list to show them.
 $markers.filters.help	From and Filter. A press folds them, so more of the list fits.
 $markers.filters.helpFolded	From and Filter, folded. A press opens them.
 $markers.from	From
-$markers.from.help	The worldspace of the markers: every one, or one. This one has {} markers.
+$markers.from.help.one	The worldspace of the markers: every one, or one. This one has {} marker.
+$markers.from.help.other	The worldspace of the markers: every one, or one. This one has {} markers.
 $markers.source.all	All worldspaces
 $markers.filter	Filter
 $markers.filter.help	Which markers to list: all, those in the world, those on the map, or those with fast travel. {} here.
@@ -707,8 +754,10 @@ $markers.filter.all.help	All: every marker of the worldspace.
 $markers.filter.enabled.help	Enabled: the markers whose place is in the world. A disabled one waits for a quest or an event, or never comes.
 $markers.filter.discovered.help	Discovered: the markers shown on the map, visited or not.
 $markers.filter.visited.help	Visited: the markers with fast travel, by a visit or by Visit.
-$markers.section.help	{} markers. A press folds the worldspace.
-$markers.section.helpFolded	{} markers, folded. A press opens the worldspace.
+$markers.section.help.one	{} marker. A press folds the worldspace.
+$markers.section.help.other	{} markers. A press folds the worldspace.
+$markers.section.helpFolded.one	{} marker, folded. A press opens the worldspace.
+$markers.section.helpFolded.other	{} markers, folded. A press opens the worldspace.
 $markers.row.notDiscovered	Not discovered
 $markers.row.notVisited	Not visited
 $markers.row.help	Go moves you to the marker, in {}, and minimizes the panel.
@@ -755,8 +804,10 @@ $navigation.discoverMarker.done	Discovered {}: on the map now.
 $navigation.discoverMarker.already	{} is on the map already.
 $navigation.visitMarker.done	Visited {}: a fast travel target now.
 $navigation.visitMarker.already	{} is a fast travel target already.
-$navigation.showMarkers.done	Shown {} of the {} markers listed.
-$navigation.enableMarkers.done	Enabled {} of the {} markers listed.
+$navigation.showMarkers.done.one	Shown {} of the {} marker listed.
+$navigation.showMarkers.done.other	Shown {} of the {} markers listed.
+$navigation.enableMarkers.done.one	Enabled {} of the {} marker listed.
+$navigation.enableMarkers.done.other	Enabled {} of the {} markers listed.
 $page.navigation.bookmarks	Bookmarks
 $page.navigation.bookmarks.help	Places you saved, kept across saves in the mod's own file, with Go. A search finds a bookmark by name.
 $bookmarks.here	Bookmark here
@@ -767,7 +818,8 @@ $bookmarks.section	Bookmarks
 $bookmarks.none	No bookmarks yet: Bookmark here saves where you stand.
 $bookmarks.nothingMatches	No bookmark matches the search.
 $bookmarks.fileError	Bookmarks.toml has an error, so the mod leaves it as it is until it is fixed: {}
-$bookmarks.skipped	{} bookmarks of the file are left out: each needs a name of its own, a plugin, a form and a position.
+$bookmarks.skipped.one	{} bookmark of the file is left out: it needs a name of its own, a plugin, a form and a position.
+$bookmarks.skipped.other	{} bookmarks of the file are left out: each needs a name of its own, a plugin, a form and a position.
 $bookmarks.row.help	{}, facing {}; saved {}, {}.
 $bookmarks.row.helpNoDate	{}, facing {}.
 $bookmarks.row.go	Go moves you there and minimizes the panel.
@@ -839,14 +891,14 @@ $actors.spawn.badAs	Not spawned: {} is not ally, default or foe.
 $actors.spawn.failed	Not spawned: the game did not place {}.
 $actors.spawn.done	Spawned {} × {}, as {}. The front page lists them, with Remove.
 $actors.spawn.doneUnique	Spawned {} × {}, a copy of a unique NPC, as its record has it: its disposition is not changed. The front page lists it, with Remove.
-$actors.removeSpawned.done	Removed {} spawned actors.
+$actors.removeSpawned.done.one	Removed the spawned actor.
+$actors.removeSpawned.done.other	Removed {} spawned actors.
 $actors.removeSpawned.none	Nothing spawned to remove.
 $action.actors.removeSpawn	Remove
 $action.actors.removeSpawn.help	Takes away what of this spawn is still there: its actors, or its power armor frame.
 $actors.removeSpawn.notFound	Not removed: no spawn {} this session.
-$actors.removeSpawned.doneOne	Removed the spawned actor.
-$actors.removeSpawned.frames	Removed {} power armor frames.
-$actors.removeSpawned.frameOne	Removed the power armor frame.
+$actors.removeSpawned.frames.one	Removed the power armor frame.
+$actors.removeSpawned.frames.other	Removed {} power armor frames.
 $actors.removeSpawned.wornKept	The power armor you are in stays.
 $actors.removeSpawn.frameDone	Removed the {}.
 $actors.removeSpawn.worn	Not removed: you are in it. Exit the power armor first.
@@ -857,13 +909,16 @@ $page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawne
 $actors.notReadYet	The NPCs are read once a game is loaded.
 $actors.nothingHere	This source has no NPCs of this type.
 $actors.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
-$actors.matchesElsewhere	{} NPCs match the search with every plugin and type, none with this From and Type. Press Spawn in the area list to show them.
+$actors.matchesElsewhere.one	{} NPC matches the search with every plugin and type, none with this From and Type. Press Spawn in the area list to show it.
+$actors.matchesElsewhere.other	{} NPCs match the search with every plugin and type, none with this From and Type. Press Spawn in the area list to show them.
 $actors.from	From
-$actors.from.help	Where the NPCs come from: the Common NPCs (CommonNpcs.toml, yours to extend), every plugin, or one plugin. This one has {} NPCs.
+$actors.from.help.one	Where the NPCs come from: the Common NPCs (CommonNpcs.toml, yours to extend), every plugin, or one plugin. This one has {} NPC.
+$actors.from.help.other	Where the NPCs come from: the Common NPCs (CommonNpcs.toml, yours to extend), every plugin, or one plugin. This one has {} NPCs.
 $actors.source.common	Common NPCs
 $actors.source.all	All plugins
 $actors.type	Type
-$actors.type.help	The kind of NPC, by its race, so a mod's race joins its kind. {} NPCs here.
+$actors.type.help.one	The kind of NPC, by its race, so a mod's race joins its kind. {} NPC here.
+$actors.type.help.other	The kind of NPC, by its race, so a mod's race joins its kind. {} NPCs here.
 $actors.type.all	All
 $actors.type.humans	Humans
 $actors.type.ghouls	Ghouls
@@ -887,13 +942,16 @@ $actors.options.help	What the list shows, for this session. A press folds them.
 $actors.options.helpFolded	What the list shows, for this session, folded. A press opens them.
 $actors.option.oneOfEachName	One NPC of each name
 $actors.option.oneOfEachName.help	Lists one NPC of each name: the leveled one, else the first in load order. For this session; Mods Config sets it for good.
-$actors.section.help	{} NPCs. A press folds the section.
-$actors.section.helpFolded	{} NPCs, folded. A press opens the section.
+$actors.section.help.one	{} NPC. A press folds the section.
+$actors.section.help.other	{} NPCs. A press folds the section.
+$actors.section.helpFolded.one	{} NPC, folded. A press opens the section.
+$actors.section.helpFolded.other	{} NPCs, folded. A press opens the section.
 $actors.tag.unique	Unique
 $actors.spawn.button	Spawn {}
 $actors.row.unique	Unique: a spawn is a copy, the real one stays where it is, and a quest may not know the copy. It spawns as its record has it.
 $actors.row.leveled	Leveled: the game picks the variant for your level.
-$actors.row.sameName	{} more records share this name; Options lists every one.
+$actors.row.sameName.one	{} more record shares this name; Options lists every one.
+$actors.row.sameName.other	{} more records share this name; Options lists every one.
 $actors.row.from	Spawns in front of you, as {}. From {}.
 $actors.row.fromUnique	Spawns in front of you. From {}.
 $config.help	Cheats and tools for changing and testing the running game, from a panel in the world.

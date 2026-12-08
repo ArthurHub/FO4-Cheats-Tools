@@ -2,16 +2,11 @@
 
 // Embed the default config file as RCDATA resource: one for both games' builds
 #define IDR_CONFIG 101
-#define IDR_STRINGS 102
 #define IDR_SHORTCUTS 103
 #define IDR_KITS 104
 #define IDR_COMMON_NPCS 105
 
 IDR_CONFIG RCDATA "@ROOT_DIR@/data/config/CheatsToolsFO4.toml"
-
-// The panel's English texts, in the game's translation file format: one for both games' builds, flat's own wording
-// in its `.flat` keys
-IDR_STRINGS RCDATA "@ROOT_DIR@/data/strings/CheatsToolsFO4_en.txt"
 
 // The console shortcuts written on the first run, the Console page's rows
 IDR_SHORTCUTS RCDATA "@ROOT_DIR@/data/config/ConsoleShortcuts.toml"

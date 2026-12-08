@@ -4,9 +4,9 @@
 #include <fstream>
 #include <string>
 
+#include "../strings/TestTexts.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "favorites/FavoritesFile.h"
-#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using actions::ActionClass;
@@ -32,7 +32,7 @@ namespace
 
         FavoritesSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             std::filesystem::remove_all(folder);
             areas::favorites::registerFavoriteActions(registry, file);
             registry.add({ .id = "test.add",

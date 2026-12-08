@@ -70,7 +70,7 @@ namespace cheats_tools::areas::navigation
             }
         }
         if (_read.skipped > 0) {
-            ui::drawMutedText(common::formatText("bookmarks.skipped", _read.skipped), controls::rowWidth());
+            ui::drawMutedText(common::pluralText("bookmarks.skipped", _read.skipped, _read.skipped), controls::rowWidth());
         }
         // a run's result can change the file as the rows are drawn
         if (_stale) {

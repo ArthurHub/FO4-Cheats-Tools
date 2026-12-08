@@ -390,7 +390,7 @@ namespace cheats_tools::areas::developer::console
      */
     std::optional<ui::PointedRow> ConsoleView::drawLatest(const ImVec2& corner)
     {
-        const auto label = _unseen > 0 ? common::formatText(_unseen == 1 ? "console.latest.newOne" : "console.latest.new", _unseen) : common::text("console.latest");
+        const auto label = _unseen > 0 ? common::pluralText("console.latest.new", _unseen, _unseen) : common::text("console.latest");
         const float arrowWidth = look().controlHeight * 0.5f;
         const float buttonWidth = controls::textWidth(label) + arrowWidth + look().space3 * 2.0f + look().space1;
         const ImRect box(ImVec2(corner.x - buttonWidth, corner.y - look().controlHeight), corner);

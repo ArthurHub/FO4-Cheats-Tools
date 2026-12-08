@@ -77,7 +77,7 @@ namespace cheats_tools::areas::navigation
             { .id = "MarkerRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "markers.section",
-                .empty = _matchesElsewhere > 0 ? common::formatText("markers.matchesElsewhere", _matchesElsewhere)
+                .empty = _matchesElsewhere > 0 ? common::pluralText("markers.matchesElsewhere", _matchesElsewhere, _matchesElsewhere)
                                                : common::text(_list.query().empty() ? "markers.none" : "markers.nothingMatches"),
                 .leadHeight = ruleTop + look().frameBorderSize + look().space2,
                 .lead =
@@ -265,7 +265,7 @@ namespace cheats_tools::areas::navigation
         }
         if (ImGui::IsItemHovered()) {
             const auto count = _from == 0 ? list.markers().size() : list.worldspaces()[_from - 1].count;
-            return ui::PointedRow{ .text = label, .help = common::formatText("markers.from.help", count) };
+            return ui::PointedRow{ .text = label, .help = common::pluralText("markers.from.help", count, count) };
         }
         return std::nullopt;
     }

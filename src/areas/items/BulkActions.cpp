@@ -136,7 +136,7 @@ namespace
         }
         const auto [added, had] = addEvery(at, "misc.components", count, false);
         logger::info("Items: added {} each of {} components", count, added);
-        auto result = ActionResult::done(common::formatText("items.bulk.componentsDone", count, added));
+        auto result = ActionResult::done(common::pluralText("items.bulk.componentsDone", added, count, added));
         result.data = { { "count", count }, { "items", added } };
         return result;
     }
@@ -156,7 +156,7 @@ namespace
             return ActionResult::refused(common::text("items.notRead"));
         }
         const auto have = addToPlayer(*player, *caps, static_cast<std::uint32_t>(count));
-        auto result = ActionResult::done(common::formatText("items.bulk.capsDone", count, have));
+        auto result = ActionResult::done(common::pluralText("items.bulk.capsDone", count, count, have));
         result.data = { { "count", count }, { "have", static_cast<int>(have) } };
         return result;
     }
@@ -172,7 +172,7 @@ namespace
         }
         const auto [added, had] = addEvery(at, "keys", 1, true);
         logger::info("Items: added {} keys, {} were had", added, had);
-        auto result = ActionResult::done(common::formatText("items.bulk.keysDone", added, had));
+        auto result = ActionResult::done(common::pluralText("items.bulk.keysDone", added, added, had));
         result.data = { { "items", added }, { "had", had } };
         return result;
     }
@@ -189,7 +189,7 @@ namespace
         }
         const auto [added, had] = addEvery(at, "books.magazines", 1, true);
         logger::info("Items: added {} magazines, {} were had", added, had);
-        auto result = ActionResult::done(common::formatText("items.bulk.magazinesDone", added, had));
+        auto result = ActionResult::done(common::pluralText("items.bulk.magazinesDone", added, added, had));
         result.data = { { "items", added }, { "had", had } };
         return result;
     }
@@ -235,7 +235,7 @@ namespace
             ++added;
         }
         logger::info("Items: picked up {} bobbleheads, {} were taken, {} missing", added, taken, missing);
-        auto result = ActionResult::done(common::formatText("items.bulk.bobbleheadsDone", added, taken));
+        auto result = ActionResult::done(common::pluralText("items.bulk.bobbleheadsDone", added, added, taken));
         result.data = { { "items", added }, { "taken", taken }, { "missing", missing } };
         return result;
     }
@@ -334,7 +334,10 @@ namespace
             addToPlayer(*player, *kind, static_cast<std::uint32_t>((std::min)(roundsOf(*kind, magazine, magazines), MAX_COUNT)));
         }
         logger::info("Items: added {} magazines of {} ammo for {} weapons", magazines, ammo.size(), carried);
-        auto result = ActionResult::done(common::formatText("items.bulk.ammoCarriedDone", magazines, ammo.size(), carried));
+        auto result = ActionResult::done(common::formatText("items.bulk.ammoCarriedDone",
+            common::pluralText("items.bulk.ammoMagazines", magazines, magazines),
+            common::pluralText("items.bulk.ammoKinds", ammo.size(), ammo.size()),
+            common::pluralText("items.bulk.ammoWeapons", carried, carried)));
         result.data = { { "magazines", magazines }, { "ammo", static_cast<int>(ammo.size()) }, { "weapons", carried } };
         return result;
     }
@@ -389,9 +392,12 @@ namespace
             modsSkipped += copies.modsSkipped;
         }
         logger::info("Items: added kit '{}': {} items, {} missing, {} mods skipped", name, added, missing, modsSkipped);
-        auto message = missing > 0 ? common::formatText("items.kit.doneMissing", name, added, missing) : common::formatText("items.kit.done", name, added);
+        auto message = common::pluralText("items.kit.done", added, name, added);
+        if (missing > 0) {
+            message += " " + common::pluralText("items.kit.missing", missing, missing);
+        }
         if (modsSkipped > 0) {
-            message += " " + common::formatText("items.kit.modsSkipped", modsSkipped);
+            message += " " + common::pluralText("items.kit.modsSkipped", modsSkipped, modsSkipped);
         }
         auto result = ActionResult::done(message);
         result.data = { { "kit", name }, { "items", added }, { "missing", missing }, { "modsSkipped", modsSkipped } };

@@ -5,13 +5,13 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/player/PerkActions.h"
 #include "areas/player/PerksView.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -71,7 +71,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<PerksView>(areas::player::PerksHost{ .chart =
                                                                              [this] {
                                                                                  return loaded ? &chart : nullptr;

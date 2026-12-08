@@ -53,7 +53,7 @@ namespace
             controls::targets().add(controls::target::ROW, "section:" + section.id, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = cheats_tools::ui::PointedRow{ .text = section.name, .help = common::formatText(help + (folded ? ".helpFolded" : ".help"), section.count) };
+            pointed = cheats_tools::ui::PointedRow{ .text = section.name, .help = common::pluralText(help + (folded ? ".helpFolded" : ".help"), section.count, section.count) };
         }
         return pointed;
     }

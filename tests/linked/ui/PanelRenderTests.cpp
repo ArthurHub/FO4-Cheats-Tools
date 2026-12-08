@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 
+#include "../strings/TestTexts.h"
 #include "Config.h"
 #include "Resources.h"
 #include "TestPanel.h"
@@ -34,7 +35,6 @@
 #include "core/imgui/controls/Sliders.h"
 #include "favorites/FavoritesFile.h"
 #include "player/PerkChart.h"
-#include "strings/ModTexts.h"
 #include "ui/FavoriteStars.h"
 #include "ui/Rows.h"
 
@@ -72,7 +72,7 @@ namespace
 
         BrowserSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<areas::items::ItemBrowserView>(areas::items::ItemBrowserHost{ .index =
                                                                                                       [this] {
                                                                                                           return &index;
@@ -177,7 +177,7 @@ namespace
 
         ConsoleSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             std::ofstream(file) << "[[shortcut]]\nname = \"Combat AI on/off\"\ncommands = [\"tcai\"]\n"
                                    "[[shortcut]]\nname = \"Add 1000 caps\"\ncommands = [\"player.additem f 1000\"]\n"
                                    "[[shortcut]]\nname = \"Kill selected\"\ncommands = [\"kill\"]\n"
@@ -259,7 +259,7 @@ namespace
 TEST_CASE("Panel render: the front page, god mode on and the weather held, the ray on Release", "[.render]")
 {
     test_panel::PanelContext context;
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
@@ -306,7 +306,7 @@ TEST_CASE("Panel render: the front page, god mode on and the weather held, the r
 TEST_CASE("Panel render: the front page, a spawn as the last action, the ray on Rerun", "[.render]")
 {
     test_panel::PanelContext context;
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
@@ -335,7 +335,7 @@ TEST_CASE("Panel render: the front page, a spawn as the last action, the ray on 
 TEST_CASE("Panel render: Developer » Session, the test switch on, the ray on its row", "[.render]")
 {
     test_panel::PanelContext context;
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
@@ -374,7 +374,7 @@ namespace
 
         MarkersSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             std::vector<navigation::MarkerRecord> markers;
             std::uint32_t formId = 0x100;
             for (const auto& [name, shown] : std::initializer_list<std::pair<const char*, bool>>{ { "Abernathy Farm", true },
@@ -434,7 +434,7 @@ TEST_CASE("Panel render: Navigation » Test cells, Fallout4.esm folded, the ray 
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     const auto view = std::make_shared<areas::navigation::TestCellsView>(areas::navigation::TestCellsHost{ .loaded = [](const navigation::TestCell&) {
         return true;
     } });
@@ -460,7 +460,7 @@ TEST_CASE("Panel render: Navigation » Bookmarks, the ray on one whose plugin is
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     const auto view = std::make_shared<areas::navigation::BookmarksView>(areas::navigation::BookmarksHost{
         .read =
             [] {
@@ -514,7 +514,7 @@ namespace
 
         WeatherSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<areas::world::WeatherView>(areas::world::WeatherHost{ .list =
                                                                                               [this] {
                                                                                                   return &list;
@@ -587,7 +587,7 @@ TEST_CASE("Panel render: Player » Perks, Perception folded, the ray on Big Leag
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     const player::PerkChart chart{ { perkRecord(0x1D2A, "Iron Fist", 0, 1, 0x1D2B),
         perkRecord(0x1D2B, "Iron Fist", 0, 1, {}, 9),
         perkRecord(0x1D2C, "Big Leagues", 0, 2, 0x1D2D),
@@ -635,7 +635,7 @@ TEST_CASE("Panel render: Actors » Spawn, All plugins by type, Humans folded, th
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     using cheats_tools::actors::NpcType;
     cheats_tools::actors::NpcIndex index{ { "Fallout4.esm", "DLCRobot.esm" },
         { { .formId = 0x0001E6D3, .plugin = 0, .localId = 0x1E6D3, .name = "Raider", .type = NpcType::Humans, .leveled = true },
@@ -672,7 +672,7 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     const auto times = [](const float value) {
         return std::format("{:.2f}×", value);
     };
@@ -721,7 +721,7 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
 TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss Rifle pressed off", "[.render]")
 {
     test_panel::PanelContext context;
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
@@ -829,7 +829,7 @@ TEST_CASE("Panel render: Items » Mods, the held combat rifle, the ray on Automa
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     using cheats_tools::items::ItemType;
     constexpr std::uint32_t receiver = 0x100;
     constexpr std::uint32_t barrel = 0x101;
@@ -908,7 +908,7 @@ TEST_CASE("Panel render: Items » Power armor, the vanilla sets, the ray on T-60
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     const std::vector<std::string> slots{ "Helmet", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" };
     std::vector<cheats_tools::items::PowerArmorPiece> pieces;
     std::uint32_t formId = 0x154AB0;
@@ -958,7 +958,7 @@ TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_KITS);
     REQUIRE(defaults);
     const auto read = areas::items::parseKits(*defaults);
@@ -968,7 +968,7 @@ TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added
                                                                                            },
         .run =
             [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
-                onResult(actions::ActionResult::done(common::formatText("items.kit.done", "Chems", 61)));
+                onResult(actions::ActionResult::done(common::pluralText("items.kit.done", 61, "Chems", 61)));
             } });
     panel.setAreas({ { .id = "items", .pages = { { .id = "browser" }, { .id = "mods" }, { .id = "powerArmor" }, { .id = "kits", .view = view }, { .id = "bulk" } } },
         { .id = "developer", .pages = { { .id = "session" } } } });

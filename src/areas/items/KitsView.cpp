@@ -177,7 +177,7 @@ namespace cheats_tools::areas::items
         if (drawn.onStar) {
             pointed = ui::favoritePointed();
         } else if (drawn.hovered) {
-            ui::PointedRow pointedRow{ .text = kit.name, .help = common::formatText("items.kits.row.help", kit.items.size()) };
+            ui::PointedRow pointedRow{ .text = kit.name, .help = common::pluralText("items.kits.row.help", kit.items.size(), kit.items.size()) };
             if (resultHere) {
                 _result.tell(pointedRow);
             }

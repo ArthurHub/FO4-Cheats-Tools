@@ -52,6 +52,13 @@ namespace
     // the search field's text input, by its id in the area list's window
     constexpr auto QUERY_ID = "##searchQuery";
 
+    // on flat, Ctrl+F or the gamepad's Y starts the search as a press does; VR has no physical keyboard
+#ifdef ENABLE_FALLOUT_VR
+    constexpr bool SEARCH_SHORTCUT = false;
+#else
+    constexpr bool SEARCH_SHORTCUT = true;
+#endif
+
     // the confirmation's dialog, by its popup's id
     constexpr auto CONFIRMATION_ID = "##confirmation";
 
@@ -288,8 +295,11 @@ namespace cheats_tools::ui
         const auto pos = ImGui::GetCursorScreenPos();
         _queryId = ImGui::GetID(QUERY_ID);
         const auto placeholder = common::text("search.placeholder");
-        const auto field =
-            controls::searchField(QUERY_ID, pos, rowWidth, _query, { .placeholder = placeholder, .count = _searchQuery.empty() ? std::nullopt : std::optional(_found.count) });
+        const auto field = controls::searchField(QUERY_ID,
+            pos,
+            rowWidth,
+            _query,
+            { .placeholder = placeholder, .count = _searchQuery.empty() ? std::nullopt : std::optional(_found.count), .shortcut = SEARCH_SHORTCUT });
         if (field.write) {
             _query = *field.write;
         }
@@ -418,7 +428,7 @@ namespace cheats_tools::ui
     {
         Drawn drawn;
         if (!_searchQuery.empty()) {
-            ui::drawMutedText(_found.count > 0 ? common::formatText("frontPage.searchFound", _found.count, _query) : common::formatText("search.nothing", _query),
+            ui::drawMutedText(_found.count > 0 ? common::pluralText("frontPage.searchFound", _found.count, _found.count, _query) : common::formatText("search.nothing", _query),
                 controls::rowWidth());
         }
         controls::sectionHeading(common::text("frontPage.onNow"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
@@ -528,13 +538,12 @@ namespace cheats_tools::ui
         for (const auto& spawn : spawns) {
             const auto key = std::format("frontPage.spawn.{}", spawn.number);
             const auto left = static_cast<int>(spawn.references.size());
-            const auto many = left == 1 ? "one" : "many";
             const auto label = spawn.kind == actors::SpawnKind::PowerArmor
                                    ? spawn.name
                                    : common::formatText("frontPage.spawnRow",
                                          spawn.name,
                                          left == spawn.count ? std::to_string(left) : common::formatText("frontPage.spawnLeft", left, spawn.count),
-                                         common::text(std::format("frontPage.spawnAs.{}.{}", many, actors::dispositionId(spawn.disposition))));
+                                         common::pluralText(std::format("frontPage.spawnAs.{}", actors::dispositionId(spawn.disposition)), spawn.references.size()));
             const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
                 { .key = key,
                     .label = label,

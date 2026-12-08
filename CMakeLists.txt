@@ -190,12 +190,13 @@ string(REPLACE "/Ob2" "/Ob3" CMAKE_CXX_FLAGS_TRACY "${CMAKE_CXX_FLAGS_TRACY}")
 
 # >>> Copy the DLL, data/mod and the game's data/mod-vr or data/mod-flat into the game on each build, as
 # CMakeUserPresets.json sets it (POST_BUILD_COPY_PLUGIN, COPY_PLUGIN_BASE_PATH, COPY_PLUGIN_CONFIGURATIONS), see
-# external/F4VR-CommonFramework/cmake/copy-to-game.cmake. A game may have no data folder of its own.
+# external/F4VR-CommonFramework/cmake/copy-to-game.cmake. A game may have no data folder of its own. The texts of
+# data/strings/ go in as Interface/Translations/<PROJECT_NAME>_<language>.txt, the English with the framework's.
 set(COPY_DATA_DIRS "${ROOT_DIR}/data/mod")
 if(IS_DIRECTORY "${ROOT_DIR}/data/${GAME_DATA_DIR}")
   list(APPEND COPY_DATA_DIRS "${ROOT_DIR}/data/${GAME_DATA_DIR}")
 endif()
-f4cf_copy_to_game(${PROJECT_NAME} DATA_DIRS ${COPY_DATA_DIRS})
+f4cf_copy_to_game(${PROJECT_NAME} DATA_DIRS ${COPY_DATA_DIRS} STRINGS "${ROOT_DIR}/data/strings/CheatsToolsFO4_en.txt")
 
 # >>> Target to package the mod into a versioned .7z file in build/package/, see cmake/package.cmake
 # Not part of a normal build, build it explicitly: `cmake --build build --config Release --target package_mod`

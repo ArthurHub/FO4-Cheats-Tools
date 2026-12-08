@@ -736,7 +736,7 @@ namespace cheats_tools::areas::player
                           const int points = (std::min)(static_cast<int>(static_cast<std::uint8_t>(p->perkCount)) + count, MAX_PERK_POINTS);
                           p->SetPerkCount(static_cast<std::uint8_t>(points));
                           logger::info("Player: {} perk points added, {} to spend", count, points);
-                          auto result = ActionResult::done(common::formatText("player.addPerkPoints.done", count, points));
+                          auto result = ActionResult::done(common::pluralText("player.addPerkPoints.done", count, count, points));
                           result.data = { { "perkPoints", points } };
                           return result;
                       } });

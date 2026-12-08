@@ -5,12 +5,12 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/navigation/NavigationActions.h"
 #include "areas/navigation/TestCellsView.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -53,7 +53,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<TestCellsView>(areas::navigation::TestCellsHost{ .loaded =
                                                                                          [this](const navigation::TestCell& cell) {
                                                                                              return plugins.contains(std::string(cell.plugin));
@@ -162,7 +162,7 @@ TEST_CASE("TestCellsView: the search finds a cell by a word of its editor ID, an
 
 TEST_CASE("TestCellsView: every cell of the table has its help line")
 {
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     for (const auto& cell : TEST_CELLS) {
         CHECK(common::Texts::get().has(std::format("testCell.{}.help", cell.editorId)));
     }

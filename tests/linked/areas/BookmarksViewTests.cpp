@@ -5,12 +5,12 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/navigation/BookmarksView.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -48,7 +48,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             registry.add({ .id = areas::navigation::BOOKMARK,
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "name", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string()) } },

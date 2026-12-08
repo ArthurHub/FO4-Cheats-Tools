@@ -4,10 +4,11 @@
 #include <format>
 #include <fstream>
 
+#include "TestTexts.h"
 #include "strings/ModTexts.h"
 
-// The mod's English texts as they ship: data/strings/CheatsToolsFO4_en.txt, embedded in this executable as in the DLL,
-// and a translation file on disk, named as the mod is, over it.
+// The mod's English texts as the build writes them into the game: data/strings/CheatsToolsFO4_en.txt under the build's
+// name, with the framework's after them, and a translation file on disk, named as the mod is, over it.
 
 namespace
 {
@@ -27,7 +28,7 @@ TEST_CASE("ModTexts: the shipped English texts load, flat's wording in its .flat
 {
     using namespace cheats_tools::strings;
 
-    loadTexts("en", emptyFolder("english"));
+    test_texts::loadEnglish();
 
     const auto& texts = common::Texts::get();
     CHECK(texts.language() == "en");
@@ -41,11 +42,24 @@ TEST_CASE("ModTexts: the shipped English texts load, flat's wording in its .flat
     CHECK(texts.has("f4cf.switcher.on"));
 }
 
+TEST_CASE("ModTexts: with no English file on disk a mod's key shows as its token")
+{
+    using namespace cheats_tools::strings;
+
+    loadTexts("en", emptyFolder("none"));
+
+    CHECK(common::text("panel.close") == "$panel.close");
+    CHECK(common::Texts::get().has("f4cf.switcher.on"));
+
+    test_texts::loadEnglish();
+}
+
 TEST_CASE("ModTexts: a translation file named as the mod is takes the place of the English, a key it lacks in English")
 {
     using namespace cheats_tools::strings;
 
     const auto folder = emptyFolder("german");
+    test_texts::copyEnglishTo(folder);
     {
         std::ofstream file(folder / std::format("{}_de.txt", Version::PROJECT), std::ios::binary);
         file << "$panel.close\tSchliessen\r\n";
@@ -57,5 +71,5 @@ TEST_CASE("ModTexts: a translation file named as the mod is takes the place of t
     CHECK(common::text("panel.close") == "Schliessen");
     CHECK(common::text("panel.minimize") == "Minimize");
 
-    loadTexts("en", emptyFolder("english"));
+    test_texts::loadEnglish();
 }

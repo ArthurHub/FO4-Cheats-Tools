@@ -8,13 +8,13 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "TestPanel.h"
 #include "areas/developer/SessionActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 #include "ui/FavoriteStars.h"
 #include "ui/PageView.h"
 #include "ui/Rows.h"
@@ -48,7 +48,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             registry.add({ .id = "test.switch",
                 .actionClass = actions::ActionClass::Temporary,
                 .params = { { .name = "on", .type = actions::ParamType::Bool } },
@@ -436,7 +436,7 @@ namespace
 
         ConfirmSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             registry.add({ .id = "test.save",
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "name", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string("Quick")) } },
@@ -586,7 +586,7 @@ namespace
 
         ValueSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             registry.add({ .id = "test.value",
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "value", .type = actions::ParamType::Int } },
@@ -890,18 +890,19 @@ TEST_CASE("ToolPanel: the texts loaded in another language have every page's vie
     const auto shown = std::make_shared<CountingView>();
     const auto hidden = std::make_shared<CountingView>();
     panel.setAreas({ { .id = "testing", .pages = { { .id = "shown", .view = shown }, { .id = "hidden", .view = hidden } } } });
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
     drawFrames(panel, 2);
     const int atFirst = shown->changes;
 
     const auto folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4Tests" / "panelLanguage";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
+    test_texts::copyEnglishTo(folder);
     std::ofstream(folder / std::format("{}_de.txt", Version::PROJECT), std::ios::binary) << "$panel.close\tSchliessen\r\n";
     strings::loadTexts("de", folder);
     drawFrames(panel, 2);
 
     CHECK(shown->changes == atFirst + 1);
     CHECK(hidden->changes == atFirst + 1);
-    strings::loadTexts("en");
+    test_texts::loadEnglish();
 }

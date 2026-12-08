@@ -5,12 +5,12 @@
 #include <tuple>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/actors/ActorActions.h"
 #include "areas/actors/NpcSpawnView.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using areas::actors::NpcSpawnView;
@@ -50,7 +50,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<NpcSpawnView>(areas::actors::NpcSpawnHost{ .index = [this]() -> const cheats_tools::actors::NpcIndex* {
                                                                                   return loaded ? &index : nullptr;
                                                                               },

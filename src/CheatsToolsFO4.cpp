@@ -17,11 +17,11 @@ namespace cheats_tools
     /**
      * The mod's settings for the framework. No trampoline of its own: the mod hooks nothing, and the framework allocates
      * its own hooks'. The panel opens only from Mods Config FO4 VR's quick launch and closes the menu as it opens, which
-     * needs its API 2. Rendering is built before the game leaves the main menu, as the panel draws with it.
+     * needs its API 2.
      */
     ModBase::Settings CheatsToolsFO4::settings()
     {
-        return { .trampolineAllocationSize = 0, .setupMainGameLoop = true, .preloadRendering = true, .modsConfigMinVersion = 2 };
+        return { .trampolineAllocationSize = 0, .setupMainGameLoop = true, .modsConfigMinVersion = 2 };
     }
 
     /**

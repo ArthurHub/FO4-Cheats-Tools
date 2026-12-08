@@ -5,12 +5,12 @@
 #include <tuple>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/navigation/MapMarkersView.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -81,7 +81,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<MapMarkersView>(areas::navigation::MapMarkersHost{ .markers =
                                                                                            [this] {
                                                                                                return &list;

@@ -360,7 +360,7 @@ namespace
             hidden += change == FlagChange::Hidden ? 1 : 0;
         }
         logger::info("Navigation: {} of {} markers {} ({} hidden skipped)", changed, listed, fastTravel ? "enabled" : "shown", hidden);
-        auto result = ActionResult::done(common::formatText(fastTravel ? "navigation.enableMarkers.done" : "navigation.showMarkers.done", changed, listed));
+        auto result = ActionResult::done(common::pluralText(fastTravel ? "navigation.enableMarkers.done" : "navigation.showMarkers.done", listed, changed, listed));
         result.data = { { "changed", static_cast<int>(changed) }, { "listed", static_cast<int>(listed) }, { "hidden", static_cast<int>(hidden) } };
         return result;
     }

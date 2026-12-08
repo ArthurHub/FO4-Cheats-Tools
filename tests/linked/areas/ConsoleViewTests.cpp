@@ -6,11 +6,11 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/developer/console/ConsoleActions.h"
 #include "areas/developer/console/ConsoleView.h"
 #include "core/common/Texts.h"
-#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using areas::developer::console::ConsoleView;
@@ -37,7 +37,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<ConsoleView>(areas::developer::console::ConsoleViewHost{ .startCapture =
                                                                                                  [] {
                                                                                                      return true;

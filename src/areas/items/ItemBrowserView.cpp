@@ -130,7 +130,7 @@ namespace cheats_tools::areas::items
             { .id = "ItemRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "items.section",
-                .empty = _matchesElsewhere > 0 ? common::formatText("items.matchesElsewhere", _matchesElsewhere)
+                .empty = _matchesElsewhere > 0 ? common::pluralText("items.matchesElsewhere", _matchesElsewhere, _matchesElsewhere)
                                                : common::text(_list.query().empty() ? "items.nothingHere" : "items.nothingMatches"),
                 .leadHeight = ruleTop + look().frameBorderSize + look().space2,
                 .lead =
@@ -147,11 +147,13 @@ namespace cheats_tools::areas::items
                             if (auto options = drawOptions(*index, ImVec2(top.x, rowsTop + rowStep * 3.0f), rowWidth, rowStep)) {
                                 leadPointed = std::move(options);
                             }
-                            const auto fromHelp = common::formatText("items.from.help", index->count(_source, 0));
+                            const auto fromCount = index->count(_source, 0);
+                            const auto fromHelp = common::pluralText("items.from.help", fromCount, fromCount);
                             if (auto from = drawChoice(FROM_KEY, ImVec2(top.x, rowsTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, _sourceLeads, 0, fromHelp)) {
                                 leadPointed = std::move(from);
                             }
-                            const auto typeHelp = common::formatText("items.type.help", index->count(_source, _filter));
+                            const auto typeCount = index->count(_source, _filter);
+                            const auto typeHelp = common::pluralText("items.type.help", typeCount, typeCount);
                             if (auto type = drawChoice(TYPE_KEY,
                                     ImVec2(top.x, rowsTop + rowStep),
                                     _filter,
@@ -627,7 +629,7 @@ namespace cheats_tools::areas::items
             auto help = common::formatText("items.row.help", haveText, index.plugins()[entry.plugin].name);
             if (index.options().collapseSameNames) {
                 if (const auto same = index.sameNameCount(item, _source, _filter); same > 1) {
-                    help += " " + common::formatText("items.row.sameName", same - 1);
+                    help += " " + common::pluralText("items.row.sameName", same - 1, same - 1);
                 }
             }
             ui::PointedRow pointedRow{ .text = std::string(index.name(item)), .help = std::move(help) };

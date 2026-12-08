@@ -4,13 +4,13 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/ItemActions.h"
 #include "areas/items/ModActions.h"
 #include "areas/items/ModsView.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using areas::items::ModStack;
@@ -83,7 +83,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             const cheats_tools::items::ModTarget rifle{ .kind = ItemType::Weapon, .slots = { RECEIVER, BARREL, LEGENDARY }, .keywords = { MA_RIFLE } };
             auto held = rifle;
             held.attached = { STANDARD_RECEIVER, SHORT_BARREL };

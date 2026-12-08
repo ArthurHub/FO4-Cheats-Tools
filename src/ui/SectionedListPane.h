@@ -20,7 +20,7 @@ namespace cheats_tools::ui
         // the pane's ImGui id
         const char* id = "ListRows";
         ImVec2 size;
-        // the start of a heading's help line keys, `<help>.help` and `<help>.helpFolded`, each given the count
+        // the start of a heading's help line keys, `<help>.help` and `<help>.helpFolded`, each a plural of the count
         std::string headingHelp;
         // the muted text with no section: the list not read yet, nothing in it, or nothing the search finds
         std::string empty;

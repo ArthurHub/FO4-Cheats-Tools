@@ -5,13 +5,13 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/PowerArmorActions.h"
 #include "areas/items/PowerArmorView.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
 #include "items/PowerArmorSets.h"
-#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -97,7 +97,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<PowerArmorView>(areas::items::PowerArmorHost{ .sets = [this]() -> const PowerArmorSets* {
                                                                                      return sets ? &*sets : nullptr;
                                                                                  },

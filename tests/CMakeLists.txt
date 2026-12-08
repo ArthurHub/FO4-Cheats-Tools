@@ -67,6 +67,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/world/WeatherList.cpp
   # the framework's plain-std sources they build on
   ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/imgui/controls/TextSearch.cpp
+  ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/common/LineBreaks.cpp
 )
 
 # No link-time optimization, which the framework's test pieces are not compiled for
@@ -109,6 +110,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/files/ShippedListTests.cpp
   linked/files/TomlTests.cpp
   linked/strings/ModTextsTests.cpp
+  linked/strings/TextsFilesTests.cpp
   linked/tool/ActionJsonTests.cpp
   linked/tool/DevBenchToolTests.cpp
   linked/tool/QueryArgsTests.cpp
@@ -207,16 +209,34 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${BUILD_DIR}/resources.rc
 )
 
+# The texts of data/strings/ written on each build as the game reads them, <PROJECT_NAME>_<language>.txt with the
+# framework's English, by the framework's script that writes them into the game (strings/TestTexts.h)
+set(TEST_STRINGS_DIR "${CMAKE_CURRENT_BINARY_DIR}/strings")
+add_custom_target(${PROJECT_NAME}_test_strings
+  COMMAND ${CMAKE_COMMAND}
+          "-DMOD_ENGLISH=${ROOT_DIR}/data/strings/CheatsToolsFO4_en.txt"
+          "-DOUTPUT_DIR=${TEST_STRINGS_DIR}"
+          "-DNAME=${PROJECT_NAME}"
+          -P "${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/cmake/strings.cmake"
+  COMMENT "Writing the texts for the tests"
+  VERBATIM
+)
+add_dependencies(${PROJECT_NAME}_linked_tests ${PROJECT_NAME}_test_strings)
+
 set_target_properties(${PROJECT_NAME}_linked_tests PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
 target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE
   _UNICODE
   # where the render tests save their images (ui/TestRender.h)
   CHEATS_TOOLS_TEST_OUTPUT_DIR="${CMAKE_CURRENT_BINARY_DIR}/render"
+  # the texts as the game reads them (strings/TestTexts.h)
+  CHEATS_TOOLS_TEST_STRINGS_DIR="${TEST_STRINGS_DIR}"
+  # the English file, which the texts test checks the translations beside it against
+  CHEATS_TOOLS_STRINGS_EN="${ROOT_DIR}/data/strings/CheatsToolsFO4_en.txt"
 )
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${BUILD_DIR}/include ${SOURCE_DIR})
 target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH.h)
 target_compile_options(${PROJECT_NAME}_linked_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4CF::framework F4CF::test_main F4CF::test_no_game F4CF::test_imgui delayimp)
+target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4CF::framework F4CF::test_main F4CF::test_no_game F4CF::test_imgui F4CF::test_texts delayimp)
 
 # VR: openvr_api.dll is in the game's folder and not here, and the executable would not start without it. So it is
 # loaded on its first call, which no test makes. Release drops the unused import whole, hence the ignored warning.

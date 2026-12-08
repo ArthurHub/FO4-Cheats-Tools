@@ -4,12 +4,12 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/ItemActions.h"
 #include "areas/items/ItemBrowserView.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
-#include "strings/ModTexts.h"
 
 using namespace cheats_tools;
 using areas::items::ItemBrowserView;
@@ -51,7 +51,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             view = std::make_shared<ItemBrowserView>(areas::items::ItemBrowserHost{ .index =
                                                                                         [this] {
                                                                                             return loaded ? &index : nullptr;

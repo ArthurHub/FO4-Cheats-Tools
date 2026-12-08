@@ -6,13 +6,13 @@
 #include <string>
 #include <vector>
 
+#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
 #include "favorites/FavoritesFile.h"
-#include "strings/ModTexts.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
@@ -57,7 +57,7 @@ namespace
 
         TestSetup()
         {
-            strings::loadTexts("en");
+            test_texts::loadEnglish();
             std::filesystem::remove_all(folder);
             std::filesystem::create_directories(folder);
             areas::favorites::registerFavoriteActions(registry, file);

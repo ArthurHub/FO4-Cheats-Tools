@@ -98,16 +98,16 @@ namespace
             parts.push_back(common::text("items.removeAll.keptPipBoy"));
         }
         if (quest > 0) {
-            parts.push_back(common::formatText("items.removeAll.keptQuest", quest));
+            parts.push_back(common::pluralText("items.removeAll.keptQuest", quest, quest));
         }
         if (holotapes > 0) {
-            parts.push_back(common::formatText("items.removeAll.keptHolotapes", holotapes));
+            parts.push_back(common::pluralText("items.removeAll.keptHolotapes", holotapes, holotapes));
         }
         if (powerArmor > 0) {
-            parts.push_back(common::formatText("items.removeAll.keptPowerArmor", powerArmor));
+            parts.push_back(common::pluralText("items.removeAll.keptPowerArmor", powerArmor, powerArmor));
         }
         if (others > 0) {
-            parts.push_back(common::formatText("items.removeAll.keptOthers", others));
+            parts.push_back(common::pluralText("items.removeAll.keptOthers", others, others));
         }
         std::string text;
         for (std::size_t i = 0; i < parts.size(); ++i) {
@@ -161,12 +161,15 @@ namespace
             kept[std::to_underlying(Holotape)],
             kept[std::to_underlying(PowerArmor)],
             kept[std::to_underlying(NotPlayable)]);
-        auto message = removedStacks > 0 ? common::formatText("items.removeAll.done", removedItems, removedStacks) : common::text("items.removeAll.nothing");
+        auto message = removedStacks > 0 ? common::formatText("items.removeAll.done",
+                                               common::pluralText("items.removeAll.items", removedItems, removedItems),
+                                               common::pluralText("items.removeAll.stacks", removedStacks, removedStacks))
+                                         : common::text("items.removeAll.nothing");
         if (!keptPart.empty()) {
             message += " " + common::formatText("items.removeAll.kept", keptPart);
         }
         if (left > 0) {
-            message += " " + common::formatText("items.removeAll.left", left);
+            message += " " + common::pluralText("items.removeAll.left", left, left);
         }
         logger::info("Remove every item: {}", message);
 

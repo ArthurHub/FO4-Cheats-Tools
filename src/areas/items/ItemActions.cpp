@@ -129,7 +129,7 @@ namespace
             }
         }
         logger::info("Items: added {} each of {} items", count, added);
-        auto result = ActionResult::done(common::formatText("items.each.done", count, added));
+        auto result = ActionResult::done(common::pluralText("items.each.done", added, count, added));
         result.data = { { "count", count }, { "items", added } };
         return result;
     }

@@ -92,7 +92,7 @@ namespace cheats_tools::areas::actors
             { .id = "NpcRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "actors.section",
-                .empty = _matchesElsewhere > 0 ? common::formatText("actors.matchesElsewhere", _matchesElsewhere)
+                .empty = _matchesElsewhere > 0 ? common::pluralText("actors.matchesElsewhere", _matchesElsewhere, _matchesElsewhere)
                                                : common::text(_list.query().empty() ? "actors.nothingHere" : "actors.nothingMatches"),
                 .leadHeight = ruleTop + look().frameBorderSize + look().space2,
                 .lead =
@@ -109,11 +109,13 @@ namespace cheats_tools::areas::actors
                             if (auto options = drawOptions(*index, ImVec2(top.x, rowsTop + rowStep * 3.0f), rowWidth, rowStep)) {
                                 leadPointed = std::move(options);
                             }
-                            const auto fromHelp = common::formatText("actors.from.help", index->count(_source, std::nullopt));
+                            const auto fromCount = index->count(_source, std::nullopt);
+                            const auto fromHelp = common::pluralText("actors.from.help", fromCount, fromCount);
                             if (auto from = drawChoice(FROM_KEY, ImVec2(top.x, rowsTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, ALL_PLUGINS, fromHelp)) {
                                 leadPointed = std::move(from);
                             }
-                            const auto typeHelp = common::formatText("actors.type.help", index->count(_source, typeAt(_type)));
+                            const auto typeCount = index->count(_source, typeAt(_type));
+                            const auto typeHelp = common::pluralText("actors.type.help", typeCount, typeCount);
                             if (auto type = drawChoice(TYPE_KEY, ImVec2(top.x, rowsTop + rowStep), _type, _typePlaces, _typeNames, _typeCounts, std::nullopt, typeHelp)) {
                                 leadPointed = std::move(type);
                             }
@@ -476,7 +478,7 @@ namespace cheats_tools::areas::actors
             }
             if (index.options().oneOfEachName) {
                 if (const auto same = index.sameNameCount(npc); same > 1) {
-                    parts.push_back(common::formatText("actors.row.sameName", same - 1));
+                    parts.push_back(common::pluralText("actors.row.sameName", same - 1, same - 1));
                 }
             }
             const auto as = common::text("actors.as." + std::string(cheats_tools::actors::dispositionId(_disposition)));
