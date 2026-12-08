@@ -13,5 +13,5 @@ namespace cheats_tools::areas::developer
     inline constexpr std::size_t SAVE_NAME_MAX_LENGTH = 40;
 
     std::string cleanSaveName(std::string_view name);
-    std::string uniqueSaveName(const std::vector<std::string>& saves, std::string_view name);
+    std::string uniqueSaveName(const std::vector<std::string>& saves, std::string_view name, std::string_view playerId);
 }

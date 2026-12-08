@@ -45,7 +45,9 @@ TEST_CASE("Checkpoints: the list is the character's and those of no character, w
         checkpoint("Deleted", "26BDD57B", "2026-12-06T10:00:00"),
         checkpoint("Newest", "26BDD57B", "2026-12-04T10:00:00"),
         checkpoint("Same time", "26BDD57B", "2026-12-04T10:00:00") };
-    const std::vector<std::string> saves{ "old", "Other character", "New game", "Newest", "Same time", "Autosave1_26BDD57B_x" };
+    // the files as saveFileName names them; "Deleted" is left of its own, with no ID, so its checkpoint's file is gone
+    const std::vector<std::string>
+        saves{ "old (_26BDD57B)", "Other character (_B8ED9118)", "New game", "Newest (_26BDD57B)", "Same time (_26BDD57B)", "Deleted", "Autosave1_26BDD57B_x" };
 
     CHECK(listedCheckpoints(checkpoints, "26BDD57B", saves) == std::vector<std::size_t>{ 4, 5, 2, 0 });
     CHECK(listedCheckpoints(checkpoints, "B8ED9118", saves) == std::vector<std::size_t>{ 1, 2 });
@@ -58,4 +60,26 @@ TEST_CASE("Checkpoints: the game's time and a player ID as a checkpoint keeps th
     CHECK(playerIdText(0x26BDD57B) == "26BDD57B");
     CHECK(playerIdText(0x9D5A0EC) == "09D5A0EC");
     CHECK(playerIdText(0).empty());
+    // the flags as the game's save names have them: S for Survival (bit 33), M for modded (bit 32)
+    CHECK(playerIdText(0x82A3938Dull | (1ull << 33)) == "82A3938DS");
+    CHECK(playerIdText(0x810179F0ull | (1ull << 32)) == "810179F0M");
+    CHECK(playerIdText(0x810179F0ull | (3ull << 32)) == "810179F0SM");
+}
+
+TEST_CASE("Checkpoints: a save file is named with the character's player ID, the name alone with none")
+{
+    CHECK(saveFileName("Combat test", "8B197FC5") == "Combat test (_8B197FC5)");
+    CHECK(saveFileName("Combat test", "82A3938DS") == "Combat test (_82A3938DS)");
+    CHECK(saveFileName("Combat test", "") == "Combat test");
+}
+
+TEST_CASE("Checkpoints: a checkpoint's name is its file's without the player ID")
+{
+    CHECK(checkpointName("Combat test (_8B197FC5)") == "Combat test");
+    CHECK(checkpointName("Combat test (_82A3938DS)") == "Combat test");
+    CHECK(checkpointName("Combat test (_810179F0SM)") == "Combat test");
+    CHECK(checkpointName("Combat test") == "Combat test");
+    CHECK(checkpointName("Combat test (_notanid)") == "Combat test (_notanid)");
+    CHECK(checkpointName("Combat test (_8B197FC5X)") == "Combat test (_8B197FC5X)");
+    CHECK(checkpointName(saveFileName("Raiders (wave 2)", "8B197FC5")) == "Raiders (wave 2)");
 }

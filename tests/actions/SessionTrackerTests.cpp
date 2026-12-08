@@ -154,6 +154,45 @@ TEST_CASE("SessionTracker: the end of the session forgets what was on")
     CHECK(tracker.resetAll().empty());
 }
 
+TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps what was on to turn on again, and the last action, not the spawns")
+{
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    Switch godMode, noClip, freeze;
+    registry.add(godMode.action("player.godMode"));
+    registry.add(noClip.action("player.noClip"));
+    registry.add(freeze.action("world.freezeTime"));
+    registry.add({ .id = "items.add", .actionClass = ActionClass::Persistent, .run = [](const Params&) {
+                      return ActionResult::done("Added.");
+                  } });
+    registry.run("player.noClip", { { "on", true } });
+    registry.run("world.freezeTime", { { "on", true } });
+    registry.run("player.godMode", { { "on", true } });
+    registry.run("items.add", {});
+    tracker.spawns().add({});
+    // the console turned it off: it is not turned on again
+    freeze.on = false;
+
+    const auto kept = tracker.keepForOwnLoad();
+
+    CHECK(kept == std::vector<std::string>{ "player.noClip", "player.godMode" });
+    CHECK(tracker.onActions().empty());
+    CHECK(tracker.spawns().spawns().empty());
+    REQUIRE(tracker.lastAction());
+    CHECK(tracker.lastAction()->action == "items.add");
+
+    // the load turned them off in the game
+    godMode.on = noClip.on = false;
+    const auto entries = tracker.turnBackOn(kept);
+
+    REQUIRE(entries.size() == 2);
+    CHECK(entries[0].result.isDone());
+    CHECK(godMode.on);
+    CHECK(noClip.on);
+    CHECK(ids(tracker.onActions()) == std::vector<std::string>{ "player.noClip", "player.godMode" });
+    CHECK(tracker.lastAction()->action == "items.add");
+}
+
 TEST_CASE("SessionTracker: the last action is the last run of a persistent action a favorite can keep, whatever its result")
 {
     ActionRegistry registry;

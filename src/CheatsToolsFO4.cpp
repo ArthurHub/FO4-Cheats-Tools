@@ -1,13 +1,16 @@
 #include "CheatsToolsFO4.h"
 
 #include "areas/Areas.h"
+#include "areas/developer/SessionActions.h"
 #include "areas/developer/console/GameConsole.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
 #include "game/GameSettings.h"
 #include "game/ShippedLists.h"
+#include "session/Checkpoints.h"
 #include "strings/ModTexts.h"
+#include "ui/Pages.h"
 
 // F4SE's entry points, which hand its calls to the mod: the framework sets up logging and the config, then calls onModLoaded
 F4CF_PLUGIN_EXPORTS()
@@ -38,9 +41,10 @@ namespace cheats_tools
         g_config.subscribeForConfigChangedEvent("CheatsToolsFO4VR_areas", [this](const std::string&) {
             _toolPanel.setAreas(areas::panelAreas(_modules));
         });
-        // a move minimizes the panel, from its row or from anywhere else, so the player sees where Go took them
+        // a move or a checkpoint's load minimizes the panel, from its row or from anywhere else, so the player sees where
+        // Go took them, and Restore brings it back on its page
         _actionRegistry.addRunListener([this](const actions::Action& action, const actions::Params&, const actions::ActionResult& result) {
-            if (result.isDone() && std::ranges::contains(areas::navigation::MOVES, action.id)) {
+            if (result.isDone() && (std::ranges::contains(areas::navigation::MOVES, action.id) || action.id == areas::developer::LOAD)) {
                 _gamePanel.minimizeForMove();
             }
         });
@@ -103,21 +107,52 @@ namespace cheats_tools
 
     /**
      * On a new game and on every save load: reset the state of the session before. The mod's cheats are off after a
-     * load, and what the game saved is its own, so nothing tracked carries over.
+     * load, and what the game saved is its own, so nothing tracked carries over; but a checkpoint the mod loaded, which
+     * the player asked for, keeps the panel minimized and what was on, turned on again once the save has loaded, the
+     * game settings the mod holds and the last action.
      */
     void CheatsToolsFO4::onGameSessionLoaded()
     {
-        _gamePanel.close();
-        _sessionTracker.clear();
+        std::optional<std::string> ownLoad;
+        {
+            std::scoped_lock lock(_savedMutex);
+            ownLoad = std::exchange(_ownLoad, std::nullopt);
+            _savedNames.clear();
+        }
+        std::vector<std::string> keptOn;
+        if (ownLoad) {
+            keptOn = _sessionTracker.keepForOwnLoad();
+        } else {
+            _gamePanel.close();
+            _sessionTracker.clear();
+        }
         for (const auto& module : _modules) {
             module->onSessionLoaded();
         }
-        {
-            std::scoped_lock lock(_savedMutex);
-            _savedNames.clear();
-        }
         // a run waiting for a save does not run in another game
         showFinished(_actionRegistry.dropPending());
+        if (ownLoad) {
+            turnBackOn(*ownLoad, keptOn);
+        }
+    }
+
+    /**
+     * After a checkpoint the mod loaded: turns on again what was on, and tells it as Load's result, which the help line
+     * shows once the panel is restored.
+     */
+    void CheatsToolsFO4::turnBackOn(const std::string& save, const std::vector<std::string>& ids)
+    {
+        std::string names;
+        for (const auto& [id, result] : _sessionTracker.turnBackOn(ids)) {
+            logger::info("Load: {} turned on again: {}", id, result.message);
+            if (result.isDone()) {
+                names += (names.empty() ? "" : ", ") + ui::actionName(id);
+            }
+        }
+        const auto name = session::checkpointName(save);
+        auto result = actions::ActionResult::done(names.empty() ? common::formatText("session.load.loaded", name) : common::formatText("session.load.keptOn", name, names));
+        logger::info("Load: {}", result.message);
+        _toolPanel.showResult(areas::developer::LOAD, std::move(result));
     }
 
     /**
@@ -144,15 +179,40 @@ namespace cheats_tools
         for (const auto& module : _modules) {
             module->onFrameUpdate();
         }
+        keepHeldSettings();
         _gamePanel.onFrameUpdate();
+    }
+
+    /**
+     * Every HELD_CHECK_INTERVAL, while the mod holds a game setting: writes back one another mod or the console changed,
+     * as Game Configuration Menu does with its own values at every load, after the mod's.
+     */
+    void CheatsToolsFO4::keepHeldSettings()
+    {
+        const auto now = std::chrono::steady_clock::now();
+        if (now < _nextHeldCheck) {
+            return;
+        }
+        _nextHeldCheck = now + HELD_CHECK_INTERVAL;
+        for (const auto& name : _sessionTracker.settings().keepHeld()) {
+            logger::info("Settings: {} was changed by another, set again to the mod's value", name);
+        }
     }
 
     /**
      * F4SE's messages beyond the lifecycle: a save's name, kept for the next frame, as the registry is the game
      * thread's and the message comes on the thread that saved. Its data is the name, dataLen long, not null-terminated.
+     * A load's start, whose data is the save it loads, marks whether it is a checkpoint the mod asked for.
      */
     void CheatsToolsFO4::onF4SEMessage(const F4SE::MessagingInterface::Message& msg)
     {
+        if (msg.type == F4SE::MessagingInterface::kPreLoadGame) {
+            const auto loading = msg.data ? std::string(static_cast<const char*>(msg.data), msg.dataLen) : std::string();
+            auto own = areas::developer::takeOwnLoad(loading);
+            std::scoped_lock lock(_savedMutex);
+            _ownLoad = std::move(own);
+            return;
+        }
         if (msg.type != F4SE::MessagingInterface::kPostSaveGame || !msg.data) {
             return;
         }

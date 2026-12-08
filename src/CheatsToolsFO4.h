@@ -1,6 +1,8 @@
 #pragma once
 
+#include <chrono>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -45,6 +47,8 @@ namespace cheats_tools
 
     private:
         void showFinished(const std::vector<actions::FinishedRun>& finished);
+        void turnBackOn(const std::string& save, const std::vector<std::string>& ids);
+        void keepHeldSettings();
 
         // every operation of the mod, which the panel and devbench run; the tracker follows its runs, so it comes after
         actions::ActionRegistry _actionRegistry;
@@ -68,6 +72,13 @@ namespace cheats_tools
         // the names of the saves the game wrote since the last frame, handed to the registry on the game thread
         std::mutex _savedMutex;
         std::vector<std::string> _savedNames;
+
+        // how often the game settings the mod holds are checked against another mod or the console, and when next
+        static constexpr std::chrono::milliseconds HELD_CHECK_INTERVAL{ 500 };
+        std::chrono::steady_clock::time_point _nextHeldCheck;
+
+        // the checkpoint loading where the load starting is the mod's own (F4SE's pre-load message), until it has loaded
+        std::optional<std::string> _ownLoad;
     };
 
     // The mod's one instance: ModBase::get(), which the F4SE exports call

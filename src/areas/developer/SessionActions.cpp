@@ -1,9 +1,12 @@
 #include "SessionActions.h"
 
+#include <chrono>
 #include <cmath>
 #include <ctime>
 #include <filesystem>
 #include <format>
+#include <mutex>
+#include <optional>
 
 #include "SaveNames.h"
 #include "areas/navigation/NavigationActions.h"
@@ -23,6 +26,23 @@ namespace
 
     // the checkpoints file, Checkpoints.toml in the mod's folder, given at load
     std::filesystem::path g_checkpointsFile;
+
+    // how long a load the mod asked for may take to start before the mark is dropped: the engine drops a load behind a
+    // message box without a word
+    constexpr std::chrono::seconds OWN_LOAD_START{ 10 };
+
+    /**
+     * The load the mod asked for, until it starts: the save's name, as its file is named, and when.
+     */
+    struct OwnLoad
+    {
+        std::string save;
+        std::chrono::steady_clock::time_point asked;
+    };
+
+    // F4SE's pre-load message comes on the thread that loads, so the mark is locked
+    std::mutex g_ownLoadMutex;
+    std::optional<OwnLoad> g_ownLoad;
 
     /**
      * A place's name as devbench's position gives it, else its form ID, so a result never has an empty name.
@@ -155,9 +175,24 @@ namespace
     }
 
     /**
-     * Makes a named save with the console's `save "<name>"` (f4sevr's own SaveGame is not used, as its VR address and
-     * signature are not verified). The name is kept as typed, else it is where the player is; a name a save has
-     * already gets " 2", " 3", so no save is written over. The game saves on a later frame, so the result is pending
+     * The name of the save of the saves folder that is the name given, as sameSaveName compares them, as its file is
+     * named; none where the folder has no such save.
+     */
+    std::optional<std::string> saveOnDisk(const std::string_view name)
+    {
+        for (auto& save : savedGameNames()) {
+            if (cheats_tools::session::sameSaveName(save, name)) {
+                return std::move(save);
+            }
+        }
+        return std::nullopt;
+    }
+
+    /**
+     * Makes a named save with the console's `save "<file>"` (f4sevr's own SaveGame is not used, as its VR address and
+     * signature are not verified), its file named with the character's player ID (session::saveFileName), so the game
+     * knows the character when the save loads. The name is kept as typed, else it is where the player is; a name whose
+     * file a save has already gets " 2", " 3", so no save is written over. The game saves on a later frame, so the result is pending
      * until F4SE says a save of that name is done, and then kept as a checkpoint, with the character, place and times
      * of the moment it was asked for. Refused in a Survival save, which saves only in a bed.
      */
@@ -172,25 +207,114 @@ namespace
         if (cleaned.empty()) {
             return ActionResult::refused(common::text(given.empty() ? "session.save.noPlace" : "session.save.noName"));
         }
-        const auto name = developer::uniqueSaveName(savedGameNames(), cleaned);
-        logger::info("Session: save '{}'", name);
-        f4cf::game::console::executeCommand(std::format("save \"{}\"", name));
+        auto checkpoint = checkpointHere(std::string());
+        checkpoint.name = developer::uniqueSaveName(savedGameNames(), cleaned, checkpoint.playerId);
+        const auto file = cheats_tools::session::saveFileName(checkpoint.name, checkpoint.playerId);
+        logger::info("Session: save '{}'", file);
+        f4cf::game::console::executeCommand(std::format("save \"{}\"", file));
 
-        auto result = ActionResult::pending(common::formatText("session.save.saving", name), name, [checkpoint = checkpointHere(name)] {
+        auto result = ActionResult::pending(common::formatText("session.save.saving", checkpoint.name), file, [checkpoint, file] {
             auto saved = ActionResult::done(common::formatText("session.save.saved", checkpoint.name));
             if (const auto why = listCheckpoint(checkpoint); !why.empty()) {
                 saved.message += " " + why;
             }
-            saved.data = { { "save", checkpoint.name }, { "playerId", checkpoint.playerId }, { "character", checkpoint.character } };
+            saved.data = { { "name", checkpoint.name }, { "save", file }, { "playerId", checkpoint.playerId }, { "character", checkpoint.character } };
             return saved;
         });
-        result.data = { { "save", name } };
+        result.data = { { "name", checkpoint.name }, { "save", file } };
         return result;
     }
 }
 
 namespace cheats_tools::areas::developer
 {
+    /**
+     * The checkpoints file for devbench's `checkpoints`: the loaded character's player ID, and each entry in the file's
+     * order with its save file's name, whether it is in the saves folder and whether the character's list shows it (its place there,
+     * from 1), and the file's error where it is not TOML.
+     */
+    nlohmann::json readCheckpointsJson()
+    {
+        const auto read = cheats_tools::session::readCheckpoints(g_checkpointsFile);
+        const auto playerId = cheats_tools::session::playerIdText(currentPlayerId());
+        const auto saves = savedGameNames();
+        const auto listed = cheats_tools::session::listedCheckpoints(read.checkpoints, playerId, saves);
+        auto entries = nlohmann::json::array();
+        for (std::size_t place = 0; place < read.checkpoints.size(); ++place) {
+            const auto& checkpoint = read.checkpoints[place];
+            const auto shown = std::ranges::find(listed, place);
+            entries.push_back({ { "name", checkpoint.name },
+                { "playerId", checkpoint.playerId },
+                { "character", checkpoint.character },
+                { "place", checkpoint.place },
+                { "gameTime", checkpoint.gameTime },
+                { "saved", checkpoint.saved },
+                { "save", cheats_tools::session::saveFileName(checkpoint.name, checkpoint.playerId) },
+                { "onDisk",
+                    std::ranges::any_of(saves,
+                        [&checkpoint](const std::string& save) {
+                            return cheats_tools::session::sameSaveName(save, cheats_tools::session::saveFileName(checkpoint.name, checkpoint.playerId));
+                        }) },
+                { "listed", shown != listed.end() ? nlohmann::json(shown - listed.begin() + 1) : nlohmann::json() } });
+        }
+        return { { "file", g_checkpointsFile.string() },
+            { "playerId", playerId },
+            { "error", read.error },
+            { "skipped", read.skipped },
+            { "listed", listed.size() },
+            { "checkpoints", std::move(entries) } };
+    }
+
+    /**
+     * Loads a checkpoint by its save file's name (session::saveFileName) with the console's `load "<save>"`, which the console queues and the game
+     * runs at its own point of a later frame (Console::ExecuteCommand; a load run in place from a task can hang the
+     * game), marking the load as the mod's own, so what is on stays on after it (takeOwnLoad). Refused where the saves
+     * folder has no such save, a game menu takes the input (the engine drops a load behind a message box), or a save
+     * waits to be done. A Survival save loads too.
+     */
+    actions::ActionResult loadCheckpoint(const actions::ActionRegistry& registry, const std::string& file)
+    {
+        using actions::ActionResult;
+        const auto save = saveOnDisk(file);
+        if (!save) {
+            return ActionResult::refused(common::formatText("session.load.gone", file));
+        }
+        if (f4cf::game::isGameMenuTakingInput()) {
+            return ActionResult::refused(common::text("session.load.menu"));
+        }
+        if (const auto pending = registry.pending(); pending && !pending->save.empty()) {
+            return ActionResult::refused(common::formatText("session.load.saving", pending->save));
+        }
+        {
+            std::scoped_lock lock(g_ownLoadMutex);
+            g_ownLoad = OwnLoad{ .save = *save, .asked = std::chrono::steady_clock::now() };
+        }
+        logger::info("Session: load '{}'", *save);
+        f4cf::game::console::executeCommand(std::format("load \"{}\"", *save));
+        auto result = ActionResult::done(common::formatText("session.load.loading", cheats_tools::session::checkpointName(*save)));
+        result.data = { { "save", *save } };
+        return result;
+    }
+
+    /**
+     * At F4SE's pre-load message: the save's name where the load starting is the one the mod asked for, the save of
+     * that name (the message's, where it has one) within OWN_LOAD_START of asking; none for another load. The mark is dropped either way, so a load the engine
+     * dropped never makes a later one the mod's.
+     */
+    std::optional<std::string> takeOwnLoad(const std::string_view loading)
+    {
+        std::scoped_lock lock(g_ownLoadMutex);
+        const auto own = std::exchange(g_ownLoad, std::nullopt);
+        if (!own) {
+            return std::nullopt;
+        }
+        const bool inTime = std::chrono::steady_clock::now() - own->asked < OWN_LOAD_START;
+        const bool sameSave = loading.empty() || cheats_tools::session::sameSaveName(loading, own->save) ||
+                              cheats_tools::session::sameSaveName(std::filesystem::path(loading).stem().string(), own->save);
+        logger::info("Session: load of '{}' starting, the mod's '{}' {}", loading, own->save, inTime && sameSave ? "is it" : "is not it");
+        return inTime && sameSave ? std::optional(own->save) : std::nullopt;
+    }
+
     /**
      * Whether the loaded save is in Survival mode, the difficulty the game calls Survival (PlayerCharacter's
      * GetDifficultyLevel, the VR address library's 922962 at 0xF1DBD0).
@@ -203,7 +327,8 @@ namespace cheats_tools::areas::developer
 
     /**
      * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and no last action, each save
-     * done kept in the checkpoints file; and the front page's Rerun, which runs the tracker's last action again with its parameters, answering that run's result,
+     * done kept in the checkpoints file; Load, destructive and run at once, no favorite nor last action; and the front
+     * page's Rerun, which runs the tracker's last action again with its parameters, answering that run's result,
      * and is no favorite nor a last action itself.
      */
     void registerSessionActions(ActionRegistry& registry, const SessionTracker& tracker, const std::filesystem::path& checkpointsFile)
@@ -216,6 +341,16 @@ namespace cheats_tools::areas::developer
             .run = saveGame,
             .pends = true,
             .rerun = false });
+        registry.add({ .id = LOAD,
+            .actionClass = ActionClass::Destructive,
+            .params = { { .name = "save", .type = ParamType::String } },
+            .run =
+                [&registry](const Params& params) {
+                    return loadCheckpoint(registry, params.getString("save"));
+                },
+            .favorite = false,
+            .rerun = false,
+            .ask = false });
         registry.add({ .id = RERUN,
             .actionClass = ActionClass::Persistent,
             .run =

@@ -21,7 +21,7 @@ namespace cheats_tools::actions
      * What the mod changed in this session: the temporary actions the mod turned on, which the front page lists and
      * Reset puts back, the game settings it holds, which their cheat or a load puts back, and what it spawned, which
      * Remove spawned takes away. Scoped to the mod's own runs, and emptied when the session ends (a save load or a new
-     * game).
+     * game), but for a checkpoint the mod loaded, which keeps what was on, the settings and the last action.
      */
     class SessionTracker
     {
@@ -58,6 +58,8 @@ namespace cheats_tools::actions
         ActionResult turnOff(std::string_view id);
         std::vector<ResetEntry> resetAll();
         void clear();
+        std::vector<std::string> keepForOwnLoad();
+        std::vector<ResetEntry> turnBackOn(const std::vector<std::string>& ids);
 
         [[nodiscard]] const std::optional<LastAction>& lastAction() const
         {

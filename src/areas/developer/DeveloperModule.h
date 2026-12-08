@@ -15,6 +15,7 @@ namespace cheats_tools::areas::developer
     public:
         explicit DeveloperModule(const ModuleContext& context);
         ui::Area panelArea() const override;
+        void addQueries(tool::DevBenchTool& tool) override;
 
     private:
         // the Console page's view, which keeps its output and history while the panel is closed

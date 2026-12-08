@@ -11,10 +11,10 @@
 namespace cheats_tools::session
 {
     /**
-     * A named save the panel made: its name, which is its file's name in the saves folder; the character's player ID as
-     * the game's save names write it (8 hex digits, empty where the game had none) and name; where it was made; the
-     * game's date and time then (`2287-10-23T21:14`); and when it was saved, the computer's local time
-     * (`YYYY-MM-DDTHH:MM:SS`).
+     * A named save the panel made: its name as the panel shows it; the character's player ID as the game's save names
+     * write it (8 hex digits, then S for Survival and M for modded; empty where the game had none) and name; where it
+     * was made; the game's date and time then (`2287-10-23T21:14`); and when it was saved, the computer's local time
+     * (`YYYY-MM-DDTHH:MM:SS`). Its file in the saves folder is saveFileName's.
      */
     struct Checkpoint
     {
@@ -42,4 +42,6 @@ namespace cheats_tools::session
     std::vector<std::size_t> listedCheckpoints(const std::vector<Checkpoint>& checkpoints, std::string_view playerId, const std::vector<std::string>& saves);
     std::string gameTimeText(int year, int month, int day, int hour, int minute);
     std::string playerIdText(std::uint64_t playerId);
+    std::string saveFileName(std::string_view name, std::string_view playerId);
+    std::string checkpointName(std::string_view file);
 }

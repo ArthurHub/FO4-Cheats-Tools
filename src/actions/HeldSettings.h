@@ -29,8 +29,9 @@ namespace cheats_tools::actions
     };
 
     /**
-     * The game settings the mod changed in this session, each with its value from before the mod's first change. The
-     * game does not save settings, so the session tracker puts every one back when a save loads.
+     * The game settings the mod changed in this session, each with its value from before the mod's first change and the
+     * value it set, which the mod keeps (keepHeld) against another mod or the console. The session tracker puts every
+     * one back when a save loads, but for a checkpoint the mod loaded, which keeps them.
      */
     class HeldSettings
     {
@@ -48,6 +49,7 @@ namespace cheats_tools::actions
         bool hold(const std::string& name, const SettingValue& value, std::function<void()> onPutBack = {});
         void putBack(std::string_view name);
         void putBackAll();
+        std::vector<std::string> keepHeld();
 
         [[nodiscard]] bool isHeld(const std::string_view name) const
         {
@@ -60,6 +62,7 @@ namespace cheats_tools::actions
         struct Entry
         {
             SettingValue original;
+            SettingValue value;
             std::function<void()> onPutBack;
         };
 

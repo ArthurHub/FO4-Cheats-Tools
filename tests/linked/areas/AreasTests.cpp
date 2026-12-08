@@ -146,8 +146,20 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
         module->addQueries(tool);
     }
 
-    CHECK(tool.queryNames() ==
-          std::vector<std::string>{ "favorites", "items", "inventory", "mods", "powerArmor", "player", "perks", "markers", "position", "world", "weathers", "npcs", "spawned" });
+    CHECK(tool.queryNames() == std::vector<std::string>{ "favorites",
+                                   "items",
+                                   "inventory",
+                                   "mods",
+                                   "powerArmor",
+                                   "player",
+                                   "perks",
+                                   "markers",
+                                   "position",
+                                   "world",
+                                   "weathers",
+                                   "npcs",
+                                   "spawned",
+                                   "checkpoints" });
 }
 
 TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections")

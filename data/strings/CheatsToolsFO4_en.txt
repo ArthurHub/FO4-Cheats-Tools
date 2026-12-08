@@ -129,6 +129,14 @@ $session.save.survival	Not saved: a Survival save saves only in a bed.
 $session.save.noName	Not saved: the name has nothing a file name can take.
 $session.save.noPlace	Not saved: you are in no place to name the save after.
 $session.save.notListed	Not listed in Checkpoints: {}.
+$action.session.load	Load
+$action.session.load.help	Loads the checkpoint, at once: the progress since the save is lost. What is on now stays on, with the settings the mod holds.
+$session.load.loading	Loading {}.
+$session.load.loaded	Loaded {}.
+$session.load.keptOn	Loaded {}; still on: {}.
+$session.load.gone	Not loaded: the saves folder has no save {}.
+$session.load.menu	Not loaded: close the game's menu first.
+$session.load.saving	Not loaded: the save {} is still being written.
 $confirm.cancel	Cancel
 $action.developer.console	Console command
 $action.developer.console.help	Gives a command to the game, as typed into its console; several lines run in order. What it prints shows in the console a moment later.

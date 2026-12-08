@@ -31,8 +31,8 @@ namespace cheats_tools::session
 
     /**
      * The places of the checkpoints the panel lists for a character, newest first: those of its player ID and those
-     * with none, whose save is among the saves folder's (the names of its saves), so one deleted in the game's Load menu,
-     * or of another saves folder, is left out. Those saved at once keep the file's order.
+     * with none, whose save file (saveFileName) is among the saves folder's (the names of its saves), so one deleted in
+     * the game's Load menu, or of another saves folder, is left out. Those saved at once keep the file's order.
      */
     std::vector<std::size_t> listedCheckpoints(const std::vector<Checkpoint>& checkpoints, const std::string_view playerId, const std::vector<std::string>& saves)
     {
@@ -42,8 +42,9 @@ namespace cheats_tools::session
             if (!checkpoint.playerId.empty() && checkpoint.playerId != playerId) {
                 continue;
             }
-            if (std::ranges::any_of(saves, [&checkpoint](const std::string& save) {
-                    return sameSaveName(save, checkpoint.name);
+            const auto file = saveFileName(checkpoint.name, checkpoint.playerId);
+            if (std::ranges::any_of(saves, [&file](const std::string& save) {
+                    return sameSaveName(save, file);
                 })) {
                 places.push_back(place);
             }
@@ -63,10 +64,52 @@ namespace cheats_tools::session
     }
 
     /**
-     * A player ID as the game's save names write it, 8 hex digits in capitals ("26BDD57B"); empty for none.
+     * A player ID as the game's save names write it and its GetPlayerIDFromFileName reads it back (VR 0x140D3CB10): its
+     * low 32 bits as 8 hex digits in capitals, then S where bit 33 (a Survival character) and M where bit 32 (a modded
+     * one) are set, in that order ("82A3938DS"); empty for none.
      */
     std::string playerIdText(const std::uint64_t playerId)
     {
-        return playerId == 0 ? std::string() : std::format("{:08X}", playerId);
+        if (playerId == 0) {
+            return {};
+        }
+        constexpr std::uint64_t MODDED = 1ull << 32;
+        constexpr std::uint64_t SURVIVAL = 1ull << 33;
+        return std::format("{:08X}{}{}", playerId & 0xFFFFFFFFull, (playerId & SURVIVAL) ? "S" : "", (playerId & MODDED) ? "M" : "");
+    }
+
+    /**
+     * A checkpoint's save file name, which carries the character's player ID so the game knows the character when it
+     * loads: "Combat test (_8B197FC5)", the name alone with no ID. The game reads the ID after the name's first '-' or
+     * '_' (GetPlayerIDFromFileName, VR 0x140D3D020), so a name has neither (cleanSaveName); it shows the whole file name
+     * in its Load menu, as it does for any name not starting with Save, Autosave, Quicksave or Exitsave.
+     */
+    std::string saveFileName(const std::string_view name, const std::string_view playerId)
+    {
+        return playerId.empty() ? std::string(name) : std::format("{} (_{})", name, playerId);
+    }
+
+    /**
+     * A checkpoint's name from its save file's name, as the panel shows it: without the " (_<player ID>)" saveFileName
+     * adds; any other name as it is.
+     */
+    std::string checkpointName(const std::string_view file)
+    {
+        const auto open = file.rfind(" (_");
+        if (open == std::string_view::npos || !file.ends_with(')')) {
+            return std::string(file);
+        }
+        const auto id = file.substr(open + 3, file.size() - open - 4);
+        auto flags = id.size() > 8 ? id.substr(8) : std::string_view();
+        const bool hex = id.size() >= 8 && std::ranges::all_of(id.substr(0, 8), [](const char c) {
+            return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
+        });
+        if (flags.starts_with('S')) {
+            flags.remove_prefix(1);
+        }
+        if (flags.starts_with('M')) {
+            flags.remove_prefix(1);
+        }
+        return hex && flags.empty() ? std::string(file.substr(0, open)) : std::string(file);
     }
 }

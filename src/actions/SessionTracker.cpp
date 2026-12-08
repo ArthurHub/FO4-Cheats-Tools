@@ -91,6 +91,35 @@ namespace cheats_tools::actions
     }
 
     /**
+     * Ends the session for a load the mod started, a checkpoint: the player asked for that load, so what was on is to
+     * be turned on again, and the held settings and the last action stay. The spawns go, as the save has them as its
+     * own. Answers the actions that were on, in the order turned on, for turnBackOn once the save has loaded.
+     */
+    std::vector<std::string> SessionTracker::keepForOwnLoad()
+    {
+        std::vector<std::string> ids;
+        for (const auto action : onActions()) {
+            ids.push_back(action->id);
+        }
+        _turnedOn.clear();
+        _spawns.clear();
+        return ids;
+    }
+
+    /**
+     * After a checkpoint loaded: turns each action on again, in order, through the registry as its switch does, so it
+     * is listed again; tells how each went. The held settings are kept by keepHeld.
+     */
+    std::vector<SessionTracker::ResetEntry> SessionTracker::turnBackOn(const std::vector<std::string>& ids)
+    {
+        std::vector<ResetEntry> entries;
+        for (const auto& id : ids) {
+            entries.push_back({ .id = id, .result = _registry.run(id, { { "on", Value(true) } }) });
+        }
+        return entries;
+    }
+
+    /**
      * Keeps a run as the last action where `canRerun` allows it, refused or failed too, so Rerun tries it again, its
      * targets left out as a favorite leaves them, so Rerun acts on their default. Records
      * a temporary action a run left on, keeping its place if it was on already, and drops one a run left off.

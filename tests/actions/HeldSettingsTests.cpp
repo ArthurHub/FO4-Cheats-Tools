@@ -173,3 +173,50 @@ TEST_CASE("HeldSettings: the end of the session puts every setting back")
     CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(90.0f, 0.0001f));
     CHECK_THAT(game.number("fAVDCarryWeightBase"), Catch::Matchers::WithinAbs(200.0f, 0.0001f));
 }
+
+TEST_CASE("HeldSettings: a checkpoint the mod loaded keeps every setting held")
+{
+    FakeGame game;
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    tracker.settings().setAccess(game.access());
+    tracker.settings().hold("fJumpHeightMin", 300.0f);
+
+    tracker.keepForOwnLoad();
+    // a script mod writes its own value after the load, which keepHeld writes over
+    game.settings["fJumpHeightMin"] = 90.0f;
+    CHECK(tracker.settings().keepHeld() == std::vector<std::string>{ "fJumpHeightMin" });
+
+    CHECK(tracker.settings().isHeld("fJumpHeightMin"));
+    CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(300.0f, 0.0001f));
+    CHECK(tracker.settings().keepHeld().empty());
+
+    // its value from before stays, for the next load or its cheat to put back
+    tracker.clear();
+    CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(90.0f, 0.0001f));
+}
+
+TEST_CASE("HeldSettings: keeps a held setting something else changed, and nothing with none held")
+{
+    FakeGame game;
+    HeldSettings held;
+    held.setAccess(game.access());
+    CHECK(held.keepHeld().empty());
+
+    held.hold("fJumpHeightMin", 300.0f);
+    held.hold("bForceGodMode:VR", true);
+    game.writes.clear();
+    CHECK(held.keepHeld().empty());
+    CHECK(game.writes.empty());
+
+    game.settings["fJumpHeightMin"] = 90.0f;
+    game.settings["bForceGodMode:VR"] = false;
+    CHECK(held.keepHeld() == std::vector<std::string>{ "bForceGodMode:VR", "fJumpHeightMin" });
+    CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(300.0f, 0.0001f));
+    CHECK(std::get<bool>(game.settings.at("bForceGodMode:VR")));
+
+    held.putBackAll();
+    game.writes.clear();
+    CHECK(held.keepHeld().empty());
+    CHECK(game.writes.empty());
+}
