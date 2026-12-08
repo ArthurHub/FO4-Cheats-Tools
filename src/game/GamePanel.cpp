@@ -323,9 +323,9 @@ namespace cheats_tools
 
 #ifndef ENABLE_FALLOUT_VR
     /**
-     * Flat: asks for what the panel's keys pressed in this frame. The open key opens a closed panel and closes an open
-     * one, minimized or not; the minimize key minimizes a shown panel and restores a minimized one, and does nothing while
-     * it is closed. Neither is read while Mods Config's menu is open, which picks keys, or while a text field of the panel
+     * Flat: asks for what the panel's keys pressed in this frame. The open key opens a closed panel, restores a minimized
+     * one and closes a shown one; the minimize key minimizes a shown panel and restores a minimized one, and does nothing
+     * while it is closed. Neither is read while Mods Config's menu is open, which picks keys, or while a text field of the panel
      * takes the typing. A closed panel opens only while no game menu takes the input, as Mods Config's open key, and with
      * a game loaded (show).
      */
@@ -344,10 +344,10 @@ namespace cheats_tools
             if (!game::isGameMenuTakingInput()) {
                 _openRequested = true;
             }
-        } else if (openPressed) {
-            _closeRequested = true;
         } else if (_minimized) {
             _restoreRequested = true;
+        } else if (openPressed) {
+            _closeRequested = true;
         } else {
             _minimizeRequested = true;
         }

@@ -1061,7 +1061,7 @@ $config.button.reset	Reset
 $config.section.keys	Keys
 $config.section.keys.help	Keys that open and minimize the panel while you play. Not read while Mods Config is open or while you type in the panel.
 $config.panel.openKey	Open and close
-$config.panel.openKey.help	Opens the panel, and closes it while it is open. None at first: the panel opens from Mods Config's quick launch too.
+$config.panel.openKey.help	Opens the panel, shows it again while minimized, and closes it while it is shown. None at first: the panel opens from Mods Config's quick launch too.
 $config.panel.minimizeKey	Minimize and restore
 $config.panel.minimizeKey.help	Hides the panel to the badge at the top right of the screen, and shows it again as you left it. Shift-Insert at first.
 $config.section.gamepad	Gamepad
