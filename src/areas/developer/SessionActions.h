@@ -4,11 +4,13 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
 #include "actions/ActionRegistry.h"
 #include "actions/SessionTracker.h"
+#include "session/Checkpoints.h"
 
 namespace cheats_tools::areas::developer
 {
@@ -24,4 +26,7 @@ namespace cheats_tools::areas::developer
     actions::ActionResult loadCheckpoint(const actions::ActionRegistry& registry, const std::string& file);
     std::optional<std::string> takeOwnLoad(std::string_view loading);
     nlohmann::json readCheckpointsJson();
+    std::string currentPlayerIdText();
+    std::vector<std::string> savedGames();
+    session::CheckpointsRead readCheckpointsFile();
 }

@@ -72,7 +72,8 @@ namespace cheats_tools::ui
      * while changed and the mark after its name, what of its name a search found, a tag after its name, a second
      * button's text before a plain button (none where empty), whether that button stays enabled on a disabled row,
      * whether only the main button is disabled (the row's name, second button and star enabled, as Attach on the mod
-     * attached now), whether a plain button's row is pressed anywhere or only on the button, and what its slot's star keeps: the
+     * attached now), whether a plain button's row is pressed anywhere or only on the button, a muted detail before its
+     * buttons (a save's time beside its Load), and what its slot's star keeps: the
      * action and the parameters the row runs with now, the slot left empty with none (a Remove, a destructive row).
      */
     struct ActionRowSpec
@@ -92,6 +93,7 @@ namespace cheats_tools::ui
         bool secondWhileDisabled = false;
         bool mainDisabled = false;
         bool wholeRow = true;
+        std::string_view detail;
         const RowFavorite* favorite = nullptr;
     };
 

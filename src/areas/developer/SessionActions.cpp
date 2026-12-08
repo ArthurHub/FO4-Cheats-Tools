@@ -229,6 +229,30 @@ namespace
 namespace cheats_tools::areas::developer
 {
     /**
+     * The loaded character's player ID as checkpoints keep it, empty where the game has none.
+     */
+    std::string currentPlayerIdText()
+    {
+        return cheats_tools::session::playerIdText(currentPlayerId());
+    }
+
+    /**
+     * The names of the saves folder's saves, as the game sees them.
+     */
+    std::vector<std::string> savedGames()
+    {
+        return savedGameNames();
+    }
+
+    /**
+     * The checkpoints file, read now.
+     */
+    cheats_tools::session::CheckpointsRead readCheckpointsFile()
+    {
+        return cheats_tools::session::readCheckpoints(g_checkpointsFile);
+    }
+
+    /**
      * The checkpoints file for devbench's `checkpoints`: the loaded character's player ID, and each entry in the file's
      * order with its save file's name, whether it is in the saves folder and whether the character's list shows it (its place there,
      * from 1), and the file's error where it is not TOML.

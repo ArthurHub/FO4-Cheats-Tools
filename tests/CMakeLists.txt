@@ -89,6 +89,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/ConfigTests.cpp
   linked/areas/AreasTests.cpp
   linked/areas/BookmarksFileTests.cpp
+  linked/areas/CheckpointsViewTests.cpp
   linked/areas/CommonNpcsTests.cpp
   linked/areas/FavoriteActionsTests.cpp
   linked/areas/FavoritesViewTests.cpp
@@ -133,6 +134,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/actors/ActorsModule.cpp
   ${SOURCE_DIR}/areas/actors/CommonNpcs.cpp
   ${SOURCE_DIR}/areas/actors/NpcSpawnView.cpp
+  ${SOURCE_DIR}/areas/developer/CheckpointsView.cpp
   ${SOURCE_DIR}/areas/developer/DeveloperModule.cpp
   ${SOURCE_DIR}/areas/developer/SaveNames.cpp
   ${SOURCE_DIR}/areas/developer/SessionActions.cpp

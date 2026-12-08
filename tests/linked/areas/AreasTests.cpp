@@ -134,7 +134,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "navigation", { "markers", "bookmarks", "testCells" } },
                         { "world", { "time", "weather", "difficulty" } },
                         { "actors", { "spawn" } },
-                        { "developer", { "console" } } });
+                        { "developer", { "console", "checkpoints" } } });
 }
 
 TEST_CASE("Areas: the modules add their devbench queries, in the area list's order")

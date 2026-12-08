@@ -21,6 +21,12 @@ namespace cheats_tools::ui
         std::string_view buttonText;
         int maxLength = 40;
         f4cf::imgui::controls::Mark mark = f4cf::imgui::controls::Mark::None;
+
+        // dimmed, its field and button pressed by nothing, while the help line still tells it, as Save here in Survival
+        bool disabled = false;
+
+        // characters the name never keeps, dropped as the edit is written (a save's '-' and '_')
+        std::string_view excluded;
     };
 
     /**

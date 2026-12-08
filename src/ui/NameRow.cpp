@@ -21,6 +21,8 @@ namespace cheats_tools::ui
      * framework's keyboard, its placeholder muted while it is empty, and the button in the value's place, as an action
      * row's; the slot left empty so the controls line up. The field is the row's `row` target by its key, the button a
      * `button` target, `<key>/<its text>`. The button, or the keyboard's Enter, gives the name, the edit ended first.
+     * A disabled row is dimmed, its field and button pressed by nothing; the name drops its excluded characters as an
+     * edit is written.
      */
     NameRowDrawn NameRow::draw(const ImVec2& pos, const NameRowSpec& spec)
     {
@@ -31,6 +33,7 @@ namespace cheats_tools::ui
         const auto buttonBox = controls::controlBox(right - valueWidth, pos.y, valueWidth);
         const auto fieldBox = controls::controlBox(right - controls::CONTROL_COLUMN_WIDTH, pos.y, controls::CONTROL_COLUMN_WIDTH - valueWidth - look().space2);
         ImGui::PushID(spec.key.data(), spec.key.data() + spec.key.size());
+        ImGui::BeginDisabled(spec.disabled);
 
         // the field, pressed to start its edit, which the keyboard types
         const auto id = ImGui::GetID("name");
@@ -44,6 +47,9 @@ namespace cheats_tools::ui
         const auto edit = controls::textEdit(id, fieldBox, pressed, _name, { .maxLength = spec.maxLength });
         if (edit.write) {
             _name = *edit.write;
+            std::erase_if(_name, [&spec](const char c) {
+                return spec.excluded.find(c) != std::string_view::npos;
+            });
         }
         if (pressed || edit.pulse) {
             controls::get().pulse();
@@ -70,7 +76,7 @@ namespace cheats_tools::ui
         if (saved) {
             controls::get().pulse();
         }
-        drawn.given = saved || enter;
+        drawn.given = !spec.disabled && (saved || enter);
         if (drawn.given && controls::get().isTextEdited(id)) {
             controls::get().endTextEdit();
         }
@@ -78,10 +84,11 @@ namespace cheats_tools::ui
         // the row under them, the last item, which the ray points
         ImGui::SetCursorScreenPos(pos);
         const auto row = controls::addRow(false);
-        drawn.hovered = row.pointed;
+        drawn.hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled) || row.pointed;
         if (row.shown) {
             controls::drawRowLabel(pos, fieldBox.Min.x - look().space3, spec.label, spec.mark);
         }
+        ImGui::EndDisabled();
         ImGui::PopID();
         return drawn;
     }
