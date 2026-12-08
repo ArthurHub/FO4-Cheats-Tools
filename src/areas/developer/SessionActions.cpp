@@ -1,19 +1,28 @@
 #include "SessionActions.h"
 
 #include <cmath>
+#include <ctime>
 #include <filesystem>
 #include <format>
 
 #include "SaveNames.h"
 #include "areas/navigation/NavigationActions.h"
+#include "areas/world/WorldActions.h"
 #include "core/common/Texts.h"
 #include "core/config/ConfigBase.h"
 #include "core/game/Console.h"
 #include "core/game/GameUtils.h"
+#include "items/GameText.h"
+#include "navigation/Bookmarks.h"
+#include "session/CheckpointsFile.h"
 
 namespace
 {
     using namespace cheats_tools::actions;
+    using cheats_tools::session::Checkpoint;
+
+    // the checkpoints file, Checkpoints.toml in the mod's folder, given at load
+    std::filesystem::path g_checkpointsFile;
 
     /**
      * A place's name as devbench's position gives it, else its form ID, so a result never has an empty name.
@@ -89,10 +98,68 @@ namespace
     }
 
     /**
+     * The character's player ID, as the game keys its saves by it: BGSSaveLoadManager's currentPlayerID (its singleton
+     * at VR RVA 0x5AD5CE8, fo4_database.csv's 1247320; the member at 0xD0, checked in VR against the ID the game's save
+     * names carry). 0 where there is none yet.
+     */
+    std::uint64_t currentPlayerId()
+    {
+        const auto manager = RE::BGSSaveLoadManager::GetSingleton();
+        return manager ? manager->currentPlayerID : 0;
+    }
+
+    /**
+     * The checkpoint a save of the name makes now: the character's player ID and name (TESObjectREFR's
+     * GetDisplayFullName, VR 0x1403F3A70, fo4_database.csv's 1212056), where the player is, the game's date and time as
+     * World reads them, and the computer's local time.
+     */
+    Checkpoint checkpointHere(const std::string& name)
+    {
+        Checkpoint checkpoint{ .name = name, .playerId = cheats_tools::session::playerIdText(currentPlayerId()), .place = cheats_tools::areas::navigation::placeNameHere() };
+        if (const auto player = RE::PlayerCharacter::GetSingleton()) {
+            if (const auto shown = player->GetDisplayFullName()) {
+                checkpoint.character = cheats_tools::items::gameTextToUtf8(shown);
+            }
+        }
+        if (const auto world = cheats_tools::areas::world::readWorld(); world.value("loaded", false)) {
+            const int minutes = static_cast<int>(std::floor(world["hour"].get<float>() * 60.0f));
+            checkpoint.gameTime =
+                cheats_tools::session::gameTimeText(world["year"].get<int>(), world["month"].get<int>(), world["day"].get<int>(), minutes / 60 % 24, minutes % 60);
+        }
+        const auto now = std::time(nullptr);
+        std::tm local{};
+        localtime_s(&local, &now);
+        checkpoint.saved = cheats_tools::navigation::savedText(
+            { .year = local.tm_year + 1900, .month = local.tm_mon + 1, .day = local.tm_mday, .hour = local.tm_hour, .minute = local.tm_min, .second = local.tm_sec });
+        return checkpoint;
+    }
+
+    /**
+     * Keeps a save done as a checkpoint in the checkpoints file, in place of one of its name. The file is left as it is
+     * where it cannot be read as TOML, so a hand edit is not written over. Answers why it is not listed, empty where it is.
+     */
+    std::string listCheckpoint(const Checkpoint& checkpoint)
+    {
+        auto read = cheats_tools::session::readCheckpoints(g_checkpointsFile);
+        if (!read.error.empty()) {
+            logger::warn("Session: save '{}' not listed: {}", checkpoint.name, read.error);
+            return common::formatText("session.save.notListed", read.error);
+        }
+        cheats_tools::session::keepCheckpoint(read.checkpoints, checkpoint);
+        if (const auto error = cheats_tools::session::writeCheckpoints(g_checkpointsFile, read.checkpoints); !error.empty()) {
+            logger::warn("Session: save '{}' not listed: {}", checkpoint.name, error);
+            return common::formatText("session.save.notListed", error);
+        }
+        logger::info("Session: checkpoint '{}' of {} ({}) at {}, {} in game", checkpoint.name, checkpoint.character, checkpoint.playerId, checkpoint.place, checkpoint.gameTime);
+        return {};
+    }
+
+    /**
      * Makes a named save with the console's `save "<name>"` (f4sevr's own SaveGame is not used, as its VR address and
      * signature are not verified). The name is kept as typed, else it is where the player is; a name a save has
      * already gets " 2", " 3", so no save is written over. The game saves on a later frame, so the result is pending
-     * until F4SE says a save of that name is done. Refused in a Survival save, which saves only in a bed.
+     * until F4SE says a save of that name is done, and then kept as a checkpoint, with the character, place and times
+     * of the moment it was asked for. Refused in a Survival save, which saves only in a bed.
      */
     ActionResult saveGame(const Params& params)
     {
@@ -109,9 +176,12 @@ namespace
         logger::info("Session: save '{}'", name);
         f4cf::game::console::executeCommand(std::format("save \"{}\"", name));
 
-        auto result = ActionResult::pending(common::formatText("session.save.saving", name), name, [name] {
-            auto saved = ActionResult::done(common::formatText("session.save.saved", name));
-            saved.data = { { "save", name } };
+        auto result = ActionResult::pending(common::formatText("session.save.saving", name), name, [checkpoint = checkpointHere(name)] {
+            auto saved = ActionResult::done(common::formatText("session.save.saved", checkpoint.name));
+            if (const auto why = listCheckpoint(checkpoint); !why.empty()) {
+                saved.message += " " + why;
+            }
+            saved.data = { { "save", checkpoint.name }, { "playerId", checkpoint.playerId }, { "character", checkpoint.character } };
             return saved;
         });
         result.data = { { "save", name } };
@@ -132,12 +202,13 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and no last action; and the
-     * front page's Rerun, which runs the tracker's last action again with its parameters, answering that run's result,
+     * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and no last action, each save
+     * done kept in the checkpoints file; and the front page's Rerun, which runs the tracker's last action again with its parameters, answering that run's result,
      * and is no favorite nor a last action itself.
      */
-    void registerSessionActions(ActionRegistry& registry, const SessionTracker& tracker)
+    void registerSessionActions(ActionRegistry& registry, const SessionTracker& tracker, const std::filesystem::path& checkpointsFile)
     {
+        g_checkpointsFile = checkpointsFile;
         registry.add({ .id = WHERE_AM_I, .actionClass = ActionClass::ReadOnly, .run = whereAmI });
         registry.add({ .id = SAVE,
             .actionClass = ActionClass::Persistent,

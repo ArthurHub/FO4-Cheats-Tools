@@ -1,5 +1,7 @@
 #pragma once
 
+#include <filesystem>
+
 #include "actions/ActionRegistry.h"
 #include "actions/SessionTracker.h"
 
@@ -10,6 +12,6 @@ namespace cheats_tools::areas::developer
     inline constexpr auto SAVE = "session.save";
     inline constexpr auto RERUN = actions::RERUN_ACTION;
 
-    void registerSessionActions(actions::ActionRegistry& registry, const actions::SessionTracker& tracker);
+    void registerSessionActions(actions::ActionRegistry& registry, const actions::SessionTracker& tracker, const std::filesystem::path& checkpointsFile);
     [[nodiscard]] bool isSurvival();
 }

@@ -739,7 +739,7 @@ TEST_CASE("ToolPanel: a row's star keeps its action with the amount picked, and 
 TEST_CASE("ToolPanel: the front page's last action, with Rerun, which runs it again with its parameters")
 {
     TestSetup setup;
-    areas::developer::registerSessionActions(setup.registry, setup.tracker);
+    areas::developer::registerSessionActions(setup.registry, setup.tracker, std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-rerun-checkpoints.toml");
     std::vector<int> added;
     setup.registry.add({ .id = "test.add",
         .actionClass = actions::ActionClass::Persistent,

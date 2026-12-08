@@ -33,6 +33,7 @@ add_executable(${PROJECT_NAME}_tests
   navigation/MarkerListTests.cpp
   player/PerkChartTests.cpp
   search/SearchTests.cpp
+  session/CheckpointsTests.cpp
   ui/FavoriteStarsTests.cpp
   ui/NavigationTests.cpp
   ui/SectionedListTests.cpp
@@ -60,6 +61,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/navigation/MarkerList.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
   ${SOURCE_DIR}/search/Search.cpp
+  ${SOURCE_DIR}/session/Checkpoints.cpp
   ${SOURCE_DIR}/ui/FavoriteStars.cpp
   ${SOURCE_DIR}/ui/Navigation.cpp
   ${SOURCE_DIR}/ui/SectionedList.cpp
@@ -109,6 +111,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/favorites/FavoritesFileTests.cpp
   linked/files/ShippedListTests.cpp
   linked/files/TomlTests.cpp
+  linked/session/CheckpointsFileTests.cpp
   linked/strings/ModTextsTests.cpp
   linked/strings/TextsFilesTests.cpp
   linked/tool/ActionJsonTests.cpp
@@ -190,6 +193,8 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/navigation/MarkerList.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
   ${SOURCE_DIR}/search/Search.cpp
+  ${SOURCE_DIR}/session/Checkpoints.cpp
+  ${SOURCE_DIR}/session/CheckpointsFile.cpp
   ${SOURCE_DIR}/strings/ModTexts.cpp
   ${SOURCE_DIR}/tool/ActionJson.cpp
   ${SOURCE_DIR}/tool/DevBenchTool.cpp

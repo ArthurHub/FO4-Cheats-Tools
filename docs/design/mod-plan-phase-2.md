@@ -67,7 +67,7 @@ Done when: a test set up by hand is saved under a name from the panel; loading i
 | --- | --- | --- |
 | M72 | This plan, and its decisions in the design docs | done |
 | M73 | Save first removed: the confirmation is Cancel and the verb; Save here's names as typed, else the place, never written over; Developer » Session and its test switch gone | done |
-| M74 | Checkpoints.toml: the saves the panel makes, by character, a save gone dropping out; unit tests | todo |
+| M74 | Checkpoints.toml: the saves the panel makes, by character, a save gone dropping out; unit tests | done |
 | M75 | Load checked from devbench: the console's load, the panel minimized, what is on and the game settings put back after it; devbench's `checkpoints` | todo |
 | M76 | Developer » Checkpoints: Save here and the list, each save's time beside Load, run at once | todo |
 | M77 | The front page's Saves: Save here, the newest checkpoint with Load, Every checkpoint with Open | todo |

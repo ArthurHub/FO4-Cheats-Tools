@@ -5,6 +5,7 @@
 #include "console/ConsoleActions.h"
 #include "console/GameConsole.h"
 #include "core/game/Console.h"
+#include "session/CheckpointsFile.h"
 
 namespace cheats_tools::areas::developer
 {
@@ -15,7 +16,7 @@ namespace cheats_tools::areas::developer
     DeveloperModule::DeveloperModule(const ModuleContext& context)
         : AreaModule(context)
     {
-        registerSessionActions(context.registry, context.tracker);
+        registerSessionActions(context.registry, context.tracker, modFolder() / session::CHECKPOINTS_FILE);
         console::registerConsoleActions(context.registry);
         _consoleView = std::make_shared<console::ConsoleView>(console::ConsoleViewHost{ .startCapture =
                                                                                             [] {

@@ -128,6 +128,7 @@ $session.save.saved	Saved as {}.
 $session.save.survival	Not saved: a Survival save saves only in a bed.
 $session.save.noName	Not saved: the name has nothing a file name can take.
 $session.save.noPlace	Not saved: you are in no place to name the save after.
+$session.save.notListed	Not listed in Checkpoints: {}.
 $confirm.cancel	Cancel
 $action.developer.console	Console command
 $action.developer.console.help	Gives a command to the game, as typed into its console; several lines run in order. What it prints shows in the console a moment later.
