@@ -65,7 +65,7 @@ Each cheat is a switch that shows whether it is on; a cheat with a magnitude has
 | Group | Cheat Terminal | This mod |
 | --- | --- | --- |
 | Inventory [12] | Infinite ammo; infinite grenades; infinite carry weight (not with Change Carry Weight); infinite thrown mines; always get legendary items; infinite items (consumed items come back, but a list of banned items) | As in CT |
-| Gameplay [22] | God mode; one-shot kill; infinite AP; no spread; no sway; always critical; chem strength ×5 to ×100; infinite power armor battery; player essential; no time passes on fast travel | As in CT |
+| Gameplay [22] | God mode; one-shot kill; infinite AP; no spread; no sway; always critical; chem strength ×5 to ×100; infinite power armor battery; player essential; no time passes on fast travel | As in CT; chem strength is Longer chems, as its perk lengthens a chem (`kModifyPositiveChemDuration`) |
 | Sneaking [6] | Easy lockpicking (any pin position opens); instantly unlock terminals, with a reactivation setting; perfect stealth | As in CT |
 | VATS [4] | Perfect VATS accuracy; more stored critical hits (4 to 9999) | As in CT |
 | Weapon | Cheat Terminal's own No Recoil, Rapid Fire and Automatic mods and their combinations, under Items and Equipment → Mods → Custom | Replaced: a switch each that changes the held weapon, applied again on each equip and load |
@@ -200,7 +200,7 @@ The DLC have no sections of their own. Their items, perks, map markers and NPCs 
 | Amounts to give | Ammo, crafting, aid, throwables, misc: 1 to 10 000 | Replaced: an amount beside each Add, remembering the last one |
 | Add Every Component at the top or bottom | | Not carried: it has one place |
 | Show gir489's weapons | | Not carried |
-| Stored VATS criticals, chem strength | | Replaced: beside their cheat |
+| Stored VATS criticals, chem strength | | Replaced: beside their cheat, chem strength as Longer chems' duration |
 | Instantly unlock terminals reactivation, workbenches persist, the level 11 SPECIAL cap | | A setting each, in Mods Config FO4 VR |
 | The Merchant's goods | | Not carried, with the Merchant |
 | Position units | | Not carried, with Position |

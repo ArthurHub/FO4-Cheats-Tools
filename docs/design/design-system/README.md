@@ -165,10 +165,10 @@ Every page of phase 1 has a component:
 | 8 Workflow | `FavoritesPage`; Last action with Rerun on `FrontPage` |
 | 9 Mods and legendary | `ModsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
 | 10 Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
-| 11 Entry-point cheats | `CheatsPage`: the hook's cheats in their sections, the sections folding |
+| 11 Entry-point cheats | `CheatsPage`: milestone 11's cheats, the four sections with Common first, folding |
 | 12 Debug views | `DebugViewsPage`, `DamagePage` |
 | 13 Quest browser | `QuestsPage`, `QuestPage`; setting a stage as `ConfirmDialog`'s example |
-| 14a Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel, the four sections with Common first; `CharacterPage`: Chances; `ReputationPage` |
+| 14a Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel; `CharacterPage`: Chances; `ReputationPage` |
 | 14b Storage | `StoragePage` |
 | 14c Survival | `SurvivalPage` |
 | 14d Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |

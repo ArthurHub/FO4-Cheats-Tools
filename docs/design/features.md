@@ -51,12 +51,12 @@ Not every operation has the same consequences. Each action has a class, which de
 | Infinite AP | Action points refilled while on, outside god mode | CT, FCM | 4 ✓ |
 | Carry weight | More by an amount; infinite | CT, FCM | 4 ✓ |
 | Fall damage | None | FCM | 4 ✓ |
-| Combat cheats | One-shot kill, always critical, no spread, no sway, chem strength (×5 to ×100, kept in the config) | CT | 11 |
+| Combat cheats | One-shot kill, always critical, no spread, no sway, longer chems (a chem's duration ×5 to ×100, kept in the config) | CT | 11 |
 | VATS cheats | Perfect VATS, more stored criticals (4 to 9999, kept in the config) | CT | 11 |
 | Power armor cheats | Infinite fusion core, power armor never breaks | CT | 11 |
-| Weapon cheats | No recoil, rapid fire, automatic, on the held weapon | CT | 11 |
-| Stealth and locks | Perfect stealth, easy lockpicking, instantly unlocked terminals (whether a terminal opens again by itself, a setting) | CT | 11 |
-| Item cheats | Infinite items, always legendary drops, no limit on placed mines | CT, New | 11 |
+| Weapon cheats | No recoil (flat only if VR has no recoil to remove), rapid fire (guns), automatic, on the held weapon | CT | 11 |
+| Stealth and locks | Perfect stealth, easy lockpicking (a broken pick's lock tried again too), instantly unlocked terminals (whether the terminal's menu opens by itself once unlocked, a setting) | CT | 11 |
+| Item cheats | Infinite items, always legendary drops (an enemy spawned while on), no limit on placed mines | CT, New | 11 |
 | Travel | No time passes on fast travel | CT | 14a |
 | Movement | Movement speed, animation speed, jump height | CT, FCM | 4 ✓ |
 | SPECIAL | Each stat, to 99 or capped at 11 by a setting (on by default) | CT | 4 ✓ |
@@ -76,15 +76,13 @@ A flag the game has shows the game's state whoever set it: one the console turne
 | --- | --- |
 | A flag the game has | God mode, immortality, no clip |
 | A game setting held while the cheat is on, the game's value put back when it is off and at a load ([open](open-questions.md#dll-only)) | Infinite carry weight (`fAVDCarryWeightBase`), no fall damage (`fJumpFallHeightMin`) |
-| One hook on the function that evaluates every perk entry point, `BGSEntryPoint::HandleEntryPoint`: while a cheat is on, the hook overwrites the result of its entry points ([open](open-questions.md#dll-only)) | Always critical, chem strength, easy lockpicking, no sway, no spread, perfect VATS, more stored VATS criticals, the limit on placed mines |
-| The outgoing damage multiplier | One-shot kill |
-| The detection toggle of the [world toggles](#world) | Perfect stealth |
-| The held weapon's data, changed again on each equip and load | No recoil, rapid fire, automatic |
-| Logic of the DLL's own, where Cheat Terminal runs a quest script | Infinite ammo, grenades and items; infinite AP and no reload, refilled each frame; infinite fusion core; always legendary drops; no time on fast travel; instantly unlocked terminals |
+| One hook on the function that evaluates every perk entry point, `BGSEntryPoint::HandleEntryPoint`: while a cheat is on, the hook overwrites the result of its entry points ([open](open-questions.md#dll-only)) | Always critical, longer chems, easy lockpicking, no sway, no spread, one-shot kill, perfect stealth, perfect VATS, more stored VATS criticals, the limit on placed mines; every terminal hackable where instantly unlocked terminals' own route does not hold |
+| The held weapon's data, changed again on each equip and load, and put back before a save and changed again after it: the instance's own data, else the weapon record's, which every copy shares while it is changed | Rapid fire (a gun's fire rate ×2), automatic; no recoil through a copy of the weapon's aim model with no recoil, given to the instance alone, as the aim model is a form many weapons share |
+| Logic of the DLL's own, where Cheat Terminal runs a quest script | Infinite ammo, grenades and items; infinite AP and no reload, refilled each frame; infinite fusion core; always legendary drops; no time on fast travel; instantly unlocked terminals (the terminal unlocked as it is activated, the unlock the game's to keep) |
 | A vanilla global the game reads, set as a [persistent](#operation-classes) value | Pacify chance (`holdupPacifyChanceGlobal`, 40 by default), Mysterious Stranger chance (`VATSStrangerOdds`, 0.10) |
-| A vanilla keyword the engine checks, on the player while the cheat is on | Power armor never breaks (`PowerArmorPreventArmorDamageKeyword`; whether the save keeps a keyword added at runtime is [open](open-questions.md#dll-only)) |
+| A vanilla keyword the engine checks, on the player while the cheat is on, taken off before a save and put back after it | Power armor never breaks (`PowerArmorPreventArmorDamageKeyword`) |
 
-The hook is one detour on `BGSEntryPoint::HandleEntryPoint` (address library ID 714336, VR `0x14054b7e0`, status 4), with each cheat's entry points taken from Cheat Terminal's perks. The function is variadic and called very often: the detour forwards arguments it cannot count, and must cost nothing while no cheat is on. Checked in the game: no other mod of the test load order hooks it, and its first 15 bytes are four plain instructions (`mov rax, rsp`, then the arguments stored to the shadow space) with no RIP-relative operand, so an entry detour copies them as they are. Each entry point has its own arguments, so where its result lives is checked per cheat, in the game with devbench.
+The hook is one detour on `BGSEntryPoint::HandleEntryPoint` (address library ID 714336, VR `0x14054b7e0`, status 4), with each cheat's entry points taken from Cheat Terminal's perks. The function is variadic and called very often: the detour forwards arguments it cannot count, and must cost nothing while no cheat is on. Checked in the game: no other mod of the test load order hooks it, and its first 15 bytes are four plain instructions (`mov rax, rsp`, then the arguments stored to the shadow space) with no RIP-relative operand, so an entry detour copies them as they are. The detour takes a fixed number of arguments, more than any entry point passes, and forwards them all to the original unchanged: on x64 the caller owns the stack, so the slots past the real arguments are read and passed on harmlessly. While no cheat of it is on, it tests one flag and calls the original; with one on, it calls the original, then writes the result through the pointer at the entry point's argument count, taken from the engine's own table of entry points. Each entry point has its own arguments, so where its result lives is checked per cheat, in the game with devbench. Flat Fallout 4 has it too (ID 2206243), checked there with devbench after VR.
 
 Cheat Terminal's script features that this mod carries run through vanilla forms and vanilla scripts, never Cheat Terminal's own: the Survival rules are the vanilla `HC_Rule_*` globals and `HC_HoursToRespawnCellMult`; build size and happiness are actor values on the workshop reference (`WorkshopMaxTriangles`, `WorkshopMaxDraws`, `WorkshopRatingHappiness`...); repair calls the vanilla `WorkshopParentScript`; unlocks are vanilla globals (`PA_Global_Material_*`, the paint jobs) and a quest stage; affinity is the `CA_Affinity` actor value with `SendAffinityEvent` and the companion's vanilla "Loves" event. A vanilla script function is called from the DLL, as CommonLibF4VR allows on VR.
 
