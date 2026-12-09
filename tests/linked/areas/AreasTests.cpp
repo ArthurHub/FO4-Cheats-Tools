@@ -14,6 +14,7 @@
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/items/ItemActions.h"
 #include "areas/navigation/NavigationActions.h"
+#include "areas/player/GameplayCheats.h"
 #include "areas/player/PlayerActions.h"
 #include "areas/player/PowerArmorCheats.h"
 #include "areas/player/WeaponActions.h"
@@ -180,6 +181,7 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
         { areas::player::NO_RELOAD, "ammo" },
         { areas::player::INFINITE_AP, "ammo" },
         { areas::player::INFINITE_FUSION_CORE, "ammo" },
+        { areas::player::INFINITE_ITEMS, "ammo" },
         { areas::player::NO_CLIP, "movement" },
         { areas::player::INFINITE_CARRY_WEIGHT, "movement" },
         { areas::player::NO_FALL_DAMAGE, "movement" },
@@ -187,6 +189,7 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
         { areas::player::EASY_LOCKPICKING, "survival" },
         { areas::player::LONGER_CHEMS, "survival" },
         { areas::player::POWER_ARMOR_NEVER_BREAKS, "survival" },
+        { areas::player::INSTANT_TERMINALS, "survival" },
         { areas::player::ONE_SHOT_KILL, "combat" },
         { areas::player::ALWAYS_CRITICAL, "combat" },
 #ifndef ENABLE_FALLOUT_VR
@@ -198,6 +201,7 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
         { areas::player::NO_RECOIL, "combat" },
         { areas::player::RAPID_FIRE, "combat" },
         { areas::player::AUTOMATIC, "combat" },
+        { areas::player::ALWAYS_LEGENDARY, "combat" },
     };
     REQUIRE(cheats.rows.size() == expected.size());
     for (std::size_t place = 0; place < expected.size(); ++place) {

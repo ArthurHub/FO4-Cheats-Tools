@@ -176,6 +176,16 @@
           "storage": {
             "path": ["Cheats", "iStoredCriticals"]
           }
+        },
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.terminalOpensAgain",
+          "help": "$config.terminalOpensAgain.help",
+          "default": true,
+          "storage": {
+            "path": ["Cheats", "bTerminalOpensAgain"]
+          }
         }
       ]
     },

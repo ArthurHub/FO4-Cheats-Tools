@@ -1,4 +1,5 @@
 #include "PlayerActions.h"
+#include "GameplayCheats.h"
 #include "PowerArmorCheats.h"
 #include "WeaponActions.h"
 
@@ -1026,6 +1027,7 @@ namespace cheats_tools::areas::player
         }
         addWeaponCheats(cheats);
         addPowerArmorCheats(cheats);
+        addGameplayCheats(cheats);
         const auto magnitudes = magnitudesNow();
         return { { "loaded", true },
             { "survival", developer::isSurvival() },
@@ -1048,7 +1050,8 @@ namespace cheats_tools::areas::player
             { "perkPoints", static_cast<int>(static_cast<std::uint8_t>(p->perkCount)) },
             { "heldSettings", held },
             { "heldWeapon", readHeldWeapon() },
-            { "powerArmor", readPowerArmor() } };
+            { "powerArmor", readPowerArmor() },
+            { "gameplay", readGameplay() } };
     }
 
     /**

@@ -79,6 +79,8 @@ namespace cheats_tools
         // by the game thread as the loader writes them
         std::atomic_int chemDuration = player::CHEM_DURATION_DEFAULT;
         std::atomic_int storedCriticals = player::STORED_CRITICALS_DEFAULT;
+        // [Cheats]: Instant terminals activates a terminal it unlocked again, so its menu opens by itself
+        bool terminalOpensAgain = true;
 
         // [Items]: how many magazines of its ammo a weapon added from the panel comes with, 0 for none
         int magazinesWithWeapon = 5;
