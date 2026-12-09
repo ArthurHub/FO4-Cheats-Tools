@@ -2,6 +2,7 @@
 
 #include "PerkActions.h"
 #include "PlayerActions.h"
+#include "PowerArmorCheats.h"
 #include "WeaponActions.h"
 #include "game/EntryPointHook.h"
 #include "tool/DevBenchTool.h"
@@ -16,6 +17,7 @@ namespace cheats_tools::areas::player
     {
         registerPlayerActions(context.registry, context.tracker.settings());
         registerWeaponActions(context.registry, context.tracker.settings());
+        registerPowerArmorCheats(context.registry);
         registerPerkActions(context.registry);
         _perksView = std::make_shared<PerksView>(PerksHost{ .chart =
                                                                 [] {
@@ -64,12 +66,14 @@ namespace cheats_tools::areas::player
                                ui::PageRow{ .actionId = INFINITE_AMMO, .section = "ammo" },
                                ui::PageRow{ .actionId = NO_RELOAD, .section = "ammo" },
                                ui::PageRow{ .actionId = INFINITE_AP, .section = "ammo" },
+                               ui::PageRow{ .actionId = INFINITE_FUSION_CORE, .section = "ammo" },
                                ui::PageRow{ .actionId = NO_CLIP, .section = "movement" },
                                ui::PageRow{ .actionId = INFINITE_CARRY_WEIGHT, .section = "movement" },
                                ui::PageRow{ .actionId = NO_FALL_DAMAGE, .section = "movement" },
                                ui::PageRow{ .actionId = PERFECT_STEALTH, .section = "survival" },
                                ui::PageRow{ .actionId = EASY_LOCKPICKING, .section = "survival" },
                                ui::PageRow{ .actionId = LONGER_CHEMS, .section = "survival" },
+                               ui::PageRow{ .actionId = POWER_ARMOR_NEVER_BREAKS, .section = "survival" },
                                ui::PageRow{ .actionId = ONE_SHOT_KILL, .section = "combat" },
                                ui::PageRow{ .actionId = ALWAYS_CRITICAL, .section = "combat" },
 #ifndef ENABLE_FALLOUT_VR
@@ -96,7 +100,8 @@ namespace cheats_tools::areas::player
             .description = "every player cheat and value at once, as the game has them: cheats (each on or off), health, ap and rads (current, max, "
                            "base), carryWeight (total, bonus, baseSetting), speedMult and animationMult, jumpHeight and fallHeight (their game settings), "
                            "special (each stat), level, xp, perkPoints, survival, magnitudes (the hook cheats'), heldSettings (each setting the mod "
-                           "holds and its value from before), and heldWeapon (the weapon in hand: name, form, ownInstance (instance data of its own, "
+                           "holds and its value from before), powerArmor (worn, charge and chargeMax: the PowerArmorBattery actor value, keywordOn: the "
+                           "never-breaks keyword the mod put on the player), and heldWeapon (the weapon in hand: name, form, ownInstance (instance data of its own, "
                            "else its record's), gun, speed, flags, automatic, recoil (its equipped aim model's per shot) and changed (what the weapon "
                            "cheats changed, from what), null for none)",
             .handler = [](const nlohmann::json&) {
@@ -168,36 +173,41 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Every cheat is off, as a load starts without them, and a weapon a cheat changed is put back.
+     * Every cheat is off, as a load starts without them, a weapon a cheat changed is put back and the power armor
+     * keyword taken off.
      */
     void PlayerModule::onSessionLoaded()
     {
         player::onSessionLoaded();
         onWeaponSessionLoaded();
+        onPowerArmorSessionLoaded();
     }
 
     /**
-     * The cheats refilled each frame, and the weapon in hand changed as it is equipped.
+     * The cheats refilled each frame, the worn power armor's charge too, and the weapon in hand changed as it is equipped.
      */
     void PlayerModule::onFrameUpdate()
     {
         player::onFrameUpdate();
         onWeaponFrameUpdate();
+        onPowerArmorFrameUpdate();
     }
 
     /**
-     * The weapon in hand put back before a save is written.
+     * The weapon in hand put back and the power armor keyword taken off before a save is written.
      */
     void PlayerModule::onGameSaving()
     {
         onWeaponGameSaving();
+        onPowerArmorGameSaving();
     }
 
     /**
-     * The weapon in hand changed again after the save.
+     * The weapon in hand changed again and the power armor keyword put back after the save.
      */
     void PlayerModule::onGameSaved()
     {
         onWeaponGameSaved();
+        onPowerArmorGameSaved();
     }
 }

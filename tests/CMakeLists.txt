@@ -182,6 +182,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/player/PerksView.cpp
   ${SOURCE_DIR}/areas/player/PlayerActions.cpp
   ${SOURCE_DIR}/areas/player/PlayerModule.cpp
+  ${SOURCE_DIR}/areas/player/PowerArmorCheats.cpp
   ${SOURCE_DIR}/areas/player/WeaponActions.cpp
   ${SOURCE_DIR}/areas/world/DifficultyActions.cpp
   ${SOURCE_DIR}/areas/world/WeatherActions.cpp

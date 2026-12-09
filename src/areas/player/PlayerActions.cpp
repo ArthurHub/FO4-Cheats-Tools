@@ -1,4 +1,5 @@
 #include "PlayerActions.h"
+#include "PowerArmorCheats.h"
 #include "WeaponActions.h"
 
 #include <algorithm>
@@ -1024,6 +1025,7 @@ namespace cheats_tools::areas::player
             cheats[std::string(cheat->id.substr(cheat->id.find('.') + 1))] = isHookCheatOn(*cheat);
         }
         addWeaponCheats(cheats);
+        addPowerArmorCheats(cheats);
         const auto magnitudes = magnitudesNow();
         return { { "loaded", true },
             { "survival", developer::isSurvival() },
@@ -1045,7 +1047,8 @@ namespace cheats_tools::areas::player
             { "xp", p->GetActorValue(*values.experience) },
             { "perkPoints", static_cast<int>(static_cast<std::uint8_t>(p->perkCount)) },
             { "heldSettings", held },
-            { "heldWeapon", readHeldWeapon() } };
+            { "heldWeapon", readHeldWeapon() },
+            { "powerArmor", readPowerArmor() } };
     }
 
     /**

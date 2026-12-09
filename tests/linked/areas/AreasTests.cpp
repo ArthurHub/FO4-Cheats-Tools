@@ -15,6 +15,7 @@
 #include "areas/items/ItemActions.h"
 #include "areas/navigation/NavigationActions.h"
 #include "areas/player/PlayerActions.h"
+#include "areas/player/PowerArmorCheats.h"
 #include "areas/player/WeaponActions.h"
 #include "areas/world/DifficultyActions.h"
 #include "areas/world/WeatherActions.h"
@@ -178,12 +179,14 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
         { areas::player::INFINITE_AMMO, "ammo" },
         { areas::player::NO_RELOAD, "ammo" },
         { areas::player::INFINITE_AP, "ammo" },
+        { areas::player::INFINITE_FUSION_CORE, "ammo" },
         { areas::player::NO_CLIP, "movement" },
         { areas::player::INFINITE_CARRY_WEIGHT, "movement" },
         { areas::player::NO_FALL_DAMAGE, "movement" },
         { areas::player::PERFECT_STEALTH, "survival" },
         { areas::player::EASY_LOCKPICKING, "survival" },
         { areas::player::LONGER_CHEMS, "survival" },
+        { areas::player::POWER_ARMOR_NEVER_BREAKS, "survival" },
         { areas::player::ONE_SHOT_KILL, "combat" },
         { areas::player::ALWAYS_CRITICAL, "combat" },
 #ifndef ENABLE_FALLOUT_VR

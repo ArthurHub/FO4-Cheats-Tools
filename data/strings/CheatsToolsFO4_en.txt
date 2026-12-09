@@ -577,6 +577,10 @@ $action.player.noRecoil.help.flat	The weapon in your hand does not kick as it fi
 $action.player.rapidFire	Rapid fire
 $action.player.rapidFire.help	The gun in your hand fires twice as fast, and the next one you equip; a melee weapon is left as it is. A weapon with no data of its own shares its record's with every copy, so while it is in your hand the copies change too. Reset turns it off; a load starts with it off.
 $action.player.automatic	Automatic
+$action.player.infiniteFusionCore	Infinite fusion core
+$action.player.infiniteFusionCore.help	The power armor you wear keeps its fusion core full, however you run, fight or use VATS. Reset turns it off; a load starts with it off.
+$action.player.powerArmorNeverBreaks	Power armor never breaks
+$action.player.powerArmorNeverBreaks.help	The power armor you wear takes no damage: its pieces keep their condition. Reset turns it off; a load starts with it off.
 $action.player.automatic.help	The gun in your hand fires as long as you hold the trigger, and the next one you equip. A weapon with no data of its own shares its record's with every copy, so while it is in your hand the copies change too. Reset turns it off; a load starts with it off.
 $action.player.infiniteAmmo	Infinite ammo
 $action.player.infiniteAmmo.help	The ammo you fire, grenades and mines too, stays at its count, at least a magazine. God mode does it too. Reset turns it off; a load starts with it off.
