@@ -527,6 +527,41 @@ namespace
     }
 
     /**
+     * A hook cheat's magnitude as a value row over its stops, kept in the config (`save`) and given to the cheat on the
+     * next frame; `read` is its value now, `text` its box's text, and the help line has its default.
+     */
+    template <std::size_t N>
+    Action magnitudeAction(const char* id, const std::array<int, N>& stops, const int defaultValue, std::function<void(int)> save, std::function<int()> read,
+        std::function<std::string(int)> text)
+    {
+        return { .id = id,
+            .actionClass = ActionClass::Persistent,
+            .params = { { .name = "value", .type = ParamType::Int } },
+            .run =
+                [=](const Params& params) {
+                    const int value = params.getInt("value");
+                    if (value < stops.front() || value > stops.back()) {
+                        return outOfRange(id, static_cast<float>(stops.front()), static_cast<float>(stops.back()));
+                    }
+                    save(value);
+                    logger::info("Player: {} set to {}", id, read());
+                    return valueSet(id, static_cast<float>(read()));
+                },
+            .readValue =
+                [=] {
+                    std::vector<float> stopValues(stops.begin(), stops.end());
+                    return std::optional(ValueSpec{ .value = static_cast<float>(read()),
+                        .min = static_cast<float>(stops.front()),
+                        .max = static_cast<float>(stops.back()),
+                        .detail = common::formatText("player.value.default", text(defaultValue)),
+                        .stops = std::move(stopValues),
+                        .text = [text](const float value) {
+                            return text(static_cast<int>(std::lround(value)));
+                        } });
+                } };
+    }
+
+    /**
      * A current value up to its maximum, the maximum in the help line: "185 of 245".
      */
     ValueSpec ofMaximum(const float value, const float min, const float max)
@@ -752,6 +787,32 @@ namespace cheats_tools::areas::player
         for (const auto cheat : HOOK_CHEATS) {
             registry.add(hookCheat(*cheat));
         }
+        registry.add(magnitudeAction(
+            CHEM_DURATION,
+            cheats_tools::player::CHEM_DURATION_STOPS,
+            cheats_tools::player::CHEM_DURATION_DEFAULT,
+            [](const int times) {
+                cheats_tools::g_config.saveChemDuration(times);
+            },
+            [] {
+                return cheats_tools::g_config.chemDuration.load();
+            },
+            [](const int times) {
+                return common::formatText("player.times", times);
+            }));
+        registry.add(magnitudeAction(
+            STORED_CRITICALS,
+            cheats_tools::player::STORED_CRITICALS_STOPS,
+            cheats_tools::player::STORED_CRITICALS_DEFAULT,
+            [](const int count) {
+                cheats_tools::g_config.saveStoredCriticals(count);
+            },
+            [] {
+                return cheats_tools::g_config.storedCriticals.load();
+            },
+            [](const int count) {
+                return std::to_string(count);
+            }));
 
         registry.add(valueAction(
             HEALTH,

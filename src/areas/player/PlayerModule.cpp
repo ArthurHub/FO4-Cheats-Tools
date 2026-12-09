@@ -41,7 +41,8 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Player: Cheats, the cheats' switches in the design's sections; Character, the player's values in theirs; then
+     * Player: Cheats, the cheats' switches in the design's four sections that fold, Common open at first, each magnitude
+     * under its cheat; Character, the player's values in theirs; then
      * Perks, its view.
      */
     ui::Area PlayerModule::panelArea() const
@@ -62,35 +63,38 @@ namespace cheats_tools::areas::player
         characterRows.push_back({ .actionId = ADD_PERK_POINTS, .section = "level", .stops = { 1, 2, 3, 5, 10, 20 } });
         return { .id = "player",
             .pages = { { .id = "cheats",
-                           .rows = { ui::PageRow{ .actionId = GOD_MODE, .section = "survival" },
-                               ui::PageRow{ .actionId = IMMORTAL, .section = "survival" },
-                               ui::PageRow{ .actionId = NO_RADIATION, .section = "survival" },
-                               ui::PageRow{ .actionId = INFINITE_AMMO, .section = "ammo" },
-                               ui::PageRow{ .actionId = NO_RELOAD, .section = "ammo" },
-                               ui::PageRow{ .actionId = INFINITE_AP, .section = "ammo" },
-                               ui::PageRow{ .actionId = INFINITE_FUSION_CORE, .section = "ammo" },
-                               ui::PageRow{ .actionId = INFINITE_ITEMS, .section = "ammo" },
-                               ui::PageRow{ .actionId = NO_CLIP, .section = "movement" },
-                               ui::PageRow{ .actionId = INFINITE_CARRY_WEIGHT, .section = "movement" },
-                               ui::PageRow{ .actionId = NO_FALL_DAMAGE, .section = "movement" },
-                               ui::PageRow{ .actionId = PERFECT_STEALTH, .section = "survival" },
-                               ui::PageRow{ .actionId = EASY_LOCKPICKING, .section = "survival" },
-                               ui::PageRow{ .actionId = LONGER_CHEMS, .section = "survival" },
-                               ui::PageRow{ .actionId = POWER_ARMOR_NEVER_BREAKS, .section = "survival" },
-                               ui::PageRow{ .actionId = INSTANT_TERMINALS, .section = "survival" },
-                               ui::PageRow{ .actionId = ONE_SHOT_KILL, .section = "combat" },
+                           .rows = { ui::PageRow{ .actionId = GOD_MODE, .section = "common" },
+                               ui::PageRow{ .actionId = IMMORTAL, .section = "common" },
+                               ui::PageRow{ .actionId = INFINITE_AMMO, .section = "common" },
+                               ui::PageRow{ .actionId = INFINITE_AP, .section = "common" },
+                               ui::PageRow{ .actionId = INFINITE_CARRY_WEIGHT, .section = "common" },
+                               ui::PageRow{ .actionId = NO_CLIP, .section = "common" },
+                               ui::PageRow{ .actionId = ONE_SHOT_KILL, .section = "common" },
+                               ui::PageRow{ .actionId = NO_RECOIL, .section = "common" },
+                               ui::PageRow{ .actionId = INFINITE_ITEMS, .section = "common" },
+                               ui::PageRow{ .actionId = INFINITE_FUSION_CORE, .section = "common" },
                                ui::PageRow{ .actionId = ALWAYS_CRITICAL, .section = "combat" },
 #ifndef ENABLE_FALLOUT_VR
                                ui::PageRow{ .actionId = NO_SPREAD, .section = "combat" },
 #endif
                                ui::PageRow{ .actionId = NO_SWAY, .section = "combat" },
+                               ui::PageRow{ .actionId = LONGER_CHEMS, .section = "combat" },
+                               ui::PageRow{ .actionId = CHEM_DURATION, .section = "combat", .under = LONGER_CHEMS },
                                ui::PageRow{ .actionId = PERFECT_VATS, .section = "combat" },
                                ui::PageRow{ .actionId = MORE_STORED_CRITICALS, .section = "combat" },
-                               ui::PageRow{ .actionId = NO_RECOIL, .section = "combat" },
-                               ui::PageRow{ .actionId = RAPID_FIRE, .section = "combat" },
-                               ui::PageRow{ .actionId = AUTOMATIC, .section = "combat" },
+                               ui::PageRow{ .actionId = STORED_CRITICALS, .section = "combat", .under = MORE_STORED_CRITICALS },
                                ui::PageRow{ .actionId = ALWAYS_LEGENDARY, .section = "combat" },
-                           } },
+                               ui::PageRow{ .actionId = NO_RELOAD, .section = "weapons" },
+                               ui::PageRow{ .actionId = RAPID_FIRE, .section = "weapons" },
+                               ui::PageRow{ .actionId = AUTOMATIC, .section = "weapons" },
+                               ui::PageRow{ .actionId = POWER_ARMOR_NEVER_BREAKS, .section = "weapons" },
+                               ui::PageRow{ .actionId = NO_RADIATION, .section = "survival" },
+                               ui::PageRow{ .actionId = NO_FALL_DAMAGE, .section = "survival" },
+                               ui::PageRow{ .actionId = PERFECT_STEALTH, .section = "survival" },
+                               ui::PageRow{ .actionId = EASY_LOCKPICKING, .section = "survival" },
+                               ui::PageRow{ .actionId = INSTANT_TERMINALS, .section = "survival" } },
+                           .foldingSections = true,
+                           .openAtFirst = { "common" } },
                 { .id = "character", .rows = std::move(characterRows) },
                 { .id = "perks", .view = _perksView } } };
     }

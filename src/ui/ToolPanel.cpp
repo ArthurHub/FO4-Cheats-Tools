@@ -618,10 +618,12 @@ namespace cheats_tools::ui
      * action is on, in amber with the dot while it is, and a press flips it; an action row runs its action with the
      * defaults of its parameters, or the amount picked where it has stops, a destructive one in red after the
      * confirmation, and each has the favorite star in its slot. A value row is a slider over the game's value, its slot
-     * empty (`drawValueRow`). Each run's result stays with its row until the row runs again or the page is left. While the search
-     * found the page, it has only the rows it found, the matches underlined. A section's heading comes before the
-     * first of its rows that is shown, and a row's note, muted, after it. A page's view comes before its rows, in the
-     * height they leave.
+     * empty (`drawValueRow`), in amber while the switch it is `under` is on. A switch whose action's `check` says why it
+     * cannot run is disabled, the help line saying why. Each run's result stays with its row until the row runs again
+     * or the page is left. While the search found the page, it has only the rows it found, the matches underlined. A
+     * section's heading comes before the first of its rows that is shown, and a row's note, muted, after it; on a page
+     * of folding sections, a folding heading with its count (`drawFoldingSection`), its rows left out while it is
+     * folded. A page's view comes before its rows, in the height they leave.
      */
     ToolPanel::Drawn ToolPanel::drawPage(const Area& area, const Page& page)
     {
@@ -636,6 +638,7 @@ namespace cheats_tools::ui
         const auto runText = common::text("row.run");
         const auto found = shownPageFound();
         const std::string* section = nullptr;
+        bool sectionFolded = false;
         for (std::size_t place = 0; place < page.rows.size(); ++place) {
             const auto& pageRow = page.rows[place];
             const auto action = _registry.find(pageRow.actionId);
@@ -643,28 +646,39 @@ namespace cheats_tools::ui
                 continue;
             }
             if (!pageRow.section.empty() && (!section || *section != pageRow.section)) {
-                controls::sectionHeading(common::text(sectionKey(area, page, pageRow.section)), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+                if (page.foldingSections) {
+                    sectionFolded = drawFoldingSection(area, page, pageRow.section, found != nullptr, drawn);
+                } else {
+                    controls::sectionHeading(common::text(sectionKey(area, page, pageRow.section)), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+                }
             }
             section = &pageRow.section;
+            if (sectionFolded) {
+                continue;
+            }
             const auto key = actionKey(action->id);
             const auto name = common::text(key);
             const auto nameFound = foundIn(_searchQuery, name);
             const auto kind = rowKindOf(*action);
             if (kind == RowKind::Switch) {
                 const bool on = action->isOn && action->isOn();
+                const auto whyNot = action->check ? action->check(actions::Params{}) : std::string();
                 const RowFavorite favorite{ .action = action->id };
-                const auto row = drawSwitchRow({ .name = name, .on = on, .mark = _rowResults[action->id].mark(), .found = nameFound, .key = action->id, .favorite = &favorite });
+                const auto row = drawSwitchRow(
+                    { .name = name, .on = on, .mark = _rowResults[action->id].mark(), .disabled = !whyNot.empty(), .found = nameFound, .key = action->id, .favorite = &favorite });
                 _rowResults[action->id].follow(row.hovered);
-                if (row.pressed) {
+                if (row.pressed && whyNot.empty()) {
                     runRow(action->id, { { "on", !on } });
                 }
                 if (row.onStar) {
                     drawn.pointed = favoritePointed();
                 } else if (row.hovered) {
-                    drawn.pointed = pointedRow(name, optionalText(key + ".help"), action->id);
+                    drawn.pointed = pointedRow(name, whyNot.empty() ? optionalText(key + ".help") : whyNot, action->id);
                 }
             } else if (kind == RowKind::Value) {
-                const auto detail = drawValueRow(*action, name, nameFound);
+                const auto under = pageRow.under.empty() ? nullptr : _registry.find(pageRow.under);
+                const bool underOn = under && under->isOn && under->isOn();
+                const auto detail = drawValueRow(*action, name, nameFound, underOn);
                 if (ImGui::IsItemHovered()) {
                     auto help = optionalText(key + ".help");
                     if (!detail.empty()) {
@@ -713,17 +727,22 @@ namespace cheats_tools::ui
     }
 
     /**
-     * A value row over the value the game has now, disabled while it has none or its spec is not enabled, its slot left
-     * empty as a value has no
+     * A value row over the value the game has now, in amber where asked, disabled while it has none or its spec is not
+     * enabled, its slot left empty as a value has no
      * Reset: a stepper over the spec's choices, a slider over its stops, else a slider over its range, each value's text
      * the spec's own where it has one. A change runs the action with `value`, rounded where the action takes a whole
      * number. A done change tells nothing, as the row shows it; a refused or failed one stays with the row for the help
      * line. Returns the detail the help line tells after the row's help.
      */
-    std::string ToolPanel::drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found)
+    std::string ToolPanel::drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, const bool amber)
     {
         const auto spec = action.readValue ? action.readValue() : std::nullopt;
-        const controls::Labelled row{ .mark = _rowResults[action.id].mark(), .disabled = !spec || !spec->enabled, .found = found, .slot = slotWidth(), .key = action.id };
+        const controls::Labelled row{ .mark = _rowResults[action.id].mark(),
+            .tone = amber ? controls::Tone::Warning : controls::Tone::Normal,
+            .disabled = !spec || !spec->enabled,
+            .found = found,
+            .slot = slotWidth(),
+            .key = action.id };
         std::optional<float> picked;
         if (spec && !spec->choices.empty()) {
             picked = drawChoiceRow(name, *spec, row);
@@ -748,6 +767,54 @@ namespace cheats_tools::ui
             runValue(action.id, { { "value", whole ? actions::Value(static_cast<int>(std::lround(value))) : actions::Value(value) } });
         }
         return spec ? spec->detail : std::string();
+    }
+
+    /**
+     * The folding heading of a section of a page at the cursor: its name, and its count, the rows of the section that are
+     * not a value `under` another, with the amber dot before it while the section is folded and one of its switches is
+     * on. A press folds or opens it, kept until the game quits; the sections `openAtFirst` names are open at first, the
+     * others folded. While the search found the page, it stays open and a press does nothing, as the search shows its
+     * found rows. Its target is the row `section:<section>`. Returns whether its rows are left out.
+     */
+    bool ToolPanel::drawFoldingSection(const Area& area, const Page& page, const std::string& section, const bool searching, Drawn& drawn)
+    {
+        const auto key = sectionKey(area, page, section);
+        auto folded = _foldedSections.find(key);
+        if (folded == _foldedSections.end()) {
+            folded = _foldedSections.emplace(key, std::ranges::find(page.openAtFirst, section) == page.openAtFirst.end()).first;
+        }
+        std::size_t count = 0;
+        bool anyOn = false;
+        for (const auto& pageRow : page.rows) {
+            const auto action = pageRow.section == section ? _registry.find(pageRow.actionId) : nullptr;
+            if (!action || !pageRow.under.empty()) {
+                continue;
+            }
+            ++count;
+            anyOn = anyOn || (rowKindOf(*action) == RowKind::Switch && action->isOn());
+        }
+        bool shownFolded = folded->second && !searching;
+        const auto pos = ImGui::GetCursorScreenPos();
+        ImGui::PushID(key.c_str());
+        const auto row = controls::addFoldingRow("##section", shownFolded);
+        ImGui::PopID();
+        if (row.pressed && !searching) {
+            controls::get().pulse();
+            folded->second = shownFolded;
+        }
+        const auto name = common::text(key);
+        if (row.shown) {
+            const std::array counts{ controls::MarkedCount{ .mark = folded->second && anyOn && !searching ? controls::CountMark::Dot : controls::CountMark::None,
+                .text = std::to_string(count),
+                .color = colors().muted } };
+            controls::drawFoldingHeading(name, pos, controls::rowWidth(), folded->second && !searching, counts);
+            controls::targets().add(controls::target::ROW, "section:" + section, ImRect(pos, ImVec2(pos.x + controls::rowWidth(), pos.y + look().controlHeight)));
+        }
+        if (row.pointed) {
+            const auto help = pageKey(area, page) + ".section" + (folded->second ? ".helpFolded" : ".help");
+            drawn.pointed = PointedRow{ .text = name, .help = common::Texts::get().has(help + ".other") ? common::pluralText(help, count, count) : std::string() };
+        }
+        return folded->second && !searching;
     }
 
     /**

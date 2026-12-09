@@ -513,10 +513,14 @@ $area.player	Player
 $area.player.help	Cheats for your character, and its condition, movement, SPECIAL, level and perks.
 $page.player.cheats	Cheats
 $page.player.cheats.help	Cheats are on while the mod holds them. A load starts with them off.
-$page.player.cheats.survival	Survival
-$page.player.cheats.ammo	Ammo and AP
-$page.player.cheats.movement	Movement
+$page.player.cheats.common	Common
 $page.player.cheats.combat	Combat
+$page.player.cheats.weapons	Weapons and armor
+$page.player.cheats.survival	Survival and exploration
+$page.player.cheats.section.help.one	{} cheat. A press folds the section.
+$page.player.cheats.section.help.other	{} cheats. A press folds the section.
+$page.player.cheats.section.helpFolded.one	{} cheat, folded; the amber dot says it is on. A press opens the section.
+$page.player.cheats.section.helpFolded.other	{} cheats, folded; the amber dot says one is on. A press opens the section.
 $page.player.character	Character
 $page.player.character.help	Your condition, carry weight, movement, SPECIAL and level. A change takes effect as it is made, and the game saves it.
 $page.player.character.condition	Condition
@@ -581,6 +585,11 @@ $action.player.infiniteFusionCore	Infinite fusion core
 $action.player.infiniteFusionCore.help	The power armor you wear keeps its fusion core full, however you run, fight or use VATS. Reset turns it off; a load starts with it off.
 $action.player.powerArmorNeverBreaks	Power armor never breaks
 $action.player.powerArmorNeverBreaks.help	The power armor you wear takes no damage: its pieces keep their condition. Reset turns it off; a load starts with it off.
+$action.player.chemDuration	Chem duration, times
+$action.player.chemDuration.help	How many times longer a chem lasts while Longer chems is on, 5 to 100. Kept in the config for the next session.
+$action.player.storedCriticals	Stored criticals
+$action.player.storedCriticals.help	How many VATS criticals are stored while More stored criticals is on, 4 to 9999. Kept in the config for the next session.
+$player.times	×{}
 $action.player.infiniteItems	Infinite items
 $action.player.infiniteItems.help	An aid item you use comes back: stimpaks, chems, food and drinks. Reset turns it off; a load starts with it off.
 $action.player.alwaysLegendary	Always legendary drops

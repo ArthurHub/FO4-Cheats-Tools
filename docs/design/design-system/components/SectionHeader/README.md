@@ -10,5 +10,5 @@ A heading that groups rows by topic: Mods Config's section heading, unchanged.
 - **A browser page's filters** sit under one: its title sums them up ("Fallout4.esm · Weapons", "Common NPCs · as foes") and its count is how many the list holds, so folded it still says what is listed. Open by default.
 - **A list's sections** fold when the list has more than one: the item browser by type with Type All, by group with a type chosen (items in no group under Other); NPCs by kind; weathers; test cells by plugin. A list of one section has a plain heading, or none.
 - Each folds and opens on its own, and stays as left until the game quits: closing and opening the panel, or a load, keeps it. A search opens the sections with a match, and their counts are the matches.
-- **A folded section with something on** (a cheat on the Cheats page) has the amber dot after its title, so nothing on is hidden.
+- **A folded section with something on** (a cheat on the Cheats page) has the amber dot before its count, at the rule's end, so nothing on is hidden.
 - Folding only hides rows: an action on the list (Each of the listed) still covers what is folded.

@@ -53,16 +53,23 @@ namespace cheats_tools::ui
         std::vector<int> stops;
         // a muted text under the row, as what the rows above add up to, read each frame; none where empty
         std::function<std::string()> note;
+        // the switch a value row belongs to, as a cheat's magnitude under it: the row is in amber while that switch is
+        // on, and its section's count leaves it out; none for a row of its own
+        std::string under;
     };
 
     /**
      * A page of an area: its id, unique in its area, its own view where it has one, and its rows in order under it.
+     * With `foldingSections`, each section's heading folds it, with its count, and the sections `openAtFirst` names are
+     * the only ones open at first.
      */
     struct Page
     {
         std::string id;
         std::vector<PageRow> rows;
         std::shared_ptr<PageView> view;
+        bool foldingSections = false;
+        std::vector<std::string> openAtFirst;
     };
 
     /**

@@ -79,6 +79,9 @@ namespace cheats_tools
         // by the game thread as the loader writes them
         std::atomic_int chemDuration = player::CHEM_DURATION_DEFAULT;
         std::atomic_int storedCriticals = player::STORED_CRITICALS_DEFAULT;
+        void saveChemDuration(int times);
+        void saveStoredCriticals(int count);
+
         // [Cheats]: Instant terminals activates a terminal it unlocked again, so its menu opens by itself
         bool terminalOpensAgain = true;
 

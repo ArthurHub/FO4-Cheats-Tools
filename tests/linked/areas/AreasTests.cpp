@@ -167,47 +167,54 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "checkpoints" });
 }
 
-TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections")
+TEST_CASE("Areas: Player's Cheats page is the cheats in four folding sections, Common open, each magnitude under its cheat")
 {
     const Modules made;
     const auto shown = made.areas();
     const auto& cheats = areaOf(shown, "player").pages[0];
     CHECK(cheats.id == "cheats");
-    const std::vector<std::pair<std::string, std::string>> expected{
-        { areas::player::GOD_MODE, "survival" },
-        { areas::player::IMMORTAL, "survival" },
-        { areas::player::NO_RADIATION, "survival" },
-        { areas::player::INFINITE_AMMO, "ammo" },
-        { areas::player::NO_RELOAD, "ammo" },
-        { areas::player::INFINITE_AP, "ammo" },
-        { areas::player::INFINITE_FUSION_CORE, "ammo" },
-        { areas::player::INFINITE_ITEMS, "ammo" },
-        { areas::player::NO_CLIP, "movement" },
-        { areas::player::INFINITE_CARRY_WEIGHT, "movement" },
-        { areas::player::NO_FALL_DAMAGE, "movement" },
-        { areas::player::PERFECT_STEALTH, "survival" },
-        { areas::player::EASY_LOCKPICKING, "survival" },
-        { areas::player::LONGER_CHEMS, "survival" },
-        { areas::player::POWER_ARMOR_NEVER_BREAKS, "survival" },
-        { areas::player::INSTANT_TERMINALS, "survival" },
-        { areas::player::ONE_SHOT_KILL, "combat" },
-        { areas::player::ALWAYS_CRITICAL, "combat" },
+    CHECK(cheats.foldingSections);
+    CHECK(cheats.openAtFirst == std::vector<std::string>{ "common" });
+    // each row's action, section, and the cheat a magnitude is under
+    const std::vector<std::tuple<std::string, std::string, std::string>> expected{
+        { areas::player::GOD_MODE, "common", "" },
+        { areas::player::IMMORTAL, "common", "" },
+        { areas::player::INFINITE_AMMO, "common", "" },
+        { areas::player::INFINITE_AP, "common", "" },
+        { areas::player::INFINITE_CARRY_WEIGHT, "common", "" },
+        { areas::player::NO_CLIP, "common", "" },
+        { areas::player::ONE_SHOT_KILL, "common", "" },
+        { areas::player::NO_RECOIL, "common", "" },
+        { areas::player::INFINITE_ITEMS, "common", "" },
+        { areas::player::INFINITE_FUSION_CORE, "common", "" },
+        { areas::player::ALWAYS_CRITICAL, "combat", "" },
 #ifndef ENABLE_FALLOUT_VR
-        { areas::player::NO_SPREAD, "combat" },
+        { areas::player::NO_SPREAD, "combat", "" },
 #endif
-        { areas::player::NO_SWAY, "combat" },
-        { areas::player::PERFECT_VATS, "combat" },
-        { areas::player::MORE_STORED_CRITICALS, "combat" },
-        { areas::player::NO_RECOIL, "combat" },
-        { areas::player::RAPID_FIRE, "combat" },
-        { areas::player::AUTOMATIC, "combat" },
-        { areas::player::ALWAYS_LEGENDARY, "combat" },
+        { areas::player::NO_SWAY, "combat", "" },
+        { areas::player::LONGER_CHEMS, "combat", "" },
+        { areas::player::CHEM_DURATION, "combat", areas::player::LONGER_CHEMS },
+        { areas::player::PERFECT_VATS, "combat", "" },
+        { areas::player::MORE_STORED_CRITICALS, "combat", "" },
+        { areas::player::STORED_CRITICALS, "combat", areas::player::MORE_STORED_CRITICALS },
+        { areas::player::ALWAYS_LEGENDARY, "combat", "" },
+        { areas::player::NO_RELOAD, "weapons", "" },
+        { areas::player::RAPID_FIRE, "weapons", "" },
+        { areas::player::AUTOMATIC, "weapons", "" },
+        { areas::player::POWER_ARMOR_NEVER_BREAKS, "weapons", "" },
+        { areas::player::NO_RADIATION, "survival", "" },
+        { areas::player::NO_FALL_DAMAGE, "survival", "" },
+        { areas::player::PERFECT_STEALTH, "survival", "" },
+        { areas::player::EASY_LOCKPICKING, "survival", "" },
+        { areas::player::INSTANT_TERMINALS, "survival", "" },
     };
     REQUIRE(cheats.rows.size() == expected.size());
     for (std::size_t place = 0; place < expected.size(); ++place) {
-        CHECK(cheats.rows[place].actionId == expected[place].first);
-        CHECK(cheats.rows[place].section == expected[place].second);
-        CHECK(ui::rowKindOf(*made.registry.find(cheats.rows[place].actionId)) == ui::RowKind::Switch);
+        const auto& [id, section, under] = expected[place];
+        CHECK(cheats.rows[place].actionId == id);
+        CHECK(cheats.rows[place].section == section);
+        CHECK(cheats.rows[place].under == under);
+        CHECK(ui::rowKindOf(*made.registry.find(id)) == (under.empty() ? ui::RowKind::Switch : ui::RowKind::Value));
     }
 }
 

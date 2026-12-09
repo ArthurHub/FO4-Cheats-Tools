@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 
 #include "../strings/TestTexts.h"
@@ -681,6 +682,146 @@ TEST_CASE("Panel render: Actors » Spawn, All plugins by type, Humans folded, th
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("actors-spawn"));
+}
+
+namespace
+{
+    /**
+     * Player » Cheats as the mod's Player module lays it out, over actions of the test's own: each cheat a switch that is
+     * on where `on` has it, refused by its check where `blocked` has it, and each magnitude a value over its stops.
+     */
+    struct CheatsSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        std::map<std::string, bool> on;
+        std::set<std::string> blocked;
+
+        CheatsSetup()
+        {
+            test_texts::loadEnglish();
+            actions::ActionRegistry moduleRegistry;
+            actions::SessionTracker moduleTracker{ moduleRegistry };
+            ui::ToolPanel modulePanel{ moduleRegistry, moduleTracker };
+            const auto modules = areas::makeModules({ .registry = moduleRegistry, .tracker = moduleTracker, .panel = modulePanel });
+            const auto shown = areas::panelAreas(modules);
+            const auto player = std::ranges::find(shown, std::string("player"), &ui::Area::id);
+            REQUIRE(player != shown.end());
+            for (const auto& row : player->pages[0].rows) {
+                if (row.under.empty()) {
+                    addSwitch(row.actionId);
+                } else {
+                    addMagnitude(row.actionId);
+                }
+            }
+            panel.setAreas({ { .id = "favorites", .pages = { { .id = "favorites" } }, .onePage = true },
+                { .id = "items", .pages = { { .id = "browser" } } },
+                { .id = "player", .pages = { player->pages[0], { .id = "character" }, { .id = "perks" } } },
+                { .id = "navigation", .pages = { { .id = "markers" } } },
+                { .id = "world", .pages = { { .id = "time" } } },
+                { .id = "actors", .pages = { { .id = "spawn" } } },
+                { .id = "developer", .pages = { { .id = "console" } } } });
+            panel.openPage(2, 0);
+            test_panel::drawFrames(panel, 3);
+        }
+
+        void addSwitch(const std::string& id)
+        {
+            registry.add({ .id = id,
+                .actionClass = actions::ActionClass::Temporary,
+                .params = { { .name = "on", .type = actions::ParamType::Bool } },
+                .run =
+                    [this, id](const actions::Params& params) {
+                        on[id] = params.getBool("on");
+                        return actions::ActionResult::done("Switched.");
+                    },
+                .check =
+                    [this, id](const actions::Params&) {
+                        return blocked.contains(id) ? common::text("player.hook.unavailable") : std::string();
+                    },
+                .isOn =
+                    [this, id] {
+                        return on[id];
+                    },
+                .turnOff =
+                    [this, id] {
+                        on[id] = false;
+                        return actions::ActionResult::done("Off.");
+                    } });
+        }
+
+        void addMagnitude(const std::string& id)
+        {
+            const bool chems = id == "player.chemDuration";
+            const std::vector<float> stops =
+                chems ? std::vector<float>{ 5.0f, 10.0f, 25.0f, 50.0f, 100.0f } : std::vector<float>{ 4.0f, 5.0f, 10.0f, 25.0f, 100.0f, 1000.0f, 9999.0f };
+            const auto text = [chems](const float value) {
+                return chems ? std::format("\u00d7{}", static_cast<int>(value)) : std::to_string(static_cast<int>(value));
+            };
+            const actions::ValueSpec spec{ .value = chems ? 25.0f : 10.0f,
+                .min = stops.front(),
+                .max = stops.back(),
+                .detail = chems ? "(Default: \u00d75)" : "(Default: 10)",
+                .stops = stops,
+                .text = text };
+            registry.add({ .id = id,
+                .actionClass = actions::ActionClass::Persistent,
+                .params = { { .name = "value", .type = actions::ParamType::Int } },
+                .run =
+                    [](const actions::Params&) {
+                        return actions::ActionResult::done("Set.");
+                    },
+                .readValue =
+                    [spec] {
+                        return std::optional(spec);
+                    } });
+        }
+    };
+}
+
+TEST_CASE("Panel render: Player » Cheats as it first opens, God mode and Infinite ammo on, Combat folded with Longer chems on, the ray on God mode", "[.render]")
+{
+    CheatsSetup setup;
+    setup.on["player.godMode"] = true;
+    setup.on["player.infiniteAmmo"] = true;
+    setup.on["player.longerChems"] = true;
+    test_panel::pointAt(setup.panel, "row", "player.godMode");
+    WARN("Saved " << test_render::saveRender("player-cheats-first"));
+}
+
+TEST_CASE("Panel render: Player » Cheats, Combat open, Longer chems on with its duration in amber, the ray on it", "[.render]")
+{
+    CheatsSetup setup;
+    setup.on["player.godMode"] = true;
+    setup.on["player.longerChems"] = true;
+    test_panel::pressTarget(setup.panel, "row", "section:common");
+    test_panel::pressTarget(setup.panel, "row", "section:combat");
+    test_panel::pointAt(setup.panel, "row", "player.chemDuration");
+    WARN("Saved " << test_render::saveRender("player-cheats-combat"));
+}
+
+TEST_CASE("Panel render: Player » Cheats, Survival and exploration open, the hook not held, the ray on Easy lockpicking", "[.render]")
+{
+    CheatsSetup setup;
+    setup.on["player.godMode"] = true;
+    setup.on["player.longerChems"] = true;
+    for (const auto id : { "player.oneShotKill",
+             "player.alwaysCritical",
+             "player.noSpread",
+             "player.noSway",
+             "player.longerChems",
+             "player.perfectVats",
+             "player.moreStoredCriticals",
+             "player.perfectStealth",
+             "player.easyLockpicking" }) {
+        setup.blocked.insert(id);
+    }
+    test_panel::pressTarget(setup.panel, "row", "section:common");
+    test_panel::pressTarget(setup.panel, "row", "section:survival");
+    test_panel::pointAt(setup.panel, "row", "player.easyLockpicking");
+    WARN("Saved " << test_render::saveRender("player-cheats-survival"));
 }
 
 TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray on it", "[.render]")

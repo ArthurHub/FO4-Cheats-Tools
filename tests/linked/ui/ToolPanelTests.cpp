@@ -135,6 +135,107 @@ TEST_CASE("ToolPanel: a section's heading comes before its first row")
     CHECK(sections > plain + 1.0f);
 }
 
+namespace
+{
+    /**
+     * The test's areas with a page of folding sections: "first" with the switch, open at first, and "second" with the
+     * ping, folded at first.
+     */
+    void setFoldingPage(ui::ToolPanel& panel)
+    {
+        panel.setAreas({ { .id = "testing",
+                             .pages = { { .id = "folding",
+                                            .rows = { { .actionId = "test.switch", .section = "first" }, { .actionId = "test.ping", .section = "second" } },
+                                            .foldingSections = true,
+                                            .openAtFirst = { "first" } },
+                                 { .id = "other" } } },
+            { .id = "developer", .pages = { { .id = "console" } } } });
+        panel.openPage(0, 0);
+        drawFrames(panel, 2);
+    }
+}
+
+TEST_CASE("ToolPanel: a page of folding sections opens those it names, a heading's press opens or folds its section")
+{
+    TestSetup setup;
+    setFoldingPage(setup.panel);
+
+    CHECK(targetAt(ROW, "section:first"));
+    CHECK(targetAt(ROW, "section:second"));
+    CHECK(targetAt(ROW, "test.switch"));
+    CHECK_FALSE(targetAt(ROW, "test.ping"));
+
+    pressTarget(setup.panel, ROW, "section:second");
+    drawFrames(setup.panel, 2);
+    CHECK(targetAt(ROW, "test.ping"));
+
+    pressTarget(setup.panel, ROW, "section:first");
+    drawFrames(setup.panel, 2);
+    CHECK_FALSE(targetAt(ROW, "test.switch"));
+    CHECK(targetAt(ROW, "test.ping"));
+}
+
+TEST_CASE("ToolPanel: a folding section stays as left while another page is shown")
+{
+    TestSetup setup;
+    setFoldingPage(setup.panel);
+    pressTarget(setup.panel, ROW, "section:second");
+
+    setup.panel.openPage(0, 1);
+    drawFrames(setup.panel, 2);
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+
+    CHECK(targetAt(ROW, "test.ping"));
+}
+
+TEST_CASE("ToolPanel: a search shows the rows it found in a folded section, and the fold stays as it was")
+{
+    TestSetup setup;
+    setFoldingPage(setup.panel);
+
+    setup.panel.setSearchQuery("ping");
+    drawFrames(setup.panel, 2);
+    CHECK(targetAt(ROW, "test.ping"));
+
+    setup.panel.setSearchQuery("");
+    drawFrames(setup.panel, 2);
+    CHECK_FALSE(targetAt(ROW, "test.ping"));
+}
+
+TEST_CASE("ToolPanel: a switch its check refuses is disabled, a press does not run it, and the help line says why")
+{
+    TestSetup setup;
+    setup.registry.add({ .id = "test.blocked",
+        .actionClass = actions::ActionClass::Temporary,
+        .params = { { .name = "on", .type = actions::ParamType::Bool } },
+        .run =
+            [](const actions::Params&) {
+                FAIL("a disabled switch ran");
+                return actions::ActionResult::done("On.");
+            },
+        .check =
+            [](const actions::Params&) {
+                return std::string("Not available: the hook did not hold.");
+            },
+        .isOn =
+            [] {
+                return false;
+            },
+        .turnOff =
+            [] {
+                return actions::ActionResult::done("Off.");
+            } });
+    setup.panel.setAreas({ { .id = "testing", .pages = { { .id = "blocked", .rows = { { .actionId = "test.blocked" } } }, { .id = "other" } } } });
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+
+    pressTarget(setup.panel, ROW, "test.blocked");
+    pointAt(setup.panel, ROW, "test.blocked");
+
+    CHECK(setup.panel.helpLine().text().find("Not available: the hook did not hold.") != std::string::npos);
+}
+
 TEST_CASE("ToolPanel: an action row runs its action, and the help line tells its result")
 {
     TestSetup setup;

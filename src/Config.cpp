@@ -103,4 +103,24 @@ namespace cheats_tools
         areaListWidth = std::round(units * 100.0f) / 100.0f;
         saveConfigValue(PANEL_SECTION, "fAreaListWidth", areaListWidth);
     }
+
+    /**
+     * Keeps Longer chems' duration, times, at the stop nearest to it, in memory and in the file, as its row sets it. Game
+     * thread.
+     */
+    void Config::saveChemDuration(const int times)
+    {
+        chemDuration = player::nearestStop(player::CHEM_DURATION_STOPS, times);
+        saveConfigValue("Cheats", "iChemDuration", chemDuration.load());
+    }
+
+    /**
+     * Keeps More stored criticals' count, at the stop nearest to it, in memory and in the file, as its row sets it. Game
+     * thread.
+     */
+    void Config::saveStoredCriticals(const int count)
+    {
+        storedCriticals = player::nearestStop(player::STORED_CRITICALS_STOPS, count);
+        saveConfigValue("Cheats", "iStoredCriticals", storedCriticals.load());
+    }
 }

@@ -171,7 +171,8 @@ namespace cheats_tools::ui
         void drawSpawned(Drawn& drawn);
         std::string spawnHelp(const actors::Spawn& spawn) const;
         Drawn drawPage(const Area& area, const Page& page);
-        std::string drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found);
+        std::string drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, bool amber = false);
+        bool drawFoldingSection(const Area& area, const Page& page, const std::string& section, bool searching, Drawn& drawn);
         void drawConfirmation();
         void runConfirmed();
         void runNow(const std::string& actionId, const actions::ParamValues& params, const RowResultHandler& onResult);
@@ -201,6 +202,9 @@ namespace cheats_tools::ui
 
         // the amount each action row with stops has picked, by its action's id
         std::map<std::string, std::size_t> _rowStops;
+
+        // whether each folding section of a page is folded, by its section's key, kept until the game quits
+        std::map<std::string, bool> _foldedSections;
         std::optional<ShownResult> _lastResult;
 
         // an action that is on, as the front page's On now names it: what an override holds, else the action's name

@@ -30,6 +30,9 @@ namespace cheats_tools::areas::player
     using cheats_tools::player::ONE_SHOT_KILL;
     using cheats_tools::player::PERFECT_STEALTH;
     using cheats_tools::player::PERFECT_VATS;
+    // the hook cheats' magnitudes, config values set from their rows under the cheat
+    inline constexpr auto CHEM_DURATION = "player.chemDuration";
+    inline constexpr auto STORED_CRITICALS = "player.storedCriticals";
 
     // the values, persistent
     inline constexpr auto HEALTH = "player.health";
