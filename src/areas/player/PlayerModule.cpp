@@ -2,6 +2,7 @@
 
 #include "PerkActions.h"
 #include "PlayerActions.h"
+#include "WeaponActions.h"
 #include "game/EntryPointHook.h"
 #include "tool/DevBenchTool.h"
 
@@ -14,6 +15,7 @@ namespace cheats_tools::areas::player
         : AreaModule(context)
     {
         registerPlayerActions(context.registry, context.tracker.settings());
+        registerWeaponActions(context.registry, context.tracker.settings());
         registerPerkActions(context.registry);
         _perksView = std::make_shared<PerksView>(PerksHost{ .chart =
                                                                 [] {
@@ -76,6 +78,9 @@ namespace cheats_tools::areas::player
                                ui::PageRow{ .actionId = NO_SWAY, .section = "combat" },
                                ui::PageRow{ .actionId = PERFECT_VATS, .section = "combat" },
                                ui::PageRow{ .actionId = MORE_STORED_CRITICALS, .section = "combat" },
+                               ui::PageRow{ .actionId = NO_RECOIL, .section = "combat" },
+                               ui::PageRow{ .actionId = RAPID_FIRE, .section = "combat" },
+                               ui::PageRow{ .actionId = AUTOMATIC, .section = "combat" },
                            } },
                 { .id = "character", .rows = std::move(characterRows) },
                 { .id = "perks", .view = _perksView } } };
@@ -90,8 +95,10 @@ namespace cheats_tools::areas::player
             .summary = "player reads every player cheat and value",
             .description = "every player cheat and value at once, as the game has them: cheats (each on or off), health, ap and rads (current, max, "
                            "base), carryWeight (total, bonus, baseSetting), speedMult and animationMult, jumpHeight and fallHeight (their game settings), "
-                           "special (each stat), level, xp, perkPoints, survival, and heldSettings (each setting the mod "
-                           "holds and its value from before)",
+                           "special (each stat), level, xp, perkPoints, survival, magnitudes (the hook cheats'), heldSettings (each setting the mod "
+                           "holds and its value from before), and heldWeapon (the weapon in hand: name, form, ownInstance (instance data of its own, "
+                           "else its record's), gun, speed, flags, automatic, recoil (its equipped aim model's per shot) and changed (what the weapon "
+                           "cheats changed, from what), null for none)",
             .handler = [](const nlohmann::json&) {
                 return readPlayer();
             } });
@@ -161,18 +168,36 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Every cheat is off, as a load starts without them.
+     * Every cheat is off, as a load starts without them, and a weapon a cheat changed is put back.
      */
     void PlayerModule::onSessionLoaded()
     {
         player::onSessionLoaded();
+        onWeaponSessionLoaded();
     }
 
     /**
-     * The cheats refilled each frame.
+     * The cheats refilled each frame, and the weapon in hand changed as it is equipped.
      */
     void PlayerModule::onFrameUpdate()
     {
         player::onFrameUpdate();
+        onWeaponFrameUpdate();
+    }
+
+    /**
+     * The weapon in hand put back before a save is written.
+     */
+    void PlayerModule::onGameSaving()
+    {
+        onWeaponGameSaving();
+    }
+
+    /**
+     * The weapon in hand changed again after the save.
+     */
+    void PlayerModule::onGameSaved()
+    {
+        onWeaponGameSaved();
     }
 }

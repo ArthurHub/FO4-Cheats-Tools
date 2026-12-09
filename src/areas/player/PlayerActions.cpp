@@ -1,4 +1,5 @@
 #include "PlayerActions.h"
+#include "WeaponActions.h"
 
 #include <algorithm>
 #include <array>
@@ -1022,6 +1023,7 @@ namespace cheats_tools::areas::player
         for (const auto cheat : HOOK_CHEATS) {
             cheats[std::string(cheat->id.substr(cheat->id.find('.') + 1))] = isHookCheatOn(*cheat);
         }
+        addWeaponCheats(cheats);
         const auto magnitudes = magnitudesNow();
         return { { "loaded", true },
             { "survival", developer::isSurvival() },
@@ -1042,7 +1044,8 @@ namespace cheats_tools::areas::player
             { "level", p->GetLevel() },
             { "xp", p->GetActorValue(*values.experience) },
             { "perkPoints", static_cast<int>(static_cast<std::uint8_t>(p->perkCount)) },
-            { "heldSettings", held } };
+            { "heldSettings", held },
+            { "heldWeapon", readHeldWeapon() } };
     }
 
     /**

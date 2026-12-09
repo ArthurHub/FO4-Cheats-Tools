@@ -571,6 +571,13 @@ $action.player.moreStoredCriticals	More stored criticals
 $action.player.moreStoredCriticals.help	The critical meter fills as you hit and stores as many criticals as Stored criticals in Mods Config (10 at first). Reset turns it off; a load starts with it off.
 $action.player.easyLockpicking	Easy lockpicking
 $action.player.easyLockpicking.help	Any pin position opens a lock, and a lock whose pick broke can be tried again. Reset turns it off; a load starts with it off.
+$action.player.noRecoil	No recoil
+$action.player.noRecoil.help	Your weapon does not kick as it fires: the game's own recoil and kickback are held off. ROCK turns them on again, so with ROCK it changes nothing. Reset turns it off; a load starts with it off.
+$action.player.noRecoil.help.flat	The weapon in your hand does not kick as it fires, nor the next one you equip; off, it is as it was. Reset turns it off; a load starts with it off.
+$action.player.rapidFire	Rapid fire
+$action.player.rapidFire.help	The gun in your hand fires twice as fast, and the next one you equip; a melee weapon is left as it is. A weapon with no data of its own shares its record's with every copy, so while it is in your hand the copies change too. Reset turns it off; a load starts with it off.
+$action.player.automatic	Automatic
+$action.player.automatic.help	The gun in your hand fires as long as you hold the trigger, and the next one you equip. A weapon with no data of its own shares its record's with every copy, so while it is in your hand the copies change too. Reset turns it off; a load starts with it off.
 $action.player.infiniteAmmo	Infinite ammo
 $action.player.infiniteAmmo.help	The ammo you fire, grenades and mines too, stays at its count, at least a magazine. God mode does it too. Reset turns it off; a load starts with it off.
 $action.player.noReload	No reload

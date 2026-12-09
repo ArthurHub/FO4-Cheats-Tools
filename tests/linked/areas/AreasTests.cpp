@@ -15,6 +15,7 @@
 #include "areas/items/ItemActions.h"
 #include "areas/navigation/NavigationActions.h"
 #include "areas/player/PlayerActions.h"
+#include "areas/player/WeaponActions.h"
 #include "areas/world/DifficultyActions.h"
 #include "areas/world/WeatherActions.h"
 #include "areas/world/WorldActions.h"
@@ -191,6 +192,9 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
         { areas::player::NO_SWAY, "combat" },
         { areas::player::PERFECT_VATS, "combat" },
         { areas::player::MORE_STORED_CRITICALS, "combat" },
+        { areas::player::NO_RECOIL, "combat" },
+        { areas::player::RAPID_FIRE, "combat" },
+        { areas::player::AUTOMATIC, "combat" },
     };
     REQUIRE(cheats.rows.size() == expected.size());
     for (std::size_t place = 0; place < expected.size(); ++place) {

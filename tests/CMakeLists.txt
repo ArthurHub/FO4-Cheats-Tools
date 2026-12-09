@@ -33,6 +33,7 @@ add_executable(${PROJECT_NAME}_tests
   navigation/MarkerListTests.cpp
   player/HookCheatsTests.cpp
   player/PerkChartTests.cpp
+  player/WeaponCheatsTests.cpp
   search/SearchTests.cpp
   session/CheckpointsTests.cpp
   ui/FavoriteStarsTests.cpp
@@ -62,6 +63,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/navigation/MarkerList.cpp
   ${SOURCE_DIR}/player/HookCheats.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
+  ${SOURCE_DIR}/player/WeaponCheats.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
   ${SOURCE_DIR}/ui/FavoriteStars.cpp
@@ -180,6 +182,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/player/PerksView.cpp
   ${SOURCE_DIR}/areas/player/PlayerActions.cpp
   ${SOURCE_DIR}/areas/player/PlayerModule.cpp
+  ${SOURCE_DIR}/areas/player/WeaponActions.cpp
   ${SOURCE_DIR}/areas/world/DifficultyActions.cpp
   ${SOURCE_DIR}/areas/world/WeatherActions.cpp
   ${SOURCE_DIR}/areas/world/WeatherView.cpp
@@ -201,6 +204,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/navigation/MarkerList.cpp
   ${SOURCE_DIR}/player/HookCheats.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
+  ${SOURCE_DIR}/player/WeaponCheats.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
   ${SOURCE_DIR}/session/CheckpointsFile.cpp

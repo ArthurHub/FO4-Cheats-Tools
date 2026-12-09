@@ -67,6 +67,15 @@ namespace cheats_tools::areas
         virtual void onFrameUpdate()
         {}
 
+        // F4SE's pre-save message, on the thread that saves, before the save is written: what the save must not keep is
+        // put back
+        virtual void onGameSaving()
+        {}
+
+        // on the frame after a save is written: what was put back for it is changed again
+        virtual void onGameSaved()
+        {}
+
     protected:
         ModuleContext _context;
     };
