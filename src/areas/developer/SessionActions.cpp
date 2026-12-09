@@ -194,14 +194,12 @@ namespace
      * knows the character when the save loads. The name is kept as typed, else it is where the player is; a name whose
      * file a save has already gets " 2", " 3", so no save is written over. The game saves on a later frame, so the result is pending
      * until F4SE says a save of that name is done, and then kept as a checkpoint, with the character, place and times
-     * of the moment it was asked for. Refused in a Survival save, which saves only in a bed.
+     * of the moment it was asked for. A Survival save saves here too: the mod does not keep the game's rule that
+     * Survival saves only in a bed.
      */
     ActionResult saveGame(const Params& params)
     {
         using namespace cheats_tools::areas;
-        if (developer::isSurvival()) {
-            return ActionResult::refused(common::text("session.save.survival"));
-        }
         const auto& given = params.getString("name");
         const auto cleaned = developer::cleanSaveName(given.empty() ? navigation::placeNameHere() : given);
         if (cleaned.empty()) {

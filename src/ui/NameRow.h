@@ -22,7 +22,7 @@ namespace cheats_tools::ui
         int maxLength = 40;
         f4cf::imgui::controls::Mark mark = f4cf::imgui::controls::Mark::None;
 
-        // dimmed, its field and button pressed by nothing, while the help line still tells it, as Save here in Survival
+        // dimmed, its field and button pressed by nothing, while the help line still tells it, as a row whose action cannot run now
         bool disabled = false;
 
         // characters the name never keeps, dropped as the edit is written (a save's '-' and '_')

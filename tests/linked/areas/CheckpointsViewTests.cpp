@@ -35,7 +35,6 @@ namespace
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
         std::string playerId = "8B197FC5";
-        bool survival = false;
         std::vector<Checkpoint> file{
             { .name = "Combat test", .playerId = "8B197FC5", .place = "Corvega Assembly Plant", .gameTime = "2287-10-23T21:14", .saved = "2026-12-06T09:41:00" },
             { .name = "Lighting test", .playerId = "8B197FC5", .place = "Sanctuary Hills", .gameTime = "2287-10-22T08:00", .saved = "2026-12-05T20:10:00" },
@@ -92,10 +91,6 @@ namespace
                 .saves =
                     [this] {
                         return saves;
-                    },
-                .saveBlocked =
-                    [this] {
-                        return survival;
                     },
                 .run =
                     [this](const std::string& id, const actions::ParamValues& params, ui::RowResultHandler onResult) {
@@ -202,22 +197,6 @@ TEST_CASE("CheckpointsView: Cancel deletes nothing, and the help line on Delete 
     CHECK(pressTarget(setup.panel, BUTTON, common::text("confirm.cancel")));
     drawFrames(setup.panel, 2);
     CHECK(setup.shownNames() == std::vector<std::string>{ "Combat test", "Lighting test", "New game" });
-}
-
-TEST_CASE("CheckpointsView: in a Survival save Save here saves nothing and says why, and Load still runs")
-{
-    TestSetup setup;
-    setup.survival = true;
-    drawFrames(setup.panel, 2);
-
-    pressTarget(setup.panel, BUTTON, "checkpoints.here/Save");
-    drawFrames(setup.panel, 2);
-    CHECK(setup.file.size() == 5);
-    pointAt(setup.panel, ROW, "checkpoints.here");
-    CHECK(setup.panel.helpLine().text().find("Not available: a Survival save saves only in a bed.") != std::string::npos);
-
-    setup.pressLoad("checkpoint:Lighting test (_8B197FC5)");
-    CHECK(setup.loaded == std::vector<std::string>{ "Lighting test (_8B197FC5)" });
 }
 
 TEST_CASE("CheckpointsView: the help line says where it was made, the game's time, when it was saved and what Load does")

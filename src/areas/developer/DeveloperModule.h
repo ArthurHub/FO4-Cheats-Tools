@@ -3,14 +3,15 @@
 #include <memory>
 
 #include "CheckpointsView.h"
+#include "SavesView.h"
 #include "areas/AreaModule.h"
 #include "console/ConsoleView.h"
 
 namespace cheats_tools::areas::developer
 {
     /**
-     * Developer: the session's actions (Where am I, Save, Load, Rerun), the console, and the Console and Checkpoints
-     * pages' views.
+     * Developer: the session's actions (Where am I, Save, Load, Delete, Rerun), the console, the Console and Checkpoints
+     * pages' views, and the front page's Saves.
      */
     class DeveloperModule : public AreaModule
     {
@@ -25,5 +26,8 @@ namespace cheats_tools::areas::developer
 
         // the Checkpoints page's view, which keeps Save here's name and the last results while the panel is closed
         std::shared_ptr<CheckpointsView> _checkpointsView;
+
+        // the front page's Saves, which keeps Save here's name and the last Load's result while the panel is closed
+        std::shared_ptr<SavesView> _savesView;
     };
 }

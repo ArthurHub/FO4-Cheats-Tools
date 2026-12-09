@@ -3,8 +3,10 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <imgui.h>
@@ -82,6 +84,12 @@ namespace cheats_tools::ui
             _actions = std::move(actions);
         }
 
+        // the front page's Saves, its last section, which the Developer area draws: none leaves it out
+        void setSavesView(std::shared_ptr<PageView> view)
+        {
+            _savesView = std::move(view);
+        }
+
         // the area list's width, in the panel's pixels, `theme::NAV_WIDTH` until told another
         void setAreaListWidth(const float width)
         {
@@ -93,6 +101,7 @@ namespace cheats_tools::ui
         void reset();
         bool openFrontPage();
         bool openPage(std::size_t area, std::size_t page);
+        bool openPageById(std::string_view areaId, std::string_view pageId);
         void setSearchQuery(std::string query);
         actions::ActionResult resetAll();
         void showResult(const std::string& actionId, actions::ActionResult result);
@@ -180,6 +189,7 @@ namespace cheats_tools::ui
         actions::ActionRegistry& _registry;
         actions::SessionTracker& _tracker;
         std::vector<Area> _areas;
+        std::shared_ptr<PageView> _savesView;
         PanelActions _actions;
         float _areaListWidth = theme::NAV_WIDTH;
         Navigation _navigation;

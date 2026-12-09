@@ -223,7 +223,7 @@ The mod knows what it created and what it changed in this session, so a test can
 | Spawn registry | Every reference the mod spawned in this session, with its base record, where it was placed and how; on the front page, a row per spawn | New | 6 ✓ |
 | Remove spawned | Remove one spawn from the front page, or every one with devbench; one reference with the target actions (15) | New | 6 ✓ |
 | Reset | Every temporary change off: the cheats, the overrides released ([classes](#operation-classes)) | New | 8 ✓ |
-| Checkpoints | Named saves made from the panel (Save here, on Developer » Checkpoints and the front page), listed newest first for the character loaded and loaded from the panel: the way back from what Reset does not undo. A test is set up by hand once and saved; loading the save starts it again, and is its cleanup, with what is on and the game settings the mod sets kept on. Named as typed, the place where left empty, never written over; each listed with when it was saved, beside Delete, which asks first, and Load; disabled in Survival | New | 10 |
+| Checkpoints | Named saves made from the panel (Save here, on Developer » Checkpoints and the front page), listed newest first for the character loaded and loaded from the panel: the way back from what Reset does not undo. A test is set up by hand once and saved; loading the save starts it again, and is its cleanup, with what is on and the game settings the mod sets kept on. Named as typed, the place where left empty, never written over; each listed with when it was saved, beside Delete, which asks first, and Load; in a Survival save too | New | 10 ✓ |
 
 Examples of a test set up once and kept as a checkpoint, from the author's own mods:
 

@@ -12,7 +12,8 @@ namespace cheats_tools::areas::developer
 {
     /**
      * Registers the area's actions, and makes the Console page's view over the game's console, its history and shortcuts
-     * in files of the mod's folder, and the Checkpoints page's over the checkpoints file and the saves folder.
+     * in files of the mod's folder, the Checkpoints page's over the checkpoints file and the saves folder, and the front
+     * page's Saves over the same, which it gives the panel.
      */
     DeveloperModule::DeveloperModule(const ModuleContext& context)
         : AreaModule(context)
@@ -34,13 +35,17 @@ namespace cheats_tools::areas::developer
             .lines = &f4cf::game::console::lines(),
             .historyFile = modFolder() / "ConsoleHistory.txt",
             .shortcutsFile = modFolder() / console::SHORTCUTS_FILE });
-        _checkpointsView = std::make_shared<CheckpointsView>(CheckpointsHost{ .read = readCheckpointsFile,
+        const CheckpointsHost checkpoints{ .read = readCheckpointsFile,
             .playerId = currentPlayerIdText,
             .saves = savedGames,
-            .saveBlocked = isSurvival,
             .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                 _context.panel.runRow(actionId, params, std::move(onResult));
-            } });
+            } };
+        _checkpointsView = std::make_shared<CheckpointsView>(checkpoints);
+        _savesView = std::make_shared<SavesView>(checkpoints, [this] {
+            _context.panel.openPageById("developer", "checkpoints");
+        });
+        context.panel.setSavesView(_savesView);
     }
 
     /**

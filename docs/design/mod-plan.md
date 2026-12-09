@@ -57,7 +57,7 @@ What each milestone holds:
 | # | Milestone | Done when | Status |
 | --- | --- | --- | --- |
 | 9 | Mods and legendary | A mod of the load order is attached to the held weapon, a legendary effect added; a power armor set is placed ready to enter | done |
-| 10 | Checkpoints | A test set up by hand is saved under a name from the panel; loading it from the panel starts the test again, with its cheats, overrides and game settings still on; no action offers Save first | todo |
+| 10 | Checkpoints | A test set up by hand is saved under a name from the panel; loading it from the panel starts the test again, with its cheats, overrides and game settings still on; no action offers Save first | done |
 | 11 | Entry-point cheats | The cheats milestone 11 adds to Player » Cheats turn on and off, the page in four sections with Common first, each listed on the front page while on; always critical, no spread, no sway, perfect VATS, more stored criticals, chem strength, easy lockpicking and no limit on placed mines through one hook that costs nothing while they are off ([open](open-questions.md#dll-only)) | todo |
 | 12 | Debug views | The bounds, axes and names of nearby references are drawn in the world, each a switch listed on the front page while on; the damage of each hit shows as it happens | todo |
 | 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | todo |

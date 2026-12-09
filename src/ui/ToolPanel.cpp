@@ -421,8 +421,9 @@ namespace cheats_tools::ui
 
     /**
      * The front page: On now, each cheat on with its own Turn off and each override held, named by what it holds, with
-     * Release; then the last action (drawLastAction); then what the mod spawned this session (drawSpawned). A section
-     * with nothing in it says so. The saves come with their milestone. Reset all is devbench's `reset`, with no row.
+     * Release; then the last action (drawLastAction); then what the mod spawned this session (drawSpawned); then the
+     * Saves, the view the Developer area gives (setSavesView). A section with nothing in it says so. Reset all is
+     * devbench's `reset`, with no row.
      */
     ToolPanel::Drawn ToolPanel::drawFrontPage()
     {
@@ -465,6 +466,11 @@ namespace cheats_tools::ui
 
         drawLastAction(drawn);
         drawSpawned(drawn);
+        if (_savesView) {
+            if (auto pointed = _savesView->draw(controls::rowWidth(), ImGui::GetContentRegionAvail().y)) {
+                drawn.pointed = std::move(pointed);
+            }
+        }
         return drawn;
     }
 
@@ -1027,6 +1033,24 @@ namespace cheats_tools::ui
     }
 
     /**
+     * Opens a page by its area's id and its own, as a press on a row that leads to another page does (the front page's
+     * Every checkpoint), so the press counts as acted. One the panel does not have changes nothing. Returns whether
+     * another page is shown.
+     */
+    bool ToolPanel::openPageById(const std::string_view areaId, const std::string_view pageId)
+    {
+        for (std::size_t area = 0; area < _areas.size(); ++area) {
+            for (std::size_t page = 0; page < _areas[area].pages.size(); ++page) {
+                if (_areas[area].id == areaId && _areas[area].pages[page].id == pageId && openPage(area, page)) {
+                    _pressActed = true;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * A press on the page already shown, in the search's results: the page is shown again, as if just opened, so a view
      * takes the search as one opening it does (Items » Browser sets From and Type to All, as the area list counted).
      * Nothing outside a search, where the press is on the page the panel shows. Returns whether it was shown again.
@@ -1054,7 +1078,11 @@ namespace cheats_tools::ui
             stars->refresh();
         }
         const auto& selection = _navigation.selection();
-        if (!selection.isFrontPage() && *selection.area < _areas.size() && selection.page < _areas[*selection.area].pages.size()) {
+        if (selection.isFrontPage()) {
+            if (_savesView) {
+                _savesView->shown(!search::SearchQuery(_query).empty());
+            }
+        } else if (*selection.area < _areas.size() && selection.page < _areas[*selection.area].pages.size()) {
             if (const auto& view = _areas[*selection.area].pages[selection.page].view) {
                 view->shown(!search::SearchQuery(_query).empty());
             }
@@ -1078,6 +1106,9 @@ namespace cheats_tools::ui
                     page.view->textsChanged();
                 }
             }
+        }
+        if (_savesView) {
+            _savesView->textsChanged();
         }
         _searchStale = true;
         _lastActionStale = true;

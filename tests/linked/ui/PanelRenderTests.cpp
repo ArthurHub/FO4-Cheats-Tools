@@ -17,6 +17,7 @@
 #include "areas/Areas.h"
 #include "areas/actors/NpcSpawnView.h"
 #include "areas/developer/CheckpointsView.h"
+#include "areas/developer/SavesView.h"
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/ConsoleView.h"
 #include "areas/favorites/FavoriteActions.h"
@@ -330,6 +331,47 @@ TEST_CASE("Panel render: the front page, a spawn as the last action, the ray on 
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("front-page-last-action"));
+}
+
+TEST_CASE("Panel render: the front page's Saves, the newest checkpoint with Load, the ray on it", "[.render]")
+{
+    test_panel::PanelContext context;
+    test_texts::loadEnglish();
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    const areas::developer::CheckpointsHost host{ .read =
+                                                      [] {
+                                                          return session::CheckpointsRead{ .checkpoints = {
+                                                                                               { .name = "Lighting test",
+                                                                                                   .playerId = "8B197FC5",
+                                                                                                   .place = "Sanctuary Hills",
+                                                                                                   .gameTime = "2287-10-22T08:00",
+                                                                                                   .saved = "2026-12-05T20:10:00" },
+                                                                                               { .name = "Combat test",
+                                                                                                   .playerId = "8B197FC5",
+                                                                                                   .place = "Corvega Assembly Plant",
+                                                                                                   .gameTime = "2287-10-23T21:14",
+                                                                                                   .saved = "2026-12-06T09:41:00" },
+                                                                                           } };
+                                                      },
+        .playerId =
+            [] {
+                return std::string("8B197FC5");
+            },
+        .saves =
+            [] {
+                return std::vector<std::string>{ "Combat test (_8B197FC5)", "Lighting test (_8B197FC5)" };
+            } };
+    panel.setSavesView(std::make_shared<areas::developer::SavesView>(host, nullptr));
+    panel.setAreas(frontPageAreas());
+    test_panel::drawFrames(panel, 2);
+    const auto at = test_panel::targetAt("row", "checkpoint:Combat test (_8B197FC5)");
+    REQUIRE(at);
+    for (int i = 0; i < 3; ++i) {
+        test_panel::drawFrame(panel, ImVec2(at->x - 200.0f, at->y));
+    }
+    WARN("Saved " << test_render::saveRender("front-page-saves"));
 }
 
 namespace
@@ -1001,7 +1043,7 @@ namespace
 {
     /**
      * Developer » Checkpoints as the design's preview has it: five saves of the character, the newest first, the panel's
-     * other areas before it; in a Survival save where `survival`.
+     * other areas before it.
      */
     struct CheckpointsRender
     {
@@ -1009,7 +1051,6 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        bool survival = false;
         std::shared_ptr<areas::developer::CheckpointsView> view;
 
         CheckpointsRender()
@@ -1037,10 +1078,6 @@ namespace
                                 "Weapons range (_8B197FC5)",
                                 "Sanctuary Hills settlement test (_8B197FC5)",
                                 "Corvega Assembly Plant (_8B197FC5)" };
-                        },
-                    .saveBlocked =
-                        [this] {
-                            return survival;
                         },
                     .run =
                         [this](const std::string& id, const actions::ParamValues& params, ui::RowResultHandler onResult) {
@@ -1079,19 +1116,6 @@ TEST_CASE("Panel render: Developer » Checkpoints, five saves, the ray on Combat
         test_panel::drawFrame(render.panel, ImVec2(at->x - 200.0f, at->y));
     }
     WARN("Saved " << test_render::saveRender("developer-checkpoints"));
-}
-
-TEST_CASE("Panel render: Developer » Checkpoints in a Survival save, the ray on Save here", "[.render]")
-{
-    CheckpointsRender render;
-    render.survival = true;
-    test_panel::drawFrames(render.panel, 2);
-    const auto at = test_panel::targetAt("row", "checkpoints.here");
-    REQUIRE(at);
-    for (int frame = 0; frame < 3; ++frame) {
-        test_panel::drawFrame(render.panel, *at);
-    }
-    WARN("Saved " << test_render::saveRender("developer-checkpoints-survival"));
 }
 
 TEST_CASE("Panel render: Developer » Checkpoints, Delete on Combat test asking, the ray on Cancel", "[.render]")
