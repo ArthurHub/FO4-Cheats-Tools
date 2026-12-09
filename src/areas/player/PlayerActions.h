@@ -6,6 +6,7 @@
 
 #include "actions/ActionRegistry.h"
 #include "actions/HeldSettings.h"
+#include "player/HookCheats.h"
 
 namespace cheats_tools::areas::player
 {
@@ -19,9 +20,16 @@ namespace cheats_tools::areas::player
     inline constexpr auto INFINITE_AP = "player.infiniteAP";
     inline constexpr auto INFINITE_CARRY_WEIGHT = "player.infiniteCarryWeight";
     inline constexpr auto NO_FALL_DAMAGE = "player.noFallDamage";
-    // through the perk entry-point hook
-    inline constexpr auto NO_SPREAD = "player.noSpread";
-    inline constexpr auto PERFECT_STEALTH = "player.perfectStealth";
+    // through the perk entry-point hook, the plain-std table's (player/HookCheats)
+    using cheats_tools::player::ALWAYS_CRITICAL;
+    using cheats_tools::player::EASY_LOCKPICKING;
+    using cheats_tools::player::LONGER_CHEMS;
+    using cheats_tools::player::MORE_STORED_CRITICALS;
+    using cheats_tools::player::NO_SPREAD;
+    using cheats_tools::player::NO_SWAY;
+    using cheats_tools::player::ONE_SHOT_KILL;
+    using cheats_tools::player::PERFECT_STEALTH;
+    using cheats_tools::player::PERFECT_VATS;
 
     // the values, persistent
     inline constexpr auto HEALTH = "player.health";
@@ -48,4 +56,5 @@ namespace cheats_tools::areas::player
     void onFrameUpdate();
     void onSessionLoaded();
     nlohmann::json readPlayer();
+    nlohmann::json readActiveEffects(const nlohmann::json& args);
 }

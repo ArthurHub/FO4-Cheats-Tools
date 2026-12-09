@@ -129,6 +129,15 @@ bConsoleInSurvival = false
 bSpecialCapAt11 = true
 
 
+[Cheats]
+
+# Longer chems: how many times longer a chem lasts while it is on: 5, 10, 25, 50 or 100.
+iChemDuration = 5
+
+# More stored criticals: how many VATS criticals are stored while it is on: 4, 5, 10, 25, 100, 1000 or 9999.
+iStoredCriticals = 10
+
+
 [Items]
 
 # How many magazines of its ammo come with a weapon you add from the panel, once per Add: 5 magazines of

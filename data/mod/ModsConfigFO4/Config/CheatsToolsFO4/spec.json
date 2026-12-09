@@ -99,6 +99,91 @@
     },
     {
       "type": "section",
+      "text": "$config.section.cheats",
+      "content": [
+        {
+          "type": "stepper",
+          "valueType": "int",
+          "text": "$config.chemDuration",
+          "help": "$config.chemDuration.help",
+          "default": 5,
+          "valueOptions": {
+            "options": [
+              {
+                "value": 5,
+                "text": "$config.chemDuration.5"
+              },
+              {
+                "value": 10,
+                "text": "$config.chemDuration.10"
+              },
+              {
+                "value": 25,
+                "text": "$config.chemDuration.25"
+              },
+              {
+                "value": 50,
+                "text": "$config.chemDuration.50"
+              },
+              {
+                "value": 100,
+                "text": "$config.chemDuration.100"
+              }
+            ]
+          },
+          "storage": {
+            "path": ["Cheats", "iChemDuration"]
+          }
+        },
+        {
+          "type": "stepper",
+          "valueType": "int",
+          "text": "$config.storedCriticals",
+          "help": "$config.storedCriticals.help",
+          "default": 10,
+          "valueOptions": {
+            "options": [
+              {
+                "value": 4,
+                "text": "$config.storedCriticals.4"
+              },
+              {
+                "value": 5,
+                "text": "$config.storedCriticals.5"
+              },
+              {
+                "value": 10,
+                "text": "$config.storedCriticals.10"
+              },
+              {
+                "value": 25,
+                "text": "$config.storedCriticals.25"
+              },
+              {
+                "value": 100,
+                "text": "$config.storedCriticals.100"
+              },
+              {
+                "value": 1000,
+                "text": "$config.storedCriticals.1000"
+              },
+              {
+                "value": 9999,
+                "text": "$config.storedCriticals.9999"
+              }
+            ]
+          },
+          "storage": {
+            "path": ["Cheats", "iStoredCriticals"]
+          }
+        }
+      ]
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "section",
       "text": "$config.section.items",
       "content": [
         {

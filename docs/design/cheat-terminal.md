@@ -64,8 +64,8 @@ Each cheat is a switch that shows whether it is on; a cheat with a magnitude has
 
 | Group | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Inventory [12] | Infinite ammo; infinite grenades; infinite carry weight (not with Change Carry Weight); infinite thrown mines; always get legendary items; infinite items (consumed items come back, but a list of banned items) | As in CT |
-| Gameplay [22] | God mode; one-shot kill; infinite AP; no spread; no sway; always critical; chem strength ×5 to ×100; infinite power armor battery; player essential; no time passes on fast travel | As in CT; chem strength is Longer chems, as its perk lengthens a chem (`kModifyPositiveChemDuration`) |
+| Inventory [12] | Infinite ammo; infinite grenades; infinite carry weight (not with Change Carry Weight); infinite thrown mines; always get legendary items; infinite items (consumed items come back, but a list of banned items) | As in CT, but infinite thrown mines: its perk raises `kModifyMaxPlaceableMines`, whose one use is Skyrim's rune limit, so Fallout 4 has no mine limit to lift |
+| Gameplay [22] | God mode; one-shot kill; infinite AP; no spread; no sway; always critical; chem strength ×5 to ×100; infinite power armor battery; player essential; no time passes on fast travel | As in CT; chem strength is Longer chems, through Mod Spell Duration for a chem as vanilla Chemist: Cheat Terminal's perk multiplies `kModifyPositiveChemDuration`, where the game passes 0, and does nothing |
 | Sneaking [6] | Easy lockpicking (any pin position opens); instantly unlock terminals, with a reactivation setting; perfect stealth | As in CT |
 | VATS [4] | Perfect VATS accuracy; more stored critical hits (4 to 9999) | As in CT |
 | Weapon | Cheat Terminal's own No Recoil, Rapid Fire and Automatic mods and their combinations, under Items and Equipment → Mods → Custom | Replaced: a switch each that changes the held weapon, applied again on each equip and load |

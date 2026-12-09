@@ -31,6 +31,7 @@ add_executable(${PROJECT_NAME}_tests
   items/PowerArmorSetsTests.cpp
   navigation/BookmarksTests.cpp
   navigation/MarkerListTests.cpp
+  player/HookCheatsTests.cpp
   player/PerkChartTests.cpp
   search/SearchTests.cpp
   session/CheckpointsTests.cpp
@@ -59,6 +60,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/items/PowerArmorSets.cpp
   ${SOURCE_DIR}/navigation/Bookmarks.cpp
   ${SOURCE_DIR}/navigation/MarkerList.cpp
+  ${SOURCE_DIR}/player/HookCheats.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
@@ -197,6 +199,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/items/PowerArmorSets.cpp
   ${SOURCE_DIR}/navigation/Bookmarks.cpp
   ${SOURCE_DIR}/navigation/MarkerList.cpp
+  ${SOURCE_DIR}/player/HookCheats.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp

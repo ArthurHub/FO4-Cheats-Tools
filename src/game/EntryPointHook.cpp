@@ -5,6 +5,7 @@
 #include <bit>
 #include <cstring>
 #include <format>
+#include <intrin.h>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -15,6 +16,8 @@ using json = nlohmann::json;
 namespace
 {
     using cheats_tools::game::entry_points::EntryPoint;
+    using cheats_tools::player::ResultCondition;
+    using cheats_tools::player::ResultMode;
 
     // the entry points the engine has: HandleEntryPoint returns at once for one at or past it (cmp ebx, 0x9E)
     constexpr std::uint32_t ENTRY_POINT_COUNT = 0x9E;
@@ -84,18 +87,25 @@ namespace
     // a result set for the player or a watch on: the one flag the detour reads while neither is
     std::atomic<bool> g_active{ false };
 
-    // the player's results, by entry point: set, and the float's bits
+    // the player's results, by entry point: set, the float's bits, how it meets the game's and when it applies
     std::array<std::atomic<bool>, ENTRY_POINT_COUNT> g_resultSet{};
     std::array<std::atomic<std::uint32_t>, ENTRY_POINT_COUNT> g_resultBits{};
+    std::array<std::atomic<ResultMode>, ENTRY_POINT_COUNT> g_resultModes{};
+    std::array<std::atomic<ResultCondition>, ENTRY_POINT_COUNT> g_resultConditions{};
+
+    // ObjectTypeChem, the keyword a chem's ALCH record has (Fallout4.esm KYWD 0x0F4AE7; Buffout and Jet have it)
+    constexpr RE::TESFormID CHEM_KEYWORD = 0x0F4AE7;
     std::atomic<int> g_resultsSet{ 0 };
 
     /**
-     * One call the watch keeps: the perk owner, and the result before the call, after the original, and as the detour
-     * leaves it.
+     * One call the watch keeps: the perk owner, where it was called from, and the result before the call, after the
+     * original, and as the detour leaves it.
      */
     struct WatchedCall
     {
         std::uint32_t owner = 0;
+        // the return address of the call into HandleEntryPoint, as an RVA, to find the code that reads the result
+        std::uintptr_t caller = 0;
         std::optional<float> before;
         std::optional<float> after;
         std::optional<float> final;
@@ -230,26 +240,34 @@ namespace
     }
 
     /**
-     * A filter argument as a form, empty where it is not one: the engine passes each as a pointer to a pointer to the
-     * form (DetectionManager::CanRunDetection builds them on its stack), so the form is the pointer the argument points
-     * to, taken where the game finds a form of its form ID at that very address.
+     * The form a filter argument points to, none where it is not one: the engine passes each as a pointer to a pointer
+     * to the form (DetectionManager::CanRunDetection builds them on its stack), so the form is the pointer the argument
+     * points to, taken where the game finds a form of its form ID at that very address.
      */
-    std::string formOfArgument(const void* argument)
+    RE::TESForm* formAtArgument(const void* argument)
     {
         std::uintptr_t pointer = 0;
         if (!argument || !readPointerGuarded(static_cast<const std::uintptr_t*>(argument), &pointer) || pointer < 0x10000) {
-            return {};
+            return nullptr;
         }
         std::uintptr_t idWord = 0;
         if (!readPointerGuarded(reinterpret_cast<const std::uintptr_t*>(pointer + FORM_ID_OFFSET), &idWord)) {
+            return nullptr;
+        }
+        const auto form = RE::TESForm::GetFormByID(static_cast<std::uint32_t>(idWord));
+        return form && reinterpret_cast<std::uintptr_t>(form) == pointer ? form : nullptr;
+    }
+
+    /**
+     * A filter argument as text for the watch, its form ID and type, empty where it is not a form.
+     */
+    std::string formOfArgument(const void* argument)
+    {
+        const auto form = formAtArgument(argument);
+        if (!form) {
             return {};
         }
-        const auto formId = static_cast<std::uint32_t>(idWord);
-        const auto form = RE::TESForm::GetFormByID(formId);
-        if (!form || reinterpret_cast<std::uintptr_t>(form) != pointer) {
-            return {};
-        }
-        auto text = std::format("{:08X} type {}", formId, static_cast<int>(form->GetFormType()));
+        auto text = std::format("{:08X} type {}", form->GetFormID(), static_cast<int>(form->GetFormType()));
         if (const auto reference = form->As<RE::TESObjectREFR>(); reference && reference->data.objectReference) {
             const auto base = reference->data.objectReference;
             text += std::format(" base {:08X} type {}", base->GetFormID(), static_cast<int>(base->GetFormType()));
@@ -272,11 +290,34 @@ namespace
     }
 
     /**
+     * Whether a result's condition holds for a call: always, or, for a chem's, the first filter argument after the owner
+     * is a chem, an ALCH with the ObjectTypeChem keyword (Mod Spell Duration passes the spell there, then the target).
+     */
+    bool conditionHolds(const ResultCondition condition, const std::array<void*, FORWARDED_ARGUMENTS>& arguments)
+    {
+        if (condition == ResultCondition::Always) {
+            return true;
+        }
+        const auto form = formAtArgument(arguments[2]);
+        const auto keywords = form && form->IsAlchemyItem() ? form->As<RE::BGSKeywordForm>() : nullptr;
+        return keywords && keywords->HasKeywordID(CHEM_KEYWORD);
+    }
+
+    /**
+     * The player's result for an entry point, written over the game's or multiplying it.
+     */
+    void applyPlayerResult(const std::uint32_t entryPoint, float& result)
+    {
+        const auto value = std::bit_cast<float>(g_resultBits[entryPoint].load(std::memory_order_relaxed));
+        result = g_resultModes[entryPoint].load(std::memory_order_relaxed) == ResultMode::Multiply ? result * value : value;
+    }
+
+    /**
      * The detour's work while a result is set or a watch is on: the original runs, then a float result set for the
      * player is written over what it left, where the player is the perk owner. A watched entry point keeps its counts
      * and its last calls.
      */
-    void handleActive(const std::uint32_t entryPoint, RE::Actor* owner, const std::array<void*, FORWARDED_ARGUMENTS>& arguments)
+    void handleActive(const std::uint32_t entryPoint, RE::Actor* owner, const std::array<void*, FORWARDED_ARGUMENTS>& arguments, const std::uintptr_t caller)
     {
         const auto index = resultIndex(entryPoint);
         const auto row = entryPointTable();
@@ -290,6 +331,7 @@ namespace
         WatchedCall call;
         if (watched) {
             call.owner = owner ? owner->GetFormID() : 0;
+            call.caller = caller - REL::Module::get().base();
             call.before = readFloat(result);
             const auto filters = index >= 0 ? static_cast<std::size_t>(index) : FORWARDED_ARGUMENTS;
             for (std::size_t i = 0; i < call.arguments.size(); ++i) {
@@ -306,8 +348,9 @@ namespace
         if (watched) {
             call.after = readFloat(result);
         }
-        if (result && player && entryPoint < ENTRY_POINT_COUNT && g_resultSet[entryPoint].load(std::memory_order_relaxed)) {
-            *static_cast<float*>(result) = std::bit_cast<float>(g_resultBits[entryPoint].load(std::memory_order_relaxed));
+        if (result && player && entryPoint < ENTRY_POINT_COUNT && g_resultSet[entryPoint].load(std::memory_order_relaxed) &&
+            conditionHolds(g_resultConditions[entryPoint].load(std::memory_order_relaxed), arguments)) {
+            applyPlayerResult(entryPoint, *static_cast<float*>(result));
         }
         if (watched) {
             call.final = readFloat(result);
@@ -325,7 +368,8 @@ namespace
 
     /**
      * The detour on BGSEntryPoint::HandleEntryPoint, which every perk entry point goes through, very often: with no
-     * result set and no watch on it tests one flag and calls the original.
+     * result set and no watch on it tests one flag and calls the original. The function's entry jumps here, so the
+     * return address is its caller's.
      */
     void detour(const std::uint32_t entryPoint, RE::Actor* owner, void* a3, void* a4, void* a5, void* a6, void* a7, void* a8)
     {
@@ -333,7 +377,7 @@ namespace
             g_original(entryPoint, owner, a3, a4, a5, a6, a7, a8);
             return;
         }
-        handleActive(entryPoint, owner, { nullptr, owner, a3, a4, a5, a6, a7, a8 });
+        handleActive(entryPoint, owner, { nullptr, owner, a3, a4, a5, a6, a7, a8 }, reinterpret_cast<std::uintptr_t>(_ReturnAddress()));
     }
 
     std::string hexBytes(const std::uint8_t* bytes, const std::size_t count)
@@ -424,6 +468,7 @@ namespace
             forms.push_back(form);
         }
         return { { "owner", std::format("{:08X}", call->owner) },
+            { "caller", std::format("{:X}", call->caller) },
             { "before", optionalFloat(call->before) },
             { "after", optionalFloat(call->after) },
             { "final", optionalFloat(call->final) },
@@ -444,7 +489,13 @@ namespace
         entry["valueType"] = r.valueType;
         entry["results"] = resultCount(r.valueType);
         entry["resultIndex"] = resultIndex(entryPoint);
-        entry["playerResult"] = g_resultSet[entryPoint].load() ? json(std::bit_cast<float>(g_resultBits[entryPoint].load())) : json();
+        if (g_resultSet[entryPoint].load()) {
+            entry["playerResult"] = std::bit_cast<float>(g_resultBits[entryPoint].load());
+            entry["playerMode"] = g_resultModes[entryPoint].load() == ResultMode::Multiply ? "multiply" : "set";
+            entry["playerCondition"] = g_resultConditions[entryPoint].load() == ResultCondition::ChemSpell ? "chemSpell" : "always";
+        } else {
+            entry["playerResult"] = json();
+        }
         return entry;
     }
 }
@@ -487,15 +538,18 @@ namespace cheats_tools::game::entry_points
     }
 
     /**
-     * Sets the result an entry point gives while the player is its perk owner, whatever the perks give: no spread is
-     * kModConeOfFireMult at 0. Only float results are written.
+     * Sets the result an entry point gives while the player is its perk owner: written over what the perks give (no
+     * spread is kModConeOfFireMult at 0) or multiplying it, at every call or only where its condition holds. Only float
+     * results are written.
      */
-    void setPlayerResult(const EntryPoint entryPoint, const float value)
+    void setPlayerResult(const EntryPoint entryPoint, const float value, const ResultMode mode, const ResultCondition condition)
     {
         const auto index = static_cast<std::uint32_t>(entryPoint);
         if (index >= ENTRY_POINT_COUNT) {
             return;
         }
+        g_resultModes[index].store(mode);
+        g_resultConditions[index].store(condition);
         g_resultBits[index].store(std::bit_cast<std::uint32_t>(value));
         if (!g_resultSet[index].exchange(true)) {
             ++g_resultsSet;

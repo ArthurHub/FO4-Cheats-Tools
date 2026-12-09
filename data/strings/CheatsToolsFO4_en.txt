@@ -557,6 +557,20 @@ $action.player.noSpread	No spread
 $action.player.noSpread.help	Every shot goes where the weapon points: no cone of fire, aimed or from the hip. Turning it on or off equips your weapon again, as the game sets the cone as it equips one. Reset turns it off; a load starts with it off.
 $action.player.perfectStealth	Perfect stealth
 $action.player.perfectStealth.help	No one detects you, sneaking or not; actors still see each other. Reset turns it off; a load starts with it off.
+$action.player.oneShotKill	One-shot kill
+$action.player.oneShotKill.help	Your hits and explosions kill at once: their damage is set past any health. World » Difficulty's damage is left as it is. Reset turns it off; a load starts with it off.
+$action.player.alwaysCritical	Always critical
+$action.player.alwaysCritical.help	Every hit you land is a critical hit. Reset turns it off; a load starts with it off.
+$action.player.noSway	No sway
+$action.player.noSway.help	A scope holds still as you aim, without holding your breath. Reset turns it off; a load starts with it off.
+$action.player.longerChems	Longer chems
+$action.player.longerChems.help	A chem you take lasts longer: as many times as Chem duration, times, in Mods Config (×5 at first). Reset turns it off; a load starts with it off.
+$action.player.perfectVats	Perfect VATS
+$action.player.perfectVats.help	Every VATS shot hits, a head shot too. Reset turns it off; a load starts with it off.
+$action.player.moreStoredCriticals	More stored criticals
+$action.player.moreStoredCriticals.help	The critical meter fills as you hit and stores as many criticals as Stored criticals in Mods Config (10 at first). Reset turns it off; a load starts with it off.
+$action.player.easyLockpicking	Easy lockpicking
+$action.player.easyLockpicking.help	Any pin position opens a lock, and a lock whose pick broke can be tried again. Reset turns it off; a load starts with it off.
 $action.player.infiniteAmmo	Infinite ammo
 $action.player.infiniteAmmo.help	The ammo you fire, grenades and mines too, stays at its count, at least a magazine. God mode does it too. Reset turns it off; a load starts with it off.
 $action.player.noReload	No reload
@@ -1007,6 +1021,23 @@ $config.consoleInSurvival.help	Runs console commands from the panel in a Surviva
 $config.section.player	Player
 $config.specialCapAt11	SPECIAL up to 11
 $config.specialCapAt11.help	Player » Character's SPECIAL go up to 11, as the game's own cap with its bobbleheads and magazines. Off, they go up to 99.
+$config.section.cheats	Cheats
+$config.chemDuration	Chem duration, times
+$config.chemDuration.help	Longer chems: how many times longer a chem lasts while it is on.
+$config.chemDuration.5	×5
+$config.chemDuration.10	×10
+$config.chemDuration.25	×25
+$config.chemDuration.50	×50
+$config.chemDuration.100	×100
+$config.storedCriticals	Stored criticals
+$config.storedCriticals.help	More stored criticals: how many VATS criticals are stored while it is on.
+$config.storedCriticals.4	4
+$config.storedCriticals.5	5
+$config.storedCriticals.10	10
+$config.storedCriticals.25	25
+$config.storedCriticals.100	100
+$config.storedCriticals.1000	1000
+$config.storedCriticals.9999	9999
 $config.section.items	Items
 $config.magazinesWithWeapon	Magazines with a weapon
 $config.magazinesWithWeapon.help	How many magazines of its ammo come with a weapon you add from the panel, once per Add: 5 magazines of a 12-round pistol are 60 rounds. At most 500 rounds. 0 adds none.

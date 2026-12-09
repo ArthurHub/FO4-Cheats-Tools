@@ -152,6 +152,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "mods",
                                    "powerArmor",
                                    "player",
+                                   "effects",
                                    "perks",
                                    "cheats",
                                    "markers",
@@ -180,9 +181,16 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
         { areas::player::INFINITE_CARRY_WEIGHT, "movement" },
         { areas::player::NO_FALL_DAMAGE, "movement" },
         { areas::player::PERFECT_STEALTH, "survival" },
+        { areas::player::EASY_LOCKPICKING, "survival" },
+        { areas::player::LONGER_CHEMS, "survival" },
+        { areas::player::ONE_SHOT_KILL, "combat" },
+        { areas::player::ALWAYS_CRITICAL, "combat" },
 #ifndef ENABLE_FALLOUT_VR
         { areas::player::NO_SPREAD, "combat" },
 #endif
+        { areas::player::NO_SWAY, "combat" },
+        { areas::player::PERFECT_VATS, "combat" },
+        { areas::player::MORE_STORED_CRITICALS, "combat" },
     };
     REQUIRE(cheats.rows.size() == expected.size());
     for (std::size_t place = 0; place < expected.size(); ++place) {

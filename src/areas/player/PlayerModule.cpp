@@ -66,9 +66,16 @@ namespace cheats_tools::areas::player
                                ui::PageRow{ .actionId = INFINITE_CARRY_WEIGHT, .section = "movement" },
                                ui::PageRow{ .actionId = NO_FALL_DAMAGE, .section = "movement" },
                                ui::PageRow{ .actionId = PERFECT_STEALTH, .section = "survival" },
+                               ui::PageRow{ .actionId = EASY_LOCKPICKING, .section = "survival" },
+                               ui::PageRow{ .actionId = LONGER_CHEMS, .section = "survival" },
+                               ui::PageRow{ .actionId = ONE_SHOT_KILL, .section = "combat" },
+                               ui::PageRow{ .actionId = ALWAYS_CRITICAL, .section = "combat" },
 #ifndef ENABLE_FALLOUT_VR
                                ui::PageRow{ .actionId = NO_SPREAD, .section = "combat" },
 #endif
+                               ui::PageRow{ .actionId = NO_SWAY, .section = "combat" },
+                               ui::PageRow{ .actionId = PERFECT_VATS, .section = "combat" },
+                               ui::PageRow{ .actionId = MORE_STORED_CRITICALS, .section = "combat" },
                            } },
                 { .id = "character", .rows = std::move(characterRows) },
                 { .id = "perks", .view = _perksView } } };
@@ -87,6 +94,15 @@ namespace cheats_tools::areas::player
                            "holds and its value from before)",
             .handler = [](const nlohmann::json&) {
                 return readPlayer();
+            } });
+        tool.addQuery({ .name = "effects",
+            .summary = "effects lists the player's active effects",
+            .description = "the player's active effects, those whose spell's name has query (any case): each its spell and spellName, effect and "
+                           "effectName (the magic effect), itemDuration (the spell's effect item's, seconds), elapsedSeconds, duration (seconds, the "
+                           "perks' and cheats' applied) and magnitude",
+            .arguments = { { "query", { { "type", "string" }, { "description", "effects: a part of the spell's name, any case; none lists every effect" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return readActiveEffects(args);
             } });
         tool.addQuery({ .name = "perks",
             .summary = "perks lists the perk chart, a rank set with run player.perkRank",
@@ -111,7 +127,8 @@ namespace cheats_tools::areas::player
                 "the perk entry-point hook the cheats go through: hook (installed, failure: why not, address, active: a result set or a watch "
                 "on), and watched, the entry points watch records, each its id, name, arguments (the filter arguments, the perk owner first), "
                 "valueType, results, resultIndex (the first result's place among the arguments, the entry point 0), playerResult (set by a cheat), "
-                "calls, playerCalls, and lastPlayer and lastOther (owner, the result before, after the original and final, and the arguments past "
+                "calls, playerCalls, and lastPlayer and lastOther (owner, caller: the RVA the call returns to, the result before, after the original and final, and the arguments "
+                "past "
                 "the owner, and forms: each filter argument as a form, its form ID and type, a reference's base too); table: every entry point as the engine's table has it",
             .arguments = { { "watch",
                                { { "type", "string" }, { "description", "cheats: the entry points to record from now on, comma-separated numbers (0x86,0x80); empty stops" } } },

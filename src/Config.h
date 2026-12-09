@@ -8,6 +8,7 @@
 #include "core/config/ConfigBase.h"
 #include "core/imgui/PanelSurface.h"
 #include "core/input/KeyCombo.h"
+#include "player/HookCheats.h"
 #ifdef ENABLE_FALLOUT_VR
 #include "vr/input/VRControllersManager.h"
 #endif
@@ -73,6 +74,11 @@ namespace cheats_tools
 
         // [Player]: Player » Character's SPECIAL go up to 11, else to 99
         bool specialCapAt11 = true;
+
+        // [Cheats]: Longer chems' duration, times, and More stored criticals' count, each on its row's stops; ints, read
+        // by the game thread as the loader writes them
+        std::atomic_int chemDuration = player::CHEM_DURATION_DEFAULT;
+        std::atomic_int storedCriticals = player::STORED_CRITICALS_DEFAULT;
 
         // [Items]: how many magazines of its ammo a weapon added from the panel comes with, 0 for none
         int magazinesWithWeapon = 5;
