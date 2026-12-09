@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <format>
 #include <functional>
 #include <map>
@@ -13,6 +14,7 @@
 #include "areas/developer/SessionActions.h"
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "game/EntryPointHook.h"
 #include "game/GameSettings.h"
 
 using json = nlohmann::json;
@@ -21,6 +23,31 @@ namespace
 {
     using namespace cheats_tools::actions;
     using namespace cheats_tools::areas::player;
+    namespace entry_points = cheats_tools::game::entry_points;
+    using RE::BGSEntryPoint::ENTRY_POINT;
+
+    /**
+     * A cheat through the entry-point hook: its entry points and the results it gives the player, as Cheat Terminal's
+     * perks have them (Modding-Reference F4VR Analysis/silver/Cheat-Terminal_RE_REFERENCE.md, the perk entry-point
+     * table), and whether the game reads them as it equips a weapon and keeps them (`atEquip`).
+     */
+    struct HookCheat
+    {
+        const char* id;
+        std::vector<std::pair<ENTRY_POINT, float>> results;
+        bool atEquip = false;
+    };
+
+    // No spread is flat's alone: a VR player's shots take no cone of fire (the Submachine Gun's cone times 20 through
+    // the hook, and bIgnoreConeOfFireCalculationsForPlayer:VR off, still put every shot where the gun points, tried in
+    // the headset), so it has nothing to do there. The cone is set as the weapon is equipped (AimModel's visitors call
+    // kModConeOfFireMult then, not per shot), so it is atEquip.
+    const std::vector<HookCheat> HOOK_CHEATS{
+#ifndef ENABLE_FALLOUT_VR
+        { .id = NO_SPREAD, .results = { { ENTRY_POINT::kModConeOfFireMult, 0.0f } }, .atEquip = true },
+#endif
+        { .id = PERFECT_STEALTH, .results = { { ENTRY_POINT::kSetUndetectable, 1.0f } } },
+    };
 
     // the game settings the cheats hold, and the value each holds (the game's: fAVDCarryWeightBase 200,
     // fJumpFallHeightMin 600); the VR settings that make the engine keep god mode and immortality in Survival
@@ -74,9 +101,23 @@ namespace
         float radsHeld = 0.0f;
     };
 
+    /**
+     * A weapon a hook cheat equipped again while it was drawn, to draw again until it is or `until` passes.
+     */
+    struct Redraw
+    {
+        cheats_tools::areas::items::Reequipped weapon;
+        cheats_tools::areas::items::DrawAsk ask;
+        std::chrono::steady_clock::time_point until;
+    };
+
+    // how long a re-equipped weapon is asked to draw again before it is left to the trigger
+    constexpr std::chrono::seconds REDRAW_TIMEOUT{ 3 };
+
     // the session tracker's held settings, given at registration
     HeldSettings* g_settings = nullptr;
     Refills g_refills;
+    std::optional<Redraw> g_redraw;
 
     // the SPECIAL stats by name, in the order of SPECIAL_IDS
     constexpr std::array<const char*, 7> SPECIAL_STATS{ "strength", "perception", "endurance", "charisma", "intelligence", "agility", "luck" };
@@ -323,6 +364,56 @@ namespace
     }
 
     /**
+     * A cheat through the perk entry-point hook: while on, each of its entry points gives the player the result set
+     * here, whatever the perks give. Refused, saying why, where the hook did not go in; turning it off always works.
+     * An entry point the game reads as it equips a weapon and keeps (`atEquip`: the aim model's cone of fire) takes the
+     * change only at the next equip, so turning the cheat on or off equips the held weapon again, drawn again by
+     * `onFrameUpdate` where it was drawn.
+     */
+    Action hookCheat(const char* id, std::vector<std::pair<entry_points::EntryPoint, float>> results, const bool atEquip)
+    {
+        auto turn = [=](const bool on) {
+            for (const auto& [entryPoint, value] : results) {
+                if (on) {
+                    entry_points::setPlayerResult(entryPoint, value);
+                } else {
+                    entry_points::clearPlayerResult(entryPoint);
+                }
+            }
+            if (const auto p = loadedPlayer(); p && atEquip) {
+                if (auto weapon = cheats_tools::areas::items::reequipHeldWeapon(*p); weapon && weapon->drawn) {
+                    g_redraw = Redraw{ .weapon = std::move(*weapon), .until = std::chrono::steady_clock::now() + REDRAW_TIMEOUT };
+                }
+            }
+            logger::info("Player: {} {}", id, on ? "on" : "off");
+            return switched(id, on);
+        };
+        return { .id = id,
+            .actionClass = ActionClass::Temporary,
+            .params = { { .name = "on", .type = ParamType::Bool } },
+            .run =
+                [=](const Params& params) {
+                    const bool on = params.getBool("on");
+                    if (on && !entry_points::installed()) {
+                        return ActionResult::refused(common::text("player.hook.unavailable"));
+                    }
+                    return loadedPlayer() || !on ? turn(on) : noGame();
+                },
+            .check =
+                [](const Params&) {
+                    return entry_points::installed() ? std::string() : common::text("player.hook.unavailable");
+                },
+            .isOn =
+                [=] {
+                    return entry_points::hasPlayerResult(results.front().first);
+                },
+            .turnOff =
+                [=] {
+                    return turn(false);
+                } };
+    }
+
+    /**
      * A value action's read while a player is loaded, empty otherwise, for its row.
      */
     std::function<std::optional<ValueSpec>()> readWithPlayer(std::function<ValueSpec(RE::PlayerCharacter&)> read)
@@ -535,7 +626,8 @@ namespace cheats_tools::areas::player
      * Registers the Player area's actions. The cheats are temporary: god mode, immortality and no clip set the flags
      * the console's tgm, tim and tcl set (PlayerCharacter::SetGodMode and SetImmortal, TES::ToggleCollision); infinite
      * carry weight and no fall damage hold a game setting; infinite ammo, no reload, infinite AP and no radiation are
-     * refilled each frame (`onFrameUpdate`). The values are persistent: the game saves them, but for jump height, a
+     * refilled each frame (`onFrameUpdate`); perfect stealth and, on flat, no spread set their entry points' results
+     * through the hook (HOOK_CHEATS). The values are persistent: the game saves them, but for jump height, a
      * game setting a load puts back. Every setting is held in `settings`, the session tracker's.
      */
     void registerPlayerActions(ActionRegistry& registry, HeldSettings& settings)
@@ -580,6 +672,9 @@ namespace cheats_tools::areas::player
         registry.add(refillCheat(INFINITE_AP, &Refills::infiniteAP));
         registry.add(settingCheat(INFINITE_CARRY_WEIGHT, CARRY_WEIGHT_SETTING, INFINITE_CARRY_WEIGHT_BASE, true));
         registry.add(settingCheat(NO_FALL_DAMAGE, FALL_HEIGHT_SETTING, NO_FALL_DAMAGE_HEIGHT, false));
+        for (const auto& cheat : HOOK_CHEATS) {
+            registry.add(hookCheat(cheat.id, cheat.results, cheat.atEquip));
+        }
 
         registry.add(valueAction(
             HEALTH,
@@ -743,12 +838,17 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Each frame while the player is loaded: the cheats the DLL refills. Infinite AP leaves AP to god mode, which has
-     * its own.
+     * Each frame while the player is loaded: a weapon a hook cheat equipped again drawn again, and the cheats the DLL
+     * refills. Infinite AP leaves AP to god mode, which has its own.
      */
     void onFrameUpdate()
     {
         const auto p = loadedPlayer();
+        if (p && g_redraw) {
+            if (cheats_tools::areas::items::drawnAgain(g_redraw->weapon.drawn, g_redraw->weapon.name, g_redraw->ask) || std::chrono::steady_clock::now() > g_redraw->until) {
+                g_redraw.reset();
+            }
+        }
         if (!p || !(g_refills.infiniteAmmo || g_refills.noReload || g_refills.infiniteAP || g_refills.noRadiation)) {
             return;
         }
@@ -786,6 +886,12 @@ namespace cheats_tools::areas::player
             RE::TES::GetSingleton()->ToggleCollision();
         }
         g_refills = {};
+        g_redraw.reset();
+        for (const auto& cheat : HOOK_CHEATS) {
+            for (const auto& [entryPoint, value] : cheat.results) {
+                entry_points::clearPlayerResult(entryPoint);
+            }
+        }
     }
 
     /**
@@ -821,7 +927,9 @@ namespace cheats_tools::areas::player
                     { "infiniteAP", g_refills.infiniteAP },
                     { "noRadiation", g_refills.noRadiation },
                     { "infiniteCarryWeight", g_settings->isHeld(CARRY_WEIGHT_SETTING) },
-                    { "noFallDamage", g_settings->isHeld(FALL_HEIGHT_SETTING) } } },
+                    { "noFallDamage", g_settings->isHeld(FALL_HEIGHT_SETTING) },
+                    { "noSpread", entry_points::hasPlayerResult(ENTRY_POINT::kModConeOfFireMult) },
+                    { "perfectStealth", entry_points::hasPlayerResult(ENTRY_POINT::kSetUndetectable) } } },
             { "health", currentAndMax(*p, values.health) },
             { "ap", currentAndMax(*p, values.actionPoints) },
             { "rads", currentAndMax(*p, values.rads) },

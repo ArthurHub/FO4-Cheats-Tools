@@ -153,6 +153,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "powerArmor",
                                    "player",
                                    "perks",
+                                   "cheats",
                                    "markers",
                                    "position",
                                    "world",
@@ -168,7 +169,8 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
     const auto shown = made.areas();
     const auto& cheats = areaOf(shown, "player").pages[0];
     CHECK(cheats.id == "cheats");
-    const std::vector<std::pair<std::string, std::string>> expected{ { areas::player::GOD_MODE, "survival" },
+    const std::vector<std::pair<std::string, std::string>> expected{
+        { areas::player::GOD_MODE, "survival" },
         { areas::player::IMMORTAL, "survival" },
         { areas::player::NO_RADIATION, "survival" },
         { areas::player::INFINITE_AMMO, "ammo" },
@@ -176,7 +178,12 @@ TEST_CASE("Areas: Player's Cheats page is the cheats' switches in their sections
         { areas::player::INFINITE_AP, "ammo" },
         { areas::player::NO_CLIP, "movement" },
         { areas::player::INFINITE_CARRY_WEIGHT, "movement" },
-        { areas::player::NO_FALL_DAMAGE, "movement" } };
+        { areas::player::NO_FALL_DAMAGE, "movement" },
+        { areas::player::PERFECT_STEALTH, "survival" },
+#ifndef ENABLE_FALLOUT_VR
+        { areas::player::NO_SPREAD, "combat" },
+#endif
+    };
     REQUIRE(cheats.rows.size() == expected.size());
     for (std::size_t place = 0; place < expected.size(); ++place) {
         CHECK(cheats.rows[place].actionId == expected[place].first);

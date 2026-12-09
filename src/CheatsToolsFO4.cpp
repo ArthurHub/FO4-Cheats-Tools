@@ -18,13 +18,13 @@ F4CF_PLUGIN_EXPORTS()
 namespace cheats_tools
 {
     /**
-     * The mod's settings for the framework. No trampoline of its own: the mod hooks nothing, and the framework allocates
-     * its own hooks'. The panel opens only from Mods Config FO4 VR's quick launch and closes the menu as it opens, which
-     * needs its API 2.
+     * The mod's settings for the framework. Its trampoline holds the perk entry-point hook (`game/EntryPointHook`): its
+     * branch and the thunk that runs the function's copied prologue, 43 bytes; the framework allocates its own hooks'.
+     * The panel opens only from Mods Config FO4 VR's quick launch and closes the menu as it opens, which needs its API 2.
      */
     ModBase::Settings CheatsToolsFO4::settings()
     {
-        return { .trampolineAllocationSize = 0, .setupMainGameLoop = true, .modsConfigMinVersion = 2 };
+        return { .trampolineAllocationSize = 64, .setupMainGameLoop = true, .modsConfigMinVersion = 2 };
     }
 
     /**

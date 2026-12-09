@@ -516,6 +516,7 @@ $page.player.cheats.help	Cheats are on while the mod holds them. A load starts w
 $page.player.cheats.survival	Survival
 $page.player.cheats.ammo	Ammo and AP
 $page.player.cheats.movement	Movement
+$page.player.cheats.combat	Combat
 $page.player.character	Character
 $page.player.character.help	Your condition, carry weight, movement, SPECIAL and level. A change takes effect as it is made, and the game saves it.
 $page.player.character.condition	Condition
@@ -552,6 +553,10 @@ $action.player.noClip	No clip
 $action.player.noClip.help	You pass through walls and floors, as the console's tcl. Reset turns it off; a load starts with it off.
 $action.player.noRadiation	No radiation
 $action.player.noRadiation.help	Radiation stops building up: the rads you have stay, and new ones are taken back as they come. Reset turns it off; a load starts with it off.
+$action.player.noSpread	No spread
+$action.player.noSpread.help	Every shot goes where the weapon points: no cone of fire, aimed or from the hip. Turning it on or off equips your weapon again, as the game sets the cone as it equips one. Reset turns it off; a load starts with it off.
+$action.player.perfectStealth	Perfect stealth
+$action.player.perfectStealth.help	No one detects you, sneaking or not; actors still see each other. Reset turns it off; a load starts with it off.
 $action.player.infiniteAmmo	Infinite ammo
 $action.player.infiniteAmmo.help	The ammo you fire, grenades and mines too, stays at its count, at least a magazine. God mode does it too. Reset turns it off; a load starts with it off.
 $action.player.noReload	No reload
@@ -610,6 +615,7 @@ $player.noGame	Not changed: no game is loaded.
 $player.noSetting	Not changed: the game has no setting {}.
 $player.cheat.on	{} on.
 $player.cheat.off	{} off.
+$player.hook.unavailable	Not available: the hook on perk entry points did not hold.
 $player.value.set	{} set to {}.
 $player.value.range	Not changed: {} is {} to {}.
 $player.restore.done	Health, action points and radiation restored, and every limb healed.

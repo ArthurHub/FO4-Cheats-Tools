@@ -193,42 +193,6 @@ namespace
         bool drawn = false;
     };
 
-    // how long a pending run waits for the weapon to be drawn before it asks again: the engine ignores a draw asked just
-    // after the weapon's last switch settled
-    constexpr std::chrono::milliseconds DRAW_RETRY{ 250 };
-
-    /**
-     * When a pending run last asked the game to draw the held weapon, and how many times.
-     */
-    struct DrawAsk
-    {
-        std::optional<std::chrono::steady_clock::time_point> at;
-        int asks = 0;
-    };
-
-    /**
-     * Whether the held weapon is drawn again after a write equipped it again, where it was drawn before: the game's
-     * re-equip, its own after a mod write too (PostModifyInventoryItemMod), at times leaves it holstered on VR, the hand
-     * empty until the trigger draws it. Until it is, the game is asked to draw it (PlayerCharacter::DrawWeaponMagicHands,
-     * VR's vtable +0x648, as its own equip draw calls it), again every DRAW_RETRY. True for a run that had no weapon
-     * drawn.
-     */
-    bool drawnAgain(const Acted& acted, DrawAsk& ask)
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!acted.drawn || !player || player->GetWeaponMagicDrawn()) {
-            return true;
-        }
-        const auto now = std::chrono::steady_clock::now();
-        if (!ask.at || now - *ask.at >= DRAW_RETRY) {
-            ask.at = now;
-            ++ask.asks;
-            player->DrawWeaponMagicHands(true);
-            logger::info("Mods: {} is not drawn again after the re-equip, so it is drawn (ask {})", acted.name, ask.asks);
-        }
-        return false;
-    }
-
     /**
      * The player's stacks now, none while no player is loaded, for a pending run's poll.
      */
@@ -246,29 +210,6 @@ namespace
         return static_cast<std::size_t>(std::ranges::count_if(stacks, [&](const ModStack& stack) {
             return stack.formId == formId && contains(stack.target.attached, mod);
         }));
-    }
-
-    /**
-     * The place of the equipped stack of an item in the player's inventory, none where no stack of it is equipped.
-     */
-    std::optional<std::uint32_t> equippedStack(RE::PlayerCharacter& player, const RE::TESBoundObject& object)
-    {
-        if (!player.inventoryList) {
-            return std::nullopt;
-        }
-        const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-        for (auto& item : player.inventoryList->data) {
-            if (item.object != &object) {
-                continue;
-            }
-            std::uint32_t index = 0;
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
-                if (stack->IsEquipped()) {
-                    return index;
-                }
-            }
-        }
-        return std::nullopt;
     }
 
     /**
@@ -356,15 +297,7 @@ namespace
             logger::warn("Mods: {:08X} is equip-locked, so it is not equipped again", object.formID);
             return true;
         }
-        const auto manager = RE::ActorEquipManager::GetSingleton();
-        const auto again = equippedStack(player, object);
-        if (!manager || !again) {
-            return true;
-        }
-        const RE::BGSObjectInstance unequip(&object, nullptr);
-        manager->UnequipObject(&player, &unequip, 1, nullptr, 0xFFFFFFFF, false, false, true, false, nullptr);
-        const RE::BGSObjectInstance equip(&object, nullptr);
-        manager->EquipObject(&player, equip, *again, 1, nullptr, true, false, true, false, false);
+        cheats_tools::areas::items::equipAgain(player, object);
         return true;
     }
 
@@ -449,7 +382,7 @@ namespace
 
         const Acted acted{ .formId = target->formId, .equipped = target->equipped, .name = target->name, .mod = entry.formId, .modName = name, .drawn = drawn };
         const auto before = stacksWithMod(stacks, target->formId, entry.formId);
-        const auto ask = std::make_shared<DrawAsk>();
+        const auto ask = std::make_shared<cheats_tools::areas::items::DrawAsk>();
         return ActionResult::pendingUntil(
             common::formatText("items.attachMod.attaching", name, target->name),
             [acted, before, ask]() -> std::optional<ActionResult> {
@@ -457,7 +390,7 @@ namespace
                 const auto modded = std::ranges::find_if(now, [&](const ModStack& stack) {
                     return stack.formId == acted.formId && contains(stack.target.attached, acted.mod) && stack.equipped == acted.equipped;
                 });
-                if (stacksWithMod(now, acted.formId, acted.mod) <= before || modded == now.end() || !drawnAgain(acted, *ask)) {
+                if (stacksWithMod(now, acted.formId, acted.mod) <= before || modded == now.end() || !cheats_tools::areas::items::drawnAgain(acted.drawn, acted.name, *ask)) {
                     return std::nullopt;
                 }
                 auto result = modded->name != acted.name ? ActionResult::done(common::formatText("items.attachMod.renamed", acted.modName, modded->name))
@@ -560,7 +493,7 @@ namespace
         const auto before = std::ranges::count_if(stacks, [&](const ModStack& stack) {
             return stack.formId == acted.formId && stack.legendary == acted.mod;
         });
-        const auto ask = std::make_shared<DrawAsk>();
+        const auto ask = std::make_shared<cheats_tools::areas::items::DrawAsk>();
         return ActionResult::pendingUntil(
             common::formatText("items.removeLegendary.removing", name, target->name),
             [acted, before, ask]() -> std::optional<ActionResult> {
@@ -571,7 +504,7 @@ namespace
                 const auto cleared = std::ranges::find_if(now, [&](const ModStack& stack) {
                     return stack.formId == acted.formId && stack.legendary == 0 && stack.equipped == acted.equipped;
                 });
-                if (left >= before || cleared == now.end() || !drawnAgain(acted, *ask)) {
+                if (left >= before || cleared == now.end() || !cheats_tools::areas::items::drawnAgain(acted.drawn, acted.name, *ask)) {
                     return std::nullopt;
                 }
                 auto result = ActionResult::done(common::formatText("items.removeLegendary.done", acted.modName, cleared->name));

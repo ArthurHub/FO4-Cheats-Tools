@@ -2,6 +2,7 @@
 
 #include "PerkActions.h"
 #include "PlayerActions.h"
+#include "game/EntryPointHook.h"
 #include "tool/DevBenchTool.h"
 
 namespace cheats_tools::areas::player
@@ -63,7 +64,12 @@ namespace cheats_tools::areas::player
                                ui::PageRow{ .actionId = INFINITE_AP, .section = "ammo" },
                                ui::PageRow{ .actionId = NO_CLIP, .section = "movement" },
                                ui::PageRow{ .actionId = INFINITE_CARRY_WEIGHT, .section = "movement" },
-                               ui::PageRow{ .actionId = NO_FALL_DAMAGE, .section = "movement" } } },
+                               ui::PageRow{ .actionId = NO_FALL_DAMAGE, .section = "movement" },
+                               ui::PageRow{ .actionId = PERFECT_STEALTH, .section = "survival" },
+#ifndef ENABLE_FALLOUT_VR
+                               ui::PageRow{ .actionId = NO_SPREAD, .section = "combat" },
+#endif
+                           } },
                 { .id = "character", .rows = std::move(characterRows) },
                 { .id = "perks", .view = _perksView } } };
     }
@@ -99,14 +105,34 @@ namespace cheats_tools::areas::player
             .handler = [](const nlohmann::json& args) {
                 return readPerks(args);
             } });
+        tool.addQuery({ .name = "cheats",
+            .summary = "cheats reads the perk entry-point hook and watches its entry points",
+            .description =
+                "the perk entry-point hook the cheats go through: hook (installed, failure: why not, address, active: a result set or a watch "
+                "on), and watched, the entry points watch records, each its id, name, arguments (the filter arguments, the perk owner first), "
+                "valueType, results, resultIndex (the first result's place among the arguments, the entry point 0), playerResult (set by a cheat), "
+                "calls, playerCalls, and lastPlayer and lastOther (owner, the result before, after the original and final, and the arguments past "
+                "the owner, and forms: each filter argument as a form, its form ID and type, a reference's base too); table: every entry point as the engine's table has it",
+            .arguments = { { "watch",
+                               { { "type", "string" }, { "description", "cheats: the entry points to record from now on, comma-separated numbers (0x86,0x80); empty stops" } } },
+                { "table", { { "type", "boolean" }, { "description", "cheats: true lists every entry point of the engine's table" } } },
+                { "set",
+                    { { "type", "string" },
+                        { "description",
+                            "cheats: the player's result of entry points, to try one in the game, comma-separated id=value (0x86=20); an empty value "
+                            "clears it (0x86=). Reset leaves it; it holds until cleared or the game quits" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return game::entry_points::readEntryPoints(args);
+            } });
     }
 
     /**
-     * The perk chart may be read from now on.
+     * The perk chart may be read from now on, and the cheats' entry-point hook goes in.
      */
     void PlayerModule::onGameDataLoaded()
     {
         setGameDataLoaded();
+        game::entry_points::install();
     }
 
     /**

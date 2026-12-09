@@ -19,6 +19,9 @@ namespace cheats_tools::areas::player
     inline constexpr auto INFINITE_AP = "player.infiniteAP";
     inline constexpr auto INFINITE_CARRY_WEIGHT = "player.infiniteCarryWeight";
     inline constexpr auto NO_FALL_DAMAGE = "player.noFallDamage";
+    // through the perk entry-point hook
+    inline constexpr auto NO_SPREAD = "player.noSpread";
+    inline constexpr auto PERFECT_STEALTH = "player.perfectStealth";
 
     // the values, persistent
     inline constexpr auto HEALTH = "player.health";

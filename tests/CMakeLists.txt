@@ -187,6 +187,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/favorites/FavoritesFile.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp
   ${SOURCE_DIR}/files/ShippedList.cpp
+  ${SOURCE_DIR}/game/EntryPointHook.cpp
   ${SOURCE_DIR}/game/GameSettings.cpp
   ${SOURCE_DIR}/items/ItemParts.cpp
   ${SOURCE_DIR}/items/GameText.cpp
