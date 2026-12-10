@@ -190,8 +190,8 @@ TEST_CASE("Areas: Player's Cheats page is the cheats in four folding sections, C
         { areas::player::ALWAYS_CRITICAL, "combat", "" },
 #ifndef ENABLE_FALLOUT_VR
         { areas::player::NO_SPREAD, "combat", "" },
-#endif
         { areas::player::NO_SWAY, "combat", "" },
+#endif
         { areas::player::LONGER_CHEMS, "combat", "" },
         { areas::player::CHEM_DURATION, "combat", areas::player::LONGER_CHEMS },
         { areas::player::PERFECT_VATS, "combat", "" },

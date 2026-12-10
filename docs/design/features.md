@@ -51,7 +51,7 @@ Not every operation has the same consequences. Each action has a class, which de
 | Infinite AP | Action points refilled while on, outside god mode | CT, FCM | 4 ✓ |
 | Carry weight | More by an amount; infinite | CT, FCM | 4 ✓ |
 | Fall damage | None | FCM | 4 ✓ |
-| Combat cheats | One-shot kill, always critical, no spread (flat: a VR player's shots take no cone of fire), no sway, longer chems (a chem's duration ×5 to ×100, kept in the config) | CT | 11 |
+| Combat cheats | One-shot kill, always critical, no spread (flat: a VR player's shots take no cone of fire), no sway (flat: in VR the player's hands are the sway), longer chems (a chem's duration ×5 to ×100, kept in the config) | CT | 11 |
 | VATS cheats | Perfect VATS, more stored criticals (4 to 9999, kept in the config) | CT | 11 |
 | Power armor cheats | Infinite fusion core, power armor never breaks | CT | 11 |
 | Weapon cheats | No recoil, rapid fire (guns), automatic, on the held weapon | CT | 11 |
@@ -76,7 +76,7 @@ A flag the game has shows the game's state whoever set it: one the console turne
 | --- | --- |
 | A flag the game has | God mode, immortality, no clip |
 | A game setting held while the cheat is on, the game's value put back when it is off and at a load ([open](open-questions.md#dll-only)) | Infinite carry weight (`fAVDCarryWeightBase`), no fall damage (`fJumpFallHeightMin`) |
-| One hook on the function that evaluates every perk entry point, `BGSEntryPoint::HandleEntryPoint`: while a cheat is on, the hook writes over the result of its entry points, or multiplies it (a chem's duration) ([open](open-questions.md#dll-only)) | Always critical, longer chems, easy lockpicking, no sway, no spread (flat), one-shot kill, perfect stealth, perfect VATS, more stored VATS criticals; every terminal hackable where instantly unlocked terminals' own route does not hold |
+| One hook on the function that evaluates every perk entry point, `BGSEntryPoint::HandleEntryPoint`: while a cheat is on, the hook writes over the result of its entry points, or multiplies it (a chem's duration) ([open](open-questions.md#dll-only)) | Always critical, longer chems, easy lockpicking, no sway (flat), no spread (flat), one-shot kill, perfect stealth, perfect VATS, more stored VATS criticals; every terminal hackable where instantly unlocked terminals' own route does not hold |
 | The held weapon's data, changed again on each equip and load, and put back before a save and changed again after it: the instance's own data, else the weapon record's, which every copy shares while it is changed | Rapid fire (a gun's fire rate ×2), automatic; on flat, no recoil through a copy of the weapon's aim model with no recoil, given to the instance alone, as the aim model is a form many weapons share |
 | A VR game setting held while the cheat is on, put back when it is off and at a load | No recoil in VR (`bUseRecoil:VR` and `bUseKickback:VR` at 0, tried in the headset; ROCK forces both on, and its help line says so) |
 | Logic of the DLL's own, where Cheat Terminal runs a quest script | Infinite ammo, grenades and items; infinite AP and no reload, refilled each frame; infinite fusion core; always legendary drops; no time on fast travel; instantly unlocked terminals (the player sitting at a locked terminal heard through `TESFurnitureEvent`, as Cheat Terminal's script hears it; the terminal unlocked and activated again, the unlock the game's to keep) |

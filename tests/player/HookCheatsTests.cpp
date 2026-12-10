@@ -53,14 +53,16 @@ TEST_CASE("Each hook cheat has its own entry points, in the engine's table", "[p
     CHECK(ids.size() == 9);
 }
 
-TEST_CASE("VR has every hook cheat but no spread", "[player][hook]")
+TEST_CASE("VR has every hook cheat but no spread and no sway", "[player][hook]")
 {
     const auto flat = hookCheatsFor(false);
     const auto vr = hookCheatsFor(true);
     CHECK(flat.size() == hookCheats().size());
     CHECK(hasCheat(flat, NO_SPREAD));
+    CHECK(hasCheat(flat, NO_SWAY));
     CHECK_FALSE(hasCheat(vr, NO_SPREAD));
-    CHECK(vr.size() == flat.size() - 1);
+    CHECK_FALSE(hasCheat(vr, NO_SWAY));
+    CHECK(vr.size() == flat.size() - 2);
     CHECK(hasCheat(vr, PERFECT_STEALTH));
 }
 

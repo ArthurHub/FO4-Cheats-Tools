@@ -76,8 +76,8 @@ namespace cheats_tools::areas::player
                                ui::PageRow{ .actionId = ALWAYS_CRITICAL, .section = "combat" },
 #ifndef ENABLE_FALLOUT_VR
                                ui::PageRow{ .actionId = NO_SPREAD, .section = "combat" },
-#endif
                                ui::PageRow{ .actionId = NO_SWAY, .section = "combat" },
+#endif
                                ui::PageRow{ .actionId = LONGER_CHEMS, .section = "combat" },
                                ui::PageRow{ .actionId = CHEM_DURATION, .section = "combat", .under = LONGER_CHEMS },
                                ui::PageRow{ .actionId = PERFECT_VATS, .section = "combat" },

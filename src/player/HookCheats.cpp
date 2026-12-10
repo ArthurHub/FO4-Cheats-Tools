@@ -41,7 +41,8 @@ namespace cheats_tools::player
      * game passes 0 and no chem's duration comes from: it multiplies Mod Spell Duration for a chem, as vanilla Chemist
      * does (found in the game: Buffout's effects keep their 300 s whatever 0x0D gives). No spread is flat's alone: a VR
      * player's shots take no cone of fire (the Submachine Gun's cone times 20 through the hook still put every shot where
-     * the gun points, tried in the headset); the game reads the cone as a weapon is equipped, so it is `atEquip`. The
+     * the gun points, tried in the headset); the game reads the cone as a weapon is equipped, so it is `atEquip`. No sway
+     * is flat's alone too: in VR the player's hands are the sway, and holding the breath smooths them. The
      * stored criticals' count is read only as the player's perk entries change (PlayerCharacter's PerkEntryUpdatedEvent
      * sink, in VR and flat 1.10.163, 1.10.984 and 1.11.240), so More stored criticals is `atPerkUpdate`.
      */
@@ -51,7 +52,7 @@ namespace cheats_tools::player
             { .id = ONE_SHOT_KILL, .results = { { ATTACK_DAMAGE, UNLIMITED }, { TYPED_ATTACK_DAMAGE, UNLIMITED }, { PLAYER_EXPLOSION_DAMAGE, UNLIMITED } } },
             { .id = ALWAYS_CRITICAL, .results = { { CRITICAL_HIT_CHANCE, FULL } } },
             { .id = NO_SPREAD, .results = { { CONE_OF_FIRE_MULT, 0.0f } }, .atEquip = true, .flatOnly = true },
-            { .id = NO_SWAY, .results = { { ACTOR_SCOPE_STABILITY, FULL } } },
+            { .id = NO_SWAY, .results = { { ACTOR_SCOPE_STABILITY, FULL } }, .flatOnly = true },
             { .id = LONGER_CHEMS,
                 .results = { { .entryPoint = SPELL_DURATION, .magnitude = Magnitude::ChemDuration, .mode = ResultMode::Multiply, .condition = ResultCondition::ChemSpell } } },
             { .id = PERFECT_VATS, .results = { { VATS_HIT_CHANCE, FULL }, { VATS_HEAD_SHOT_CHANCE, FULL } } },
