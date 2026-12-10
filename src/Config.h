@@ -82,9 +82,6 @@ namespace cheats_tools
         void saveChemDuration(int times);
         void saveStoredCriticals(int count);
 
-        // [Cheats]: Instant terminals activates a terminal it unlocked again, so its menu opens by itself
-        bool terminalOpensAgain = true;
-
         // [Items]: how many magazines of its ammo a weapon added from the panel comes with, 0 for none
         int magazinesWithWeapon = 5;
         // [Items]: the browser lists one item of each name, leaves out mods' data records and quest items, and shows

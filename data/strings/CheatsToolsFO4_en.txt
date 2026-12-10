@@ -593,9 +593,9 @@ $player.times	×{}
 $action.player.infiniteItems	Infinite items
 $action.player.infiniteItems.help	An aid item you use comes back: stimpaks, chems, food and drinks. Reset turns it off; a load starts with it off.
 $action.player.alwaysLegendary	Always legendary drops
-$action.player.alwaysLegendary.help	The enemies the game spawns from now on are legendary, and the legendary items and power armor mods its lists give come up every time. Enemies placed from the panel stay plain. Reset turns it off; a load starts with it off.
+$action.player.alwaysLegendary.help	A legendary enemy always drops a legendary item, the game's leveled enemies spawned from now on are legendary where they can be, and power armor mods come up every time the game's lists give one. Reset turns it off; a load starts with it off.
 $action.player.instantTerminals	Instant terminals
-$action.player.instantTerminals.help	A locked terminal you sit at is unlocked, as a hacked one is, and opens to its menu without the hacking game. It stays unlocked when the cheat is off. Reset turns it off; a load starts with it off.
+$action.player.instantTerminals.help	A locked terminal you activate is unlocked, as a hacked one is, and opens to its menu without the hacking game, whatever your hacking skill. It stays unlocked when the cheat is off. Reset turns it off; a load starts with it off.
 $action.player.automatic.help	The gun in your hand fires as long as you hold the trigger, and the next one you equip. A weapon with no data of its own shares its record's with every copy, so while it is in your hand the copies change too. Reset turns it off; a load starts with it off.
 $action.player.infiniteAmmo	Infinite ammo
 $action.player.infiniteAmmo.help	The ammo you fire, grenades and mines too, stays at its count, at least a magazine. God mode does it too. Reset turns it off; a load starts with it off.
@@ -1064,8 +1064,6 @@ $config.storedCriticals.25	25
 $config.storedCriticals.100	100
 $config.storedCriticals.1000	1000
 $config.storedCriticals.9999	9999
-$config.terminalOpensAgain	Terminal opens again
-$config.terminalOpensAgain.help	Instant terminals: a terminal it unlocks is activated again, so its menu opens by itself. Off, you sit at it again to open it.
 $config.section.items	Items
 $config.magazinesWithWeapon	Magazines with a weapon
 $config.magazinesWithWeapon.help	How many magazines of its ammo come with a weapon you add from the panel, once per Add: 5 magazines of a 12-round pistol are 60 rounds. At most 500 rounds. 0 adds none.

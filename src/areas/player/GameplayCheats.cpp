@@ -6,8 +6,8 @@
 #include <optional>
 #include <vector>
 
-#include "Config.h"
 #include "areas/items/Inventory.h"
+#include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 
 using json = nlohmann::json;
@@ -46,13 +46,12 @@ namespace
     };
 
     /**
-     * What the last terminal Instant terminals unlocked: its name and form ID, and whether it was activated again.
+     * What the last terminal Instant terminals unlocked: its name and form ID.
      */
     struct UnlockedTerminal
     {
         std::string name;
         std::uint32_t formId = 0;
-        bool activatedAgain = false;
     };
 
     bool g_infiniteItems = false;
@@ -62,10 +61,9 @@ namespace
     int g_itemsGiven = 0;
     std::optional<UnlockedTerminal> g_lastTerminal;
 
-    // what the event sinks saw, for the next frame: the aid items the player used, and the terminal the player sat at
+    // what the equip sink saw, for the next frame: the aid items the player used
     std::mutex g_eventsLock;
     std::vector<std::uint32_t> g_usedItems;
-    RE::NiPointer<RE::TESObjectREFR> g_satAt;
 
     RE::PlayerCharacter* loadedPlayer()
     {
@@ -74,10 +72,27 @@ namespace
     }
 
     /**
-     * The game's events the cheats act on: an aid item the player uses, and the furniture the player sits at. Each is
-     * kept for the next frame, as the game may still be in the middle of the use or the sit.
+     * Unlocks a locked terminal, as a hacked one is.
      */
-    class Sinks : public RE::BSTEventSink<RE::TESEquipEvent>, public RE::BSTEventSink<RE::TESFurnitureEvent>
+    void unlockTerminal(RE::TESObjectREFR& terminal)
+    {
+        const auto lock = terminal.GetLock();
+        if (!lock || lock->GetLockLevel(&terminal) == RE::LOCK_LEVEL::kUnlocked) {
+            return;
+        }
+        lock->SetLocked(false);
+        terminal.AddLockChange();
+        g_lastTerminal = UnlockedTerminal{ .name = terminal.GetDisplayFullName() ? terminal.GetDisplayFullName() : "", .formId = terminal.GetFormID() };
+        logger::info("Player: terminal {:08X} unlocked", terminal.GetFormID());
+    }
+
+    /**
+     * The game's events the cheats act on. An aid item the player uses is kept for the next frame, as the game is
+     * still in the middle of the use. A terminal the player activates is unlocked at once: the game sends the event
+     * from TESObjectREFR::ActivateRef before it calls the base object's Activate (VR 0x3F4A60 sends at 0x3F4ECC, calls
+     * vtable 0x200 at 0x3F50B4), where a terminal checks its lock and the hacking skill, so it opens to its menu.
+     */
+    class Sinks : public RE::BSTEventSink<RE::TESEquipEvent>, public RE::BSTEventSink<RE::TESActivateEvent>
     {
     public:
         RE::BSEventNotifyControl ProcessEvent(const RE::TESEquipEvent& event, RE::BSTEventSource<RE::TESEquipEvent>*) override
@@ -92,14 +107,13 @@ namespace
             return RE::BSEventNotifyControl::kContinue;
         }
 
-        RE::BSEventNotifyControl ProcessEvent(const RE::TESFurnitureEvent& event, RE::BSTEventSource<RE::TESFurnitureEvent>*) override
+        RE::BSEventNotifyControl ProcessEvent(const RE::TESActivateEvent& event, RE::BSTEventSource<RE::TESActivateEvent>*) override
         {
-            if (g_instantTerminals && event.IsEnter() && event.actor.get() == RE::PlayerCharacter::GetSingleton()) {
-                const auto furniture = event.targetFurniture.get();
-                const auto base = furniture ? furniture->GetObjectReference() : nullptr;
+            if (g_instantTerminals && event.actionRef.get() == RE::PlayerCharacter::GetSingleton()) {
+                const auto terminal = event.objectActivated.get();
+                const auto base = terminal ? terminal->GetObjectReference() : nullptr;
                 if (base && base->GetFormType() == RE::ENUM_FORM_ID::kTERM) {
-                    std::scoped_lock lock(g_eventsLock);
-                    g_satAt = event.targetFurniture;
+                    unlockTerminal(*terminal);
                 }
             }
             return RE::BSEventNotifyControl::kContinue;
@@ -191,31 +205,6 @@ namespace
         }
     }
 
-    /**
-     * Unlocks the locked terminal the player sat at since the last frame, as a hacked one is, and with
-     * bTerminalOpensAgain activates it again, so its menu opens in place of the hacking game.
-     */
-    void unlockTerminalSatAt(RE::PlayerCharacter& player)
-    {
-        RE::NiPointer<RE::TESObjectREFR> terminal;
-        {
-            std::scoped_lock lock(g_eventsLock);
-            terminal.reset(g_satAt.get());
-            g_satAt.reset();
-        }
-        const auto lock = terminal ? terminal->GetLock() : nullptr;
-        if (!lock || lock->GetLockLevel(terminal.get()) == RE::LOCK_LEVEL::kUnlocked) {
-            return;
-        }
-        lock->SetLocked(false);
-        terminal->AddLockChange();
-        const bool again = cheats_tools::g_config.terminalOpensAgain;
-        if (again) {
-            terminal->ActivateRef(&player, nullptr, 1, false, false, false);
-        }
-        g_lastTerminal = UnlockedTerminal{ .name = terminal->GetDisplayFullName() ? terminal->GetDisplayFullName() : "", .formId = terminal->GetFormID(), .activatedAgain = again };
-        logger::info("Player: terminal {:08X} unlocked{}", terminal->GetFormID(), again ? ", activated again" : "");
-    }
 }
 
 namespace cheats_tools::areas::player
@@ -238,28 +227,23 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Once the game's data is loaded: the sinks of the aid items used and the furniture sat at.
+     * Once the game's data is loaded: the sinks of the aid items used and the references activated.
      */
     void onGameplayGameDataLoaded()
     {
         RE::TESEquipEvent::GetEventSource()->RegisterSink(&g_sinks);
-        RE::TESFurnitureEvent::GetEventSource()->RegisterSink(&g_sinks);
+        // VR 0x42A390, the same lazy static event source getter as TESFurnitureEvent's 0x42B330
+        RE::TESActivateEvent::GetEventSource()->RegisterSink(&g_sinks);
     }
 
     /**
-     * Each frame: the aid items used given back, and the terminal sat at unlocked.
+     * Each frame: the aid items used given back.
      */
     void onGameplayFrameUpdate()
     {
         const auto player = loadedPlayer();
-        if (!player) {
-            return;
-        }
-        if (g_infiniteItems) {
+        if (player && g_infiniteItems) {
             giveBackUsedItems(*player);
-        }
-        if (g_instantTerminals) {
-            unlockTerminalSatAt(*player);
         }
     }
 
@@ -280,7 +264,6 @@ namespace cheats_tools::areas::player
         g_instantTerminals = false;
         std::scoped_lock lock(g_eventsLock);
         g_usedItems.clear();
-        g_satAt.reset();
     }
 
     /**
@@ -330,7 +313,7 @@ namespace cheats_tools::areas::player
         }
         json terminal;
         if (g_lastTerminal) {
-            terminal = { { "name", g_lastTerminal->name }, { "formId", std::format("{:08X}", g_lastTerminal->formId) }, { "activatedAgain", g_lastTerminal->activatedAgain } };
+            terminal = { { "name", g_lastTerminal->name }, { "formId", std::format("{:08X}", g_lastTerminal->formId) } };
         }
         return { { "itemsGiven", g_itemsGiven }, { "legendaryGlobals", globals }, { "lastTerminal", terminal } };
     }

@@ -137,10 +137,6 @@ iChemDuration = 5
 # More stored criticals: how many VATS criticals are stored while it is on: 4, 5, 10, 25, 100, 1000 or 9999.
 iStoredCriticals = 10
 
-# Instant terminals: a terminal it unlocks is activated again, so its menu opens by itself. Off, you sit
-# at it again to open it.
-bTerminalOpensAgain = true
-
 
 [Items]
 

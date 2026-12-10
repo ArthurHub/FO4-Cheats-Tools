@@ -56,7 +56,6 @@ namespace cheats_tools
 
         chemDuration = player::nearestStop(player::CHEM_DURATION_STOPS, config["Cheats"]["iChemDuration"].value_or(player::CHEM_DURATION_DEFAULT));
         storedCriticals = player::nearestStop(player::STORED_CRITICALS_STOPS, config["Cheats"]["iStoredCriticals"].value_or(player::STORED_CRITICALS_DEFAULT));
-        terminalOpensAgain = config["Cheats"]["bTerminalOpensAgain"].value_or(true);
 
         magazinesWithWeapon = (std::max)(config["Items"]["iMagazinesWithWeapon"].value_or(5), 0);
         collapseSameNames = config["Items"]["bCollapseSameNames"].value_or(true);
