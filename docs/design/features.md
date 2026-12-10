@@ -210,8 +210,8 @@ Setting a stage runs the quest's scripts; their side effects cannot be undone by
 | --- | --- | --- | --- |
 | Console | Everything the console prints; a command line on the framework keyboard or the real one, with history | PALM | 2 ✓ |
 | Console shortcuts | Rows from `ConsoleShortcuts.toml`, each running its commands in order | PALM | 2 ✓ |
-| Damage readout | Damage dealt and taken, as it happens, from the hit data the hit event carries (`TESHitEvent`: health, total, physical and resisted damage, blocked share, limb) ([open](open-questions.md#feasibility)): a hit the player deals shows its damage where it lands, for 2 seconds (VR); every hit, dealt and taken, is listed on Developer » Damage | IDT | 12 |
-| Debug views | Bounds, axes and names of the references near the player, of the kinds picked and within a range (Developer » Debug views), the nearest 200, drawn through walls with CommonFramework's debug draw; VR only | New | 12 |
+| Damage readout | Damage dealt and taken, as it happens, from the hit data the hit event carries (`TESHitEvent`: health, total, physical and resisted damage, blocked share, limb, critical, sneak) ([open](open-questions.md#feasibility)): a hit the player deals shows its damage where it lands, for 2 seconds (VR), a shot's pellets as one hit; every hit, dealt and taken, is listed on Developer » Damage | IDT | 12 |
+| Debug views | Bounds (a box from the object bounds), axes and names of the references near the player, of the kinds picked and within a range (Developer » Debug views), the nearest 200, drawn through walls with CommonFramework's debug draw; VR only | New | 12 |
 | Views on the target | The picked actor's skeleton and bones; the damage readout narrowed to the hits on the target | New | 19 |
 
 ## Testing sessions
