@@ -367,7 +367,7 @@ namespace
      * or an NPC's own inventory (a unique on its owner, a key in a safe), and those a recipe makes; a leveled list among
      * them is followed through the lists in it. An item placed in the world or given by a quest script is in none.
      * Containers and NPCs are read through TESContainer's array, which Robco Patcher VR edits on VR through
-     * CommonLibF4VR (Modding-Reference: F4VR/Analysis/gold/Robco-Patcher-VR_RE_REFERENCE.md).
+     * FO4-CommonLib (Modding-Reference: F4VR/Analysis/gold/Robco-Patcher-VR_RE_REFERENCE.md).
      */
     std::unordered_set<const RE::TESForm*> obtainableItems(RE::TESDataHandler& dataHandler)
     {
@@ -429,7 +429,7 @@ namespace cheats_tools::areas::items
      * Framework's Spawner does on VR: the data handler's form arrays of the item types, leaving out runtime forms, forms
      * with no name or no file, and non-playable ones. A form's plugin is its form ID's (the high byte, or FE and the
      * light plugin's index), named by the file that defines it and ranked by the data handler's own file list, as
-     * CommonLibF4VR's compiled collection does not read Daytripper's.
+     * FO4-CommonLib's compiled collection does not read Daytripper's.
      */
     /**
      * Whether a form's record flags it non-playable: an armor's record flag, a weapon's data flag or an ammo's data flag.

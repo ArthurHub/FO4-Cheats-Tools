@@ -68,7 +68,7 @@ namespace cheats_tools::areas
     /**
      * A form by its plugin and local form ID, as the load order numbers it now: the plugin found by fileOf, and its form
      * ID from the plugin's compile index (a light plugin's FE and its own index). Null where the plugin is not loaded.
-     * CommonLibF4VR's LookupForm is not used, as on VR it reads the data handler's runtime data at an offset not
+     * FO4-CommonLib's LookupForm is not used, as on VR it reads the data handler's runtime data at an offset not
      * checked.
      */
     RE::TESForm* formOf(const actions::FormRef& ref)

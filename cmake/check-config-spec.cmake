@@ -1,5 +1,5 @@
 # Checks the one config spec as a game's Mods Config reads it, against the one config both games ship, with the
-# framework's checker (external/F4VR-CommonFramework/tools/config-spec-check/). The spec's $ tokens are the panel's
+# framework's checker (external/FO4-CommonFramework/tools/config-spec-check/). The spec's $ tokens are the panel's
 # texts, which the release ships as Interface\Translations\<name>_en.txt (cmake/package.cmake), so the checker reads a
 # Data tree staged as the release has it: data/mod and that file, under the game's name. Run from the repository's root,
 # by pre-commit and the build workflow:
@@ -15,7 +15,7 @@ else()
 endif()
 
 get_filename_component(ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-set(FRAMEWORK_DIR "${ROOT_DIR}/external/F4VR-CommonFramework")
+set(FRAMEWORK_DIR "${ROOT_DIR}/external/FO4-CommonFramework")
 set(STAGE_DIR "${ROOT_DIR}/build/spec-check/${GAME}")
 
 # staged from scratch, so a file removed from data/mod is not checked from an earlier run

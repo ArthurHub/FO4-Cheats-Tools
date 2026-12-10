@@ -25,7 +25,7 @@ Done when: a mod of the load order is attached to the held weapon, a legendary e
 - **Pages:** Items » Mods (`ModsPage`); Items » Power armor, a page of its own between Mods and Bulk adds, as Place puts a frame in the world where Bulk adds fills the inventory: one Sets section, a row per set in name order with Place and the star, the help line the plugins of its pieces (`PowerArmorPage`); Items » Kits, a page of its own between Power armor and Bulk adds, as the kits grow with what people add to `ItemKits.toml`: the kits in the file's order by the `section` each names (a kit with none in Kits; the shipped scope kits in Scopes), under a folding heading each where there is more than one, a row per kit with Add and the star (`KitsPage`); a placed frame in the front page's Spawned this session (`FrontPage`).
 - **Actions.** Persistent: `items.attachMod` (`mod`; `item`, a carried item's form, the target; `stack`, its place in the item's chain of stacks, the equipped one by default, else the first), `items.removeLegendary` (`item`, `stack`), `items.equip` (`item`, `stack`), `items.placePowerArmor` (`set`). A loose mod is `items.add`, a kit's mods `items.addKit`'s, a placed frame's Remove `actors.removeSpawn`. `items.removeLegendary` is a Remove and `items.equip` no favorite, by `canFavorite`.
 - **devbench:** `mods` lists the mods that fit an item (the held weapon, or `form` and `stack`), by slot, each with its name, plugin, local form ID, attach point, target keywords, loose item, whether it is legendary and whether it is attached; `raw` adds the item's record slots and keywords, its open slots and its instance's mods as the game holds them; `items` lists the player's weapon and armor stacks instead, each with its mods, legendary effect and the mods the game no longer finds. `powerArmor` lists the families, each with its pieces by slot, the set's first, and the slots it misses, the pieces of no family, and the frame records; with `ref`, a reference's inventory stacks, each with its equipped flag and health (a core's charge). `spawned` lists a placed frame as a spawn of its kind, whether the player is in it, and the frame the player is in.
-- **Layers.** `src/items/`: the mod index, the fit rule and the power armor sets, plain std, unit tested. `src/areas/items/`: the scan, the actions, Items » Mods and Items » Power armor. `src/actors/SpawnRegistry` takes a spawn of any kind. The game's maps of the mods' target keywords and loose items are CommonLibF4VR's (F20).
+- **Layers.** `src/items/`: the mod index, the fit rule and the power armor sets, plain std, unit tested. `src/areas/items/`: the scan, the actions, Items » Mods and Items » Power armor. `src/actors/SpawnRegistry` takes a spawn of any kind. The game's maps of the mods' target keywords and loose items are FO4-CommonLib's (F20).
 
 ### Commits
 
@@ -35,7 +35,7 @@ Done when: a mod of the load order is attached to the held weapon, a legendary e
 | M56 | The mod index, plain std: the object mods, their slots and target keywords, what fits an item, legendary effects; unit tests | done |
 | F19 | Framework: a Papyrus method called on a form, `callPapyrusMethod`, as the player's `AttachModToInventoryItem` | done |
 | M57a | A run pending on the game: an action that `pends` answers Pending with a poll the registry asks each frame, until its result or its timeout, a save one kind of wait; unit tests | done |
-| F20 | Framework: CommonLibF4VR's maps of the object mods' target keywords and loose items, checked on VR, and the loose items' 1.10.984 ID | done |
+| F20 | Framework: FO4-CommonLib's maps of the object mods' target keywords and loose items, checked on VR, and the loose items' 1.10.984 ID | done |
 | M57 | The mods checked from devbench: the scan, `items.attachMod` through the engine's write to one stack, with two stacks of one weapon, `items.removeLegendary`, `items.equip`; devbench's `mods` | done |
 | F21 | Framework: an action's main button disabled alone, `ActionAmount::mainDisabled` | done |
 | M58a | A target parameter, left out of a favorite and of the last action; an empty form names nothing missing; unit tests | done |
@@ -71,7 +71,7 @@ Done when: a test set up by hand is saved under a name from the panel; loading i
 | M74 | Checkpoints.toml: the saves the panel makes, by character, a save gone dropping out; unit tests | done |
 | M75 | Load checked from devbench: the console's load, the panel minimized, what is on and the game settings put back after it; devbench's `checkpoints` | done |
 | M76 | Developer » Checkpoints: Save here and the list, each save's time beside Load, run at once | done |
-| F22 | Framework: CommonLibF4VR's save delete, `BGSSaveLoadManager::DeleteSaveFile`, tested on VR, and the list entry's `DeleteGame`, checked | done |
+| F22 | Framework: FO4-CommonLib's save delete, `BGSSaveLoadManager::DeleteSaveFile`, tested on VR, and the list entry's `DeleteGame`, checked | done |
 | M76a | Delete a checkpoint: the game's own delete, asking first, its entry dropped from the file | done |
 | M77 | The front page's Saves: Save here, the newest checkpoint with Load, Every checkpoint with Open | done |
 

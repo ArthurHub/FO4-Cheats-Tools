@@ -14,7 +14,7 @@ repeated from a named save, and other mods plugging in.
 > **Status: in development.** The plugin builds and loads, and does nothing yet. The work is at milestone 1
 > of the [work plan](docs/design/mod-plan.md).
 
-Built on the [FO4 Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework).
+Built on the [FO4 Common Framework](https://github.com/ArthurHub/FO4-CommonFramework).
 
 ## Planned features
 
@@ -35,7 +35,7 @@ in [Cheat Terminal parity](docs/design/cheat-terminal.md).
 
 - [Fallout 4 VR](https://store.steampowered.com/app/611660/)
 - [Fallout 4 VR Script Extender (F4SEVR)](https://f4se.silverlock.org/)
-- [Mods Config FO4 VR](https://github.com/ArthurHub/F4VR-Mods-Config): the panel opens from its quick
+- [Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config): the panel opens from its quick
   launch, and the mod's settings are edited there.
 
 No game plugin: the mod is a DLL only, and takes no load-order slot.
@@ -58,12 +58,12 @@ Settings are on the mod's page in Mods Config FO4 VR. They live in a TOML file c
 
 Edits apply **live** while the game is running, no restart needed. The log is
 `Documents\My Games\Fallout4VR\F4SE\CheatsToolsFO4VR.log`; the logging and debug keys are in the framework's
-[debug-config guide](https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/debug-config.md).
+[debug-config guide](https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/debug-config.md).
 
 ## Building from source
 
 Needs Visual Studio 2022 or 2026 (x64), CMake 4.2+ and `VCPKG_ROOT` set to a vcpkg checkout; the
-framework's [Creating a new mod](https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/creating-a-new-mod.md)
+framework's [Creating a new mod](https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/creating-a-new-mod.md)
 guide has the full toolchain.
 
 ```sh
@@ -76,7 +76,7 @@ cmake --build --preset package          # a versioned .7z in build/package/, rea
 ```
 
 - **Copy to the game on each build:** copy `CMakeUserPresets.json.template` from
-  `external/F4VR-CommonFramework/mod-template/` to `CMakeUserPresets.json`, delete its comment block, set
+  `external/FO4-CommonFramework/mod-template/` to `CMakeUserPresets.json`, delete its comment block, set
   `COPY_PLUGIN_BASE_PATH` to your MO2 mod folder or the game's `Data` folder, then use the `custom` presets: each
   build copies the DLL and the changed files of `data/mod/` (and the game's `data/mod-vr/`) there.
 - **Profiling:** the `tracy` preset is a Release build whose perf sites are also [Tracy](https://github.com/wolfpld/tracy) zones.
@@ -95,7 +95,7 @@ open questions, and the panel's design system.
 
 ## Credits
 
-- Built on the [FO4 Common Framework](https://github.com/ArthurHub/F4VR-CommonFramework) by Arthur T.
+- Built on the [FO4 Common Framework](https://github.com/ArthurHub/FO4-CommonFramework) by Arthur T.
 - Cheat Terminal and RobCo PALM, whose features were the reference for what to carry to VR. No code or
   lists of theirs are copied.
 

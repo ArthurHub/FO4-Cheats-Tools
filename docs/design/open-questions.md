@@ -23,7 +23,7 @@ Each is answered by the mod's own DLL in the game, at the milestone named.
 ## Feasibility
 
 - What does the engine expose of Papyrus state, animation-graph variables and game events on Fallout 4 VR, and at what cost?
-- Where is `TESDataHandler`'s runtime data on VR? CommonLibF4VR's `GetRuntimeData()` returns `0xFF0`, inside `loadedMods`, where the VR struct has it at `0x17C0`; checked before the mod reads it.
+- Where is `TESDataHandler`'s runtime data on VR? FO4-CommonLib's `GetRuntimeData()` returns `0xFF0`, inside `loadedMods`, where the VR struct has it at `0x17C0`; checked before the mod reads it.
 - Does Fallout 4 VR fill the hit data of `TESHitEvent` (`usesHitData`) for every hit, and what does a beam weapon report? Milestone 12.
 - The quest browser: is a stage's log entry text in the quest's runtime data or only in the plugin; what are the values of a quest's type field; how is the shown objective's target (its alias) read; and do starting, stopping, completing and resetting a quest from the DLL match the console's `startquest`, `stopquest`, `completequest` and `resetquest`? Milestone 13.
 - Cheat Terminal's remainder: is the route of the pacify and Mysterious Stranger chances an actor value, a perk entry point or a game setting? Milestone 14a.

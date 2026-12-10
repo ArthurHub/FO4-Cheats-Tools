@@ -7,7 +7,7 @@ namespace cheats_tools::player
 {
     namespace
     {
-        // the entry points, by their place in the engine's table (CommonLibF4VR's BGSEntryPoint::ENTRY_POINT, and the
+        // the entry points, by their place in the engine's table (FO4-CommonLib's BGSEntryPoint::ENTRY_POINT, and the
         // table devbench's cheats lists from the game)
         constexpr std::uint32_t CRITICAL_HIT_CHANCE = 0x01;
         constexpr std::uint32_t IGNORE_BROKEN_LOCK = 0x10;

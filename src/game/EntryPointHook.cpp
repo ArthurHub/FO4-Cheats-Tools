@@ -209,7 +209,7 @@ namespace
     // __except's filter: EXCEPTION_EXECUTE_HANDLER
     constexpr int EXECUTE_HANDLER = 1;
 
-    // TESForm::formID, as CommonLibF4VR's TESForm lays it out (TESForms.h, `formID; // 14`)
+    // TESForm::formID, as FO4-CommonLib's TESForm lays it out (TESForms.h, `formID; // 14`)
     constexpr std::uintptr_t FORM_ID_OFFSET = 0x14;
 
     /**
@@ -503,7 +503,7 @@ namespace
 namespace cheats_tools::game::entry_points
 {
     /**
-     * Installs the detour on BGSEntryPoint::HandleEntryPoint once (CommonLibF4VR's BGSEntryPoint.h, ID 714336, VR
+     * Installs the detour on BGSEntryPoint::HandleEntryPoint once (FO4-CommonLib's BGSEntryPoint.h, ID 714336, VR
      * 0x14054B7E0, status 4 in the VR address library; the address and the prologue checked in the game), after its
      * checks; false, with the reason kept for `failure`, where it does not go in. Flat's is ID 2206243 (NG and AE),
      * 714336 on 1.10.163, the same code in each.

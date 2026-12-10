@@ -639,7 +639,7 @@ namespace
 
     /**
      * What the player carries and can carry, the more carry weight's default after it: "Carrying 112 of 410. (Default:
-     * 0)". The inventory's weight is the one the game keeps (BGSInventoryList::cachedWeight at 0x70, CommonLibF4VR),
+     * 0)". The inventory's weight is the one the game keeps (BGSInventoryList::cachedWeight at 0x70, FO4-CommonLib),
      * left out while it is unset.
      */
     std::string carryDetail(RE::PlayerCharacter& player)
@@ -1118,8 +1118,8 @@ namespace cheats_tools::areas::player
     /**
      * The player's active effects, for devbench's `effects`, those whose spell's name has `query` (any case): each its
      * spell and effect, its effect item's duration, and its elapsed seconds, duration and magnitude, read where VR has
-     * them, 4 bytes past CommonLibF4VR's ActiveEffect (found in the game: Jet's 10 s at 0x7C, the elapsed seconds at 0x78
-     * counting up); flat's as CommonLibF4VR has them, not checked.
+     * them, 4 bytes past FO4-CommonLib's ActiveEffect (found in the game: Jet's 10 s at 0x7C, the elapsed seconds at 0x78
+     * counting up); flat's as FO4-CommonLib has them, not checked.
      */
     json readActiveEffects(const json& args)
     {

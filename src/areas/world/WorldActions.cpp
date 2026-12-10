@@ -22,7 +22,7 @@ namespace
     namespace date = cheats_tools::world;
 
     // Fallout4.esm's calendar globals by form ID: those the game's Calendar points to (its singleton at VR RVA 0x5932550,
-    // fo4_database.csv, which CommonLibF4VR's Calendar::GetSingleton has no VR address for), read through it in the game
+    // fo4_database.csv, which FO4-CommonLib's Calendar::GetSingleton has no VR address for), read through it in the game
     constexpr std::uint32_t GAME_YEAR = 0x35;
     constexpr std::uint32_t GAME_MONTH = 0x36;
     constexpr std::uint32_t GAME_DAY = 0x37;

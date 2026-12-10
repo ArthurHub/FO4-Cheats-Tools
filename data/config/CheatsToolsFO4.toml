@@ -16,7 +16,7 @@
 # A controller binding is a 'k' key: { hand = "offhand", type = "tap", button = "grip" }, with an optional
 # duration (seconds), suppress (true/false) and modifier = { hand = "offhand", button = "grip" }.
 # A thumbstick push is { hand = "primary", type = "axis", direction = "up" }; { type = "none" } turns it off.
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/input-binding.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/input-binding.md
 # A Windows path goes in single quotes, where a backslash is just a backslash: 'Textures\CheatsToolsFO4VR\icon.dds'.
 
 
@@ -178,7 +178,7 @@ iLogLevel = 2
 
 # Sets the spdlog output pattern for each normal log message.
 # Examples: "%H:%M:%S.%e %l: %v"; "%H:%M:%S %L [%s:%#]: %v"
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/debug-config.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/debug-config.md
 sLogPattern = "%H:%M:%S.%e %l [%-20!k] %v"
 
 # Mod-defined numeric scratch values for runtime experiments.
@@ -197,13 +197,13 @@ tTransform = { pos = [0.0, 0.0, 0.0], rot = [0.0, 0.0, 0.0], scale = 1.0 }
 
 # VR only. Selects an in-game live-tuning target; "none" or "" disables it and restores controller input.
 # Examples: "flag123"; "haptictest"; "Main::tSomeTransform"
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/debug-config.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/debug-config.md
 sAdjustTarget = "none"
 
 # Writes named game-state dumps to the mod log and removes each name after it runs.
 # Examples: ["skelly", "fp_skelly"]; ["geometry", "all_nodes"]; in VR also ["ui_tree"] and ["pipboy"]
 # Timing: "perf_reset" starts a perf window, then "perf" logs what each part of the frame cost since.
-# Guide: https://github.com/ArthurHub/F4VR-CommonFramework/blob/main/docs/debug-config.md
+# Guide: https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/debug-config.md
 aDumpDataOnce = []
 
 # VR only. In-world debug draw overlay: master switch, names of the channels to skip (e.g.
