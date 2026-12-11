@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+#include <optional>
 #include <string>
 
 #include "actions/ActionRegistry.h"
@@ -25,4 +27,5 @@ namespace cheats_tools::areas::world
     void registerQuestActions(actions::ActionRegistry& registry);
     std::string questName(const RE::TESQuest& quest);
     RE::TESObjectREFR* questTarget(RE::TESQuest& quest);
+    std::optional<std::string> questTargetPlace(std::uint32_t formId);
 }

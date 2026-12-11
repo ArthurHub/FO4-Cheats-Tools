@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#include "QuestPageView.h"
 #include "QuestsView.h"
 #include "WeatherView.h"
 #include "areas/AreaModule.h"
@@ -24,9 +25,13 @@ namespace cheats_tools::areas::world
         void onFrameUpdate() override;
 
     private:
+        bool openQuest(std::uint32_t formId);
+
         // Weather's view, which keeps its folds and Blend in while the panel is closed
         std::shared_ptr<WeatherView> _weatherView;
         // Quests' view, which keeps its filters and folds while the panel is closed
         std::shared_ptr<QuestsView> _questsView;
+        // a quest's page, under Quests, which its Open shows a quest on
+        std::shared_ptr<QuestPageView> _questPage;
     };
 }

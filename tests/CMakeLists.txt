@@ -119,6 +119,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/areas/PowerArmorViewTests.cpp
   linked/areas/TestCellsViewTests.cpp
   linked/areas/WeatherViewTests.cpp
+  linked/areas/QuestPageViewTests.cpp
   linked/areas/QuestsViewTests.cpp
   linked/areas/PerksViewTests.cpp
   linked/favorites/FavoritesFileTests.cpp
@@ -199,6 +200,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/player/WeaponActions.cpp
   ${SOURCE_DIR}/areas/world/DifficultyActions.cpp
   ${SOURCE_DIR}/areas/world/QuestActions.cpp
+  ${SOURCE_DIR}/areas/world/QuestPageView.cpp
   ${SOURCE_DIR}/areas/world/QuestQueries.cpp
   ${SOURCE_DIR}/areas/world/Quests.cpp
   ${SOURCE_DIR}/areas/world/QuestsView.cpp

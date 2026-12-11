@@ -54,7 +54,8 @@ namespace cheats_tools::world
     };
 
     /**
-     * A quest's state as the game has it now: running, completed and failed (its flags), and its current stage.
+     * A quest's state as the game has it now: running, completed and failed (its flags), its current stage, and
+     * whether it runs once and has run, which no start runs again.
      */
     struct QuestState
     {
@@ -62,6 +63,7 @@ namespace cheats_tools::world
         bool completed = false;
         bool failed = false;
         std::uint16_t stage = 0;
+        bool ranOnce = false;
 
         [[nodiscard]] QuestStatus status() const;
     };

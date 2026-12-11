@@ -409,4 +409,27 @@ namespace cheats_tools::areas::world
         }
         return nullptr;
     }
+
+    /**
+     * Where the compass points for a quest, for its page: the name of the place its target is in, an interior's cell,
+     * else the exterior cell's name or its worldspace's; empty for a place with no name; none where the game keeps no
+     * target for the quest. Game thread only.
+     */
+    std::optional<std::string> questTargetPlace(const std::uint32_t formId)
+    {
+        const auto quest = questForm(formId);
+        const auto target = quest ? questTarget(*quest) : nullptr;
+        if (!target) {
+            return std::nullopt;
+        }
+        const auto cell = target->parentCell;
+        if (!cell) {
+            return std::string();
+        }
+        auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*cell, false));
+        if (name.empty() && !cell->IsInterior() && cell->worldSpace) {
+            name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*cell->worldSpace, false));
+        }
+        return name;
+    }
 }

@@ -176,7 +176,8 @@ Done when: a quest found by name, editor ID or form ID opens a page of its own w
 | M87 | The actions: set stage, start, stop, complete, reset, through the confirmation; complete and fail an objective; go to the target | done |
 | M88 | World » Quests: From, Type, Pip-Boy quests only and Hide control quests, the sections by status, the search; Open disabled until the quest's page | done |
 | M89a | A page under a page in `ToolPanel`: the fourth crumb, Back before the search's query, the crumb and the area list back to the page; render tested with a stand-in view | done |
-| M89 | A quest's page: its table, target, lifecycle, objectives and stages | todo |
+| F26 | Framework: an action row's second button disabled alone (`secondDisabled`), for Start or stop | done |
+| M89 | A quest's page: its table, target, lifecycle, objectives and stages | done |
 
 ## Milestone 14a: Cheat Terminal's remainder, the player
 

@@ -80,7 +80,8 @@ namespace cheats_tools::tool
             devbench::addAction({ .name = query.name, .description = query.description, .arguments = query.arguments, .handler = query.handler });
         }
         devbench::setStateProvider<ToolState>(
-            "panel: open, minimized, page (<area>.<page> or front), query, language (the texts' language, lower case); on: the ids of the temporary actions that are on; "
+            "panel: open, minimized, page (<area>.<page>, with /<its name> for a page under it, or front), query, language (the texts' language, lower case); on: the ids of the "
+            "temporary actions that are on; "
             "lastResult: the name, "
             "status and message of the result the help line tells last, null before any; lastAction: the front page's last action, which "
             "session.rerun runs again (action, params, name: what its describe names, empty for the action's own, result), null before any; pending: the run waiting for a save "
@@ -240,7 +241,7 @@ namespace cheats_tools::tool
     }
 
     /**
-     * The page the panel shows, `<area>.<page>`, or front.
+     * The page the panel shows, `<area>.<page>`, with `/<its name>` for a page under it, or front.
      */
     std::string DevBenchTool::shownPage() const
     {
@@ -250,7 +251,11 @@ namespace cheats_tools::tool
             return FRONT_PAGE;
         }
         const auto& area = areas[*selection.area];
-        return area.id + "." + area.pages[selection.page].id;
+        auto page = area.id + "." + area.pages[selection.page].id;
+        if (selection.child && _panel.child()) {
+            page += "/" + _panel.child()->name;
+        }
+        return page;
     }
 
     /**

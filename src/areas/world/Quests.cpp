@@ -143,14 +143,16 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * A quest's state as the game has it now: its running, completed and failed flags, and its current stage.
+     * A quest's state as the game has it now: its running, completed and failed flags, its current stage, and whether
+     * it runs once and has run.
      */
     QuestState questState(const RE::TESQuest& quest)
     {
         return { .running = quest.HasFlag(RE::QuestFlag::kEnabled),
             .completed = quest.HasFlag(RE::QuestFlag::kCompleted),
             .failed = quest.HasFlag(RE::QuestFlag::kFailed),
-            .stage = quest.currentStage };
+            .stage = quest.currentStage,
+            .ranOnce = quest.HasFlag(RE::QuestFlag::kRunOnce) && quest.alreadyRun };
     }
 
     /**

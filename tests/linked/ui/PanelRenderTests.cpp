@@ -10,6 +10,8 @@
 #include <set>
 #include <string>
 
+#include <imgui_internal.h>
+
 #include "../strings/TestTexts.h"
 #include "Resources.h"
 #include "TestPanel.h"
@@ -32,6 +34,7 @@
 #include "areas/navigation/MapMarkersView.h"
 #include "areas/navigation/TestCellsView.h"
 #include "areas/player/PerksView.h"
+#include "areas/world/QuestPageView.h"
 #include "areas/world/QuestsView.h"
 #include "areas/world/WeatherView.h"
 #include "core/common/CommonUtils.h"
@@ -965,6 +968,84 @@ TEST_CASE("Panel render: a page under a page, a stand-in under World » Quests o
     panel.openChild(std::make_shared<StandIn>(), "The Molecular Level");
     test_panel::drawFrames(panel, 3);
     WARN("Saved " << test_render::saveRender("page-under-a-page"));
+}
+
+namespace
+{
+    /**
+     * A quest's page as the design's preview has it: The Molecular Level, running at stage 30, two objectives, five
+     * stages, a target in the Mass Fusion building; under World » Quests.
+     */
+    struct QuestPageSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        std::shared_ptr<areas::world::QuestPageView> view;
+
+        QuestPageSetup()
+        {
+            test_texts::loadEnglish();
+            using cheats_tools::world::ObjectiveState;
+            view = std::make_shared<areas::world::QuestPageView>(areas::world::QuestPageHost{
+                .progress =
+                    [](std::uint32_t) {
+                        return std::optional(cheats_tools::world::QuestProgress{ .state = { .running = true, .stage = 30 },
+                            .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 }, { .index = 100 } },
+                            .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
+                                { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" } } });
+                    },
+                .logs =
+                    [](std::uint32_t) {
+                        return std::vector<cheats_tools::world::StageLog>{ { .index = 10, .text = "Learned of the teleporter" },
+                            { .index = 20, .text = "Brought the chip to an ally" },
+                            { .index = 30, .text = "Gathering the parts" },
+                            { .index = 100, .text = "Built the interceptor" } };
+                    },
+                .target =
+                    [](std::uint32_t) {
+                        return std::optional<std::string>("Mass Fusion building");
+                    },
+                .run =
+                    [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler&) {
+                    } });
+            view->setQuest({ .formId = 0x0002ABCD, .name = "The Molecular Level", .editorId = "MQ00Sample", .plugin = "Fallout4.esm", .localId = 0x2ABCD, .type = 1 });
+            panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather" }, { .id = "difficulty" }, { .id = "quests" } } },
+                { .id = "developer", .pages = { { .id = "console" } } } });
+            panel.openPage(0, 3);
+            panel.openChild(view, "The Molecular Level");
+            test_panel::drawFrames(panel, 3);
+        }
+    };
+}
+
+TEST_CASE("Panel render: a quest's page, the ray on Quest target", "[.render]")
+{
+    QuestPageSetup setup;
+    const auto at = test_panel::targetAt("row", "quest:target");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-quest"));
+}
+
+TEST_CASE("Panel render: a quest's page further down, the ray on stage 40", "[.render]")
+{
+    QuestPageSetup setup;
+    for (auto* window : GImGui->Windows) {
+        if (std::string_view(window->Name).find("Content") != std::string_view::npos) {
+            ImGui::SetScrollY(window, window->ScrollMax.y);
+        }
+    }
+    test_panel::drawFrames(setup.panel, 2);
+    const auto at = test_panel::targetAt("row", "stage:40");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-quest-stages"));
 }
 
 TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss Rifle pressed off", "[.render]")

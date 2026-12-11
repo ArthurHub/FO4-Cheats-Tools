@@ -8,6 +8,7 @@
 #include "WeatherActions.h"
 #include "WorldActions.h"
 #include "tool/DevBenchTool.h"
+#include "tool/QueryArgs.h"
 
 namespace cheats_tools::areas::world
 {
@@ -38,6 +39,22 @@ namespace cheats_tools::areas::world
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
                 } });
+        _questPage = std::make_shared<QuestPageView>(QuestPageHost{ .progress =
+                                                                        [](const std::uint32_t formId) {
+                                                                            return readQuestProgress(formId);
+                                                                        },
+            .logs =
+                [](const std::uint32_t formId) {
+                    return readStageLogs(formId);
+                },
+            .target =
+                [](const std::uint32_t formId) {
+                    return questTargetPlace(formId);
+                },
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runRow(actionId, params, std::move(onResult));
+                } });
         _questsView = std::make_shared<QuestsView>(QuestsHost{ .index = []() -> const cheats_tools::world::QuestIndex* {
                                                                   return questIndex();
                                                               },
@@ -61,6 +78,11 @@ namespace cheats_tools::areas::world
                     };
                     overrideKey("bPipBoyQuestsOnly", &Config::pipBoyQuestsOnly, options.pipBoyOnly);
                     overrideKey("bHideControlQuests", &Config::hideControlQuests, options.hideControl);
+                },
+            // a quest's page, under Quests, named by the name the list shows
+            .open =
+                [this](const std::uint32_t formId) {
+                    openQuest(formId);
                 } });
         context.registry.addRunListener([view = _questsView](const actions::Action& action, const actions::Params&, const actions::ActionResult&) {
             if (action.id.starts_with("quest.")) {
@@ -96,6 +118,28 @@ namespace cheats_tools::areas::world
     /**
      * The world queries: the calendar and the difficulty, and the weathers.
      */
+    /**
+     * Opens a quest's page under the page shown, named as the list shows the quest, as its Open does; false for a quest
+     * the index does not have or with no page shown.
+     */
+    bool WorldModule::openQuest(const std::uint32_t formId)
+    {
+        const auto index = questIndex();
+        const auto place = index ? index->byForm(formId) : std::nullopt;
+        if (!place) {
+            return false;
+        }
+        const auto& entry = index->entries()[*place];
+        _questPage->setQuest({ .formId = entry.formId,
+            .name = index->shownName(*place),
+            .editorId = entry.editorId,
+            .plugin = index->plugins()[entry.plugin],
+            .localId = entry.localId,
+            .type = entry.type,
+            .event = entry.event });
+        return _context.panel.openChild(_questPage, index->shownName(*place));
+    }
+
     void WorldModule::addQueries(tool::DevBenchTool& tool)
     {
         tool.addQuery({ .name = "world",
@@ -138,6 +182,7 @@ namespace cheats_tools::areas::world
             .arguments = { { "query", { { "type", "string" }, { "description", "quests: a search, as the page's: words of the name or editor ID, or a form ID" } } },
                 { "plugin", { { "type", "string" }, { "description", "quests: a plugin's file name, all at first" } } },
                 { "type", { { "type", "string" }, { "description", "quests: a type value, as a number" } } },
+                { "open", { { "type", "boolean" }, { "description", "quests: with form, true opens that quest's page in the panel, as its Open does, under the page shown" } } },
                 { "every",
                     { { "type", "boolean" },
                         { "description", "quests: true lists the quests of type 0 too, which no Pip-Boy group shows, and the control quests, named in brackets" } } },
@@ -146,7 +191,12 @@ namespace cheats_tools::areas::world
                 { "stage", { { "type", "string" }, { "description", "quests: try=stage's stage" } } },
                 { "objective", { { "type", "string" }, { "description", "quests: try=objective's objective index" } } },
                 { "state", { { "type", "string" }, { "description", "quests: try=objective's state, 0 to 5 (3 completed and shown)" } } } },
-            .handler = [](const nlohmann::json& args) {
+            .handler = [this](const nlohmann::json& args) {
+                // with form and open, the quest's page in the panel, as its Open shows it, from the page shown
+                if (const auto form = tool::textArg(args, "form", ""); !form.empty() && tool::flagArg(args, "open")) {
+                    const auto opened = openQuest(static_cast<std::uint32_t>(std::stoul(form, nullptr, 16)));
+                    return nlohmann::json{ { "opened", opened } };
+                }
                 return readQuests(args);
             } });
     }

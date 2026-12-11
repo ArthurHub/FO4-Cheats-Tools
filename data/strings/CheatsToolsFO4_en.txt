@@ -855,6 +855,49 @@ $quest.type.dlc01	DLC 1
 $quest.type.dlc02	DLC 2
 $quest.type.dlc03	DLC 3
 $quest.type.number	Type {}
+$questPage.gone	This quest is not in the game any more.
+$questPage.quest	The quest
+$questPage.status	Status
+$questPage.status.help	Whether it runs and its stage now, as the game has it. A completed quest may still run.
+$questPage.type	Type
+$questPage.type.help	Its group in the Pip-Boy, as its record has it.
+$questPage.plugin	Plugin
+$questPage.plugin.help	The plugin its record comes from.
+$questPage.formId	Form ID
+$questPage.formId.help	Its form ID in this load order, as the console takes it.
+$questPage.editorId	Editor ID
+$questPage.editorId.help	Its editor ID, as the console takes it: setstage, startquest and the like.
+$questPage.status.running	Running, stage {}
+$questPage.status.completedRunning	Completed, still running, stage {}
+$questPage.status.completed	Completed
+$questPage.status.failed	Failed
+$questPage.status.notRunning	Not running
+$questPage.target	Quest target
+$questPage.target.help	Moves you to where the compass points for this quest: {}. The panel minimizes; Restore brings it back here.
+$questPage.target.helpNoPlace	Moves you to where the compass points for this quest. The panel minimizes; Restore brings it back here.
+$questPage.target.none	The game keeps no target for this quest: it is not running, or no objective it shows has one.
+$questPage.startStop	Start or stop
+$questPage.start.running	It is running.
+$questPage.start.event	It starts by its event alone, not from here.
+$questPage.start.ranOnce	It runs once and has run: no start runs it again.
+$questPage.stop.notRunning	It is not running.
+$questPage.completeReset	Complete or reset
+$questPage.complete.already	It is completed already.
+$questPage.objectives	Objectives
+$questPage.objectives.none	It shows no objective yet.
+$questPage.objective.help	Fail and Complete act at once, with no question: they set its state and run no stage. Reset does not take it back.
+$questPage.objective.done	It is completed or failed already.
+$questPage.objective.notRunning	The quest is not running, and the game changes none of its objectives.
+$questPage.tag.shown	Shown
+$questPage.tag.completed	Completed
+$questPage.tag.failed	Failed
+$questPage.tag.done	Done
+$questPage.tag.now	Now
+$questPage.stages	Stages
+$questPage.stages.none	It has no stages.
+$questPage.stage.name	Stage {}
+$questPage.stage.noLog	No log entry.
+$questPage.stage.help	Set runs its scripts, after a question. It stays in the save: Reset does not take it back.
 $page.world.weather.help	Every weather of the load order by kind, set at once or blended in, and held. A search finds a weather by its editor ID.
 $weather.section	Weather
 $weather.section.weather.help	The weather showing, Hold the weather and Blend in. A press folds the section.

@@ -8,6 +8,7 @@
 
 #include "Drawing.h"
 #include "Rows.h"
+#include "Theme.h"
 #include "core/imgui/controls/Choices.h"
 #include "core/imgui/controls/Frames.h"
 #include "core/imgui/controls/Labelled.h"
@@ -58,6 +59,28 @@ namespace cheats_tools::ui
     void drawMutedText(const std::string& text, const float width)
     {
         drawTextIn(text, width, colors().muted);
+    }
+
+    /**
+     * A read-only line of an inspection at the cursor, as the design's `prop-row`: its key in the muted color in a column
+     * of `PROP_KEY_WIDTH`, its value beside it in the text color, cut where it is too long, a rule under it; `PROP_ROW`
+     * tall, set in by `space3` as the design's table is. Pressed by nothing. Returns whether the ray is on it.
+     */
+    bool drawPropLine(const std::string_view key, const std::string_view value, const float width)
+    {
+        const auto pos = ImGui::GetCursorScreenPos();
+        const float height = theme::PROP_ROW;
+        const float left = pos.x + look().space3;
+        const float right = pos.x + width - look().space3;
+        const float valueLeft = (std::min)(right, left + theme::PROP_KEY_WIDTH + look().space3);
+        ImGui::Dummy(ImVec2(width, height));
+        const bool hovered = ImGui::IsItemHovered();
+        if (ImGui::IsItemVisible()) {
+            controls::drawText(left, valueLeft - look().space3, pos.y, height, colors().muted, key);
+            controls::drawText(valueLeft, right, pos.y, height, ImGui::GetColorU32(ImGuiCol_Text), value);
+            ImGui::GetWindowDrawList()->AddLine(ImVec2(left, pos.y + height), ImVec2(right, pos.y + height), colors().rule, 1.0f);
+        }
+        return hovered;
     }
 
     /**
@@ -124,6 +147,7 @@ namespace cheats_tools::ui
                 .wholeRow = spec.wholeRow,
                 .secondWhileDisabled = spec.secondWhileDisabled,
                 .mainDisabled = spec.mainDisabled,
+                .secondDisabled = spec.secondDisabled,
                 .detail = spec.detail },
             { .mark = spec.mark, .tone = spec.tone, .disabled = !spec.enabled, .found = spec.found, .dot = spec.dot, .tag = spec.tag, .slot = slotWidth(), .key = spec.key });
         drawn.hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
