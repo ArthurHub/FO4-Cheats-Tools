@@ -163,6 +163,7 @@ Done when: a quest found by name, editor ID or form ID opens a page of its own w
 - **Persistent**: `quest.completeObjective` and `quest.failObjective` (`quest`, `objective`), at once, refused on a quest that does not run; `quest.goToTarget` (`quest`), a teleport to the quest's first target on the player, as `movetoqt`, that minimizes the panel, as every Go, refused where there is none. None has a star, and none is the last action: a quest is reached from its page.
 - **devbench:** `quests` finds quests by a query, a plugin and a type, with each one's status and stage; with `form`, one quest's flags, stages, objectives and targets, raw.
 - **Checked in the game (M88, M89)**: the list read the test load order's quests by status, 984 of the 3168 with both Options on, and found them by name, editor ID and form ID; a quest's page opened under it from a search (devbench's `quests` with `open`, as its Open does), the fourth crumb its name, Stop disabled alone on a quest not running, the stages with their first log entries. The table's lines are the design's `prop-row`, a line of their own (`ui::drawPropLine`). Not reproduced from devbench: a press on Open with the controller's ray, and Back by a grip tap, which its injected input does not reach on any page; both are unit tested.
+- **After the first test in the headset** (M90 to M92): the 53 quests Running listed against the Pip-Boy's one were Miscellaneous quests running in the background (dialogue, objective holders, side jobs not yet offered, managers), so Running keeps those that show an objective and the rest go under Running, not shown. A radiant quest's name has tokens: a running one is named as the game fills it (`BGSQuestInstanceText::ParseString`, as its objectives), another with "…" for each. Most stages have no log entry, so the page lists those with one and the current one under Logged stages only (`bQuestStagesWithLogOnly`), and Objectives and Stages fold with their counts. Set on a stopped quest that runs once and has run is refused at once, as Start is. Checked in the game: Running 1 and Running, not shown 99 in the test save; RRR03 started named "Jackpot: Hub 360"; MQ101's 104 stages none with a log entry.
 - **Not here**: the references the quest's aliases hold, and showing an objective not shown yet ([backlog](backlog.md#quests)); a stage's log entry read from the plugin where the game has none.
 
 ### Commits
@@ -179,6 +180,9 @@ Done when: a quest found by name, editor ID or form ID opens a page of its own w
 | M89a | A page under a page in `ToolPanel`: the fourth crumb, Back before the search's query, the crumb and the area list back to the page; render tested with a stand-in view | done |
 | F26 | Framework: an action row's second button disabled alone (`secondDisabled`), for Start or stop | done |
 | M89 | A quest's page: its table, target, lifecycle, objectives and stages | done |
+| M90 | Quest names with their tokens filled in or elided; the DLC types named | done |
+| M91 | Running, not shown: the running quests the Pip-Boy does not list | done |
+| M92 | A quest's page: Logged stages only, folding Objectives and Stages with counts, Set refused on a run-once quest that has run | done |
 
 ## Milestone 14a: Cheat Terminal's remainder, the player
 
