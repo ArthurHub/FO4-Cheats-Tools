@@ -1,9 +1,12 @@
 #include "PlayerModule.h"
 
+#include "Config.h"
 #include "GameplayCheats.h"
 #include "PerkActions.h"
 #include "PlayerActions.h"
 #include "PowerArmorCheats.h"
+#include "ReputationActions.h"
+#include "ReputationView.h"
 #include "WeaponActions.h"
 #include "game/EntryPointHook.h"
 #include "tool/DevBenchTool.h"
@@ -11,7 +14,7 @@
 namespace cheats_tools::areas::player
 {
     /**
-     * Registers the area's actions, and makes Perks' view over the game.
+     * Registers the area's actions, and makes the views of Perks and Reputation over the game.
      */
     PlayerModule::PlayerModule(const ModuleContext& context)
         : AreaModule(context)
@@ -21,6 +24,7 @@ namespace cheats_tools::areas::player
         registerPowerArmorCheats(context.registry);
         registerGameplayCheats(context.registry);
         registerPerkActions(context.registry);
+        registerReputationActions(context.registry);
         _perksView = std::make_shared<PerksView>(PerksHost{ .chart =
                                                                 [] {
                                                                     return perkChart();
@@ -38,12 +42,33 @@ namespace cheats_tools::areas::player
                 [](const std::uint32_t formId) {
                     return perkRankText(formId);
                 } });
+        _reputationView = std::make_shared<ReputationView>(ReputationHost{ .factions =
+                                                                               [] {
+                                                                                   return readReputation(modFolder() / REPUTATION_FILE);
+                                                                               },
+            .loaded =
+                [](const ReputationFaction& faction) {
+                    return factionLoaded(faction);
+                },
+            .relation =
+                [](const ReputationFaction& faction) {
+                    return readRelation(faction);
+                },
+            .byDefault =
+                [](const ReputationFaction& faction) {
+                    return defaultRelation(faction);
+                },
+            // a relation set tells nothing when done, as a value row's change: the row shows it
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runValue(actionId, params, std::move(onResult));
+                } });
     }
 
     /**
      * Player: Cheats, the cheats' switches in the design's four sections that fold, Common open at first, each magnitude
      * under its cheat; Character, the player's values in theirs; then
-     * Perks, its view.
+     * Perks and Reputation, their views.
      */
     ui::Area PlayerModule::panelArea() const
     {
@@ -100,7 +125,8 @@ namespace cheats_tools::areas::player
                            .foldingSections = true,
                            .openAtFirst = { "common" } },
                 { .id = "character", .rows = std::move(characterRows) },
-                { .id = "perks", .view = _perksView } } };
+                { .id = "perks", .view = _perksView },
+                { .id = "reputation", .view = _reputationView } } };
     }
 
     /**
@@ -150,6 +176,16 @@ namespace cheats_tools::areas::player
             .handler = [](const nlohmann::json& args) {
                 return readPerks(args);
             } });
+        tool.addQuery({ .name = "reputation",
+            .summary = "reputation lists Player » Reputation's factions, a relation set with run faction.setRelation",
+            .description = "the factions of Reputation.toml, in the file's order: factions, each its name, section, plugin and localId (the form "
+                           "faction.setRelation takes), loaded, and where loaded its formId, editorId, relation (as the page reads it: enemy, neutral, "
+                           "ally or friend) and default (its plugin's), reaction (its fight reaction toward PlayerFaction: 0 neutral, 1 enemy, 2 ally, 3 "
+                           "friend), reactionBack (PlayerFaction's toward it), flags, playerEnemyFlag and expelled; skipped (entries left out), error "
+                           "(where the file is not TOML) and defaultsRead (the factions whose default was read)",
+            .handler = [](const nlohmann::json&) {
+                return readReputationQuery();
+            } });
         tool.addQuery({ .name = "cheats",
             .summary = "cheats reads the perk entry-point hook and watches its entry points",
             .description =
@@ -180,6 +216,7 @@ namespace cheats_tools::areas::player
         setGameDataLoaded();
         game::entry_points::install();
         onGameplayGameDataLoaded();
+        onReputationGameDataLoaded();
     }
 
     /**

@@ -34,6 +34,8 @@
 #include "areas/navigation/MapMarkersView.h"
 #include "areas/navigation/TestCellsView.h"
 #include "areas/player/PerksView.h"
+#include "areas/player/ReputationActions.h"
+#include "areas/player/ReputationView.h"
 #include "areas/world/QuestPageView.h"
 #include "areas/world/QuestsView.h"
 #include "areas/world/WeatherView.h"
@@ -1327,6 +1329,51 @@ TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added
         }
     }
     WARN("Saved " << test_render::saveRender("items-kits"));
+}
+
+TEST_CASE("Panel render: Player » Reputation, the shipped factions, the ray on the Minutemen", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_REPUTATION);
+    REQUIRE(defaults);
+    auto read = areas::player::parseReputation(*defaults);
+    read.factions.push_back({ .name = "Mod faction", .section = "minor", .plugin = "MissingMod.esp", .localId = 0x800 });
+    using cheats_tools::player::Relation;
+    const auto view = std::make_shared<areas::player::ReputationView>(areas::player::ReputationHost{ .factions =
+                                                                                                         [&read] {
+                                                                                                             return read;
+                                                                                                         },
+        .loaded =
+            [](const areas::player::ReputationFaction& faction) {
+                return faction.plugin == "Fallout4.esm";
+            },
+        .relation = [](const areas::player::ReputationFaction& faction) -> std::optional<Relation> {
+            return faction.name == "Gunners" || faction.name == "Raiders" ? Relation::Enemy : faction.name == "Minutemen" ? Relation::Friend : Relation::Neutral;
+        },
+        .byDefault = [](const areas::player::ReputationFaction& faction) -> std::optional<Relation> {
+            return faction.name == "Gunners" || faction.name == "Raiders" ? Relation::Enemy : Relation::Neutral;
+        },
+        .run =
+            [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
+                onResult(actions::ActionResult::done(""));
+            } });
+    panel.setAreas({ { .id = "player", .pages = { { .id = "cheats" }, { .id = "character" }, { .id = "perks" }, { .id = "reputation", .view = view } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 3);
+    test_panel::drawFrames(panel, 3);
+    for (const auto& target : controls::targets().targets()) {
+        if (target.kind == "row" && target.key == areas::player::ReputationView::rowKey(read.factions[2])) {
+            for (int frame = 0; frame < 3; ++frame) {
+                test_panel::drawFrame(panel, ImVec2(target.rect.Min.x + 200.0f, target.rect.GetCenter().y));
+            }
+            break;
+        }
+    }
+    WARN("Saved " << test_render::saveRender("player-reputation"));
 }
 
 TEST_CASE("Panel render: the confirmation, Cancel and the verb, the ray on Cancel", "[.render]")

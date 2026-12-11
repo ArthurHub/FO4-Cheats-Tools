@@ -615,6 +615,29 @@ $page.player.perks.intelligence	Intelligence
 $page.player.perks.agility	Agility
 $page.player.perks.luck	Luck
 $page.player.perks.other	Other
+$page.player.reputation	Reputation
+$page.player.reputation.help	How the factions of Reputation.toml in the mod's folder treat you, each set here. The game saves it.
+$reputation.section.major	Major factions
+$reputation.section.minor	Minor factions
+$reputation.section.creatures	Creatures
+$reputation.section.help.one	{} faction. A press folds the section.
+$reputation.section.help.other	{} factions. A press folds the section.
+$reputation.section.helpFolded.one	{} faction, folded. A press opens the section.
+$reputation.section.helpFolded.other	{} factions, folded. A press opens the section.
+$reputation.relation.enemy	Enemy
+$reputation.relation.neutral	Neutral
+$reputation.relation.ally	Ally
+$reputation.relation.friend	Friend
+$reputation.row.help	How {} treat you: Enemy, Neutral, Ally or Friend. It stays in the save.
+$reputation.none	No factions: add them to Reputation.toml in the mod's folder.
+$reputation.nothingMatches	No faction matches the search.
+$reputation.error	Reputation.toml has an error, {}
+$reputation.notLoaded.one	{} faction of Reputation.toml is not in the load order.
+$reputation.notLoaded.other	{} factions of Reputation.toml are not in the load order.
+$reputation.done	{} now treat you as {}.
+$reputation.notTaken	Not changed: {} still treat you as {}, not {}.
+$reputation.notFound	Not changed: no faction {} in {}.
+$reputation.badRelation	Not changed: the relation is 0 (Enemy) to {} (Friend).
 $perks.notReadYet	The perks are read once a game is loaded.
 $perks.none	The load order has no perks to show.
 $perks.nothingMatches	No perk matches the search.
@@ -736,6 +759,8 @@ $action.player.addPerkPoints.button	Add {}
 $action.player.addPerkPoints.help	Adds perk points to spend. A long press on Add types an exact amount.
 $action.player.perkRank	Perk rank
 $action.player.perkRank.button	Set
+$action.faction.setRelation	Faction relation
+$action.faction.setRelation.help	Sets how a faction treats you, as Player » Reputation's row does.
 $player.perk.notFound	Not changed: the perk chart has no perk {} of {}.
 $player.perk.range	Not changed: {} has ranks 0 to {}.
 $player.perk.done	{}: rank {} of {}.

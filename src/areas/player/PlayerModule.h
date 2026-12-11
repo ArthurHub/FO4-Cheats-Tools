@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "PerksView.h"
+#include "ReputationView.h"
 #include "areas/AreaModule.h"
 
 namespace cheats_tools::areas::player
@@ -27,5 +28,6 @@ namespace cheats_tools::areas::player
     private:
         // Perks' view, which keeps its folds while the panel is closed
         std::shared_ptr<PerksView> _perksView;
+        std::shared_ptr<ReputationView> _reputationView;
     };
 }

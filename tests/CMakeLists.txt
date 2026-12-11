@@ -35,6 +35,7 @@ add_executable(${PROJECT_NAME}_tests
   navigation/MarkerListTests.cpp
   player/HookCheatsTests.cpp
   player/PerkChartTests.cpp
+  player/RelationTests.cpp
   player/WeaponCheatsTests.cpp
   search/SearchTests.cpp
   session/CheckpointsTests.cpp
@@ -122,6 +123,8 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/areas/QuestPageViewTests.cpp
   linked/areas/QuestsViewTests.cpp
   linked/areas/PerksViewTests.cpp
+  linked/areas/ReputationFileTests.cpp
+  linked/areas/ReputationViewTests.cpp
   linked/favorites/FavoritesFileTests.cpp
   linked/files/ShippedListTests.cpp
   linked/files/TomlTests.cpp
@@ -197,6 +200,9 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/player/PlayerModule.cpp
   ${SOURCE_DIR}/areas/player/GameplayCheats.cpp
   ${SOURCE_DIR}/areas/player/PowerArmorCheats.cpp
+  ${SOURCE_DIR}/areas/player/ReputationActions.cpp
+  ${SOURCE_DIR}/areas/player/ReputationFile.cpp
+  ${SOURCE_DIR}/areas/player/ReputationView.cpp
   ${SOURCE_DIR}/areas/player/WeaponActions.cpp
   ${SOURCE_DIR}/areas/world/DifficultyActions.cpp
   ${SOURCE_DIR}/areas/world/QuestActions.cpp

@@ -1,0 +1,149 @@
+# Reputation: the factions of Player » Reputation, each with how it treats you. The file is read again each time the
+# page opens.
+#
+# name    - the faction's name, as the page shows it
+# section - the section it is listed in: major, minor and creatures are the shipped sections, named by the page; any
+#           other text is a section of its own, named as written, after them
+# plugin  - the plugin the faction is from, its file name
+# form    - the faction's form ID within the plugin: without the plugin's load-order index (0x05DE41 for the
+#           Brotherhood of Steel in Fallout4.esm, 0x800 for a light plugin's first form)
+#
+# The factions are in the order of this file, by section in the order the file first names them. A faction of a plugin
+# that is not loaded is left out, and the page counts them. An entry without a name, a section, a plugin or a form is
+# left out.
+#
+# This file is written with the shipped factions once, when it is missing. To get the factions of a newer version, press
+# Add new shipped entries under Lists on the mod's page in Mods Config, which adds the factions this file has no name of
+# after yours, or Restore the shipped lists, which writes it as shipped and keeps yours as Reputation.toml.bak.
+
+[[faction]]
+name = "Brotherhood of Steel"
+section = "major"
+plugin = "Fallout4.esm"
+form = 0x05DE41 # BrotherhoodofSteelFaction
+
+[[faction]]
+name = "Institute"
+section = "major"
+plugin = "Fallout4.esm"
+form = 0x05E558 # InstituteFaction
+
+[[faction]]
+name = "Minutemen"
+section = "major"
+plugin = "Fallout4.esm"
+form = 0x068043 # MinutemenFaction
+
+[[faction]]
+name = "Railroad"
+section = "major"
+plugin = "Fallout4.esm"
+form = 0x0994F6 # RailroadFaction
+
+[[faction]]
+name = "Atom Cats"
+section = "minor"
+plugin = "Fallout4.esm"
+form = 0x048641 # DN054AtomCatFaction
+
+[[faction]]
+name = "Covenant"
+section = "minor"
+plugin = "Fallout4.esm"
+form = 0x0F0C6A # CrimeCovenant
+
+[[faction]]
+name = "Gunners"
+section = "minor"
+plugin = "Fallout4.esm"
+form = 0x058303 # GunnerFaction
+
+[[faction]]
+name = "Goodneighbor guards"
+section = "minor"
+plugin = "Fallout4.esm"
+form = 0x0E1ACC # GoodneighborGuardFaction
+
+[[faction]]
+name = "Raiders"
+section = "minor"
+plugin = "Fallout4.esm"
+form = 0x01CBED # RaiderFaction
+
+[[faction]]
+name = "Diamond City security"
+section = "minor"
+plugin = "Fallout4.esm"
+form = 0x002F65 # SecurityDiamondCity
+
+[[faction]]
+name = "Ironsides"
+section = "minor"
+plugin = "Fallout4.esm"
+form = 0x08C9DB # MS11IronsidesRobotsFaction
+
+[[faction]]
+name = "Bugs"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x028670 # BugFaction
+
+[[faction]]
+name = "Creatures"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x022B31 # CreatureFaction
+
+[[faction]]
+name = "Feral ghouls"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x028FD6 # GhoulFaction
+
+[[faction]]
+name = "Non-feral ghouls"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x0361D2 # GhoulNonFeralFaction
+
+[[faction]]
+name = "Yao guai"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x0B3D82 # YaoGuaiFaction
+
+[[faction]]
+name = "Radroaches"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x0EDCE1 # RadroachFaction
+
+[[faction]]
+name = "Bloodbugs"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x0EDCE2 # BloodbugFaction
+
+[[faction]]
+name = "Bloatflies"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x0EDCE3 # BloatflyFaction
+
+[[faction]]
+name = "Stingwings"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x0EDCE4 # StingwingFaction
+
+[[faction]]
+name = "Eyebots"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x0EDCE5 # EyebotFaction
+
+[[faction]]
+name = "Deathclaws"
+section = "creatures"
+plugin = "Fallout4.esm"
+form = 0x01E722 # DeathclawFaction

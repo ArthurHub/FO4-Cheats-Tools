@@ -8,6 +8,7 @@
 #include "areas/actors/CommonNpcs.h"
 #include "areas/developer/console/ConsoleShortcuts.h"
 #include "areas/items/BulkActions.h"
+#include "areas/player/ReputationFile.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
@@ -37,6 +38,7 @@ namespace
         ShippedListFile{ cheats_tools::areas::items::KITS_FILE, IDR_KITS, "kit" },
         ShippedListFile{ cheats_tools::areas::developer::console::SHORTCUTS_FILE, IDR_SHORTCUTS, "shortcut" },
         ShippedListFile{ cheats_tools::areas::actors::COMMON_NPCS_FILE, IDR_COMMON_NPCS, "group" },
+        ShippedListFile{ cheats_tools::areas::player::REPUTATION_FILE, IDR_REPUTATION, "faction" },
     };
 
     std::filesystem::path pathOf(const ShippedListFile& list)
