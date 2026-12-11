@@ -21,7 +21,8 @@ namespace
     }
 
     /**
-     * Fallout4.esm's main quests MQ102 and MQ206, a side quest, a misc quest and a nameless dialogue quest; Far
+     * Fallout4.esm's main quests MQ102 and MQ206, a side quest, a misc quest, and two dialogue quests of type None, one
+     * nameless; Far
      * Harbor's main quest; a light plugin's quest of type 11, which the game does not name; and a plugin with none.
      */
     QuestIndex index()
@@ -31,9 +32,11 @@ namespace
                 quest(FALLOUT4, 0x0001CC2A, 0x1CC2A, "MQ102", "Out of Time", 1),
                 quest(FALLOUT4, 0x00020000, 0x20000, "MS04", "Here There Be Monsters", 7),
                 quest(FALLOUT4, 0x00030000, 0x30000, "DialogueDiamondCity", "", 0),
+                quest(FALLOUT4, 0x00050000, 0x50000, "DialogueGoodneighbor", "Player lines for Goodneighbor", 0),
                 quest(FALLOUT4, 0x00040000, 0x40000, "MinRecruit00", "Taking Point", 6),
                 quest(COAST, 0x03001B3E, 0x1B3E, "DLC03MQ00", "Far From Home", 1),
-                quest(LIGHT, 0xFE000801, 0x801, "LightQuest", "a light quest", 11) });
+                quest(LIGHT, 0xFE000801, 0x801, "LightQuest", "a light quest", 11),
+                quest(FALLOUT4, 0x00060000, 0x60000, "BoS100Fight", "[BoS100 Fight Controller]", 2) });
     }
 
     std::vector<std::string> names(const QuestIndex& quests, const std::vector<std::size_t>& places)
@@ -59,7 +62,7 @@ TEST_CASE("QuestIndex: quests are in name order, the sources All then each plugi
     CHECK(quests.sourceId(3) == "Light.esl");
     CHECK(quests.sourceById("dlccoast.ESM") == 2u);
     CHECK_FALSE(quests.sourceById("EmptyMod.esp"));
-    CHECK(quests.types() == std::vector<int>{ 0, 1, 6, 7, 11 });
+    CHECK(quests.types() == std::vector<int>{ 0, 1, 2, 6, 7, 11 });
 }
 
 TEST_CASE("QuestIndex: a source and a type narrow the list and its counts")
@@ -75,20 +78,21 @@ TEST_CASE("QuestIndex: a source and a type narrow the list and its counts")
     CHECK(quests.count(9, std::nullopt) == 0);
 }
 
-TEST_CASE("QuestIndex: a quest with no name is listed by its editor ID only while every quest is listed")
+TEST_CASE("QuestIndex: a quest of type None is listed only while every quest is listed, one with no name by its editor ID")
 {
     auto quests = index();
     const auto revision = quests.revision();
 
     CHECK(quests.count(0, 0) == 0);
-    quests.setOptions({ .namedOnly = false });
+    quests.setOptions({ .pipBoyOnly = false, .hideControl = true });
     CHECK(quests.revision() != revision);
-    CHECK(quests.count(0, 0) == 1);
+    CHECK(quests.count(0, 0) == 2);
     const auto all = names(quests, quests.find(0, std::nullopt, search::SearchQuery()));
-    CHECK(all.size() == 7);
+    CHECK(all.size() == 8);
     CHECK(all[0] == "a light quest");
     CHECK(all[1] == "DialogueDiamondCity");
-    quests.setOptions({ .namedOnly = false });
+    CHECK(all[5] == "Player lines for Goodneighbor");
+    quests.setOptions({ .pipBoyOnly = false, .hideControl = true });
     CHECK(quests.revision() == revision + 1);
 }
 
@@ -121,6 +125,20 @@ TEST_CASE("QuestIndex: four hex digits or more find a quest by its form ID or it
     CHECK(find("FE000801") == std::vector<std::string>{ "a light quest" });
     CHECK(find("0801") == std::vector<std::string>{ "a light quest" });
     CHECK(find("801").empty());
+}
+
+TEST_CASE("QuestIndex: a control quest, named in brackets, is listed only while control quests are listed")
+{
+    auto quests = index();
+
+    CHECK(quests.count(0, 2) == 0);
+    CHECK(quests.find(0, std::nullopt, search::SearchQuery("fight")).empty());
+    quests.setOptions({ .pipBoyOnly = true, .hideControl = false });
+    CHECK(quests.count(0, 2) == 1);
+    CHECK(names(quests, quests.find(0, std::nullopt, search::SearchQuery("fight"))) == std::vector<std::string>{ "[BoS100 Fight Controller]" });
+    CHECK(isControlQuestName("  [Manages the main questline for C2]"));
+    CHECK_FALSE(isControlQuestName("The Big Dig"));
+    CHECK_FALSE(isControlQuestName(""));
 }
 
 TEST_CASE("QuestIndex: a quest by its form ID, or by its plugin and its form ID within it")

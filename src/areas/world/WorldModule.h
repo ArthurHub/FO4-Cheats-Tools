@@ -2,14 +2,15 @@
 
 #include <memory>
 
+#include "QuestsView.h"
 #include "WeatherView.h"
 #include "areas/AreaModule.h"
 
 namespace cheats_tools::areas::world
 {
     /**
-     * World: the date and time, the weather and the difficulty, their pages, Weather's view, and the weathers, read once
-     * the game's data is loaded.
+     * World: the date and time, the weather, the difficulty and the quests, their pages, Weather's and Quests' views,
+     * and the weathers and quests, read once the game's data is loaded.
      */
     class WorldModule : public AreaModule
     {
@@ -25,5 +26,7 @@ namespace cheats_tools::areas::world
     private:
         // Weather's view, which keeps its folds and Blend in while the panel is closed
         std::shared_ptr<WeatherView> _weatherView;
+        // Quests' view, which keeps its filters and folds while the panel is closed
+        std::shared_ptr<QuestsView> _questsView;
     };
 }

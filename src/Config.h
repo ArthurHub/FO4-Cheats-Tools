@@ -111,6 +111,12 @@ namespace cheats_tools
         // load order
         bool oneNpcOfEachName = true;
 
+        // [Quests]: World » Quests lists the quests the Pip-Boy groups (main, factions', miscellaneous, side, the DLC's),
+        // leaving out those of type None: dialogue, scenes, radiant and system quests
+        bool pipBoyQuestsOnly = true;
+        // [Quests]: World » Quests leaves out the control quests, named in brackets ("[BoS100 Fight Controller]")
+        bool hideControlQuests = true;
+
         // [DebugViews]: the text size of the names Developer » Debug views draws, as the debug draw sizes a label
         float debugNamesSize = DEBUG_NAMES_SIZE_DEFAULT;
         // [DebugViews]: the damage readout's label where a hit landed, its text size and how many seconds it stays

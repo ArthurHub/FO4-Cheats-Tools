@@ -135,7 +135,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "items", { "browser", "mods", "powerArmor", "kits", "bulk" } },
                         { "player", { "cheats", "character", "perks" } },
                         { "navigation", { "markers", "bookmarks", "testCells" } },
-                        { "world", { "time", "weather", "difficulty" } },
+                        { "world", { "time", "weather", "difficulty", "quests" } },
                         { "actors", { "spawn" } },
                         { "developer", { "console", "checkpoints", "debugViews", "damage" } } });
 }
@@ -274,7 +274,7 @@ TEST_CASE("Areas: World's Difficulty page has the difficulty and the damage mult
 {
     const Modules made;
     const auto shown = made.areas();
-    const auto& difficulty = areaOf(shown, "world").pages.back();
+    const auto& difficulty = areaOf(shown, "world").pages[2];
     CHECK(difficulty.id == "difficulty");
     REQUIRE(difficulty.rows.size() == 3);
     CHECK(difficulty.rows[0].actionId == areas::world::DIFFICULTY);

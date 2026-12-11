@@ -170,6 +170,17 @@ bObtainableOnly = true
 # level, else the first in load order. Off, it lists every record.
 bOneNpcOfEachName = true
 
+[Quests]
+
+# World » Quests lists the quests the Pip-Boy groups (main, the factions', miscellaneous, side, the DLC's),
+# leaving out those of type None: dialogue, scenes, radiant and system quests, hundreds of them. Off, it lists
+# every quest, one with no name by its editor ID.
+bPipBoyQuestsOnly = true
+
+# World » Quests leaves out the control quests, which run other quests' scenes, fights and dialogue and are
+# named in brackets ("[BoS100 Fight Controller]"); the Pip-Boy never shows them. Off, it lists them.
+bHideControlQuests = true
+
 
 [DebugViews]
 

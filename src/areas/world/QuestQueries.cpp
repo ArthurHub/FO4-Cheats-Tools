@@ -228,7 +228,7 @@ namespace cheats_tools::areas::world
 
     /**
      * devbench's quests: the quest index's quests of a plugin and a type that a query finds, as the page finds them,
-     * each with its state and status, the named ones only unless `unnamed`; the types and sources with their counts;
+     * each with its state and status, the Pip-Boy's and no control quest unless `every`; the types and sources with their counts;
      * with form, one quest raw and as its page reads it; with form and try, one engine call made as its console command
      * makes it.
      */
@@ -260,7 +260,8 @@ namespace cheats_tools::areas::world
         const auto limit = cheats_tools::tool::limitArg(args, 5000);
         // the page's switch as devbench asks, put back after
         const auto options = index->options();
-        index->setOptions({ .namedOnly = !cheats_tools::tool::flagArg(args, "unnamed") });
+        const bool every = cheats_tools::tool::flagArg(args, "every");
+        index->setOptions({ .pipBoyOnly = !every, .hideControl = !every });
         const auto found = index->find(*source, type, search::SearchQuery(cheats_tools::tool::textArg(args, "query", "")));
         json quests = json::array();
         for (const auto place : found) {

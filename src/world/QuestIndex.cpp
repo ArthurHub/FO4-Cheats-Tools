@@ -95,8 +95,7 @@ namespace cheats_tools::world
     }
 
     /**
-     * The name a quest is shown with: its name, else its editor ID, as a quest with no name is listed while the
-     * options list every quest.
+     * The name a quest is shown with: its name, else its editor ID, for a quest with no name.
      */
     const std::string& QuestIndex::shownName(const std::size_t place) const
     {
@@ -109,8 +108,8 @@ namespace cheats_tools::world
     }
 
     /**
-     * Whether a record is listed in a source (every plugin, or its own) and of a type, any type with none: one with no
-     * name only while the options list every quest.
+     * Whether a record is listed in a source (every plugin, or its own) and of a type, any type with none: one of type
+     * None only while the options list every type, a control quest only while they list control quests.
      */
     bool QuestIndex::isIn(const std::size_t place, const std::size_t source, const std::optional<int> type) const
     {
@@ -118,7 +117,10 @@ namespace cheats_tools::world
             return false;
         }
         const auto& entry = _entries[place];
-        if (_options.namedOnly && entry.name.empty()) {
+        if (_options.pipBoyOnly && entry.type == 0) {
+            return false;
+        }
+        if (_options.hideControl && isControlQuestName(entry.name)) {
             return false;
         }
         if (type && entry.type != *type) {
@@ -209,6 +211,17 @@ namespace cheats_tools::world
         }
         const auto& from = _sources[source];
         return from.allPlugins ? std::string(ALL_QUEST_SOURCE) : _plugins[from.plugin];
+    }
+
+    /**
+     * Whether a quest's name is a control quest's: in brackets, spaces before it aside, as the game names the quests
+     * that run others' scenes, fights and dialogue ("[BoS100 Fight Controller]", "[Manages the main questline for
+     * C2]"), which the Pip-Boy never shows.
+     */
+    bool isControlQuestName(const std::string_view name)
+    {
+        const auto first = name.find_first_not_of(' ');
+        return first != std::string_view::npos && name[first] == '[';
     }
 
     /**

@@ -129,18 +129,22 @@ namespace cheats_tools::world
      * Every quest record of the load order, built once from the game's scan, and what World » Quests asks of it: the
      * sources and the type values with their counts, and the quests of a source and a type that a query finds, by name,
      * by editor ID or by form ID. Records are kept in the order they are shown, by the name they are shown with (the
-     * name, else the editor ID), then in load order. While the options list named quests only, a quest with no name is
-     * left out. Places in it are stable for its life; a quest's status is the game's, read apart.
+     * name, else the editor ID), then in load order. While the options list the Pip-Boy's quests only, a quest of type
+     * None (0), which no Pip-Boy group shows (dialogue, scenes, radiant and system quests), is left out; while they
+     * hide control quests, so is a quest named in brackets, as the game names the quests that run others ("[BoS100
+     * Fight Controller]"). Places in it are stable for its life; a quest's status is the game's, read apart.
      */
     class QuestIndex
     {
     public:
         /**
-         * What the index lists, a session switch of the page: named quests only, or every quest.
+         * What the index lists, the page's session switches: the Pip-Boy's quests only, or every type; control quests
+         * hidden, or listed.
          */
         struct Options
         {
-            bool namedOnly = true;
+            bool pipBoyOnly = true;
+            bool hideControl = true;
 
             bool operator==(const Options&) const = default;
         };
@@ -206,4 +210,5 @@ namespace cheats_tools::world
     };
 
     std::string_view questTypeId(int type);
+    bool isControlQuestName(std::string_view name);
 }

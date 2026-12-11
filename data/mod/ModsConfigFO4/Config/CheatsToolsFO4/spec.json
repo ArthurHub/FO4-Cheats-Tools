@@ -267,6 +267,35 @@
     },
     {
       "type": "section",
+      "text": "$config.section.quests",
+      "content": [
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.pipBoyQuestsOnly",
+          "help": "$config.pipBoyQuestsOnly.help",
+          "default": true,
+          "storage": {
+            "path": ["Quests", "bPipBoyQuestsOnly"]
+          }
+        },
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.hideControlQuests",
+          "help": "$config.hideControlQuests.help",
+          "default": true,
+          "storage": {
+            "path": ["Quests", "bHideControlQuests"]
+          }
+        }
+      ]
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "section",
       "text": "$config.section.debugViews",
       "help": "$config.section.debugViews.help",
       "visibleWhen": { "game": "vr" },

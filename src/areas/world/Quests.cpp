@@ -1,5 +1,6 @@
 #include "Quests.h"
 
+#include "Config.h"
 #include "areas/GameForms.h"
 #include "items/GameText.h"
 
@@ -118,13 +119,17 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The load order's quests, read on the first ask once the game's data is loaded and kept until the game quits. Null
-     * before the data is loaded. Game thread only.
+     * The load order's quests, read on the first ask once the game's data is loaded and kept until the game quits, its
+     * options set from the config at each ask, so a change shows on the next. Null before the data is loaded. Game
+     * thread only.
      */
     QuestIndex* questIndex()
     {
         if (!g_index && g_dataLoaded) {
             g_index = scanQuests();
+        }
+        if (g_index) {
+            g_index->setOptions({ .pipBoyOnly = g_config.pipBoyQuestsOnly, .hideControl = g_config.hideControlQuests });
         }
         return g_index ? &*g_index : nullptr;
     }

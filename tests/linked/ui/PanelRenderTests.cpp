@@ -32,6 +32,7 @@
 #include "areas/navigation/MapMarkersView.h"
 #include "areas/navigation/TestCellsView.h"
 #include "areas/player/PerksView.h"
+#include "areas/world/QuestsView.h"
 #include "areas/world/WeatherView.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
@@ -875,6 +876,50 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("world-difficulty"));
+}
+
+TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on a quest", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    std::vector<cheats_tools::world::QuestEntry> entries;
+    std::map<std::uint32_t, cheats_tools::world::QuestState> states;
+    const auto add = [&](const std::uint32_t localId, const char* editorId, const char* name, const int type, const cheats_tools::world::QuestState state) {
+        entries.push_back({ .formId = localId, .plugin = 0, .localId = localId, .editorId = editorId, .name = name, .type = type });
+        states[localId] = state;
+    };
+    add(0xB1752, "MQ206", "The Molecular Level", 1, { .running = true, .stage = 30 });
+    add(0x20000, "MS04", "Here There Be Monsters", 7, { .running = true });
+    add(0x22A07, "MS16", "The Big Dig", 7, { .running = true });
+    add(0x1A001D, "Min01", "Taking Independence", 4, { .running = true });
+    add(0x1CC2A, "MQ102", "Out of Time", 1, { .running = true, .completed = true });
+    add(0x1A001C, "Min00", "When Freedom Calls", 4, { .completed = true });
+    add(0x30000, "MS07a", "Long Time Coming", 7, {});
+    add(0x40000, "MS09", "Last Voyage of the U.S.S. Constitution", 7, {});
+    cheats_tools::world::QuestIndex index({ "Fallout4.esm", "DLCCoast.esm" }, std::move(entries));
+    const auto view = std::make_shared<areas::world::QuestsView>(areas::world::QuestsHost{ .index = [&index]() -> const cheats_tools::world::QuestIndex* {
+                                                                                              return &index;
+                                                                                          },
+        .state = [&states](const std::uint32_t formId) -> std::optional<cheats_tools::world::QuestState> {
+            return states[formId];
+        },
+        .open =
+            [](std::uint32_t) {
+            } });
+    panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather" }, { .id = "difficulty" }, { .id = "quests", .view = view } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 3);
+    view->setSource(*index.sourceById("Fallout4.esm"));
+    test_panel::drawFrames(panel, 3);
+    const auto at = test_panel::targetAt("row", "Fallout4.esm:0xB1752");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-quests"));
 }
 
 TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss Rifle pressed off", "[.render]")

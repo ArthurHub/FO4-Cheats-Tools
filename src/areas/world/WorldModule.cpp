@@ -1,5 +1,6 @@
 #include "WorldModule.h"
 
+#include "Config.h"
 #include "DifficultyActions.h"
 #include "QuestActions.h"
 #include "QuestQueries.h"
@@ -11,7 +12,8 @@
 namespace cheats_tools::areas::world
 {
     /**
-     * Registers the area's actions, and makes Weather's view over the game.
+     * Registers the area's actions, and makes Weather's and Quests' views over the game. A quest's action, from any
+     * row, has Quests read its states again.
      */
     WorldModule::WorldModule(const ModuleContext& context)
         : AreaModule(context)
@@ -36,11 +38,40 @@ namespace cheats_tools::areas::world
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
                 } });
+        _questsView = std::make_shared<QuestsView>(QuestsHost{ .index = []() -> const cheats_tools::world::QuestIndex* {
+                                                                  return questIndex();
+                                                              },
+            .state =
+                [](const std::uint32_t formId) {
+                    return readQuestState(formId);
+                },
+            // session overrides of the config's [Quests] keys, as Spawn's option
+            .setOptions =
+                [](const cheats_tools::world::QuestIndex::Options& options) {
+                    const auto owner = std::string(Version::PROJECT);
+                    // the file's value is the config's once the override is cleared
+                    const auto overrideKey = [&owner](const char* key, const bool Config::* value, const bool on) {
+                        g_config.clearConfigOverride(owner, "Quests", key);
+                        if (g_config.*value == on) {
+                            return;
+                        }
+                        if (const auto set = g_config.setConfigOverride(owner, "Quests", key, on); !set) {
+                            logger::warn("Quests: {} was not set: {}", key, set.error());
+                        }
+                    };
+                    overrideKey("bPipBoyQuestsOnly", &Config::pipBoyQuestsOnly, options.pipBoyOnly);
+                    overrideKey("bHideControlQuests", &Config::hideControlQuests, options.hideControl);
+                } });
+        context.registry.addRunListener([view = _questsView](const actions::Action& action, const actions::Params&, const actions::ActionResult&) {
+            if (action.id.starts_with("quest.")) {
+                view->questsChanged();
+            }
+        });
     }
 
     /**
-     * World: Time, the date and time, then the time's flow; Weather, its view; and Difficulty last, its values with no
-     * section, the difficulty's own damage under its row and the damage with the multipliers under theirs.
+     * World: Time, the date and time, then the time's flow; Weather, its view; Difficulty, its values with no section,
+     * the difficulty's own damage under its row and the damage with the multipliers under theirs; and Quests, its view.
      */
     ui::Area WorldModule::panelArea() const
     {
@@ -58,7 +89,8 @@ namespace cheats_tools::areas::world
                                ui::PageRow{ .actionId = FREEZE_TIME, .section = "flow" },
                                ui::PageRow{ .actionId = TIMESCALE, .section = "flow" } } },
                 { .id = "weather", .view = _weatherView },
-                { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } } } };
+                { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } },
+                { .id = "quests", .view = _questsView } } };
     }
 
     /**
@@ -106,7 +138,9 @@ namespace cheats_tools::areas::world
             .arguments = { { "query", { { "type", "string" }, { "description", "quests: a search, as the page's: words of the name or editor ID, or a form ID" } } },
                 { "plugin", { { "type", "string" }, { "description", "quests: a plugin's file name, all at first" } } },
                 { "type", { { "type", "string" }, { "description", "quests: a type value, as a number" } } },
-                { "unnamed", { { "type", "boolean" }, { "description", "quests: true lists the quests with no name too" } } },
+                { "every",
+                    { { "type", "boolean" },
+                        { "description", "quests: true lists the quests of type 0 too, which no Pip-Boy group shows, and the control quests, named in brackets" } } },
                 { "form", { { "type", "string" }, { "description", "quests: a quest's form ID, hex, to read it raw" } } },
                 { "try", { { "type", "string" }, { "description", "quests: with form, start, stop, complete, reset, stage or objective" } } },
                 { "stage", { { "type", "string" }, { "description", "quests: try=stage's stage" } } },
@@ -127,11 +161,12 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * Reads the weathers, so the search finds them.
+     * Reads the weathers and the quests, so the search finds them.
      */
     void WorldModule::onPanelOpened()
     {
         weatherList();
+        questIndex();
     }
 
     /**

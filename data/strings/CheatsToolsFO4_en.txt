@@ -809,6 +809,52 @@ $world.weather.released	The game chooses the weather again.
 $page.world.weather	Weather
 $page.world.difficulty	Difficulty
 $page.world.difficulty.help	The game's difficulty, and the damage you take and deal, times the difficulty's own.
+$page.world.quests	Quests
+$page.world.quests.help	Every quest of the load order by status, with Open, which shows its stage, objectives and stages. A search finds quests by name, editor ID or form ID.
+$quests.notReadYet	The quests are read once a game is loaded.
+$quests.nothingHere	This plugin has no quests of this type.
+$quests.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
+$quests.matchesElsewhere.one	{} quest matches the search with every plugin and type, none with this From and Type. Press Quests in the area list to show it.
+$quests.matchesElsewhere.other	{} quests match the search with every plugin and type, none with this From and Type. Press Quests in the area list to show them.
+$quests.from	From
+$quests.from.help.one	Where the quests come from: every plugin, or one plugin. This one has {} quest.
+$quests.from.help.other	Where the quests come from: every plugin, or one plugin. This one has {} quests.
+$quests.source.all	All plugins
+$quests.type	Type
+$quests.type.help.one	The quest's group in the Pip-Boy, as its record has it. {} quest here.
+$quests.type.help.other	The quest's group in the Pip-Boy, as its record has it. {} quests here.
+$quests.type.all	All
+$quests.heading.allTypes	All types
+$quests.filters.help	From, Type and Options. A press folds them, so more of the list fits.
+$quests.filters.helpFolded	From, Type and Options, folded. A press opens them.
+$quests.options	Options
+$quests.options.help	What the list shows, for this session. A press folds them.
+$quests.options.helpFolded	What the list shows, for this session, folded. A press opens them.
+$quests.option.pipBoyOnly	Pip-Boy quests only
+$quests.option.pipBoyOnly.help	Lists the quests the Pip-Boy groups. Off, the dialogue, scene, radiant and system quests too, one with no name by its editor ID. For this session; Mods Config sets it for good.
+$quests.option.hideControl	Hide control quests
+$quests.option.hideControl.help	Leaves out the quests named in brackets ("[BoS100 Fight Controller]"), which run other quests' scenes, fights and dialogue. For this session; Mods Config sets it for good.
+$quests.section.help.one	{} quest. A press folds the section.
+$quests.section.help.other	{} quests. A press folds the section.
+$quests.section.helpFolded.one	{} quest, folded. A press opens the section.
+$quests.section.helpFolded.other	{} quests, folded. A press opens the section.
+$quests.open	Open
+$quests.row.help	{}, from {}. Open shows its stage, objectives and stages.
+$quest.status.running	Running
+$quest.status.completed	Completed
+$quest.status.notRunning	Not running
+$quest.type.none	None
+$quest.type.main	Main
+$quest.type.brotherhood	Brotherhood of Steel
+$quest.type.institute	Institute
+$quest.type.minutemen	Minutemen
+$quest.type.railroad	Railroad
+$quest.type.misc	Miscellaneous
+$quest.type.side	Side
+$quest.type.dlc01	DLC 1
+$quest.type.dlc02	DLC 2
+$quest.type.dlc03	DLC 3
+$quest.type.number	Type {}
 $page.world.weather.help	Every weather of the load order by kind, set at once or blended in, and held. A search finds a weather by its editor ID.
 $weather.section	Weather
 $weather.section.weather.help	The weather showing, Hold the weather and Blend in. A press folds the section.
@@ -1221,6 +1267,11 @@ $config.obtainableOnly.help	The item browser lists only the weapons and armor th
 $config.section.actors	Actors
 $config.oneNpcOfEachName	One NPC of each name
 $config.oneNpcOfEachName.help	Actors » Spawn lists one NPC of each name: the leveled one, whose variant the game picks for your level, else the first in load order. Off, it lists every record of a name.
+$config.section.quests	Quests
+$config.pipBoyQuestsOnly	Pip-Boy quests only
+$config.pipBoyQuestsOnly.help	World » Quests lists the quests the Pip-Boy groups: main, the factions', miscellaneous, side and the DLC's. Off, it lists every quest, with the dialogue, scene, radiant and system quests, one with no name by its editor ID.
+$config.hideControlQuests	Hide control quests
+$config.hideControlQuests.help	World » Quests leaves out the control quests, which run other quests' scenes, fights and dialogue and are named in brackets ("[BoS100 Fight Controller]"); the Pip-Boy never shows them. Off, it lists them.
 $config.section.debugViews	Debug views
 $config.section.debugViews.help	How Developer » Debug views and the damage readout draw in the world.
 $config.debugNamesSize	Names size
