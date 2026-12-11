@@ -58,6 +58,15 @@ namespace cheats_tools::ui
     };
 
     /**
+     * A page under the page shown, as a quest's page under World » Quests: its view, and the name its crumb shows.
+     */
+    struct ChildPage
+    {
+        std::shared_ptr<PageView> view;
+        std::string name;
+    };
+
+    /**
      * The content of the panel, drawn with ImGui as the design system's ToolPanel: the title bar with its breadcrumbs,
      * Minimize and Close; the area list beside the content pane, which shows the front page or a page of an area; and
      * the help line at the foot. Each row runs its action through the registry, and the front page lists what the
@@ -105,6 +114,8 @@ namespace cheats_tools::ui
         bool openFrontPage();
         bool openPage(std::size_t area, std::size_t page);
         bool openPageById(std::string_view areaId, std::string_view pageId);
+        bool openChild(std::shared_ptr<PageView> view, std::string name);
+        bool closeChild();
         void setSearchQuery(std::string query);
         actions::ActionResult resetAll();
         void showResult(const std::string& actionId, actions::ActionResult result);
@@ -121,6 +132,12 @@ namespace cheats_tools::ui
         [[nodiscard]] const std::vector<Area>& areas() const
         {
             return _areas;
+        }
+
+        // the page under the page shown, none while there is none
+        [[nodiscard]] const std::optional<ChildPage>& child() const
+        {
+            return _child;
         }
 
         [[nodiscard]] const Selection& selection() const
@@ -197,6 +214,8 @@ namespace cheats_tools::ui
         PanelActions _actions;
         float _areaListWidth = theme::NAV_WIDTH;
         Navigation _navigation;
+        // the page under the page shown, while the selection has one
+        std::optional<ChildPage> _child;
         HelpLine _helpLine;
 
         // the result of each row's action by the row's key, until the row runs again or the page is left, and the last

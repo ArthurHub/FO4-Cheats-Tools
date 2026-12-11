@@ -36,6 +36,7 @@
 #include "areas/world/WeatherView.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/imgui/controls/Rows.h"
 #include "core/imgui/controls/Sliders.h"
 #include "favorites/FavoritesFile.h"
 #include "player/PerkChart.h"
@@ -920,6 +921,50 @@ TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("world-quests"));
+}
+
+TEST_CASE("Panel render: a page under a page, a stand-in under World » Quests opened from a search", "[.render]")
+{
+    // a stand-in page under a page: a heading and a few lines
+    struct StandIn : ui::PageView
+    {
+        std::optional<ui::PointedRow> draw(const float width, float) override
+        {
+            controls::sectionHeading("The quest", ImGui::GetCursorScreenPos().x + width);
+            for (const auto* line : { "Status: Running, stage 30", "Type: Main", "Plugin: Fallout4.esm" }) {
+                ui::drawMutedText(line, width);
+            }
+            return std::nullopt;
+        }
+    };
+
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+
+    struct ListStandIn : ui::PageView
+    {
+        std::optional<ui::PointedRow> draw(float, float) override
+        {
+            return std::nullopt;
+        }
+
+        std::size_t search(const search::SearchQuery& query) override
+        {
+            return query.empty() ? 0 : 1;
+        }
+    };
+
+    panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather" }, { .id = "difficulty" }, { .id = "quests", .view = std::make_shared<ListStandIn>() } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.setSearchQuery("molecular");
+    test_panel::drawFrames(panel, 2);
+    panel.openPage(0, 3);
+    panel.openChild(std::make_shared<StandIn>(), "The Molecular Level");
+    test_panel::drawFrames(panel, 3);
+    WARN("Saved " << test_render::saveRender("page-under-a-page"));
 }
 
 TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss Rifle pressed off", "[.render]")

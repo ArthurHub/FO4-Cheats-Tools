@@ -66,3 +66,25 @@ TEST_CASE("Navigation: a selection whose page is gone after the areas change is 
     navigation.fit(areas);
     CHECK(navigation.selection().isFrontPage());
 }
+
+TEST_CASE("Navigation: a page opens a page under it, which Back and opening the page itself leave")
+{
+    const auto areas = twoAreas();
+    Navigation navigation;
+
+    CHECK_FALSE(navigation.openChild());
+    navigation.openPage(areas, 0, 1);
+    CHECK(navigation.openChild());
+    CHECK(navigation.selection() == Selection{ .area = 0, .page = 1, .child = true });
+    CHECK_FALSE(navigation.openChild());
+
+    CHECK(navigation.back());
+    CHECK(navigation.selection() == Selection{ .area = 0, .page = 1 });
+
+    navigation.openChild();
+    CHECK(navigation.openPage(areas, 0, 1));
+    CHECK(navigation.selection() == Selection{ .area = 0, .page = 1 });
+    navigation.openChild();
+    CHECK(navigation.openFrontPage());
+    CHECK(navigation.selection().isFrontPage());
+}

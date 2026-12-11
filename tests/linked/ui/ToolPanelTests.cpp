@@ -982,3 +982,119 @@ TEST_CASE("ToolPanel: the texts loaded in another language have every page's vie
     CHECK(hidden->changes == atFirst + 1);
     test_texts::loadEnglish();
 }
+
+namespace
+{
+    /**
+     * A stand-in view, of a page or of a page under it: a row it draws, its target `key`, and how often it was shown.
+     */
+    struct StandInView : ui::PageView
+    {
+        std::string key;
+        int shownCount = 0;
+
+        explicit StandInView(std::string targetKey)
+            : key(std::move(targetKey))
+        {}
+
+        std::optional<ui::PointedRow> draw(const float width, float) override
+        {
+            const auto pos = ImGui::GetCursorScreenPos();
+            const float height = ui::look().controlHeight;
+            ImGui::Dummy(ImVec2(width, height));
+            controls::targets().add(controls::target::ROW, key, ImRect(pos, ImVec2(pos.x + width, pos.y + height)));
+            return ImGui::IsItemHovered() ? std::optional(ui::PointedRow{ .text = key, .help = key + " help" }) : std::nullopt;
+        }
+
+        void shown(bool) override
+        {
+            ++shownCount;
+        }
+    };
+
+    /**
+     * World » Quests as a stand-in page, with a stand-in page to open under it, and Developer » Console.
+     */
+    struct ChildSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        std::shared_ptr<StandInView> page = std::make_shared<StandInView>("list");
+        std::shared_ptr<StandInView> child = std::make_shared<StandInView>("quest");
+
+        ChildSetup()
+        {
+            test_texts::loadEnglish();
+            panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "quests", .view = page } } }, { .id = "developer", .pages = { { .id = "console" } } } });
+            panel.openPage(0, 1);
+            drawFrames(panel, 2);
+        }
+    };
+}
+
+TEST_CASE("ToolPanel: a page opens a page under it, none on the front page, and Back goes back to the page as it was left")
+{
+    ChildSetup setup;
+    CHECK(setup.page->shownCount == 1);
+
+    CHECK(setup.panel.openChild(setup.child, "The Molecular Level"));
+    drawFrames(setup.panel, 2);
+    CHECK(setup.panel.selection().child);
+    REQUIRE(setup.panel.child());
+    CHECK(setup.panel.child()->name == "The Molecular Level");
+    CHECK(setup.child->shownCount == 1);
+    CHECK(targetAt("row", "quest"));
+    CHECK_FALSE(targetAt("row", "list"));
+    pointAt(setup.panel, "row", "quest");
+    CHECK(setup.panel.helpLine().text().find("quest help") != std::string::npos);
+
+    CHECK(setup.panel.back());
+    drawFrames(setup.panel, 2);
+    CHECK_FALSE(setup.panel.selection().child);
+    CHECK_FALSE(setup.panel.child());
+    CHECK(targetAt("row", "list"));
+    CHECK(setup.page->shownCount == 1);
+
+    setup.panel.openFrontPage();
+    CHECK_FALSE(setup.panel.openChild(setup.child, "The Molecular Level"));
+}
+
+TEST_CASE("ToolPanel: Back from a page under a page keeps the search's query, which the next Back clears")
+{
+    ChildSetup setup;
+    setup.panel.setSearchQuery("quests");
+    drawFrames(setup.panel, 2);
+    setup.panel.openChild(setup.child, "The Molecular Level");
+    drawFrames(setup.panel, 2);
+
+    CHECK(setup.panel.back());
+    CHECK_FALSE(setup.panel.selection().child);
+    CHECK(setup.panel.searchQuery() == "quests");
+    CHECK(setup.panel.back());
+    CHECK(setup.panel.searchQuery().empty());
+}
+
+TEST_CASE("ToolPanel: the page's row in the area list goes back to it from the page under it, and another page drops it")
+{
+    ChildSetup setup;
+    setup.panel.openChild(setup.child, "The Molecular Level");
+    drawFrames(setup.panel, 2);
+
+    CHECK(pressTarget(setup.panel, "page", "world.quests"));
+    CHECK_FALSE(setup.panel.selection().child);
+    CHECK(setup.page->shownCount == 1);
+
+    setup.panel.openChild(setup.child, "The Molecular Level");
+    drawFrames(setup.panel, 2);
+    CHECK(pressTarget(setup.panel, "page", "world.time"));
+    CHECK_FALSE(setup.panel.selection().child);
+    CHECK_FALSE(setup.panel.child());
+
+    setup.panel.openPage(0, 1);
+    setup.panel.openChild(setup.child, "The Molecular Level");
+    setup.panel.reset();
+    CHECK(setup.panel.selection().isFrontPage());
+    CHECK_FALSE(setup.panel.child());
+}

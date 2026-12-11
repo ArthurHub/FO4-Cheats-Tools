@@ -27,15 +27,29 @@ namespace cheats_tools::ui
     }
 
     /**
-     * One step back: a page to its area's first page, an area's first page to the front page. Returns false on the
-     * front page, where Back closes the panel, which is the caller's to do.
+     * Opens a page under the page shown; none under the front page. Opening one while one is open changes nothing: the
+     * caller replaces what it shows.
+     */
+    bool Navigation::openChild()
+    {
+        if (_selection.isFrontPage()) {
+            return false;
+        }
+        return select({ .area = _selection.area, .page = _selection.page, .child = true });
+    }
+
+    /**
+     * One step back: a page under a page to its page, a page to its area's first page, an area's first page to the
+     * front page. Returns false on the front page, where Back closes the panel, which is the caller's to do.
      */
     bool Navigation::back()
     {
         if (_selection.isFrontPage()) {
             return false;
         }
-        if (_selection.page > 0) {
+        if (_selection.child) {
+            _selection.child = false;
+        } else if (_selection.page > 0) {
             _selection.page = 0;
         } else {
             _selection = {};

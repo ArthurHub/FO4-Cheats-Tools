@@ -205,9 +205,10 @@ namespace cheats_tools::ui
     }
 
     /**
-     * The breadcrumbs, `CHEATS & TOOLS » <area> » <page>`, and Minimize and Close. The first crumb opens the front
-     * page and is the selected one while it is open; an area's crumb opens its first page, and an area of one page
-     * (Favorites) has no page crumb. A press on Minimize or Close calls the host's.
+     * The breadcrumbs, `CHEATS & TOOLS » <area> » <page>`, and a fourth, a page under the page, its name, and Minimize
+     * and Close. The first crumb opens the front page and is the selected one while it is open; an area's crumb opens
+     * its first page, a page's crumb goes back to it from the page under it, and an area of one page (Favorites) has no
+     * page crumb. The search's "(filtered)" follows its page's crumb only. A press on Minimize or Close calls the host's.
      */
     ToolPanel::Drawn ToolPanel::drawTitleBar()
     {
@@ -223,6 +224,9 @@ namespace cheats_tools::ui
             if (hasPageCrumb) {
                 texts.push_back(common::text(pageKey(area, area.pages[selection.page])));
             }
+            if (selection.child && _child) {
+                texts.push_back(_child->name);
+            }
             for (std::size_t place = 0; place < texts.size(); ++place) {
                 crumbs.push_back({ .text = texts[place], .look = place + 1 == texts.size() ? controls::CrumbLook::Current : controls::CrumbLook::Link });
             }
@@ -232,11 +236,15 @@ namespace cheats_tools::ui
         const std::array buttons{ controls::TitleButton{ .name = "Close", .icon = controls::Icon::Cross },
             controls::TitleButton{ .name = "Minimize", .icon = controls::Icon::Minimize } };
         const std::array buttonKeys{ "panel.close", "panel.minimize" };
-        const auto suffix = shownPageFound() ? common::text("search.filtered") : std::string();
+        const auto suffix = shownPageFound() && !selection.child ? common::text("search.filtered") : std::string();
         const auto bar = controls::titleBar({ .crumbs = crumbs, .buttons = buttons, .suffix = suffix, .height = theme::TITLEBAR_HEIGHT });
 
+        // the page's crumb, the last but one under a page under it
+        const auto pageCrumb = selection.child && _child ? std::optional(texts.size() - 2) : std::nullopt;
         if (bar.pressedCrumb == 0u) {
             _pressActed = openFrontPage() || _pressActed;
+        } else if (bar.pressedCrumb && pageCrumb && *bar.pressedCrumb == *pageCrumb) {
+            _pressActed = closeChild() || _pressActed;
         } else if (bar.pressedCrumb == 1u && selection.area) {
             _pressActed = openPage(*selection.area, 0) || _pressActed;
         }
@@ -281,7 +289,9 @@ namespace cheats_tools::ui
         }
         controls::endNavPane();
         if (pressed) {
-            _pressActed = openPage(pressed->first, pressed->second) || showSearchedPageAgain(pressed->first, pressed->second) || _pressActed;
+            const auto& selection = _navigation.selection();
+            const bool shownPage = selection.area == pressed->first && selection.page == pressed->second;
+            _pressActed = (shownPage && closeChild()) || openPage(pressed->first, pressed->second) || showSearchedPageAgain(pressed->first, pressed->second) || _pressActed;
         }
         return drawn;
     }
@@ -398,7 +408,8 @@ namespace cheats_tools::ui
     }
 
     /**
-     * The content pane: the front page, or the selected page. A page that was just shown starts at its top.
+     * The content pane: the front page, the selected page, or the page under it. A page that was just shown starts at
+     * its top.
      */
     ToolPanel::Drawn ToolPanel::drawContent(const float height)
     {
@@ -409,6 +420,8 @@ namespace cheats_tools::ui
             const auto& selection = _navigation.selection();
             if (selection.isFrontPage()) {
                 drawn = drawFrontPage();
+            } else if (selection.child && _child) {
+                drawn.pointed = _child->view->draw(controls::rowWidth(), ImGui::GetContentRegionAvail().y);
             } else {
                 const auto& area = _areas[*selection.area];
                 drawn = drawPage(area, area.pages[selection.page]);
@@ -1059,8 +1072,9 @@ namespace cheats_tools::ui
 
     /**
      * One step back, as a tap of the grip asks: the confirmation first, which it cancels, then an open list, a drag or
-     * the search field's edit, then the search's query, which gives the whole area list and page back, then a page to its
-     * area's first page and that to the front page. Returns false on the front page, where Back closes the panel, which
+     * the search field's edit, then a page under a page to its page, the search's query kept, so a quest opened from a
+     * search goes back to the list still filtered, then the search's query, which gives the whole area list and page
+     * back, then a page to its area's first page and that to the front page. Returns false on the front page, where Back closes the panel, which
      * is the host's to do.
      */
     bool ToolPanel::back()
@@ -1070,6 +1084,9 @@ namespace cheats_tools::ui
             return true;
         }
         if (controls::get().back()) {
+            return true;
+        }
+        if (closeChild()) {
             return true;
         }
         if (!_query.empty()) {
@@ -1135,6 +1152,40 @@ namespace cheats_tools::ui
     }
 
     /**
+     * Opens a page under the page shown, its view and its crumb's name, as a quest's Open does from World » Quests; one
+     * open already is replaced. None on the front page. The page under it starts at its top, and its view is told it is
+     * shown, while the search has a query or not. A press that opens it counts as acted.
+     */
+    bool ToolPanel::openChild(std::shared_ptr<PageView> view, std::string name)
+    {
+        if (!view || _navigation.selection().isFrontPage()) {
+            return false;
+        }
+        _navigation.openChild();
+        _child = ChildPage{ .view = std::move(view), .name = std::move(name) };
+        _rowResults.clear();
+        _pageChanged = true;
+        _pressActed = true;
+        _child->view->shown(!search::SearchQuery(_query).empty());
+        return true;
+    }
+
+    /**
+     * Goes back from the page under the page shown to the page, which is as it was left: its view is not shown again,
+     * so its list keeps its place and its filters. Returns false while there is none.
+     */
+    bool ToolPanel::closeChild()
+    {
+        if (!_navigation.selection().child) {
+            return false;
+        }
+        _navigation.back();
+        _child.reset();
+        _rowResults.clear();
+        return true;
+    }
+
+    /**
      * A press on the page already shown, in the search's results: the page is shown again, as if just opened, so a view
      * takes the search as one opening it does (Items » Browser sets From and Type to All, as the area list counted).
      * Nothing outside a search, where the press is on the page the panel shows. Returns whether it was shown again.
@@ -1158,6 +1209,9 @@ namespace cheats_tools::ui
         _rowResults.clear();
         _pageChanged = true;
         _lastActionStale = true;
+        if (!_navigation.selection().child) {
+            _child.reset();
+        }
         if (const auto stars = favoriteStars()) {
             stars->refresh();
         }
@@ -1193,6 +1247,9 @@ namespace cheats_tools::ui
         }
         if (_savesView) {
             _savesView->textsChanged();
+        }
+        if (_child) {
+            _child->view->textsChanged();
         }
         _searchStale = true;
         _lastActionStale = true;
