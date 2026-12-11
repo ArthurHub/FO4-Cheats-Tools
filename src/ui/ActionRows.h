@@ -15,6 +15,7 @@
 #include "actions/Action.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/imgui/controls/Marks.h"
+#include "core/imgui/controls/Text.h"
 #include "core/imgui/controls/TextRange.h"
 #include "search/Search.h"
 
@@ -25,6 +26,7 @@ namespace cheats_tools::ui
     std::vector<controls::TextRange> foundIn(const search::SearchQuery& query, std::string_view name);
     void drawMutedText(const std::string& text, float width);
     void drawText(const std::string& text, float width);
+    void drawTextPieces(std::span<const controls::TextPiece> pieces, float width);
 
     /**
      * The last result of an action row: its mark after the row's name, the framework's `ResultMark` (the info mark until

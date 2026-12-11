@@ -53,6 +53,8 @@ namespace cheats_tools::ui
         std::vector<int> stops;
         // a muted text under the row, as what the rows above add up to, read each frame; none where empty
         std::function<std::string()> note;
+        // drawn under the row, after its note, in the rows' width, as a legend of what the rows draw
+        std::function<void(float width)> below;
         // the switch a value row belongs to, as a cheat's magnitude under it: the row is in amber while that switch is
         // on, and its section's count leaves it out; none for a row of its own
         std::string under;

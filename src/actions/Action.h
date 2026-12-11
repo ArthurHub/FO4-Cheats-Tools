@@ -185,7 +185,8 @@ namespace cheats_tools::actions
      * A value action's value as the game has it now, and how its row offers it: the slider's range and step, the
      * decimals and unit it is shown with, and a detail the help line tells after the row's help (a maximum, the game's
      * default). The range is the row's: the action may take a wider one. With `choices`, the row is a stepper over
-     * their texts, each worth `min` and its place, as months 1 to 12; with `stops`, a slider over those values only, as
+     * their texts, each worth `min` and its place, as months 1 to 12, or a dropdown of them with `dropdown`, for a list
+     * read better whole; with `stops`, a slider over those values only, as
      * round timescales. `text` writes a value's text in place of its decimals and unit, as a time "21:14". A value
      * not `enabled` is shown and not changed, as the difficulty in a Survival save.
      */
@@ -199,6 +200,7 @@ namespace cheats_tools::actions
         std::string unit;
         std::string detail;
         std::vector<std::string> choices;
+        bool dropdown = false;
         std::vector<float> stops;
         std::function<std::string(float value)> text;
         bool enabled = true;

@@ -93,15 +93,15 @@ namespace
     }
 
     /**
-     * A value row over its spec's choices: a stepper, each choice worth the spec's `min` and its place. Returns the
-     * value picked.
+     * A value row over its spec's choices: a stepper, or a dropdown where the spec asks, each choice worth the spec's
+     * `min` and its place. Returns the value picked.
      */
     std::optional<float> drawChoiceRow(const std::string& name, const cheats_tools::actions::ValueSpec& spec, const controls::Labelled& row)
     {
         const std::vector<std::string_view> options(spec.choices.begin(), spec.choices.end());
         const auto place = std::clamp(std::lround(spec.value - spec.min), 0L, static_cast<long>(options.size()) - 1);
         auto chosen = static_cast<std::size_t>(place);
-        if (controls::labelledStepper(name, chosen, options, row)) {
+        if (spec.dropdown ? controls::labelledDropdown(name, chosen, options, row) : controls::labelledStepper(name, chosen, options, row)) {
             return spec.min + static_cast<float>(chosen);
         }
         return std::nullopt;
@@ -722,6 +722,9 @@ namespace cheats_tools::ui
                     ui::drawMutedText(note, controls::rowWidth());
                 }
             }
+            if (pageRow.below) {
+                pageRow.below(controls::rowWidth());
+            }
         }
         return drawn;
     }
@@ -729,7 +732,7 @@ namespace cheats_tools::ui
     /**
      * A value row over the value the game has now, in amber where asked, disabled while it has none or its spec is not
      * enabled, its slot left empty as a value has no
-     * Reset: a stepper over the spec's choices, a slider over its stops, else a slider over its range, each value's text
+     * Reset: a stepper or a dropdown over the spec's choices, a slider over its stops, else a slider over its range, each value's text
      * the spec's own where it has one. A change runs the action with `value`, rounded where the action takes a whole
      * number. A done change tells nothing, as the row shows it; a refused or failed one stays with the row for the help
      * line. Returns the detail the help line tells after the row's help.

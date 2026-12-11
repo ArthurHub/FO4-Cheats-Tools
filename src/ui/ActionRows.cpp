@@ -32,15 +32,24 @@ namespace cheats_tools::ui
     }
 
     /**
+     * Pieces of text, each in its own color, at the cursor, wrapped to the width and set in as a row's text is, as a
+     * legend of colors.
+     */
+    void drawTextPieces(const std::span<const controls::TextPiece> pieces, const float width)
+    {
+        const auto pos = ImGui::GetCursorScreenPos();
+        const float height =
+            controls::drawWrappedText(pieces, controls::TextAlign::Left, ImVec2(pos.x + controls::headingTextInset(), pos.y), width - controls::headingTextInset());
+        ImGui::Dummy(ImVec2(width, height));
+    }
+
+    /**
      * A text in a color at the cursor, wrapped to the width and set in as a row's text is.
      */
     static void drawTextIn(const std::string& text, const float width, const ImU32 color)
     {
         const std::array pieces{ controls::TextPiece{ .text = text, .color = color } };
-        const auto pos = ImGui::GetCursorScreenPos();
-        const float height =
-            controls::drawWrappedText(pieces, controls::TextAlign::Left, ImVec2(pos.x + controls::headingTextInset(), pos.y), width - controls::headingTextInset());
-        ImGui::Dummy(ImVec2(width, height));
+        drawTextPieces(pieces, width);
     }
 
     /**
