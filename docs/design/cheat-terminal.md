@@ -23,7 +23,7 @@ A reference, not a gate: a feature of Cheat Terminal comes when its milestone of
 
 One ESP and Papyrus, no DLL: it hooks nothing, which is why it runs unchanged in VR. Its parts, from `F4VR/Analysis/silver/Cheat-Terminal_*` in Modding-Reference:
 
-- A toggled cheat is one of 22 perks the menu adds and removes. Most are perk entry points (no spread is `kModConeOfFireMult` 0); god mode, infinite ammo, grenades, items and fast travel time also start a quest whose script does work every tick. The entry point of each cheat is in `Cheat-Terminal_RE_REFERENCE.md`.
+- A toggled cheat is one of 22 perks the menu adds and removes. Most are perk entry points (no spread is `kModConeOfFireMult` 0); god mode, infinite ammo, grenades and items also start a quest whose script does work every tick, and fast travel time a quest whose script saves the calendar as the Pip-Boy opens and writes it back as the player teleports. The entry point of each cheat is in `Cheat-Terminal_RE_REFERENCE.md`.
 - A one-shot action is a magic effect cast on the player, whose script does it.
 - A setting is one of 139 globals, which perk conditions read for magnitudes.
 - DLC and mod sections show when a detection global set at start says the plugin is loaded.
@@ -142,7 +142,7 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Reputation [22 factions] | Major (Brotherhood, Institute, Minutemen, Railroad), minor (Atom Cats, Covenant, Gunners, Goodneighbor guards, raiders, Diamond City security, Ironsides), creature (11): neutral, enemy, ally, friend | As in CT. Any faction of the load order is [added](features.md#changing-actors) |
+| Reputation [22 factions] | Major (Brotherhood, Institute, Minutemen, Railroad), minor (Atom Cats, Covenant, Gunners, Goodneighbor guards, raiders, Diamond City security, Ironsides), creature (11): neutral, enemy, ally, friend; all of Fallout4.esm, set through Papyrus `SetEnemy` / `SetAlly` against PlayerFaction and the player-enemy and expelled flags | As in CT, Friend read from the faction's data (Papyrus reports it as Neutral). Any faction of the load order is [added](features.md#changing-actors) |
 | The Merchant | A vendor who comes to you: trade, reset stock, reset inventory. Settings: which goods (weapons, throwables, clothing, armor, power armor, ammo, crafting, consumables), how it teleports | Replaced: [Teleport merchants](#levels-items-and-the-world) brings a real vendor to the player. A vendor of the mod's own would need a plugin |
 | Unlock nearest | Door, terminal or container; or potions that do it later | Improved: unlock what is pointed at, or the nearest. The potions are not carried: Unlock is kept as a favorite |
 

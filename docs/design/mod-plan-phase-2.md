@@ -192,21 +192,27 @@ Done when: no survival needs and no time on fast travel turn on and off as cheat
 
 ### How it is built
 
-- **Checked first, from devbench.** The chances' route ([Open questions](open-questions.md#feasibility)). What does not hold stops the milestone for a decision.
-- **Two cheats** join Player » Cheats (`CheatsPage`): No survival needs and No time on fast travel, both in Survival and exploration, temporary, by the routes Cheat Terminal's perks take ([How the cheats work](features.md#how-the-cheats-work)).
-- **Chances**, a section of Player » Character (`CharacterPage`): two value rows with their defaults.
-- **Player » Reputation** (`ReputationPage`): Cheat Terminal's 22 factions as the mod's own data, `Reputation.toml`, the defaults embedded, as the item kits; each a choice stepper over Enemy, Neutral, Ally and Friend reading the game's relation.
-- **Not here**: the looks menu and rename (Cheat Terminal's Change appearance, change name) are dropped, as [Cheat Terminal parity](cheat-terminal.md) says.
-- **Actions.** Temporary switches `player.noSurvivalNeeds` and `player.noFastTravelTime`; persistent `player.setChance` (`chance`, `value`), `faction.setRelation` (`faction`, `relation`).
+- **Checked first, from devbench** (M94), each route below in the game before the code is written; what does not hold stops the milestone for a decision.
+- **No survival needs** (`player.noSurvivalNeeds`), a temporary switch in Survival and exploration (`CheatsPage`), FCM's feature, which Cheat Terminal does not have: hunger, thirst and sleep. Vanilla Survival's manager (`HC_Manager`, `0x80E`, `Hardcore:HC_ManagerScript`) gives their effects only while its rule globals say so, which are 0 in the plugin and set as Survival starts: the cheat holds `HC_Rule_SustenanceEffects` (`0x854`, hunger and thirst) and `HC_Rule_SleepEffects` (`0x812`) at 0 while it is on, and puts them back when it is off, at a load and before a save, held again after it, as Always legendary drops holds its globals. Checked first: the manager stops advancing hunger, thirst and sleep, and what it does with the effects the player has already; the rule's hold through the manager's own work at a load. Disease (`HC_Rule_DiseaseEffects`) is not part of it. Disabled outside a Survival save (its `check`), the help line saying why.
+- **No time on fast travel** (`player.noFastTravelTime`), a temporary switch in Survival and exploration, the DLL's own logic, not Cheat Terminal's: its perk starts a quest whose script saves the five calendar globals as the Pip-Boy opens and writes them back as the player teleports. Checked first: whether `fFastTravelSpeedMult`, a game setting the exe names and Cheat Terminal does not use, held very high makes a long fast travel pass no time; if so the cheat holds it as infinite carry weight holds its setting. Else the DLL keeps the calendar itself: it reads it as the player's queued move becomes a fast travel (its `fastTravelMarker`) and writes it back once the loading screen is gone. On with Freeze the time of day, each does its own work, Freeze holding the clock.
+- **Chances**, a section of Player » Character (`CharacterPage`), persistent, Cheat Terminal's vanilla globals, saved by the game: `player.pacifyChance` (`holdupPacifyChanceGlobal`, `0x249AD9`, 40 by default, a percent) and `player.strangerChance` (`VATSStrangerOdds`, `0x1D4AA1`, 0.10, a fraction), two value actions each with its `readValue`, both shown as percentages over stops of 10 (Pacify 20 to 100, Mysterious Stranger 10 to 100), each converted to its global's scale; the help line the game's default, and for the Mysterious Stranger that it does nothing without the perk. Checked first: the game reads them, and a value set survives a save and a load.
+- **Player » Reputation** (`ReputationPage`), after Perks (Actor values joins before it at milestone 18): Cheat Terminal's 22 factions, all of Fallout4.esm (`cheat-terminal.md`), as a shipped list, `Reputation.toml`, the defaults embedded, each `[[faction]]` a `name`, `section` (free text: a section of its own after the shipped three, the shipped ones named by `reputation.section.*` keys), `plugin` and `form`; it joins `ShippedLists` and the config spec's Add new shipped entries and Restore the shipped lists. The data has no mark for the factions that matter to the player, so the list is curated; any faction of the load order is the actor page's (milestone 18).
+  - **The page** is a page view over a `ReputationHost` (a test gives it without the game), drawn with `SectionedListPane`: folding sections in the file's order, Major and Minor open, Creatures folded at first, the folds kept for the session; each row a value row with a choice stepper (Enemy, Neutral, Ally, Friend), key `faction:<plugin>:<form>`, the help line the faction's default and that it stays in the save; the file read again as the page is shown, its error or where factions go in the empty list, and a muted line under the last section counting the factions of the file whose plugin is not loaded; the search counts the factions it finds by name.
+  - **Set** (`faction.setRelation`, `faction`, `relation`; persistent, no star as every value) as Cheat Terminal's `SetFactionLevel`: Papyrus `Faction.SetEnemy` or `SetAlly` against PlayerFaction (`0x1C21C`), with the neutral flags for Neutral and the friend flags for Friend, then `SetPlayerEnemy` and `SetPlayerExpelled`, true for Enemy and false otherwise, called through the framework's `callPapyrusMethod` as setting a stage; pending until the relation reads back.
+  - **Read** from the faction's data, not Papyrus `GetFactionReaction`, which reports Friend as Neutral: its `TESReactionForm` entry for PlayerFaction (`GROUP_REACTION::fightReaction`: Neutral, Enemy, Ally, Friend), Enemy wherever the faction's player-enemy or expelled flag is set, as Cheat Terminal reads it. The default is the plugin's: every faction's relation to the player cached at `onGameDataLoaded`, before a save loads, so a faction added to the file has its default too. Checked first: the read against Papyrus's after each set, and a relation set kept through a save and a load.
+- **devbench:** `reputation` lists the file's factions, each its plugin, form, whether loaded, its relation as the page reads it, its default and the raw reaction and flags behind them; `player` adds the chances, each global's raw value, and the two cheats.
+- **Not here**: the looks menu and rename (Cheat Terminal's Change appearance, change name) are dropped, as [Cheat Terminal parity](cheat-terminal.md) says; disease.
 
 ### Commits
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M90 | This plan, 14a to 14e, and its decisions in the design docs | done |
-| M91 | Checked from devbench: the chances' route | todo |
-| M92 | No survival needs and no time on fast travel; the chances on Character | todo |
-| M93 | Player » Reputation: Reputation.toml, the factions' relations; unit tests for the file | todo |
+| M93 | This plan, 14a to 14e, and its decisions in the design docs | done |
+| M93a | 14a reviewed: no survival needs by the rule globals, no time on fast travel the DLL's own, the chances as two value actions, Reputation a shipped list read from the faction's data; 14a to 14e numbered after milestone 13 | done |
+| M94 | Checked from devbench: the chances, the survival rule globals, the fast travel route, a relation set and read against Papyrus and kept through a save | todo |
+| F27 | FO4-CommonLib: `FACTION_DATA`'s player-enemy and expelled flags and the reaction read, tagged `// VR: tested` | todo |
+| M95 | No survival needs and no time on fast travel; the chances on Character | todo |
+| M96 | Player » Reputation: `Reputation.toml`, the relations, devbench's `reputation`; unit tests for the file | todo |
 
 ## Milestone 14b: Storage
 
@@ -222,8 +228,8 @@ Done when: the eight personal storage containers open from the panel, and one is
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M94 | Checked from devbench: the storage containers; devbench's `storage` | todo |
-| M95 | Items » Storage: open, and empty after a question | todo |
+| M97 | Checked from devbench: the storage containers; devbench's `storage` | todo |
+| M98 | Items » Storage: open, and empty after a question | todo |
 
 ## Milestone 14c: Survival
 
@@ -240,8 +246,8 @@ Done when: the game's save and autosave run from the panel, in Survival too; the
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M96 | Checked from devbench: the Survival settings, cell respawn, turning Survival on again | todo |
-| M97 | World » Survival: saving, the rules, cell respawn; Survival mode if found | todo |
+| M99 | Checked from devbench: the Survival settings, cell respawn, turning Survival on again | todo |
+| M100 | World » Survival: saving, the rules, cell respawn; Survival mode if found | todo |
 
 ## Milestone 14d: Workshops
 
@@ -258,8 +264,8 @@ Done when: in a settlement, the player spawns settlers assigned to it and places
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M98 | Checked from devbench: the current workshop, adding an actor to it and taking one out; devbench's `workshops` | todo |
-| M99 | World » Workshops: on the current settlement; settlers assigned and workbenches placed, in the spawn registry; the actions | todo |
+| M101 | Checked from devbench: the current workshop, adding an actor to it and taking one out; devbench's `workshops` | todo |
+| M102 | World » Workshops: on the current settlement; settlers assigned and workbenches placed, in the spawn registry; the actions | todo |
 
 ## Milestone 14e: Companions and vendors
 
@@ -276,5 +282,5 @@ Done when: any companion and vendor is brought to the player or gone to; the com
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M100 | Checked from devbench: the companion with you, Essential | todo |
-| M101 | Actors » Companions and Vendors: the lists as data, Bring and Go; the companion's cheats and next affinity talk | todo |
+| M103 | Checked from devbench: the companion with you, Essential | todo |
+| M104 | Actors » Companions and Vendors: the lists as data, Bring and Go; the companion's cheats and next affinity talk | todo |
