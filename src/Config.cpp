@@ -65,6 +65,7 @@ namespace cheats_tools
         oneNpcOfEachName = config["Actors"]["bOneNpcOfEachName"].value_or(true);
         pipBoyQuestsOnly = config["Quests"]["bPipBoyQuestsOnly"].value_or(true);
         hideControlQuests = config["Quests"]["bHideControlQuests"].value_or(true);
+        questStagesWithLogOnly = config["Quests"]["bQuestStagesWithLogOnly"].value_or(true);
 
         debugNamesSize = std::clamp(config["DebugViews"]["fNamesSize"].value_or(DEBUG_NAMES_SIZE_DEFAULT), DEBUG_NAMES_SIZE_MIN, DEBUG_NAMES_SIZE_MAX);
         damageSize = std::clamp(config["DebugViews"]["fDamageSize"].value_or(DAMAGE_SIZE_DEFAULT), DAMAGE_SIZE_MIN, DAMAGE_SIZE_MAX);

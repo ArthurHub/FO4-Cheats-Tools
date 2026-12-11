@@ -181,6 +181,10 @@ bPipBoyQuestsOnly = true
 # named in brackets ("[BoS100 Fight Controller]"); the Pip-Boy never shows them. Off, it lists them.
 bHideControlQuests = true
 
+# A quest's page lists the stages with a log entry, and the current one: most stages have none and only run
+# scripts. Off, it lists every stage.
+bQuestStagesWithLogOnly = true
+
 
 [DebugViews]
 

@@ -897,6 +897,19 @@ $questPage.tag.done	Done
 $questPage.tag.now	Now
 $questPage.stages	Stages
 $questPage.stages.none	It has no stages.
+$questPage.stages.noneWithLog	No stage has a log entry: turn off Logged stages only to list them all.
+$questPage.stages.count	{} of {}
+$questPage.stages.help.one	{} stage. A press folds them.
+$questPage.stages.help.other	{} stages. A press folds them.
+$questPage.stages.helpFolded.one	{} stage, folded. A press opens them.
+$questPage.stages.helpFolded.other	{} stages, folded. A press opens them.
+$questPage.objectives.help.one	{} objective. A press folds them.
+$questPage.objectives.help.other	{} objectives. A press folds them.
+$questPage.objectives.helpFolded.one	{} objective, folded. A press opens them.
+$questPage.objectives.helpFolded.other	{} objectives, folded. A press opens them.
+$questPage.loggedOnly	Logged stages only
+$questPage.loggedOnly.help	Lists the stages with a log entry and the current one: most stages have none and only run scripts. Off, every stage. For this session; Mods Config sets it for good.
+$questPage.stage.ranOnce	The quest runs once and has run, and is not running: the game sets no stage of it again.
 $questPage.stage.name	Stage {}
 $questPage.stage.noLog	No log entry.
 $questPage.stage.help	Set runs its scripts, after a question. It stays in the save: Reset does not take it back.
@@ -995,6 +1008,7 @@ $quest.setStage.pending	Setting stage {} of {}…
 $quest.setStage.failed	Stage {} of {} was not set: the game did not take it.
 $quest.setStage.timedOut	Stage {} of {} did not run.
 $quest.setStage.repeat	Not set: stage {} of {} is done, and the quest runs no stage again.
+$quest.setStage.ranOnce	Not set: stage {} of {} would not run, as the quest runs once and has run, and the game does not start it again.
 $quest.start.running	Not started: {} is running already.
 $quest.start.event	Not started: {} starts on its event alone.
 $quest.start.ranOnce	Not started: {} runs once, and it has run.
@@ -1313,6 +1327,8 @@ $config.section.actors	Actors
 $config.oneNpcOfEachName	One NPC of each name
 $config.oneNpcOfEachName.help	Actors » Spawn lists one NPC of each name: the leveled one, whose variant the game picks for your level, else the first in load order. Off, it lists every record of a name.
 $config.section.quests	Quests
+$config.questStagesWithLogOnly	Logged stages only
+$config.questStagesWithLogOnly.help	A quest's page lists the stages with a log entry, and the current one: most stages have none and only run scripts. Off, it lists every stage.
 $config.pipBoyQuestsOnly	Pip-Boy quests only
 $config.pipBoyQuestsOnly.help	World » Quests lists the quests the Pip-Boy groups: main, the factions', miscellaneous, side and the DLC's. Off, it lists every quest, with the dialogue, scene, radiant and system quests, one with no name by its editor ID.
 $config.hideControlQuests	Hide control quests

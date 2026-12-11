@@ -116,6 +116,8 @@ namespace cheats_tools
         bool pipBoyQuestsOnly = true;
         // [Quests]: World » Quests leaves out the control quests, named in brackets ("[BoS100 Fight Controller]")
         bool hideControlQuests = true;
+        // [Quests]: a quest's page lists the stages with a log entry, and the current one
+        bool questStagesWithLogOnly = true;
 
         // [DebugViews]: the text size of the names Developer » Debug views draws, as the debug draw sizes a label
         float debugNamesSize = DEBUG_NAMES_SIZE_DEFAULT;

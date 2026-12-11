@@ -35,8 +35,9 @@ namespace
 
     /**
      * The panel with World » Quests, a stand-in list, and the page of The Molecular Level open under it: running at
-     * stage 30 with stages 10 and 20 done, an objective shown and one completed, and a target in the Mass Fusion
-     * building; the test changes its progress, and the page's runs are recorded, not run.
+     * stage 30 with stages 10 and 20 done, a log entry on 10 and 30, an objective shown and one completed, and a target
+     * in the Mass Fusion building; the test changes its progress and Logged stages only, and the page's runs are recorded, not
+     * run.
      */
     struct TestSetup
     {
@@ -49,6 +50,8 @@ namespace
             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
                 { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" } } };
         std::optional<std::string> target = "Mass Fusion building";
+        // Logged stages only, off at first so the tests see every stage
+        bool loggedOnly = false;
         bool event = false;
         int logReads = 0;
         std::vector<Run> runs;
@@ -73,6 +76,14 @@ namespace
                     [this](const std::string& actionId, const actions::ParamValues& params, const ui::RowResultHandler& onResult) {
                         runs.push_back({ actionId, params });
                         onResult(actions::ActionResult::done("Done."));
+                    },
+                .loggedOnly =
+                    [this] {
+                        return loggedOnly;
+                    },
+                .setLoggedOnly =
+                    [this](const bool on) {
+                        loggedOnly = on;
                     } });
             view->setQuest(
                 { .formId = 0x000B1752, .name = "The Molecular Level", .editorId = "MQ206", .plugin = "Fallout4.esm", .localId = 0xB1752, .type = 1, .event = eventQuest });
@@ -246,4 +257,54 @@ TEST_CASE("QuestPageView: a stage's help line has its log entry in full, or says
     CHECK(setup.panel.helpLine().text().find("Gathering the parts") != std::string::npos);
     test_panel::pointAt(setup.panel, ROW, "stage:40");
     CHECK(setup.panel.helpLine().text().find(common::text("questPage.stage.noLog")) != std::string::npos);
+}
+
+TEST_CASE("QuestPageView: Logged stages only lists the stages with a log entry and the current one, and off lists them all again")
+{
+    TestSetup setup;
+    setup.loggedOnly = true;
+    setup.progress.state.stage = 20;
+    setup.scrollToBottom();
+    CHECK(test_panel::targetAt(ROW, "stage:10"));
+    CHECK(test_panel::targetAt(ROW, "stage:20"));
+    CHECK(test_panel::targetAt(ROW, "stage:30"));
+    CHECK_FALSE(test_panel::targetAt(ROW, "stage:40"));
+
+    setup.pressAt(setup.rowOf("questPage.loggedOnly").GetCenter());
+    CHECK_FALSE(setup.loggedOnly);
+    // the page grew: its bottom is further down once drawn
+    setup.scrollToBottom();
+    setup.scrollToBottom();
+    CHECK(test_panel::targetAt(ROW, "stage:40"));
+}
+
+TEST_CASE("QuestPageView: the objectives and the stages fold under their headings, and stay folded while the page is shown again")
+{
+    TestSetup setup;
+    setup.scrollToBottom();
+    test_panel::pointAt(setup.panel, ROW, "section:stages");
+    CHECK(setup.panel.helpLine().text().find(common::pluralText("questPage.stages.help", 4, 4)) != std::string::npos);
+    setup.pressAt(setup.rowOf("section:stages").GetCenter());
+    drawFrames(setup.panel, 1);
+    CHECK_FALSE(test_panel::targetAt(ROW, "stage:10"));
+    setup.pressAt(setup.rowOf("section:objectives").GetCenter());
+    drawFrames(setup.panel, 1);
+    CHECK_FALSE(test_panel::targetAt(ROW, "objective:10"));
+
+    setup.panel.openChild(setup.view, "The Molecular Level");
+    drawFrames(setup.panel, 2);
+    CHECK_FALSE(test_panel::targetAt(ROW, "objective:10"));
+    CHECK_FALSE(test_panel::targetAt(ROW, "stage:10"));
+    CHECK(test_panel::targetAt(ROW, "section:stages"));
+}
+
+TEST_CASE("QuestPageView: no stage of a stopped quest that runs once and has run is set")
+{
+    TestSetup setup;
+    setup.progress.state = { .ranOnce = true };
+    setup.scrollToBottom();
+    setup.pressMain("stage:40");
+    CHECK(setup.runs.empty());
+    test_panel::pointAt(setup.panel, ROW, "stage:40");
+    CHECK(setup.panel.helpLine().text().find(common::text("questPage.stage.ranOnce")) != std::string::npos);
 }

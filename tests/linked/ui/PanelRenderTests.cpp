@@ -976,7 +976,8 @@ namespace
 {
     /**
      * A quest's page as the design's preview has it: The Molecular Level, running at stage 30, two objectives, five
-     * stages, a target in the Mass Fusion building; under World » Quests.
+     * stages, four of them with a log entry and listed by Logged stages only, a target in the Mass Fusion building; under
+     * World » Quests.
      */
     struct QuestPageSetup
     {
@@ -1011,6 +1012,13 @@ namespace
                     },
                 .run =
                     [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler&) {
+                    },
+                .loggedOnly =
+                    [] {
+                        return true;
+                    },
+                .setLoggedOnly =
+                    [](bool) {
                     } });
             view->setQuest({ .formId = 0x0002ABCD, .name = "The Molecular Level", .editorId = "MQ00Sample", .plugin = "Fallout4.esm", .localId = 0x2ABCD, .type = 1 });
             panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather" }, { .id = "difficulty" }, { .id = "quests" } } },
@@ -1033,7 +1041,7 @@ TEST_CASE("Panel render: a quest's page, the ray on Quest target", "[.render]")
     WARN("Saved " << test_render::saveRender("world-quest"));
 }
 
-TEST_CASE("Panel render: a quest's page further down, the ray on stage 40", "[.render]")
+TEST_CASE("Panel render: a quest's page further down, the ray on stage 30", "[.render]")
 {
     QuestPageSetup setup;
     for (auto* window : GImGui->Windows) {
@@ -1042,7 +1050,7 @@ TEST_CASE("Panel render: a quest's page further down, the ray on stage 40", "[.r
         }
     }
     test_panel::drawFrames(setup.panel, 2);
-    const auto at = test_panel::targetAt("row", "stage:40");
+    const auto at = test_panel::targetAt("row", "stage:30");
     REQUIRE(at);
     for (int frame = 0; frame < 3; ++frame) {
         test_panel::drawFrame(setup.panel, *at);

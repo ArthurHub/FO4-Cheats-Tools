@@ -9,7 +9,9 @@
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Marks.h"
 #include "core/imgui/controls/Rows.h"
+#include "core/imgui/controls/Targets.h"
 #include "ui/ActionRows.h"
+#include "ui/Drawing.h"
 #include "ui/Rows.h"
 
 using cheats_tools::world::ObjectiveState;
@@ -19,6 +21,8 @@ using cheats_tools::world::QuestState;
 namespace
 {
     namespace controls = f4cf::imgui::controls;
+    using cheats_tools::ui::colors;
+    using cheats_tools::ui::look;
 
     // the keys of the page's rows that are not a stage's or an objective's: their targets
     constexpr auto TARGET_KEY = "quest:target";
@@ -47,6 +51,42 @@ namespace
     std::string joined(const std::string& first, const std::string& second)
     {
         return first.empty() ? second : second.empty() ? first : first + " " + second;
+    }
+
+    /**
+     * A text as a sentence, a full stop added where it ends with none (a log entry often has none), so another can
+     * follow it.
+     */
+    std::string sentence(const std::string& text)
+    {
+        if (text.empty() || std::string_view(".!?\"'").find(text.back()) != std::string_view::npos) {
+            return text;
+        }
+        return text + ".";
+    }
+
+    /**
+     * A folding heading of the page, as a list's section: its title, its count muted at its right, folded or open by a
+     * press (the `section:<id>` target), the help line saying how many it holds, `count`, from `helpKey`'s plural
+     * `.help` or `.helpFolded` (`questPage.stages.help.other`).
+     */
+    std::optional<cheats_tools::ui::PointedRow> foldingHeading(const std::string& title, const std::string& id, bool& folded, const std::string& countText,
+        const std::string& helpKey, const std::size_t count, const float width)
+    {
+        const auto pos = ImGui::GetCursorScreenPos();
+        const auto row = controls::addFoldingRow(("##" + id).c_str(), folded);
+        if (row.pressed) {
+            controls::get().pulse();
+        }
+        if (row.shown) {
+            const std::array counts{ controls::MarkedCount{ .mark = controls::CountMark::None, .text = countText, .color = colors().muted } };
+            controls::drawFoldingHeading(title, pos, width, folded, counts);
+            controls::targets().add(controls::target::ROW, "section:" + id, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
+        }
+        if (!row.pointed) {
+            return std::nullopt;
+        }
+        return cheats_tools::ui::PointedRow{ .text = title, .help = common::pluralText(helpKey + (folded ? ".helpFolded" : ".help"), count, count) };
     }
 }
 
@@ -270,18 +310,21 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The objectives the quest shows, in its order: the text with its aliases filled in, its state as a tag, and Fail
-     * then Complete, at once with no question; both disabled on one completed or failed, and while the quest does not
-     * run, where the game changes none.
+     * The objectives the quest shows, in its order, under a folding heading with their count: the text with its aliases
+     * filled in, its state as a tag, and Fail then Complete, at once with no question; both buttons disabled, the row
+     * still read in full, on one completed or failed, and while the quest does not run, where the game changes none.
      */
     std::optional<ui::PointedRow> QuestPageView::drawObjectives(const QuestProgress& progress, const float width)
     {
-        controls::sectionHeading(common::text("questPage.objectives"), ImGui::GetCursorScreenPos().x + width);
+        const auto count = progress.objectives.size();
+        auto pointed = foldingHeading(common::text("questPage.objectives"), "objectives", _objectivesFolded, std::to_string(count), "questPage.objectives", count, width);
+        if (_objectivesFolded) {
+            return pointed;
+        }
         if (progress.objectives.empty()) {
             ui::drawMutedText(common::text("questPage.objectives.none"), width);
-            return std::nullopt;
+            return pointed;
         }
-        std::optional<ui::PointedRow> pointed;
         const auto complete = buttonOf(COMPLETE_OBJECTIVE);
         const auto fail = buttonOf(FAIL_OBJECTIVE);
         for (const auto& objective : progress.objectives) {
@@ -291,6 +334,7 @@ namespace cheats_tools::areas::world
                                                                              : "questPage.tag.shown";
             const auto tag = common::text(tagKey);
             const bool open = objective.state == ObjectiveState::Shown;
+            const bool settable = open && progress.state.running;
             const auto text = objective.text.empty() ? std::format("{}", objective.index) : objective.text;
             std::size_t stop = 0;
             const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
@@ -300,10 +344,11 @@ namespace cheats_tools::areas::world
                         [&complete](int) {
                             return complete;
                         },
-                    .enabled = open && progress.state.running,
                     .mark = _resultKey == key ? _result.mark() : controls::Mark::None,
                     .tag = tag,
                     .secondText = fail,
+                    .mainDisabled = !settable,
+                    .secondDisabled = !settable,
                     .wholeRow = false },
                 stop);
             auto params = questParams();
@@ -326,27 +371,55 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The quest's stages by index: the index and its first log entry ("30 · Gathering the parts"), the index alone where
-     * it has none, the Now tag on the current stage and Done on a done one, and Set, destructive, which asks first and
-     * stays enabled on a done stage. The help line has the log entry in full.
+     * The quest's stages by index under a folding heading with their count ("12 of 48" while some are left out), Logged
+     * stages only first, then the stages it lists: those with a log entry and the current one, or every one. Each the index
+     * and its first log entry ("30 · Gathering the parts"), the index alone where it has none, the Now tag on the
+     * current stage and Done on a done one, and Set, destructive, which asks first and stays enabled on a done stage;
+     * disabled on every stage of a stopped quest that runs once and has run, which the game does not start again. The
+     * help line has the log entry in full.
      */
     std::optional<ui::PointedRow> QuestPageView::drawStages(const QuestProgress& progress, const float width)
     {
-        controls::sectionHeading(common::text("questPage.stages"), ImGui::GetCursorScreenPos().x + width);
+        const bool every = !_host.loggedOnly || !_host.loggedOnly();
+        const auto hasLog = [this](const std::uint16_t index) {
+            return std::ranges::find(_logs, index, &cheats_tools::world::StageLog::index) != _logs.end();
+        };
+        const auto isCurrent = [&progress](const std::uint16_t index) {
+            return progress.state.running && progress.state.stage == index;
+        };
+        std::vector<cheats_tools::world::QuestStage> listed;
+        for (const auto& stage : progress.stages) {
+            if (every || hasLog(stage.index) || isCurrent(stage.index)) {
+                listed.push_back(stage);
+            }
+        }
+        const auto total = progress.stages.size();
+        const auto countText = listed.size() == total ? std::to_string(total) : common::formatText("questPage.stages.count", listed.size(), total);
+        auto pointed = foldingHeading(common::text("questPage.stages"), "stages", _stagesFolded, countText, "questPage.stages", listed.size(), width);
+        if (_stagesFolded) {
+            return pointed;
+        }
         if (progress.stages.empty()) {
             ui::drawMutedText(common::text("questPage.stages.none"), width);
-            return std::nullopt;
+            return pointed;
         }
-        std::optional<ui::PointedRow> pointed;
+        if (auto row = drawLoggedOnly()) {
+            pointed = std::move(row);
+        }
+        if (listed.empty()) {
+            ui::drawMutedText(common::text("questPage.stages.noneWithLog"), width);
+            return pointed;
+        }
+        const bool settable = progress.state.running || !progress.state.ranOnce;
         const auto set = buttonOf(SET_QUEST_STAGE);
         const auto now = common::text("questPage.tag.now");
         const auto done = common::text("questPage.tag.done");
-        for (const auto& stage : progress.stages) {
+        for (const auto& stage : listed) {
             const auto key = std::format("stage:{}", stage.index);
             const auto log = std::ranges::find(_logs, stage.index, &cheats_tools::world::StageLog::index);
-            const bool hasLog = log != _logs.end();
-            const auto label = hasLog ? std::format("{} \xC2\xB7 {}", stage.index, log->text) : std::format("{}", stage.index);
-            const bool current = progress.state.running && progress.state.stage == stage.index;
+            const bool logged = log != _logs.end();
+            const auto label = logged ? std::format("{} \xC2\xB7 {}", stage.index, log->text) : std::format("{}", stage.index);
+            const bool current = isCurrent(stage.index);
             std::size_t stop = 0;
             const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
                 { .key = key,
@@ -356,6 +429,7 @@ namespace cheats_tools::areas::world
                             return set;
                         },
                     .tone = controls::Tone::Error,
+                    .enabled = settable,
                     .mark = _resultKey == key ? _result.mark() : controls::Mark::None,
                     .tag = current      ? std::string_view(now)
                            : stage.done ? std::string_view(done)
@@ -367,10 +441,34 @@ namespace cheats_tools::areas::world
                 params["stage"] = static_cast<int>(stage.index);
                 run(key, SET_QUEST_STAGE, params);
             }
-            const auto entry = hasLog ? log->text : common::text("questPage.stage.noLog");
-            follow(key, drawn, pointed, { .text = common::formatText("questPage.stage.name", stage.index), .help = joined(entry, common::text("questPage.stage.help")) });
+            const auto entry = logged ? sentence(log->text) : common::text("questPage.stage.noLog");
+            const auto why = settable ? common::text("questPage.stage.help") : common::text("questPage.stage.ranOnce");
+            follow(key, drawn, pointed, { .text = common::formatText("questPage.stage.name", stage.index), .help = joined(entry, why) });
         }
         return pointed;
+    }
+
+    /**
+     * Logged stages only, a switch over the stages for the session through the host, as the list's options; on, the
+     * stages list those with a log entry and the current one, off every one.
+     */
+    std::optional<ui::PointedRow> QuestPageView::drawLoggedOnly()
+    {
+        if (!_host.loggedOnly || !_host.setLoggedOnly) {
+            return std::nullopt;
+        }
+        constexpr auto KEY = "questPage.loggedOnly";
+        const auto label = common::text(KEY);
+        const auto offText = common::text("row.off");
+        const auto onText = common::text("row.on");
+        bool loggedOnly = _host.loggedOnly();
+        if (controls::labelledSwitcher(label, loggedOnly, { .slot = ui::slotWidth(), .key = KEY }, offText.c_str(), onText.c_str())) {
+            _host.setLoggedOnly(loggedOnly);
+        }
+        if (ImGui::IsItemHovered()) {
+            return ui::PointedRow{ .text = label, .help = common::text(std::string(KEY) + ".help") };
+        }
+        return std::nullopt;
     }
 
     /**

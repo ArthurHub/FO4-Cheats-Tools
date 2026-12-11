@@ -27,6 +27,10 @@ namespace cheats_tools::areas::world
         std::function<std::optional<std::string>(std::uint32_t formId)> target;
         // runs a row's action with its params as a press does (the panel's runRow), giving the row its result
         ui::RowRunner run;
+        // whether the stages list those with a log entry and the current one only, else every stage, and its session
+        // switch
+        std::function<bool()> loggedOnly;
+        std::function<void(bool loggedOnly)> setLoggedOnly;
     };
 
     /**
@@ -46,8 +50,9 @@ namespace cheats_tools::areas::world
 
     /**
      * A quest's page, as the design system's QuestPage, a page under World » Quests: the quest's table, Quest target
-     * with Go, Start or stop and Complete or reset, its objectives with Fail and Complete, and its stages with Set. It
-     * reads the quest as it draws, so a change shows at once, and the stages' log entries once as it is shown.
+     * with Go, Start or stop and Complete or reset, its objectives with Fail and Complete, and its stages with Set,
+     * those two under folding headings with their counts, kept folded or open for the session. It reads the quest as
+     * it draws, so a change shows at once, and the stages' log entries once as it is shown.
      */
     class QuestPageView : public ui::PageView
     {
@@ -75,12 +80,15 @@ namespace cheats_tools::areas::world
         std::optional<ui::PointedRow> drawLifecycle(const cheats_tools::world::QuestState& state);
         std::optional<ui::PointedRow> drawObjectives(const cheats_tools::world::QuestProgress& progress, float width);
         std::optional<ui::PointedRow> drawStages(const cheats_tools::world::QuestProgress& progress, float width);
+        std::optional<ui::PointedRow> drawLoggedOnly();
         void run(const std::string& key, const std::string& actionId, actions::ParamValues params);
         void follow(const std::string& key, const ui::ActionRowDrawn& drawn, std::optional<ui::PointedRow>& pointed, ui::PointedRow row);
 
         QuestPageHost _host;
         QuestFacts _facts;
         std::vector<cheats_tools::world::StageLog> _logs;
+        bool _objectivesFolded = false;
+        bool _stagesFolded = false;
 
         // the last run's row, by its key, and its result, its mark on the row until it is read
         std::string _resultKey;

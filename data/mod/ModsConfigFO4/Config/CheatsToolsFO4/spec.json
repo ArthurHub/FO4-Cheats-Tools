@@ -288,6 +288,16 @@
           "storage": {
             "path": ["Quests", "bHideControlQuests"]
           }
+        },
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.questStagesWithLogOnly",
+          "help": "$config.questStagesWithLogOnly.help",
+          "default": true,
+          "storage": {
+            "path": ["Quests", "bQuestStagesWithLogOnly"]
+          }
         }
       ]
     },

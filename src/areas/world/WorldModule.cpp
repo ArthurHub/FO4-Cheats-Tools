@@ -10,6 +10,28 @@
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
+namespace
+{
+    using cheats_tools::Config;
+    using cheats_tools::g_config;
+
+    /**
+     * Sets a [Quests] key for the session as a page's switch does, an override owned by the mod, never saved; cleared
+     * where the switch matches the file's value, which the config has once the override is cleared.
+     */
+    void overrideQuestsKey(const char* key, const bool Config::* value, const bool on)
+    {
+        const auto owner = std::string(Version::PROJECT);
+        g_config.clearConfigOverride(owner, "Quests", key);
+        if (g_config.*value == on) {
+            return;
+        }
+        if (const auto set = g_config.setConfigOverride(owner, "Quests", key, on); !set) {
+            logger::warn("Quests: {} was not set: {}", key, set.error());
+        }
+    }
+}
+
 namespace cheats_tools::areas::world
 {
     /**
@@ -54,6 +76,15 @@ namespace cheats_tools::areas::world
             .run =
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
+                },
+            .loggedOnly =
+                [] {
+                    return g_config.questStagesWithLogOnly;
+                },
+            // a session override of [Quests]' key, as the list's options
+            .setLoggedOnly =
+                [](const bool loggedOnly) {
+                    overrideQuestsKey("bQuestStagesWithLogOnly", &Config::questStagesWithLogOnly, loggedOnly);
                 } });
         _questsView = std::make_shared<QuestsView>(QuestsHost{ .index = []() -> const cheats_tools::world::QuestIndex* {
                                                                   return questIndex();
@@ -65,19 +96,8 @@ namespace cheats_tools::areas::world
             // session overrides of the config's [Quests] keys, as Spawn's option
             .setOptions =
                 [](const cheats_tools::world::QuestIndex::Options& options) {
-                    const auto owner = std::string(Version::PROJECT);
-                    // the file's value is the config's once the override is cleared
-                    const auto overrideKey = [&owner](const char* key, const bool Config::* value, const bool on) {
-                        g_config.clearConfigOverride(owner, "Quests", key);
-                        if (g_config.*value == on) {
-                            return;
-                        }
-                        if (const auto set = g_config.setConfigOverride(owner, "Quests", key, on); !set) {
-                            logger::warn("Quests: {} was not set: {}", key, set.error());
-                        }
-                    };
-                    overrideKey("bPipBoyQuestsOnly", &Config::pipBoyQuestsOnly, options.pipBoyOnly);
-                    overrideKey("bHideControlQuests", &Config::hideControlQuests, options.hideControl);
+                    overrideQuestsKey("bPipBoyQuestsOnly", &Config::pipBoyQuestsOnly, options.pipBoyOnly);
+                    overrideQuestsKey("bHideControlQuests", &Config::hideControlQuests, options.hideControl);
                 },
             // a quest's page, under Quests, named by the name the list shows
             .open =

@@ -55,7 +55,8 @@ namespace
      * Sets a stage of the quest as the console's setstage does: through Papyrus Quest.SetStage, which queues the
      * stage's fragment (the console's own call takes a function object only the game builds). Pending until the game
      * marks the stage done, or, for a done stage the quest runs again, until it is the current one. Refused for a stage
-     * the quest does not have, and for a done stage of a quest that runs no stage again, as the game refuses it.
+     * the quest does not have, for a done stage of a quest that runs no stage again, as the game refuses it, and for
+     * a stopped quest that runs once and has run, which the game does not start again, so no stage of it runs.
      */
     ActionResult setStage(const Params& params)
     {
@@ -68,6 +69,9 @@ namespace
         const auto name = cheats_tools::areas::world::questName(*quest);
         if (stage < 0 || stage > 0xFFFF || !hasStage(*quest, stage)) {
             return ActionResult::refused(common::formatText("quest.setStage.noStage", name, stage));
+        }
+        if (!quest->HasFlag(RE::QuestFlag::kEnabled) && quest->HasFlag(RE::QuestFlag::kRunOnce) && quest->alreadyRun) {
+            return ActionResult::refused(common::formatText("quest.setStage.ranOnce", stage, name));
         }
         const auto index = static_cast<std::uint16_t>(stage);
         const bool wasDone = quest->IsStageDone(index);
@@ -123,18 +127,19 @@ namespace
         bool started = false;
         quest->EnsureQuestStarted(started, true);
         logger::info("Quests: start {} ({:08X}): started {}", name, quest->GetFormID(), started);
+        // named again once it runs, its aliases filled
         if (isRunning(*quest)) {
-            return ActionResult::done(common::formatText("quest.start.done", name));
+            return ActionResult::done(common::formatText("quest.start.done", cheats_tools::areas::world::questName(*quest)));
         }
         const auto formId = quest->GetFormID();
         return ActionResult::pendingUntil(
             common::formatText("quest.start.pending", name),
-            [formId, name]() -> std::optional<ActionResult> {
+            [formId]() -> std::optional<ActionResult> {
                 const auto current = cheats_tools::areas::world::questForm(formId);
                 if (!current || !isRunning(*current)) {
                     return std::nullopt;
                 }
-                return ActionResult::done(common::formatText("quest.start.done", name));
+                return ActionResult::done(common::formatText("quest.start.done", cheats_tools::areas::world::questName(*current)));
             },
             START_TIMEOUT,
             [name] {
@@ -364,14 +369,16 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The name a quest is shown by: its name, else its editor ID, else its form ID.
+     * The name a quest is shown by, as World » Quests lists it: a running quest's with its tokens filled in by the
+     * game, else its name with its tokens as "…" (world::questShownName), else its editor ID, else its form ID.
      */
-    std::string questName(const RE::TESQuest& quest)
+    std::string questName(RE::TESQuest& quest)
     {
-        auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(quest, false));
-        if (name.empty() && quest.formEditorID.c_str()) {
-            name = quest.formEditorID.c_str();
+        if (auto filled = questState(quest).name; !filled.empty()) {
+            return filled;
         }
+        const auto editorId = quest.formEditorID.c_str() ? std::string(quest.formEditorID.c_str()) : std::string();
+        const auto name = cheats_tools::world::questShownName(cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(quest, false)), editorId);
         return name.empty() ? std::format("{:08X}", quest.GetFormID()) : name;
     }
 

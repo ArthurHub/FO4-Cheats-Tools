@@ -25,7 +25,7 @@ namespace cheats_tools::areas::world
     inline constexpr auto GO_TO_QUEST_TARGET = "quest.goToTarget";
 
     void registerQuestActions(actions::ActionRegistry& registry);
-    std::string questName(const RE::TESQuest& quest);
+    std::string questName(RE::TESQuest& quest);
     RE::TESObjectREFR* questTarget(RE::TESQuest& quest);
     std::optional<std::string> questTargetPlace(std::uint32_t formId);
 }
