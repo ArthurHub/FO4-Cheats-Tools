@@ -604,6 +604,7 @@ $page.player.character.condition	Condition
 $page.player.character.movement	Carry weight and movement
 $page.player.character.special	SPECIAL
 $page.player.character.level	Level
+$page.player.character.chances	Chances
 $page.player.perks	Perks
 $page.player.perks.help	The perk chart by SPECIAL. Ranks set here cost no perk points, and the save keeps them.
 $page.player.perks.strength	Strength
@@ -682,8 +683,13 @@ $action.player.infiniteAP	Infinite action points
 $action.player.infiniteAP.help	Your action points fill again as you spend them, sprinting and in VATS. God mode does it too. Reset turns it off; a load starts with it off.
 $action.player.infiniteCarryWeight	Infinite carry weight
 $action.player.infiniteCarryWeight.help	Carry any weight: the base carry weight setting is held high. A game setting is the same for every actor, so companions and NPCs get it too. Reset turns it off; a load starts with it off.
+$action.player.noSurvivalNeeds	No survival needs
+$action.player.noSurvivalNeeds.help	In a Survival save, no hunger, thirst or tiredness comes while it is on: the game's own Survival rules for them are held off. Hunger, thirst or tiredness you have already stays. Reset turns it off; a load starts with it off.
+$player.noSurvivalNeeds.notSurvival	Not available: this is not a Survival save.
 $action.player.noFallDamage	No fall damage
 $action.player.noFallDamage.help	No fall hurts: the fall height setting is held high. A game setting is the same for every actor, so companions and NPCs get it too. Reset turns it off; a load starts with it off.
+$action.player.noFastTravelTime	No time on fast travel
+$action.player.noFastTravelTime.help	No game time passes on a fast travel: the fast travel speed setting is held high. Reset turns it off; a load starts with it off.
 $action.player.health	Health
 $action.player.health.help	Your health now, from 1, so the slider cannot kill.
 $action.player.ap	Action points
@@ -693,6 +699,11 @@ $action.player.radiation.help	The rads you have taken. Rads lower your maximum h
 $action.player.restore	Health, AP and radiation
 $action.player.restore.button	Restore
 $action.player.restore.help	Takes radiation to 0, then fills health and action points and heals every crippled limb, as the console's resethealth.
+$action.player.pacifyChance	Pacify chance
+$action.player.pacifyChance.help	The chance that an enemy you hold up gives in. The game saves it.
+$action.player.strangerChance	Mysterious Stranger chance
+$action.player.strangerChance.help	The chance the Mysterious Stranger turns up in V.A.T.S.; it does nothing without the perk. The game saves it.
+$player.percent	{}%
 $action.player.carryWeightBonus	More carry weight
 $action.player.carryWeightBonus.help	Adds to how much you can carry, as the console's player.modav carryweight.
 $action.player.speed	Movement speed

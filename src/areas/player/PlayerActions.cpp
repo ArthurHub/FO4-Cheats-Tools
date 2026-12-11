@@ -53,6 +53,10 @@ namespace
     constexpr auto FALL_HEIGHT_SETTING = "fJumpFallHeightMin";
     constexpr float NO_FALL_DAMAGE_HEIGHT = 1000000.0f;
     constexpr auto JUMP_HEIGHT_SETTING = "fJumpHeightMin";
+    // a fast travel passes the time its distance takes at the player's speed times fFastTravelSpeedMult (1): held at
+    // this, a fast travel passes none (checked in game, on flat 1.11.240: 48 game minutes at 1, none at 1000)
+    constexpr auto FAST_TRAVEL_SPEED_SETTING = "fFastTravelSpeedMult";
+    constexpr float NO_FAST_TRAVEL_TIME_SPEED = 100000.0f;
     // VR's settings that force god mode and immortality in a Survival save; flat has none
 #ifdef ENABLE_FALLOUT_VR
     constexpr const char* FORCE_GOD_MODE_SETTING = "bForceGodMode:VR";
@@ -83,6 +87,25 @@ namespace
 
     // SpeedMult and AnimationMult are percentages: 100 is the game's 1×
     constexpr float PERCENT_SCALE = 100.0f;
+
+    /**
+     * A chance the game keeps in a vanilla global of Fallout4.esm, shown as a percentage over stops of 10; `scale` is
+     * the global's value of 100%, `defaultPercent` the plugin's value.
+     */
+    struct Chance
+    {
+        std::uint32_t formId;
+        float scale;
+        float minPercent;
+        float defaultPercent;
+    };
+
+    // holdupPacifyChanceGlobal, a percent (40 in the plugin); VATSStrangerOdds, a fraction (0.10): the globals Cheat
+    // Terminal's chance menus set, and the game saves (checked in game)
+    constexpr Chance PACIFY{ .formId = 0x00249AD9, .scale = 100.0f, .minPercent = 20.0f, .defaultPercent = 40.0f };
+    constexpr Chance STRANGER{ .formId = 0x001D4AA1, .scale = 1.0f, .minPercent = 10.0f, .defaultPercent = 10.0f };
+    constexpr float CHANCE_STOP = 10.0f;
+    constexpr float MAX_CHANCE = 100.0f;
 
     /**
      * What the cheats the DLL refills each frame keep between frames.
@@ -562,6 +585,54 @@ namespace
     }
 
     /**
+     * A chance as a value action of a percentage, its global written in its own scale. The row's stops run from the
+     * chance's least to 100 by tens; a value off them (set by another mod) shows at the nearest.
+     */
+    Action chanceAction(const char* id, const Chance& chance)
+    {
+        auto global = [formId = chance.formId] {
+            return RE::TESForm::GetFormByID<RE::TESGlobal>(formId);
+        };
+        auto percentText = [](const float value) {
+            return common::formatText("player.percent", static_cast<int>(std::lround(value)));
+        };
+        Action action = valueAction(
+            id,
+            chance.minPercent,
+            MAX_CHANCE,
+            [=](RE::PlayerCharacter&, const float percent) {
+                if (const auto g = global()) {
+                    g->value = percent / PERCENT_SCALE * chance.scale;
+                }
+            },
+            [=](RE::PlayerCharacter&) {
+                const auto g = global();
+                std::vector<float> stops;
+                for (float stop = chance.minPercent; stop <= MAX_CHANCE; stop += CHANCE_STOP) {
+                    stops.push_back(stop);
+                }
+                const float percent = g ? g->value / chance.scale * PERCENT_SCALE : chance.defaultPercent;
+                return ValueSpec{ .value = std::clamp(percent, chance.minPercent, MAX_CHANCE),
+                    .min = chance.minPercent,
+                    .max = MAX_CHANCE,
+                    .detail = common::formatText("player.value.default", percentText(chance.defaultPercent)),
+                    .stops = std::move(stops),
+                    .text = percentText,
+                    .enabled = g != nullptr };
+            });
+        return action;
+    }
+
+    /**
+     * A chance's global for devbench: its raw value, null where it is missing.
+     */
+    json readChanceGlobal(const Chance& chance)
+    {
+        const auto global = RE::TESForm::GetFormByID<RE::TESGlobal>(chance.formId);
+        return global ? json(global->value) : json();
+    }
+
+    /**
      * A current value up to its maximum, the maximum in the help line: "185 of 245".
      */
     ValueSpec ofMaximum(const float value, const float min, const float max)
@@ -784,6 +855,7 @@ namespace cheats_tools::areas::player
         registry.add(refillCheat(INFINITE_AP, &Refills::infiniteAP));
         registry.add(settingCheat(INFINITE_CARRY_WEIGHT, CARRY_WEIGHT_SETTING, INFINITE_CARRY_WEIGHT_BASE, true));
         registry.add(settingCheat(NO_FALL_DAMAGE, FALL_HEIGHT_SETTING, NO_FALL_DAMAGE_HEIGHT, false));
+        registry.add(settingCheat(NO_FAST_TRAVEL_TIME, FAST_TRAVEL_SPEED_SETTING, NO_FAST_TRAVEL_TIME_SPEED, false));
         for (const auto cheat : HOOK_CHEATS) {
             registry.add(hookCheat(*cheat));
         }
@@ -911,6 +983,9 @@ namespace cheats_tools::areas::player
                     .step = 10.0f,
                     .detail = common::formatText("player.value.default", std::format("{:.0f}", settingDefault(JUMP_HEIGHT_SETTING))) };
             }));
+
+        registry.add(chanceAction(PACIFY_CHANCE, PACIFY));
+        registry.add(chanceAction(STRANGER_CHANCE, STRANGER));
 
         for (std::size_t stat = 0; stat < SPECIAL_STATS.size(); ++stat) {
             registry.add(specialAction(SPECIAL_IDS[stat], SPECIAL_STATS[stat]));
@@ -1104,6 +1179,7 @@ namespace cheats_tools::areas::player
             { "speedMult", currentAndMax(*p, values.speedMult) },
             { "animationMult", currentAndMax(*p, values.animationMult) },
             { "jumpHeight", cheats_tools::game::floatSetting(JUMP_HEIGHT_SETTING) },
+            { "chances", { { "pacify", readChanceGlobal(PACIFY) }, { "stranger", readChanceGlobal(STRANGER) } } },
             { "fallHeight", cheats_tools::game::floatSetting(FALL_HEIGHT_SETTING) },
             { "special", special },
             { "level", p->GetLevel() },

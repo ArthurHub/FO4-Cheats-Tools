@@ -205,7 +205,9 @@ TEST_CASE("Areas: Player's Cheats page is the cheats in four folding sections, C
         { areas::player::AUTOMATIC, "weapons", "" },
         { areas::player::POWER_ARMOR_NEVER_BREAKS, "weapons", "" },
         { areas::player::NO_RADIATION, "survival", "" },
+        { areas::player::NO_SURVIVAL_NEEDS, "survival", "" },
         { areas::player::NO_FALL_DAMAGE, "survival", "" },
+        { areas::player::NO_FAST_TRAVEL_TIME, "survival", "" },
         { areas::player::PERFECT_STEALTH, "survival", "" },
         { areas::player::EASY_LOCKPICKING, "survival", "" },
         { areas::player::INSTANT_TERMINALS, "survival", "" },
@@ -220,7 +222,7 @@ TEST_CASE("Areas: Player's Cheats page is the cheats in four folding sections, C
     }
 }
 
-TEST_CASE("Areas: the Character page has the player's values in their sections, Restore, and the amounts to add")
+TEST_CASE("Areas: the Character page has the player's values in their sections, Restore, the amounts to add and the chances")
 {
     const Modules made;
     const auto shown = made.areas();
@@ -240,6 +242,8 @@ TEST_CASE("Areas: the Character page has the player's values in their sections, 
     expected.emplace_back(areas::player::LEVEL, ui::RowKind::Value, "level");
     expected.emplace_back(areas::player::ADD_XP, ui::RowKind::Action, "level");
     expected.emplace_back(areas::player::ADD_PERK_POINTS, ui::RowKind::Action, "level");
+    expected.emplace_back(areas::player::PACIFY_CHANCE, ui::RowKind::Value, "chances");
+    expected.emplace_back(areas::player::STRANGER_CHANCE, ui::RowKind::Value, "chances");
     REQUIRE(character.rows.size() == expected.size());
     for (std::size_t place = 0; place < expected.size(); ++place) {
         CHECK(character.rows[place].actionId == std::get<0>(expected[place]));

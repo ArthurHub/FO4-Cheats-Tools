@@ -61,6 +61,8 @@ namespace cheats_tools::areas::player
         characterRows.push_back(ui::PageRow{ .actionId = LEVEL, .section = "level" });
         characterRows.push_back({ .actionId = ADD_XP, .section = "level", .stops = { 100, 250, 500, 1000, 2500, 5000, 10000, 25000 } });
         characterRows.push_back({ .actionId = ADD_PERK_POINTS, .section = "level", .stops = { 1, 2, 3, 5, 10, 20 } });
+        characterRows.push_back(ui::PageRow{ .actionId = PACIFY_CHANCE, .section = "chances" });
+        characterRows.push_back(ui::PageRow{ .actionId = STRANGER_CHANCE, .section = "chances" });
         return { .id = "player",
             .pages = { { .id = "cheats",
                            .rows = { ui::PageRow{ .actionId = GOD_MODE, .section = "common" },
@@ -89,7 +91,9 @@ namespace cheats_tools::areas::player
                                ui::PageRow{ .actionId = AUTOMATIC, .section = "weapons" },
                                ui::PageRow{ .actionId = POWER_ARMOR_NEVER_BREAKS, .section = "weapons" },
                                ui::PageRow{ .actionId = NO_RADIATION, .section = "survival" },
+                               ui::PageRow{ .actionId = NO_SURVIVAL_NEEDS, .section = "survival" },
                                ui::PageRow{ .actionId = NO_FALL_DAMAGE, .section = "survival" },
+                               ui::PageRow{ .actionId = NO_FAST_TRAVEL_TIME, .section = "survival" },
                                ui::PageRow{ .actionId = PERFECT_STEALTH, .section = "survival" },
                                ui::PageRow{ .actionId = EASY_LOCKPICKING, .section = "survival" },
                                ui::PageRow{ .actionId = INSTANT_TERMINALS, .section = "survival" } },
@@ -107,11 +111,13 @@ namespace cheats_tools::areas::player
         tool.addQuery({ .name = "player",
             .summary = "player reads every player cheat and value",
             .description = "every player cheat and value at once, as the game has them: cheats (each on or off), health, ap and rads (current, max, "
-                           "base), carryWeight (total, bonus, baseSetting), speedMult and animationMult, jumpHeight and fallHeight (their game settings), "
+                           "base), carryWeight (total, bonus, baseSetting), speedMult and animationMult, jumpHeight and fallHeight (their game settings), chances "
+                           "(pacify and stranger: their globals' raw values, pacify a percent, stranger a fraction), "
                            "special (each stat), level, xp, perkPoints, survival, magnitudes (the hook cheats'), heldSettings (each setting the mod "
                            "holds and its value from before), powerArmor (worn, charge and chargeMax: the PowerArmorBattery actor value, keywordOn: the "
                            "never-breaks keyword the mod put on the player), gameplay (itemsGiven: the aid items infinite items gave back, "
-                           "legendaryGlobals: each global always legendary holds, its value and original, lastTerminal: the last terminal instant "
+                           "legendaryGlobals: each global always legendary holds, its value and original, survivalNeedsGlobals: the Survival rules no "
+                           "survival needs holds, the same way, lastTerminal: the last terminal instant "
                            "terminals unlocked), and heldWeapon (the weapon in hand: name, form, ownInstance (instance data of its own, "
                            "else its record's), gun, speed, flags, automatic, recoil (its equipped aim model's per shot) and changed (what the weapon "
                            "cheats changed, from what), null for none)",

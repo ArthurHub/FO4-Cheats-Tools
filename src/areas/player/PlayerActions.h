@@ -20,6 +20,7 @@ namespace cheats_tools::areas::player
     inline constexpr auto INFINITE_AP = "player.infiniteAP";
     inline constexpr auto INFINITE_CARRY_WEIGHT = "player.infiniteCarryWeight";
     inline constexpr auto NO_FALL_DAMAGE = "player.noFallDamage";
+    inline constexpr auto NO_FAST_TRAVEL_TIME = "player.noFastTravelTime";
     // through the perk entry-point hook, the plain-std table's (player/HookCheats)
     using cheats_tools::player::ALWAYS_CRITICAL;
     using cheats_tools::player::EASY_LOCKPICKING;
@@ -43,6 +44,9 @@ namespace cheats_tools::areas::player
     inline constexpr auto SPEED = "player.speed";
     inline constexpr auto ANIMATION_SPEED = "player.animationSpeed";
     inline constexpr auto JUMP_HEIGHT = "player.jumpHeight";
+    // the chances, vanilla globals the game saves, as percentages
+    inline constexpr auto PACIFY_CHANCE = "player.pacifyChance";
+    inline constexpr auto STRANGER_CHANCE = "player.strangerChance";
     // a SPECIAL stat each, in the game's order
     inline constexpr std::array<const char*, 7> SPECIAL_IDS{ "player.special.strength",
         "player.special.perception",
