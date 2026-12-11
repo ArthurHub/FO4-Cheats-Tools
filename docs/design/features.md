@@ -46,7 +46,7 @@ Not every operation has the same consequences. Each action has a class, which de
 | Immortality | Takes damage, never dies | CT | 4 ✓ |
 | Health, AP, radiation | Set; restore all three and the crippled limbs | CT, New | 4 ✓ |
 | No radiation | Radiation never builds up | FCM | 4 ✓ |
-| No survival needs | No hunger, thirst or sleep in Survival | FCM | 14a |
+| No survival needs | No hunger, thirst or sleep in Survival, the needs the player has cured as it turns on | FCM | 14a ✓ |
 | Ammo | Infinite ammo, grenades and mines; no reload, the magazine in hand filled again as it is fired | CT, FCM | 4 ✓ |
 | Infinite AP | Action points refilled while on, outside god mode | CT, FCM | 4 ✓ |
 | Carry weight | More by an amount; infinite | CT, FCM | 4 ✓ |
@@ -57,12 +57,12 @@ Not every operation has the same consequences. Each action has a class, which de
 | Weapon cheats | No recoil, rapid fire (guns), automatic, on the held weapon | CT | 11 ✓ |
 | Stealth and locks | Perfect stealth, easy lockpicking (a broken pick's lock tried again too), instantly unlocked terminals (a terminal opens to its menu at any level) | CT | 11 ✓ |
 | Item cheats | Infinite items, always legendary drops (an enemy spawned while on) | CT, New | 11 ✓ |
-| Travel | No time passes on fast travel | CT | 14a |
+| Travel | No time passes on fast travel | CT | 14a ✓ |
 | Movement | Movement speed, animation speed, jump height | CT, FCM | 4 ✓ |
 | SPECIAL | Each stat, to 99 or capped at 11 by a setting (on by default) | CT | 4 ✓ |
 | XP and level | Add perk points or XP; raise the level, the game's level-up with its perk points | CT, New | 4 ✓ |
 | Perks | The perk chart from the game data with a rank slider per perk, a switch for a perk of one rank; companion perks | CT | 4 ✓ |
-| Chances | Pacify chance, Mysterious Stranger chance | CT | 14a |
+| Chances | Pacify chance, Mysterious Stranger chance | CT | 14a ✓ |
 | No clip | Walk through everything | PALM | 4 ✓ |
 | Actor values | Every actor value, a slider each | New | 18 |
 
@@ -123,7 +123,7 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Reputation | The player's standing with Cheat Terminal's 22 factions | CT | 14a |
+| Reputation | The player's standing with Cheat Terminal's 22 factions | CT | 14a ✓ |
 | Health and mortality | Heal, damage, kill, resurrect, essential, invulnerable | New | 15 |
 | AI and combat | Enable, disable or freeze AI; start or stop combat; pacify | New | 18 |
 | Any faction | Relations and membership for any faction of the load order | New | 18 |

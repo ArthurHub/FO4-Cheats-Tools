@@ -61,7 +61,7 @@ What each milestone holds:
 | 11 | Entry-point cheats | The cheats milestone 11 adds to Player » Cheats turn on and off, the page in four sections with Common first, each listed on the front page while on; one-shot kill, always critical, no spread (flat), no sway (flat), perfect VATS, more stored criticals, longer chems, perfect stealth and easy lockpicking through one hook that costs nothing while they are off | done |
 | 12 | Debug views | The bounds, axes and names of nearby references are drawn in the world, each a switch listed on the front page while on; the damage of each hit shows as it happens | done |
 | 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | done |
-| 14a | Cheat Terminal's remainder: Player | No survival needs and no time on fast travel turn on and off, the chances are set, and the 22 factions' relations are set, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
+| 14a | Cheat Terminal's remainder: Player | No survival needs and no time on fast travel turn on and off, the chances are set, and the 22 factions' relations are set, as [Cheat Terminal parity](cheat-terminal.md) has them | done |
 | 14b | Storage | Dropped: no vanilla container can be the storage ([phase 2's plan](mod-plan-phase-2.md#milestone-14b-storage-dropped)) | dropped |
 | 14c | Survival | The Survival rules set and kept across loads as the config has them, cell respawn in days, and Survival allowed again in a save that left it | todo |
 | 14d | Workshops | Settlers and workbenches placed in the settlement the player is in, and taken out of it; the workshop actions on it; workbenches anywhere; every workshop unlock | todo |
