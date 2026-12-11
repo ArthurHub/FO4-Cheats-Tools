@@ -41,8 +41,8 @@ namespace
                 { .formId = 0x03001B3E, .plugin = 1, .localId = 0x1B3E, .editorId = "DLC03MQ00", .name = "Far From Home", .type = 11 },
                 { .formId = 0x00060000, .plugin = 0, .localId = 0x60000, .editorId = "BoS100Fight", .name = "[BoS100 Fight Controller]", .type = 2 } } };
         std::map<std::uint32_t, QuestState> states{ { 0x0001CC2A, { .running = true, .completed = true } },
-            { 0x001A001C, { .running = true } },
-            { 0x00022A07, { .running = true } },
+            { 0x001A001C, { .running = true, .shown = true } },
+            { 0x00022A07, { .running = true, .shown = true } },
             { 0x03001B3E, { .failed = true } } };
         std::vector<cheats_tools::world::QuestIndex::Options> options;
         std::vector<std::uint32_t> opened;
@@ -133,10 +133,25 @@ TEST_CASE("QuestsView: a quest that moves on changes section at the next read of
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
 
-    setup.states[0x000B1752] = { .running = true, .stage = 10 };
+    setup.states[0x000B1752] = { .running = true, .shown = true, .stage = 10 };
     setup.view->questsChanged();
     drawFrames(setup.panel, 1);
     CHECK(setup.shown().front() == std::pair<std::string, std::vector<std::string>>{ "running", { "The Big Dig", "The Molecular Level", "When Freedom Calls" } });
+}
+
+TEST_CASE("QuestsView: a running quest that shows no objective is under Running, not shown, folded at first")
+{
+    TestSetup setup;
+    setup.states[0x001A001C] = { .running = true };
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+
+    CHECK(setup.shown() == Sections{ { "running", { "The Big Dig" } },
+                               { "runningNotShown", { "When Freedom Calls" } },
+                               { "completed", { "Far From Home", "Out of Time" } },
+                               { "notRunning", { "The Molecular Level" } } });
+    CHECK(test_panel::targetAt(ROW, "section:runningNotShown"));
+    CHECK_FALSE(test_panel::targetAt(ROW, "Fallout4.esm:0x1A001C"));
 }
 
 TEST_CASE("QuestsView: a running quest shows the name the game fills in, at its place by the name with its tokens")
@@ -146,7 +161,7 @@ TEST_CASE("QuestsView: a running quest shows the name the game fills in, at its 
         { { .formId = 0x000A1412, .plugin = 0, .localId = 0xA1412, .editorId = "MinRadiantOwned01", .name = "Defend <Alias=ActualLocation>", .type = 4 },
             { .formId = 0x00157CA5, .plugin = 0, .localId = 0x157CA5, .editorId = "MinRecruit04", .name = "<Alias=ActualLocation>: Greenskins", .type = 4 },
             { .formId = 0x001A001C, .plugin = 0, .localId = 0x1A001C, .editorId = "Min00", .name = "When Freedom Calls", .type = 4 } } };
-    setup.states = { { 0x000A1412, { .running = true, .name = "Defend Sanctuary Hills" } }, { 0x001A001C, { .running = true } } };
+    setup.states = { { 0x000A1412, { .running = true, .shown = true, .name = "Defend Sanctuary Hills" } }, { 0x001A001C, { .running = true, .shown = true } } };
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
 

@@ -841,6 +841,7 @@ $quests.section.helpFolded.other	{} quests, folded. A press opens the section.
 $quests.open	Open
 $quests.row.help	{}, from {}. Open shows its stage, objectives and stages.
 $quest.status.running	Running
+$quest.status.runningNotShown	Running, not shown
 $quest.status.completed	Completed
 $quest.status.notRunning	Not running
 $quest.type.none	None
@@ -858,7 +859,7 @@ $quest.type.number	Type {}
 $questPage.gone	This quest is not in the game any more.
 $questPage.quest	The quest
 $questPage.status	Status
-$questPage.status.help	Whether it runs and its stage now, as the game has it. A completed quest may still run.
+$questPage.status.help	Whether it runs and its stage now, as the game has it. A running quest the Pip-Boy does not list shows no objective. A completed quest may still run.
 $questPage.type	Type
 $questPage.type.help	Its group in the Pip-Boy, as its record has it.
 $questPage.plugin	Plugin
@@ -868,6 +869,7 @@ $questPage.formId.help	Its form ID in this load order, as the console takes it.
 $questPage.editorId	Editor ID
 $questPage.editorId.help	Its editor ID, as the console takes it: setstage, startquest and the like.
 $questPage.status.running	Running, stage {}
+$questPage.status.runningNotShown	Running, not shown, stage {}
 $questPage.status.completedRunning	Completed, still running, stage {}
 $questPage.status.completed	Completed
 $questPage.status.failed	Failed

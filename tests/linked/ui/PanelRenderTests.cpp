@@ -895,12 +895,12 @@ TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on
         entries.push_back({ .formId = localId, .plugin = 0, .localId = localId, .editorId = editorId, .name = name, .type = type });
         states[localId] = state;
     };
-    add(0xB1752, "MQ206", "The Molecular Level", 1, { .running = true, .stage = 30 });
+    add(0xB1752, "MQ206", "The Molecular Level", 1, { .running = true, .shown = true, .stage = 30 });
     add(0x20000, "MS04", "Here There Be Monsters", 7, { .running = true });
-    add(0x22A07, "MS16", "The Big Dig", 7, { .running = true });
-    add(0x1A001D, "Min01", "Taking Independence", 4, { .running = true });
-    add(0xA1412, "MinRadiantOwned01", "Defend <Alias=ActualLocation>", 4, { .running = true, .name = "Defend Sanctuary Hills" });
-    add(0x99848, "MinRecruit02", "Kidnapping at <Alias=ActualLocation>", 4, { .running = true });
+    add(0x22A07, "MS16", "The Big Dig", 7, { .running = true, .shown = true });
+    add(0x1A001D, "Min01", "Taking Independence", 4, { .running = true, .shown = true });
+    add(0xA1412, "MinRadiantOwned01", "Defend <Alias=ActualLocation>", 4, { .running = true, .shown = true, .name = "Defend Sanctuary Hills" });
+    add(0x99848, "MinRecruit02", "Kidnapping at <Alias=ActualLocation>", 4, { .running = true, .shown = true });
     add(0x1CC2A, "MQ102", "Out of Time", 1, { .running = true, .completed = true });
     add(0x1A001C, "Min00", "When Freedom Calls", 4, { .completed = true });
     add(0x30000, "MS07a", "Long Time Coming", 7, {});
@@ -993,7 +993,7 @@ namespace
             view = std::make_shared<areas::world::QuestPageView>(areas::world::QuestPageHost{
                 .progress =
                     [](std::uint32_t) {
-                        return std::optional(cheats_tools::world::QuestProgress{ .state = { .running = true, .stage = 30 },
+                        return std::optional(cheats_tools::world::QuestProgress{ .state = { .running = true, .shown = true, .stage = 30 },
                             .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 }, { .index = 100 } },
                             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
                                 { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" } } });

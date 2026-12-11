@@ -171,7 +171,8 @@ namespace cheats_tools::areas::world
             .summary = "quests lists the load order's quests, and reads one raw",
             .description = "the quest index's quests, as World » Quests finds and lists them: total, quests (at most limit), each its formId, plugin, "
                            "localId, editorId, name, shown (the name it is listed by), type (the record's type value), flags (hex), running, "
-                           "completed, failed, status (running, completed or notRunning, its section), stage (the current one) and event (started "
+                           "completed, failed, status (running, runningNotShown: running with no objective shown, completed or notRunning, its section), stage (the current one) "
+                           "and event (started "
                            "by a story manager event); types (each type value's id and count of the plugin's quests) and sources (each plugin's "
                            "count of the type's quests); with form, that quest raw: eventId, alreadyRun, instance, progress (as its page reads it: "
                            "status, stage, stages with done and the first log entry, the objectives shown with their state, 0 shown, 1 completed, 2 "

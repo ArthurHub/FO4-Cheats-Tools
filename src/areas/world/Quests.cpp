@@ -108,6 +108,19 @@ namespace
     }
 
     /**
+     * Whether a quest shows an objective, displayed, completed or failed, as the Pip-Boy lists a quest only then.
+     */
+    bool showsObjective(const RE::TESQuest& quest)
+    {
+        for (const auto objective : quest.objectives) {
+            if (objective && shownState(static_cast<RE::QUEST_OBJECTIVE_STATE>(objective->state))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * A running quest's name as the Pip-Boy shows it, its tokens filled in for the quest's instance
      * (BGSQuestInstanceText::ParseString, as for its objectives); empty for a name with no token, a quest that does not
      * run, whose aliases are not filled, and a token the game leaves as written.
@@ -161,12 +174,14 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * A quest's state as the game has it now: its running, completed and failed flags, its current stage, whether it
-     * runs once and has run, and a running quest's name with its tokens filled in.
+     * A quest's state as the game has it now: its running flag, whether it shows an objective, its completed and failed
+     * flags, its current stage, whether it runs once and has run, and a running quest's name with its tokens filled in.
      */
     QuestState questState(RE::TESQuest& quest)
     {
-        return { .running = quest.HasFlag(RE::QuestFlag::kEnabled),
+        const bool running = quest.HasFlag(RE::QuestFlag::kEnabled);
+        return { .running = running,
+            .shown = running && showsObjective(quest),
             .completed = quest.HasFlag(RE::QuestFlag::kCompleted),
             .failed = quest.HasFlag(RE::QuestFlag::kFailed),
             .stage = quest.currentStage,

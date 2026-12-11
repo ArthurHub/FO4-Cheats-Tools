@@ -44,7 +44,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        QuestProgress progress{ .state = { .running = true, .stage = 30 },
+        QuestProgress progress{ .state = { .running = true, .shown = true, .stage = 30 },
             .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 } },
             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
                 { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" } } };

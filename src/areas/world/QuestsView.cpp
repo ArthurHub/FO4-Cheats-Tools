@@ -61,11 +61,13 @@ namespace
 namespace cheats_tools::areas::world
 {
     /**
-     * Completed and Not running start folded, as the design has them: Running is what a test looks at first.
+     * Running, not shown, Completed and Not running start folded: Running, as the Pip-Boy lists it, is what a test
+     * looks at first.
      */
     QuestsView::QuestsView(QuestsHost host)
         : _host(std::move(host))
     {
+        _list.toggle(std::string(QUEST_STATUS_IDS[static_cast<std::size_t>(QuestStatus::RunningNotShown)]));
         _list.toggle(std::string(QUEST_STATUS_IDS[static_cast<std::size_t>(QuestStatus::Completed)]));
         _list.toggle(std::string(QUEST_STATUS_IDS[static_cast<std::size_t>(QuestStatus::NotRunning)]));
     }

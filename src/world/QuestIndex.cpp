@@ -20,14 +20,18 @@ namespace
 namespace cheats_tools::world
 {
     /**
-     * A quest's section: Completed for a completed or a failed quest, running or not, else Running or Not running.
+     * A quest's section: Completed for a completed or a failed quest, running or not; else Running while it shows an
+     * objective, Running, not shown while it shows none, or Not running.
      */
     QuestStatus QuestState::status() const
     {
         if (completed || failed) {
             return QuestStatus::Completed;
         }
-        return running ? QuestStatus::Running : QuestStatus::NotRunning;
+        if (!running) {
+            return QuestStatus::NotRunning;
+        }
+        return shown ? QuestStatus::Running : QuestStatus::RunningNotShown;
     }
 
     /**

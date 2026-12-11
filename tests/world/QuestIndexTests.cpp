@@ -153,9 +153,11 @@ TEST_CASE("QuestIndex: a quest by its form ID, or by its plugin and its form ID 
     CHECK_FALSE(quests.findForm("Fallout4.esm", 0x1B3E));
 }
 
-TEST_CASE("QuestIndex: a completed or failed quest is Completed, running or not")
+TEST_CASE("QuestIndex: a running quest is Running while it shows an objective, and a completed or failed quest is Completed, running or not")
 {
-    CHECK(QuestState{ .running = true }.status() == QuestStatus::Running);
+    CHECK(QuestState{ .running = true, .shown = true }.status() == QuestStatus::Running);
+    CHECK(QuestState{ .running = true }.status() == QuestStatus::RunningNotShown);
+    CHECK(QuestState{ .shown = true }.status() == QuestStatus::NotRunning);
     CHECK(QuestState{}.status() == QuestStatus::NotRunning);
     CHECK(QuestState{ .running = true, .completed = true }.status() == QuestStatus::Completed);
     CHECK(QuestState{ .completed = true }.status() == QuestStatus::Completed);

@@ -104,8 +104,8 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The quest's status as the table says it: running at its stage, completed (still running at its stage, or not),
-     * failed, or not running.
+     * The quest's status as the table says it: running at its stage (shown in the Pip-Boy or not), completed (still
+     * running at its stage, or not), failed, or not running.
      */
     std::string QuestPageView::statusText(const QuestState& state) const
     {
@@ -115,7 +115,10 @@ namespace cheats_tools::areas::world
         if (state.completed) {
             return state.running ? common::formatText("questPage.status.completedRunning", state.stage) : common::text("questPage.status.completed");
         }
-        return state.running ? common::formatText("questPage.status.running", state.stage) : common::text("questPage.status.notRunning");
+        if (!state.running) {
+            return common::text("questPage.status.notRunning");
+        }
+        return common::formatText(state.shown ? "questPage.status.running" : "questPage.status.runningNotShown", state.stage);
     }
 
     /**

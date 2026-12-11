@@ -23,19 +23,21 @@ namespace cheats_tools::world
         QUEST_TYPE_IDS{ "none", "main", "brotherhood", "institute", "minutemen", "railroad", "misc", "side", "dlc01", "dlc02", "dlc03" };
 
     /**
-     * A quest's status, a section of World » Quests in the design's order: a completed or failed quest is Completed
-     * whether it still runs or not.
+     * A quest's status, a section of World » Quests in the design's order: a running quest is Running while it shows an
+     * objective, as the Pip-Boy lists it, else Running, not shown (dialogue, a side job not yet offered, a manager); a
+     * completed or failed quest is Completed whether it still runs or not.
      */
     enum class QuestStatus : std::uint8_t
     {
         Running,
+        RunningNotShown,
         Completed,
         NotRunning,
     };
 
-    inline constexpr std::size_t QUEST_STATUS_COUNT = 3;
+    inline constexpr std::size_t QUEST_STATUS_COUNT = 4;
     // each status's id, in the order of QuestStatus: its section's id and the id of its strings' key
-    inline constexpr std::array<std::string_view, QUEST_STATUS_COUNT> QUEST_STATUS_IDS{ "running", "completed", "notRunning" };
+    inline constexpr std::array<std::string_view, QUEST_STATUS_COUNT> QUEST_STATUS_IDS{ "running", "runningNotShown", "completed", "notRunning" };
 
     /**
      * A quest record as the game's scan gives it: its form ID in this game, its plugin (by its place in the index's
@@ -54,13 +56,15 @@ namespace cheats_tools::world
     };
 
     /**
-     * A quest's state as the game has it now: running, completed and failed (its flags), its current stage, whether
+     * A quest's state as the game has it now: running, whether it shows an objective (one displayed, completed or
+     * failed, as the Pip-Boy lists it), completed and failed (its flags), its current stage, whether
      * it runs once and has run, which no start runs again, and its name as the Pip-Boy shows it, its tokens filled in
      * (empty where its name has no token, the quest does not run, or the game leaves a token unfilled).
      */
     struct QuestState
     {
         bool running = false;
+        bool shown = false;
         bool completed = false;
         bool failed = false;
         std::uint16_t stage = 0;
