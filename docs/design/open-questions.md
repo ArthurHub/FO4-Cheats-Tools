@@ -24,7 +24,6 @@ Each is answered by the mod's own DLL in the game, at the milestone named.
 
 - What does the engine expose of Papyrus state, animation-graph variables and game events on Fallout 4 VR, and at what cost?
 - Where is `TESDataHandler`'s runtime data on VR? FO4-CommonLib's `GetRuntimeData()` returns `0xFF0`, inside `loadedMods`, where the VR struct has it at `0x17C0`; checked before the mod reads it.
-- The quest browser: does `GetJournalTextForStageItem` give a stage's log entry on VR; what values of a quest's type field does the test load order have; does the player's quest target array give where the compass points, as `movetoqt` reads it; and do the engine calls the console's `startquest`, `stopquest`, `completequest`, `resetquest` and `setstage` make (in the VR exe) do from the DLL what the commands do? Milestone 13.
 - FO4-CommonLib's `TESQuest::GetAliasedRef` uses ID 847223, which the address library's database names `DoGetAliasedRef(uint)` (VR `0x5DE170`); `GetAliasedRef(uint)` is 688914 (VR `0x5C7A20`). Which one does the function mean? Not used by milestone 13; checked before a feature reads an alias.
 - Cheat Terminal's remainder: is the route of the pacify and Mysterious Stranger chances an actor value, a perk entry point or a game setting? Milestone 14a.
 - Storage: which vanilla containers, in a cell the player never visits, hold personal storage, and how does one open from the panel while its cell is not loaded? Milestone 14b.

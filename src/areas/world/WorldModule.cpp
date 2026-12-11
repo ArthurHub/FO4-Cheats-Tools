@@ -1,6 +1,7 @@
 #include "WorldModule.h"
 
 #include "DifficultyActions.h"
+#include "QuestQueries.h"
 #include "WeatherActions.h"
 #include "WorldActions.h"
 #include "tool/DevBenchTool.h"
@@ -84,6 +85,27 @@ namespace cheats_tools::areas::world
             .arguments = { { "query", { { "type", "string" }, { "description", "weathers: a part of the editor ID, case as written; none lists every weather" } } } },
             .handler = [](const nlohmann::json& args) {
                 return readWeathers(args);
+            } });
+        tool.addQuery({ .name = "quests",
+            .summary = "quests lists the load order's quests, and reads one raw",
+            .description = "the load order's quests: total, types (how many quests each type value has) and quests, each its formId, plugin, localId, "
+                           "editorId, name, type (the record's type value), flags (hex), running, completed, failed, stage (the current one) and "
+                           "event (started by a story manager event); with form, that quest raw: eventId, alreadyRun, instance, stages (each its "
+                           "index, flags, done, isStageDone and items, each its index, hasLogEntry and log), objectives (each its index, state, "
+                           "flags, targets, byGetObjective, text as written and parsed with its aliases filled in) and targets (the compass's, "
+                           "each its alias and refs, member and getReference); with form and try, one engine call made as its console command "
+                           "makes it, with the quest before and after: start, stop, complete, reset, stage (with stage, Papyrus Quest.SetStage) "
+                           "or objective (with objective and state, 0 dormant to 5 failed and shown)",
+            .arguments = { { "query", { { "type", "string" }, { "description", "quests: a part of the name or editor ID, case as written" } } },
+                { "plugin", { { "type", "string" }, { "description", "quests: a plugin's file name" } } },
+                { "type", { { "type", "string" }, { "description", "quests: a type value, as a number" } } },
+                { "form", { { "type", "string" }, { "description", "quests: a quest's form ID, hex, to read it raw" } } },
+                { "try", { { "type", "string" }, { "description", "quests: with form, start, stop, complete, reset, stage or objective" } } },
+                { "stage", { { "type", "string" }, { "description", "quests: try=stage's stage" } } },
+                { "objective", { { "type", "string" }, { "description", "quests: try=objective's objective index" } } },
+                { "state", { { "type", "string" }, { "description", "quests: try=objective's state, 0 to 5 (3 completed and shown)" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return readQuests(args);
             } });
     }
 

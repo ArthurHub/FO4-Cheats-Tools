@@ -162,6 +162,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "position",
                                    "world",
                                    "weathers",
+                                   "quests",
                                    "npcs",
                                    "spawned",
                                    "checkpoints",
