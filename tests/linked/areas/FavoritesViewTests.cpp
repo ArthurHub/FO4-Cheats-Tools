@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "../TestFolder.h"
 #include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/favorites/FavoriteActions.h"
@@ -36,13 +37,13 @@ namespace
     const FormRef HARPOON_GUN{ .plugin = "DLCCoast.esm", .localId = 0x0001A2B3 };
 
     /**
-     * The panel with Favorites only, its view over the favorites' own actions and a file in the temp folder, the stars
+     * The panel with Favorites only, its view over the favorites' own actions and a file in the test case's temp folder, the stars
      * over the same file, an item add, a switch and a Go as the areas register theirs, and a load order of
      * Fallout4.esm only.
      */
     struct TestSetup
     {
-        std::filesystem::path folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-tests" / "favorites-view";
+        std::filesystem::path folder = test_folder::caseFolder("favorites-view");
         std::filesystem::path file = folder / favorites::FAVORITES_FILE;
         test_panel::PanelContext context;
         actions::ActionRegistry registry;

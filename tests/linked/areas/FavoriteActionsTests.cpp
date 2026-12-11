@@ -4,6 +4,7 @@
 #include <fstream>
 #include <string>
 
+#include "../TestFolder.h"
 #include "../strings/TestTexts.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "favorites/FavoritesFile.h"
@@ -20,12 +21,12 @@ using actions::Value;
 namespace
 {
     /**
-     * The favorites' actions over a file of their own in the temp folder, beside an action that adds an item (named by
+     * The favorites' actions over a file of their own in the test case's temp folder, beside an action that adds an item (named by
      * its describe), a switch and a value, as the areas register theirs.
      */
     struct FavoritesSetup
     {
-        std::filesystem::path folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-tests" / "favorite-actions";
+        std::filesystem::path folder = test_folder::caseFolder("favorite-actions");
         std::filesystem::path file = folder / favorites::FAVORITES_FILE;
         actions::ActionRegistry registry;
         bool switchOn = false;
