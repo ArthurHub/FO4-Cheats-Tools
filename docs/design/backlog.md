@@ -75,6 +75,8 @@ Fallout 4 VR keeps an editor ID map (VR `0x59357F0`; 211,531 entries in the test
 | Feature | What it does | Source |
 | --- | --- | --- |
 | Aliases | The references the quest's aliases hold | New |
+| Hidden objectives | An objective the quest has not shown yet, listed and shown from its page | New |
+| Form ID search elsewhere | The quest list's form ID query in the other lists: items, NPCs, map markers | New |
 
 ## Developer tools
 
