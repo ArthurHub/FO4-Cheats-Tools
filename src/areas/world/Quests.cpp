@@ -1,0 +1,221 @@
+#include "Quests.h"
+
+#include "areas/GameForms.h"
+#include "items/GameText.h"
+
+using cheats_tools::world::ObjectiveState;
+using cheats_tools::world::QuestEntry;
+using cheats_tools::world::QuestIndex;
+using cheats_tools::world::QuestObjective;
+using cheats_tools::world::QuestProgress;
+using cheats_tools::world::QuestStage;
+using cheats_tools::world::QuestState;
+using cheats_tools::world::StageLog;
+
+namespace
+{
+    // QUEST_DATA::eventID of a quest no story manager event starts
+    constexpr std::uint32_t NO_EVENT = 0xFFFFFFFF;
+
+    bool g_dataLoaded = false;
+    std::optional<QuestIndex> g_index;
+
+    /**
+     * A game text as UTF-8, empty for a null pointer, which an empty BSStringT gives.
+     */
+    std::string textOf(const char* text)
+    {
+        return text ? cheats_tools::items::gameTextToUtf8(text) : std::string{};
+    }
+
+    /**
+     * Reads the load order's quest records from the data handler, leaving out runtime forms (no file), each with its
+     * editor ID, which the game keeps for quests, its name and its type value.
+     */
+    QuestIndex scanQuests()
+    {
+        const auto dataHandler = RE::TESDataHandler::GetSingleton();
+        if (!dataHandler) {
+            logger::warn("Quests: no data handler, no quests read");
+            return {};
+        }
+        const auto ranks = cheats_tools::areas::pluginRanks(*dataHandler);
+        std::vector<std::string> plugins(ranks.size());
+        for (const auto& [name, rank] : ranks) {
+            plugins[rank] = name;
+        }
+        std::vector<QuestEntry> quests;
+        std::size_t unnamed = 0;
+        for (const auto quest : dataHandler->GetFormArray<RE::TESQuest>()) {
+            if (!quest) {
+                continue;
+            }
+            const auto plugin = cheats_tools::areas::pluginOf(*quest);
+            if (!plugin) {
+                continue;
+            }
+            const auto rank = ranks.find(plugin->first);
+            if (rank == ranks.end()) {
+                continue;
+            }
+            auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*quest, false));
+            unnamed += name.empty() ? 1 : 0;
+            quests.push_back({ .formId = quest->GetFormID(),
+                .plugin = rank->second,
+                .localId = plugin->second,
+                .editorId = textOf(quest->formEditorID.c_str()),
+                .name = std::move(name),
+                .type = static_cast<int>(quest->data.questType),
+                .event = quest->eventID != NO_EVENT });
+        }
+        logger::info("Quests: {} quests read, {} of them with no name", quests.size(), unnamed);
+        return QuestIndex(std::move(plugins), std::move(quests));
+    }
+
+    /**
+     * An objective's state as the page lists it: none for one the quest does not show (dormant, or completed or failed
+     * and taken off the list).
+     */
+    std::optional<ObjectiveState> shownState(const RE::QUEST_OBJECTIVE_STATE state)
+    {
+        switch (state) {
+        case RE::QUEST_OBJECTIVE_STATE::kDisplayed:
+            return ObjectiveState::Shown;
+        case RE::QUEST_OBJECTIVE_STATE::kCompletedDisplayed:
+            return ObjectiveState::Completed;
+        case RE::QUEST_OBJECTIVE_STATE::kFailedDisplayed:
+            return ObjectiveState::Failed;
+        default:
+            return std::nullopt;
+        }
+    }
+
+    /**
+     * An objective's text as the Pip-Boy shows it: its aliases and globals filled in for the quest's instance
+     * (BGSQuestInstanceText::ParseString), the text as written where nothing fills it.
+     */
+    std::string objectiveText(RE::TESQuest& quest, const RE::BGSQuestObjective& objective)
+    {
+        const char* written = objective.displayText.c_str();
+        if (!written || !*written) {
+            return {};
+        }
+        RE::BSStringT<char> text;
+        text.Set(written, 0);
+        RE::BGSQuestInstanceText::ParseString(&text, &quest, quest.currentInstanceID);
+        return textOf(text.c_str());
+    }
+}
+
+namespace cheats_tools::areas::world
+{
+    /**
+     * The game's data is loaded, so the quests can be read from now.
+     */
+    void setQuestDataLoaded()
+    {
+        g_dataLoaded = true;
+    }
+
+    /**
+     * The load order's quests, read on the first ask once the game's data is loaded and kept until the game quits. Null
+     * before the data is loaded. Game thread only.
+     */
+    QuestIndex* questIndex()
+    {
+        if (!g_index && g_dataLoaded) {
+            g_index = scanQuests();
+        }
+        return g_index ? &*g_index : nullptr;
+    }
+
+    /**
+     * A quest by its form ID; null for none or a form of another type.
+     */
+    RE::TESQuest* questForm(const std::uint32_t formId)
+    {
+        return RE::TESForm::GetFormByID<RE::TESQuest>(formId);
+    }
+
+    /**
+     * A quest's state as the game has it now: its running, completed and failed flags, and its current stage.
+     */
+    QuestState questState(const RE::TESQuest& quest)
+    {
+        return { .running = quest.HasFlag(RE::QuestFlag::kEnabled),
+            .completed = quest.HasFlag(RE::QuestFlag::kCompleted),
+            .failed = quest.HasFlag(RE::QuestFlag::kFailed),
+            .stage = quest.currentStage };
+    }
+
+    /**
+     * A quest's state by its form ID, for the list's sections; none for no quest. Game thread only.
+     */
+    std::optional<QuestState> readQuestState(const std::uint32_t formId)
+    {
+        const auto quest = questForm(formId);
+        if (!quest) {
+            return std::nullopt;
+        }
+        return questState(*quest);
+    }
+
+    /**
+     * A quest as its page reads it as it draws: its state, its stages by index with whether each is done, and the
+     * objectives it shows in its order, their text filled in. None for no quest. Game thread only.
+     */
+    std::optional<QuestProgress> readQuestProgress(const std::uint32_t formId)
+    {
+        const auto quest = questForm(formId);
+        if (!quest) {
+            return std::nullopt;
+        }
+        QuestProgress progress{ .state = questState(*quest) };
+        for (const auto stage : quest->stages) {
+            if (stage) {
+                progress.stages.push_back({ .index = stage->data.index, .done = stage->IsDone() });
+            }
+        }
+        std::ranges::stable_sort(progress.stages, {}, &QuestStage::index);
+        for (const auto objective : quest->objectives) {
+            if (!objective) {
+                continue;
+            }
+            if (const auto state = shownState(static_cast<RE::QUEST_OBJECTIVE_STATE>(objective->state))) {
+                progress.objectives.push_back({ .index = objective->index, .state = *state, .text = objectiveText(*quest, *objective) });
+            }
+        }
+        return progress;
+    }
+
+    /**
+     * Each stage's log entry as the Pip-Boy's log shows it (TESQuest::GetJournalTextForStageItem, as the stage keeps no
+     * text of its own): of the stage's items, the first that gives a text, as a stage may have one per condition (one
+     * for either spouse). A stage with none is left out. Read once as the quest's page is shown. Game thread only.
+     */
+    std::vector<StageLog> readStageLogs(const std::uint32_t formId)
+    {
+        std::vector<StageLog> logs;
+        const auto quest = questForm(formId);
+        if (!quest) {
+            return logs;
+        }
+        for (const auto stage : quest->stages) {
+            if (!stage) {
+                continue;
+            }
+            for (const auto item : stage->items) {
+                if (!item) {
+                    continue;
+                }
+                RE::BSStringT<char> text;
+                quest->GetJournalTextForStageItem(text, stage->data.index, item->index);
+                if (auto log = textOf(text.c_str()); !log.empty()) {
+                    logs.push_back({ .index = stage->data.index, .text = std::move(log) });
+                    break;
+                }
+            }
+        }
+        return logs;
+    }
+}

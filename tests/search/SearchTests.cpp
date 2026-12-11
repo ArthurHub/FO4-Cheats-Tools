@@ -99,3 +99,18 @@ TEST_CASE("Search: a page shows with the entries of its view that match, which i
     withView[0].pages[0].viewCount = 0;
     CHECK(searchAreas(withView, SearchQuery("rifle")).areas.empty());
 }
+
+TEST_CASE("Search: a query of four to eight hex digits is a form ID, its leading zeros optional")
+{
+    CHECK(formIdQuery("1ED2F") == 0x1ED2Fu);
+    CHECK(formIdQuery("0001ed2f") == 0x1ED2Fu);
+    CHECK(formIdQuery(" 0001ED2F ") == 0x1ED2Fu);
+    CHECK(formIdQuery("FF000802") == 0xFF000802u);
+    CHECK(formIdQuery("dead") == 0xDEADu);
+    CHECK_FALSE(formIdQuery("1ED"));
+    CHECK_FALSE(formIdQuery("1ED2F0000"));
+    CHECK_FALSE(formIdQuery("MQ102"));
+    CHECK_FALSE(formIdQuery("1E D2F"));
+    CHECK_FALSE(formIdQuery("0x1ED2F"));
+    CHECK_FALSE(formIdQuery("   "));
+}

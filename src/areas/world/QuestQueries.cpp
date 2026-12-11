@@ -1,5 +1,6 @@
 #include "QuestQueries.h"
 
+#include "Quests.h"
 #include "areas/GameForms.h"
 #include "core/game/GameUtils.h"
 #include "items/GameText.h"
@@ -92,6 +93,32 @@ namespace cheats_tools::areas::world
         }
 
         /**
+         * A quest as its page reads it (readQuestProgress, readStageLogs): its status, its stages with done and the first
+         * log entry, and the objectives it shows with their state and text.
+         */
+        json progressJson(const std::uint32_t formId)
+        {
+            const auto progress = readQuestProgress(formId);
+            if (!progress) {
+                return nullptr;
+            }
+            const auto logs = readStageLogs(formId);
+            json stages = json::array();
+            for (const auto& stage : progress->stages) {
+                const auto log = std::ranges::find(logs, stage.index, &cheats_tools::world::StageLog::index);
+                stages.push_back({ { "index", stage.index }, { "done", stage.done }, { "log", log == logs.end() ? "" : log->text } });
+            }
+            json objectives = json::array();
+            for (const auto& objective : progress->objectives) {
+                objectives.push_back({ { "index", objective.index }, { "state", static_cast<int>(objective.state) }, { "text", objective.text } });
+            }
+            return { { "status", cheats_tools::world::QUEST_STATUS_IDS[static_cast<std::size_t>(progress->state.status())] },
+                { "stage", progress->state.stage },
+                { "stages", std::move(stages) },
+                { "objectives", std::move(objectives) } };
+        }
+
+        /**
          * One quest raw: its state, its stages with their log entries, its objectives with their text as written and
          * filled in, and its compass targets.
          */
@@ -141,6 +168,7 @@ namespace cheats_tools::areas::world
             }
             result["objectives"] = std::move(objectives);
             result["targets"] = questTargets(quest);
+            result["progress"] = progressJson(quest.GetFormID());
             return result;
         }
 
@@ -199,8 +227,10 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * devbench's quests: the load order's quests by a query, a plugin and a type, each with its state; with form, one
-     * quest raw; with form and try, one engine call made as its console command makes it.
+     * devbench's quests: the quest index's quests of a plugin and a type that a query finds, as the page finds them,
+     * each with its state and status, the named ones only unless `unnamed`; the types and sources with their counts;
+     * with form, one quest raw and as its page reads it; with form and try, one engine call made as its console command
+     * makes it.
      */
     json readQuests(const json& args)
     {
@@ -217,37 +247,45 @@ namespace cheats_tools::areas::world
             const auto call = cheats_tools::tool::textArg(args, "try", "");
             return call.empty() ? questRaw(*quest) : tryCall(*quest, call, args);
         }
-        const auto query = cheats_tools::tool::textArg(args, "query", "");
-        const auto plugin = cheats_tools::tool::textArg(args, "plugin", "");
-        const auto type = cheats_tools::tool::textArg(args, "type", "");
+        const auto index = questIndex();
+        if (!index) {
+            return { { "loaded", false } };
+        }
+        const auto source = index->sourceById(cheats_tools::tool::textArg(args, "plugin", cheats_tools::world::ALL_QUEST_SOURCE));
+        if (!source) {
+            return { { "error", "no quests from that plugin" } };
+        }
+        const auto typeText = cheats_tools::tool::textArg(args, "type", "");
+        const auto type = typeText.empty() ? std::nullopt : std::optional<int>(std::stoi(typeText));
         const auto limit = cheats_tools::tool::limitArg(args, 5000);
+        // the page's switch as devbench asks, put back after
+        const auto options = index->options();
+        index->setOptions({ .namedOnly = !cheats_tools::tool::flagArg(args, "unnamed") });
+        const auto found = index->find(*source, type, search::SearchQuery(cheats_tools::tool::textArg(args, "query", "")));
         json quests = json::array();
-        std::size_t total = 0;
-        std::map<int, std::size_t> types;
-        for (const auto quest : dataHandler->GetFormArray<RE::TESQuest>()) {
+        for (const auto place : found) {
+            if (quests.size() >= limit) {
+                break;
+            }
+            const auto& entry = index->entries()[place];
+            const auto quest = questForm(entry.formId);
             if (!quest) {
                 continue;
             }
-            auto entry = questJson(*quest);
-            ++types[entry["type"].get<int>()];
-            if (!plugin.empty() && entry.value("plugin", "") != plugin) {
-                continue;
-            }
-            if (!type.empty() && std::to_string(entry["type"].get<int>()) != type) {
-                continue;
-            }
-            if (!query.empty() && entry["name"].get<std::string>().find(query) == std::string::npos && entry["editorId"].get<std::string>().find(query) == std::string::npos) {
-                continue;
-            }
-            ++total;
-            if (quests.size() < limit) {
-                quests.push_back(std::move(entry));
-            }
+            auto item = questJson(*quest);
+            item["shown"] = index->shownName(place);
+            item["status"] = cheats_tools::world::QUEST_STATUS_IDS[static_cast<std::size_t>(questState(*quest).status())];
+            quests.push_back(std::move(item));
         }
-        json typeCounts = json::object();
-        for (const auto& [value, count] : types) {
-            typeCounts[std::to_string(value)] = count;
+        json types = json::object();
+        for (const auto value : index->types()) {
+            types[std::to_string(value)] = { { "id", cheats_tools::world::questTypeId(value) }, { "count", index->count(*source, value) } };
         }
-        return { { "loaded", true }, { "total", total }, { "quests", std::move(quests) }, { "types", std::move(typeCounts) } };
+        json sources = json::array();
+        for (std::size_t from = 0; from < index->sources().size(); ++from) {
+            sources.push_back({ { "id", index->sourceId(from) }, { "count", index->count(from, type) } });
+        }
+        index->setOptions(options);
+        return { { "loaded", true }, { "total", found.size() }, { "quests", std::move(quests) }, { "types", std::move(types) }, { "sources", std::move(sources) } };
     }
 }

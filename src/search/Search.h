@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -86,6 +88,7 @@ namespace cheats_tools::search
     };
 
     std::string identifierWords(std::string_view id);
+    std::optional<std::uint32_t> formIdQuery(std::string_view text);
     std::vector<TextRange> matchIdentifierRanges(const SearchQuery& query, std::string_view id);
     PanelFound searchAreas(const std::vector<SearchArea>& areas, const SearchQuery& query);
 }

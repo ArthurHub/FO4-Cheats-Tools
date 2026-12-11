@@ -172,7 +172,7 @@ Done when: a quest found by name, editor ID or form ID opens a page of its own w
 | M84a | The plan reviewed: the engine's own calls as the console's, set stage through Papyrus and pending, Start pending and refused for an event's quest, Complete the flag alone; the target the player's, as `movetoqt`; completed and failed under Completed; the form ID query; a page under a page in `ToolPanel`, Back keeping the search; a search opens the list | done |
 | F25 | FO4-CommonLib: the quest's stages, objectives and targets, its flags and types, and the lifecycle, objective, log entry and target functions at their VR addresses; set stage through Papyrus | done |
 | M85 | Checked from devbench: F25 against the console, the log entries, the type values, the target; devbench's `quests` | done |
-| M86 | The quest index and its query, the form ID query, unit tested; status, stage and objectives read live | todo |
+| M86 | The quest index and its query, the form ID query, unit tested; status, stage and objectives read live | done |
 | M87 | The actions: set stage, start, stop, complete, reset, through the confirmation; complete and fail an objective; go to the target | todo |
 | M88 | World » Quests: From, Type, Named quests only, the sections by status, the search | todo |
 | M89a | A page under a page in `ToolPanel`: the fourth crumb, Back before the search's query, the crumb and the area list back to the page; render tested with a stand-in view | todo |

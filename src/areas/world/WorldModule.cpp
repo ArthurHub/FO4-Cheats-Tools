@@ -2,6 +2,7 @@
 
 #include "DifficultyActions.h"
 #include "QuestQueries.h"
+#include "Quests.h"
 #include "WeatherActions.h"
 #include "WorldActions.h"
 #include "tool/DevBenchTool.h"
@@ -88,17 +89,22 @@ namespace cheats_tools::areas::world
             } });
         tool.addQuery({ .name = "quests",
             .summary = "quests lists the load order's quests, and reads one raw",
-            .description = "the load order's quests: total, types (how many quests each type value has) and quests, each its formId, plugin, localId, "
-                           "editorId, name, type (the record's type value), flags (hex), running, completed, failed, stage (the current one) and "
-                           "event (started by a story manager event); with form, that quest raw: eventId, alreadyRun, instance, stages (each its "
+            .description = "the quest index's quests, as World » Quests finds and lists them: total, quests (at most limit), each its formId, plugin, "
+                           "localId, editorId, name, shown (the name it is listed by), type (the record's type value), flags (hex), running, "
+                           "completed, failed, status (running, completed or notRunning, its section), stage (the current one) and event (started "
+                           "by a story manager event); types (each type value's id and count of the plugin's quests) and sources (each plugin's "
+                           "count of the type's quests); with form, that quest raw: eventId, alreadyRun, instance, progress (as its page reads it: "
+                           "status, stage, stages with done and the first log entry, the objectives shown with their state, 0 shown, 1 completed, 2 "
+                           "failed, and text), stages (each its "
                            "index, flags, done, isStageDone and items, each its index, hasLogEntry and log), objectives (each its index, state, "
                            "flags, targets, byGetObjective, text as written and parsed with its aliases filled in) and targets (the compass's, "
                            "each its alias and refs, member and getReference); with form and try, one engine call made as its console command "
                            "makes it, with the quest before and after: start, stop, complete, reset, stage (with stage, Papyrus Quest.SetStage) "
                            "or objective (with objective and state, 0 dormant to 5 failed and shown)",
-            .arguments = { { "query", { { "type", "string" }, { "description", "quests: a part of the name or editor ID, case as written" } } },
-                { "plugin", { { "type", "string" }, { "description", "quests: a plugin's file name" } } },
+            .arguments = { { "query", { { "type", "string" }, { "description", "quests: a search, as the page's: words of the name or editor ID, or a form ID" } } },
+                { "plugin", { { "type", "string" }, { "description", "quests: a plugin's file name, all at first" } } },
                 { "type", { { "type", "string" }, { "description", "quests: a type value, as a number" } } },
+                { "unnamed", { { "type", "boolean" }, { "description", "quests: true lists the quests with no name too" } } },
                 { "form", { { "type", "string" }, { "description", "quests: a quest's form ID, hex, to read it raw" } } },
                 { "try", { { "type", "string" }, { "description", "quests: with form, start, stop, complete, reset, stage or objective" } } },
                 { "stage", { { "type", "string" }, { "description", "quests: try=stage's stage" } } },
@@ -115,6 +121,7 @@ namespace cheats_tools::areas::world
     void WorldModule::onGameDataLoaded()
     {
         setWeatherDataLoaded();
+        setQuestDataLoaded();
     }
 
     /**

@@ -42,6 +42,7 @@ add_executable(${PROJECT_NAME}_tests
   ui/NavigationTests.cpp
   ui/SectionedListTests.cpp
   world/GameDateTests.cpp
+  world/QuestIndexTests.cpp
   world/WeatherListTests.cpp
   # the plain-std sources under test, as ${SOURCE_DIR}/<area>/<file>.cpp
   ${SOURCE_DIR}/actions/ActionRegistry.cpp
@@ -74,6 +75,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/ui/Navigation.cpp
   ${SOURCE_DIR}/ui/SectionedList.cpp
   ${SOURCE_DIR}/world/GameDate.cpp
+  ${SOURCE_DIR}/world/QuestIndex.cpp
   ${SOURCE_DIR}/world/WeatherList.cpp
   # the framework's plain-std sources they build on
   ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/imgui/controls/TextSearch.cpp
@@ -196,6 +198,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/player/WeaponActions.cpp
   ${SOURCE_DIR}/areas/world/DifficultyActions.cpp
   ${SOURCE_DIR}/areas/world/QuestQueries.cpp
+  ${SOURCE_DIR}/areas/world/Quests.cpp
   ${SOURCE_DIR}/areas/world/WeatherActions.cpp
   ${SOURCE_DIR}/areas/world/WeatherView.cpp
   ${SOURCE_DIR}/areas/world/WorldActions.cpp
@@ -236,6 +239,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/ui/SectionedListPane.cpp
   ${SOURCE_DIR}/ui/ToolPanel.cpp
   ${SOURCE_DIR}/world/GameDate.cpp
+  ${SOURCE_DIR}/world/QuestIndex.cpp
   ${SOURCE_DIR}/world/WeatherList.cpp
   # the mod's embedded resources, which the tests read from the executable as the mod does from its DLL
   ${BUILD_DIR}/resources.rc

@@ -105,6 +105,38 @@ namespace cheats_tools::search
     }
 
     /**
+     * A query as a form ID, as the console takes one: the whole text, spaces around it aside, four to eight hex digits,
+     * case ignored, its leading zeros written or not ("1ED2F" and "0001ED2F" are one form ID). None for any other text,
+     * whose words match names only.
+     */
+    std::optional<std::uint32_t> formIdQuery(std::string_view text)
+    {
+        const auto first = text.find_first_not_of(' ');
+        if (first == std::string_view::npos) {
+            return std::nullopt;
+        }
+        text = text.substr(first, text.find_last_not_of(' ') - first + 1);
+        if (text.size() < 4 || text.size() > 8) {
+            return std::nullopt;
+        }
+        std::uint32_t value = 0;
+        for (const char c : text) {
+            std::uint32_t digit = 0;
+            if (c >= '0' && c <= '9') {
+                digit = static_cast<std::uint32_t>(c - '0');
+            } else if (c >= 'a' && c <= 'f') {
+                digit = static_cast<std::uint32_t>(c - 'a' + 10);
+            } else if (c >= 'A' && c <= 'F') {
+                digit = static_cast<std::uint32_t>(c - 'A' + 10);
+            } else {
+                return std::nullopt;
+            }
+            value = value << 4 | digit;
+        }
+        return value;
+    }
+
+    /**
      * Where a query matched an editor ID by its words (identifierWords), as ranges of the editor ID's own bytes, which
      * the panel underlines in the editor ID it shows.
      */
