@@ -60,7 +60,7 @@ What each milestone holds:
 | 10 | Checkpoints | A test set up by hand is saved under a name from the panel; loading it from the panel starts the test again, with its cheats, overrides and game settings still on; no action offers Save first | done |
 | 11 | Entry-point cheats | The cheats milestone 11 adds to Player » Cheats turn on and off, the page in four sections with Common first, each listed on the front page while on; one-shot kill, always critical, no spread (flat), no sway (flat), perfect VATS, more stored criticals, longer chems, perfect stealth and easy lockpicking through one hook that costs nothing while they are off | done |
 | 12 | Debug views | The bounds, axes and names of nearby references are drawn in the world, each a switch listed on the front page while on; the damage of each hit shows as it happens | done |
-| 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | todo |
+| 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | done |
 | 14a | Cheat Terminal's remainder: Player | No survival needs and no time on fast travel turn on and off, the chances are set, and the 22 factions' relations are set, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
 | 14b | Storage | The eight personal storage containers open from the panel, and are emptied after a question | todo |
 | 14c | Survival | The game's save and autosave, the Survival rules, cell respawn, and Survival mode turned on again if its route is found | todo |

@@ -201,8 +201,8 @@ Setting a stage runs the quest's scripts; their side effects cannot be undone by
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Quest browser | Find quests by name, editor ID or form ID, by plugin and type, listed by status (World » Quests); each opens a page of its own with its status and stage, objectives and stages; set a stage from the quest's own stages, after a question; move to its target. Replaces Cheat Terminal's quest fixes | New | 13 |
-| Quest lifecycle | Start, stop, complete or reset a quest, each after a question (destructive); complete or fail an objective, at once (persistent) | New | 13 |
+| Quest browser | Find quests by name, editor ID or form ID, by plugin and type, listed by status (World » Quests), the Pip-Boy's quests and no control quests unless Options says otherwise; each opens a page of its own with its status and stage, objectives and stages; set a stage from the quest's own stages, after a question; move to its target. Replaces Cheat Terminal's quest fixes | New | 13 ✓ |
+| Quest lifecycle | Start, stop, complete or reset a quest, each after a question (destructive); complete or fail an objective of a running quest, at once (persistent) | New | 13 ✓ |
 
 ## Developer tools
 
