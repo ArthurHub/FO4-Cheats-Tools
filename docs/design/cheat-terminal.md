@@ -109,11 +109,11 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Saving | Request a save or an autosave; automatic saving on or off | As in CT, without automatic saving on or off: the game's Settings menu has the autosave options |
-| Survival rules | Fast travel; stimpaks heal limbs; companions heal; encumbrance effects | As in CT |
+| Saving | Request a save or an autosave; automatic saving on or off | Replaced: Save here (Developer » Checkpoints and the front page) saves in Survival. The game's Settings menu has the autosave options |
+| Survival rules | Fast travel; stimpaks heal limbs; companions heal; encumbrance effects; each set again at every load by a quest | As in CT, each a setting of the config the mod writes at every load of a Survival save |
 | Damage | Incoming and outgoing damage ×0 to ×10 | Improved: a slider each |
-| Cell respawn | Hours to respawn a cell, and a cleared cell: 0 to 72 hours | Improved: a slider each, over stops that hold the game's default |
-| Re-enable Survival mode | | As in CT, if it is not a script of CT's own ([open](open-questions.md#dll-only)) |
+| Cell respawn | Hours to respawn a cell, and a cleared cell: 0 to 72 (the vanilla multipliers, which its menu labels hours) | Improved: a slider each in days, over stops that hold both modes' defaults |
+| Re-enable Survival mode | Lowers the game's "Survival Denied" stat; the player picks Survival in the game's menu | As in CT: Allow Survival again |
 | Surviving a load | Toggles applied again on each load; the console allowed in Survival | Replaced: cheats last for the session, and stay on across a checkpoint loaded from the panel ([classes](features.md#operation-classes)). Whether Survival blocks what the mod does is [open](open-questions.md#survival-mode) |
 
 ### Workshops

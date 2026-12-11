@@ -14,7 +14,7 @@ The areas and their pages, in the list's order, each page with its milestone in 
 | Items | Browser (3); Mods (9): mods and legendary effects; Power armor (9): a set placed ready to enter; Kits (9): the kits of ItemKits.toml by section; Bulk adds (3) |
 | Player | Cheats (4); Character (4): health, AP and radiation, carry weight, movement, SPECIAL, level, XP, perk points, and the chances (14a); Perks (4); Actor values (18), with status effects; Reputation (14a): standing with Cheat Terminal's factions |
 | Navigation | Map markers (5), every settlement's among them; Bookmarks (5); Test cells (5) |
-| World | Time (7); Weather (7); Difficulty (7); Quests (13): the quest browser, each quest a page under it (`QuestPage`); Toggles (18): world toggles, clearing the area; Survival (14c); Workshops (14d) |
+| World | Time (7); Weather (7); Difficulty (7); Survival (14c): the rules, cell respawn, Survival allowed again; Workshops (14d); Quests (13): the quest browser, each quest a page under it (`QuestPage`); Toggles (18): world toggles, clearing the area |
 | Actors | Spawn (6); Companions (14e): the companion with you, its cheats and affinity; Bring or Go; Vendors (14e): Bring or Go |
 | Target | Nearby (15): the references near the player, to pick one; Inspect (17): the picked reference; Actor (18): the picked actor's AI, state, factions, equipment and values |
 | Developer | Console (2); Checkpoints (10): the named saves; Debug views (12): the references near you, drawn in the world; Damage (12): the damage readout and the last hits; Globals (bl); Game settings (bl), with INI settings; Events (bl) |

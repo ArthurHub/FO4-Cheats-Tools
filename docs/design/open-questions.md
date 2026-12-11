@@ -7,7 +7,6 @@ The decisions the design leaves open, each a question and the milestone that ans
 Each is answered by the mod's own DLL in the game, at the milestone named.
 
 - **Always legendary drops' spawns.** Does `ChanceLegendary` at 100 make a plain enemy legendary? It is the legendary chance (`LTPC`) of about 40 leveled NPCs with a legendary template (`LTPT`), as `LvlRaiderMixed`: ten of those spawned with the cheat on and off tell. Milestone 11.
-- **Re-enabling Survival.** How does Cheat Terminal's script turn Survival back on, past its own global and quest stage? Milestone 14c; a script of Cheat Terminal's own is not carried.
 - **The player's height.** Can FRIK or the engine scale the VR body and the eye height together, and is that worth a row? ([Height](backlog.md#player))
 - **An item in a light plugin.** Does the item browser name the plugin of an item in a light plugin under Daytripper?
 - **An actor as a companion.** Which route takes any actor without a quest of the mod's own, `Actor::SetPlayerTeammate` (VR `0x140DF7E60`) or the vanilla Followers quest script, and what does the teammate do (follow, take commands)? Milestone 18.
@@ -25,6 +24,5 @@ Each is answered by the mod's own DLL in the game, at the milestone named.
 - What does the engine expose of Papyrus state, animation-graph variables and game events on Fallout 4 VR, and at what cost?
 - Where is `TESDataHandler`'s runtime data on VR? FO4-CommonLib's `GetRuntimeData()` returns `0xFF0`, inside `loadedMods`, where the VR struct has it at `0x17C0`; checked before the mod reads it.
 - FO4-CommonLib's `TESQuest::GetAliasedRef` uses ID 847223, which the address library's database names `DoGetAliasedRef(uint)` (VR `0x5DE170`); `GetAliasedRef(uint)` is 688914 (VR `0x5C7A20`). Which one does the function mean? Not used by milestone 13; checked before a feature reads an alias.
-- Survival: are the Survival rules saved by the game, or game settings a load puts back; where do the cell respawn times' defaults live? Milestone 14c.
 - Workshops: how is the workshop whose area the player is in found; which vanilla workshop script call adds a spawned actor to a workshop, and which takes it out again, for Remove? Milestone 14d.
 - Companions: how is the companion with the player found; is Essential on a companion the actor's own flag the save keeps; does a vendor or companion brought to the player walk back by its own routine? Milestone 14e.

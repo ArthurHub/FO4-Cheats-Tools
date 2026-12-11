@@ -63,12 +63,12 @@ What each milestone holds:
 | 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | done |
 | 14a | Cheat Terminal's remainder: Player | No survival needs and no time on fast travel turn on and off, the chances are set, and the 22 factions' relations are set, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
 | 14b | Storage | Dropped: no vanilla container can be the storage ([phase 2's plan](mod-plan-phase-2.md#milestone-14b-storage-dropped)) | dropped |
-| 14c | Survival | The game's save and autosave, the Survival rules, cell respawn, and Survival mode turned on again if its route is found | todo |
+| 14c | Survival | The Survival rules set and kept across loads as the config has them, cell respawn in days, and Survival allowed again in a save that left it | todo |
 | 14d | Workshops | Settlers and workbenches placed, and the workshop actions on this workshop or every one | todo |
 | 14e | Companions and vendors | Every companion and vendor brought or gone to; the companion's cheats and its next affinity talk | todo |
 
 - Milestone 11 starts with the hook and perfect stealth alone, tried in the headset. If the hook does not hold, the cheats that need it are not carried, and the milestone keeps the others.
-- Milestones 14a to 14e hold only what general features carry; they are one milestone split in five, so phase 3 keeps its numbers. What Cheat Terminal does with one script per action (the DLC's own actions, the quest and companion fixes, custom companions, workshop clean-up) is not built. The Survival rules, affinity and the workshop actions run through vanilla forms and scripts ([How the cheats work](features.md#how-the-cheats-work)); how it re-enables Survival is checked first ([open](open-questions.md#dll-only)).
+- Milestones 14a to 14e hold only what general features carry; they are one milestone split in five, so phase 3 keeps its numbers. What Cheat Terminal does with one script per action (the DLC's own actions, the quest and companion fixes, custom companions, workshop clean-up) is not built. The Survival rules, affinity and the workshop actions run through vanilla forms and scripts ([How the cheats work](features.md#how-the-cheats-work)).
 - What phase 2 places in the world (power armor, settlers, workbenches) goes in front of the player; the pointed spot comes with milestone 16.
 
 ### Phase 3: Inspection and manipulation

@@ -210,6 +210,7 @@ Done when: no survival needs and no time on fast travel turn on and off as cheat
 | M93 | This plan, 14a to 14e, and its decisions in the design docs | done |
 | M93a | 14a reviewed: no survival needs by the rule globals, no time on fast travel the DLL's own, the chances as two value actions, Reputation a shipped list read from the faction's data; 14a to 14e numbered after milestone 13 | done |
 | M93b | 14b reviewed: dropped, no vanilla container can be the storage | done |
+| M93c | 14c reviewed: no saving of its own; the rules config settings applied at each load; cell respawn in days through the vanilla multipliers; Allow Survival again, the lock lowered | done |
 | M94 | Checked from devbench: the chances, the survival rule globals, the fast travel route, a relation set and read against Papyrus and kept through a save | todo |
 | F27 | FO4-CommonLib: `FACTION_DATA`'s player-enemy and expelled flags and the reaction read, tagged `// VR: tested` | todo |
 | M95 | No survival needs and no time on fast travel; the chances on Character | todo |
@@ -221,21 +222,24 @@ Dropped as the plan was reviewed: no vanilla container can be the storage. Of Fa
 
 ## Milestone 14c: Survival
 
-Done when: the game's save and autosave run from the panel, in Survival too; the Survival rules are set; the cell respawn times are set; Survival mode is turned on again, if its route is found.
+Done when: the Survival rules are set and kept across loads as the config has them; the cell respawn times are set; Survival is allowed again in a save that left it.
 
 ### How it is built
 
-- **Checked first, from devbench.** Whether the Survival rules are saved by the game or are game settings; the cell respawn times' defaults and where they live; how Cheat Terminal turns Survival on again, and whether it needs a script of its own ([Open questions](open-questions.md)).
-- **World » Survival** (`SurvivalPage`): Save now (Save) and Autosave now (Autosave), the game's own, which work in Survival; the rules as settings, toggles never amber, disabled outside Survival; cell respawn as two sliders over round stops in days that hold the game's default; Survival mode's Turn on, destructive, asking first, only if its route is found, else to the backlog and the section left out.
-- **Not here**: automatic saving on or off; the game's Settings menu has the autosave options.
-- **Actions.** Persistent `game.save`, `game.autosave`, and the settings as values; destructive `survival.turnOn`.
+- **Checked first, from devbench** (M97), each route below in the game before the code is written; what does not hold stops the milestone for a decision.
+- **World » Survival** (`SurvivalPage`), after Difficulty (Time, Weather, Difficulty, Survival, Workshops, Quests): the rules, cell respawn and Survival mode. No saving of its own: Save here (Developer » Checkpoints and the front page) saves in a Survival save already, and an autosave from the panel would only write the game's rotating slot.
+- **The rules**: Fast travel, Stimpaks heal limbs, Companions heal, Encumbrance effects, the vanilla globals Survival's manager reads and Cheat Terminal sets (`HC_Rule_NoFastTravel` 0x80D, `HC_Rule_NoLimbConditionHeal` 0x846, `HC_Rule_CompanionNoHeal` 0x8B1, `HC_Rule_DamageWhenEncumbered` 0x848; each row the rule's opposite, Fast travel on where `NoFastTravel` is 0). Cheat Terminal sets each again at every load, as something (the engine, as far as is known: `HardcoreModeSettingsFormList` names the rules) puts them back to 1. So each rule is a setting of the config, in `[Survival]` (`bFastTravel`, `bStimpaksHealLimbs`, `bCompanionsHeal`, `bEncumbranceEffects`, their defaults Survival's own, so the shipped values change nothing), with its row in the config spec: the mod writes each one that differs from Survival's to its global at every load of a Survival save and as the config changes. The panel's row is a toggle showing the game's value, never amber, not on the front page, its change saved to the config (as Longer chems' magnitude is, `Config::save…`), disabled outside a Survival save with the help line saying why. Checked first: a load puts the rules back, and the game reads the global the mod writes (fast travel opens, a stimpak heals a limb). Where a load keeps them instead, they are plain persistent values, with no config.
+- **Cell respawn**: A cell respawns after and A cleared cell respawns after, two value rows in days over stops of 1, 2, 3, 5, 7, 10, 14, 20, 35, 60 and 80, which hold both modes' defaults. The days are the game setting (`iHoursToRespawnCell` 168 hours, `iHoursToRespawnCellCleared` 480) times the vanilla global the action writes (`HC_HoursToRespawnCellMult` 0x8B4, `HC_HoursToRespawnCellClearedMult` 0x8B5: 1.0, and 5.0 and 4.0 in Survival, 35 and 80 days), a global the game saves, in any save; the help line the current mode's default, and that a change of mode sets the game's own back (Survival's start-up and shut-down write both globals; the mod leaves them to it). Checked first: the multiplier scales the time a cell takes to respawn (a cleared cell's reset after the days given, waited out), and it survives a save.
+- **Survival mode**: Allow Survival again (`survival.allowAgain`), destructive, asking first, enabled only while the save is locked out of Survival, as Cheat Terminal does it: the lock is the game's misc stat "Survival Denied", which the game raises as the player leaves Survival, and the action lowers it by one through Papyrus `Game.IncrementStat("Survival Denied", -1)` (the framework's `callPapyrusGlobalFunction`; FO4-CommonLib has no misc stat), read through `Game.QueryStat` or the engine's stat table, whichever the check finds; the player then picks Survival in the game's difficulty menu, which runs its own start-up, as the help line says. The mod does not set the difficulty itself. Checked first: the stat lowered, the pause menu offers Survival again, and picking it starts Survival's manager.
+- **Actions.** The rules, `survival.fastTravel`, `survival.stimpaksHealLimbs`, `survival.companionsHeal` and `survival.encumbranceEffects`, value actions of two choices drawn as a toggle; `survival.cellRespawnDays` and `survival.clearedCellRespawnDays`, persistent values; `survival.allowAgain`, destructive (asks; no favorite, no last action). devbench's `world` adds the rule globals, the respawn settings and multipliers, the mode and the lock.
+- **Not here**: saving and autosaving from the panel, and automatic saving on or off (the game's Settings menu has the autosave options); turning Survival on from the panel, past the game's own menu.
 
 ### Commits
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M97 | Checked from devbench: the Survival settings, cell respawn, turning Survival on again | todo |
-| M98 | World » Survival: saving, the rules, cell respawn; Survival mode if found | todo |
+| M97 | Checked from devbench: the rules put back at a load and read by the game, the respawn multipliers, the Survival lock lowered | todo |
+| M98 | World » Survival: the rules as config settings, cell respawn in days, Allow Survival again | todo |
 
 ## Milestone 14d: Workshops
 
