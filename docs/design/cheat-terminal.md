@@ -142,7 +142,7 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Reputation [22 factions] | Major (Brotherhood, Institute, Minutemen, Railroad), minor (Atom Cats, Covenant, Gunners, Goodneighbor guards, raiders, Diamond City security, Ironsides), creature (11): neutral, enemy, ally, friend; all of Fallout4.esm, set through Papyrus `SetEnemy` / `SetAlly` against PlayerFaction and the player-enemy and expelled flags | As in CT, Friend read from the faction's data (Papyrus reports it as Neutral). Any faction of the load order is [added](features.md#changing-actors) |
+| Reputation [22 factions] | Major (Brotherhood, Institute, Minutemen, Railroad), minor (Atom Cats, Covenant, Gunners, Goodneighbor guards, raiders, Diamond City security, Ironsides), creature (11): neutral, enemy, ally, friend; all of Fallout4.esm, set through Papyrus `SetEnemy` / `SetAlly` against PlayerFaction and the player-enemy and expelled flags | As in CT, through the engine functions behind those natives; Friend read from the faction's data (Papyrus reports it as Neutral). Any faction of the load order is [added](features.md#changing-actors) |
 | The Merchant | A vendor who comes to you: trade, reset stock, reset inventory. Settings: which goods (weapons, throwables, clothing, armor, power armor, ammo, crafting, consumables), how it teleports | Replaced: [Teleport merchants](#levels-items-and-the-world) brings a real vendor to the player. A vendor of the mod's own would need a plugin |
 | Unlock nearest | Door, terminal or container; or potions that do it later | Improved: unlock what is pointed at, or the nearest. The potions are not carried: Unlock is kept as a favorite |
 
