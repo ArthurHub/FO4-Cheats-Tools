@@ -267,6 +267,44 @@
     },
     {
       "type": "section",
+      "text": "$config.section.debugViews",
+      "help": "$config.section.debugViews.help",
+      "visibleWhen": { "game": "vr" },
+      "content": [
+        {
+          "type": "slider",
+          "valueType": "float",
+          "text": "$config.debugNamesSize",
+          "help": "$config.debugNamesSize.help",
+          "default": 2.0,
+          "valueOptions": { "min": 0.5, "max": 5.0, "step": 0.1 },
+          "storage": { "path": ["DebugViews", "fNamesSize"] }
+        },
+        {
+          "type": "slider",
+          "valueType": "float",
+          "text": "$config.damageSize",
+          "help": "$config.damageSize.help",
+          "default": 2.25,
+          "valueOptions": { "min": 0.5, "max": 6.0, "step": 0.25 },
+          "storage": { "path": ["DebugViews", "fDamageSize"] }
+        },
+        {
+          "type": "slider",
+          "valueType": "float",
+          "text": "$config.damageSeconds",
+          "help": "$config.damageSeconds.help",
+          "default": 4.0,
+          "valueOptions": { "min": 0.5, "max": 15.0, "step": 0.5 },
+          "storage": { "path": ["DebugViews", "fDamageSeconds"] }
+        }
+      ]
+    },
+    {
+      "type": "spacer"
+    },
+    {
+      "type": "section",
       "text": "$config.section.lists",
       "help": "$config.section.lists.help",
       "content": [

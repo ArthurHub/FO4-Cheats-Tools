@@ -132,6 +132,83 @@ $action.session.load	Load
 $action.session.load.button	Load
 $page.developer.checkpoints	Checkpoints
 $page.developer.checkpoints.help	Named saves made here, the way back from what Reset does not undo. Load keeps on what is on.
+$page.developer.debugViews	Debug views
+$page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked.
+$page.developer.debugViews.help.flat	The world views draw in VR only: not available on flat Fallout 4.
+$page.developer.debugViews.which	Which references
+$page.developer.debugViews.draw	Draw
+$page.developer.damage	Damage
+$page.developer.damage.help	The damage readout: the damage of each hit you deal where it lands, and the last hits you dealt and took.
+$page.developer.damage.help.flat	The damage readout: the last hits you dealt and took.
+$page.developer.damage.lastHits	Last hits
+$page.developer.damage.lastHits.help	The last 20 hits you dealt and took, the newest first: who was hit and where, the damage to health of the total, what was resisted and the share blocked; under it the weapon, the physical damage and the rest by its type (energy, radiation), the damage to the limb, and the critical's and sneak attack's multipliers. A load empties it.
+$page.developer.damage.none	No hits yet.
+$page.developer.damage.off	Turn the readout on to list the hits.
+$action.debug.bounds	Reference bounds
+$action.debug.bounds.help	A box round each reference near you, from its object bounds, drawn through walls in its kind's color: actors red, items amber, doors and containers blue, activators and furniture green, statics violet, the rest pale green. Reset turns it off; a load starts with it off.
+$action.debug.axes	Reference axes
+$action.debug.axes.help	Each reference's orientation at its origin, X red, Y green, Z blue, drawn through walls. Reset turns it off; a load starts with it off.
+$action.debug.names	Reference names
+$action.debug.names.help	Each reference's name and form ID above it, or its record's type and form ID where it has no name, drawn through walls, for the nearest 50; their size is in the mod's settings. Reset turns it off; a load starts with it off.
+$action.debug.kinds	Kinds
+$action.debug.kinds.help	The kinds of references the views draw. Kept while the game runs; Reset leaves it.
+$action.debug.within	Within
+$action.debug.within.help	How far from you the views draw references, the nearest 200 at most. Kept while the game runs; Reset leaves it.
+$debug.on	{} on.
+$debug.off	{} off.
+$debug.flat	Not available on flat Fallout 4: the world views draw in VR only.
+$debug.drawing	Drawing {} references.
+$debug.drawingNearest	Drawing the nearest {} of {}.
+$debug.overlayOff	The debug overlay is off: its binding or bDebugDrawEnabled turns it on.
+$debug.kinds.allButStatics	All but statics
+$debug.kinds.actors	Actors
+$debug.kinds.items	Items
+$debug.kinds.doorsAndContainers	Doors and containers
+$debug.kinds.activatorsAndFurniture	Activators and furniture
+$debug.kinds.statics	Statics
+$debug.kinds.all	All
+$debug.legend	Colors:
+$debug.kind.actors	actors
+$debug.kind.items	items
+$debug.kind.doorsAndContainers	doors and containers
+$debug.kind.activatorsAndFurniture	activators and furniture
+$debug.kind.statics	statics
+$debug.kind.other	other
+$debug.kinds.unknown	Not changed: no kind {}.
+$debug.kinds.set	Kinds: {}.
+$debug.kinds.default	(Default: {})
+$debug.within.range	Not changed: Within is {} to {} m.
+$debug.within.set	Within {} m.
+$debug.within.default	(Default: {} m)
+$debug.meters	{} m
+$action.debug.damage	Damage readout
+$action.debug.damage.help	A hit you deal shows its damage where it lands, for 4 seconds, with the limb, a critical in amber and a sneak attack; every hit you deal or take goes under Last hits. Reset turns it off; a load starts with it off.
+$action.debug.damage.help.flat	Every hit you deal or take goes under Last hits; nothing shows where it lands on flat Fallout 4. Reset turns it off; a load starts with it off.
+$debug.hit.labelMerged	{} · {} hits
+$debug.hit.crit	crit
+$debug.hit.sneak	sneak
+$debug.hit.you	You
+$debug.hit.where	{}, {}
+$debug.hit.noData	no hit data
+$debug.hit.ofTotal	{} of {}
+$debug.hit.resisted	{} resisted
+$debug.hit.blocked	{}% blocked
+$debug.hit.count	{} hits
+$debug.hit.physical	{} physical
+$debug.hit.typed	{} {}
+$debug.hit.typedNone	typed
+$debug.hit.and	and {}
+$debug.damageType.energy	energy
+$debug.damageType.radiationExposure	radiation
+$debug.hit.limbDamage	limb {}
+$debug.hit.criticalMult	crit ×{}
+$debug.hit.sneakMult	sneak ×{}
+$debug.limb.head	head
+$debug.limb.torso	torso
+$debug.limb.leftArm	left arm
+$debug.limb.rightArm	right arm
+$debug.limb.leftLeg	left leg
+$debug.limb.rightLeg	right leg
 $checkpoints.here	Save here
 $checkpoints.here.placeholder	Name, else the place
 $checkpoints.here.save	Save
@@ -1078,6 +1155,14 @@ $config.obtainableOnly.help	The item browser lists only the weapons and armor th
 $config.section.actors	Actors
 $config.oneNpcOfEachName	One NPC of each name
 $config.oneNpcOfEachName.help	Actors » Spawn lists one NPC of each name: the leveled one, whose variant the game picks for your level, else the first in load order. Off, it lists every record of a name.
+$config.section.debugViews	Debug views
+$config.section.debugViews.help	How Developer » Debug views and the damage readout draw in the world.
+$config.debugNamesSize	Names size
+$config.debugNamesSize.help	The text size of the names Reference names draws above the references, from 0.5 to 5; 2 by default.
+$config.damageSize	Damage size
+$config.damageSize.help	The text size of the damage the damage readout shows where a hit you deal lands, from 0.5 to 6; 2.25 by default.
+$config.damageSeconds	Damage shown for
+$config.damageSeconds.help	How many seconds the damage readout shows a hit's damage where it landed, from 0.5 to 15; 4 by default.
 $config.section.lists	Lists
 $config.section.lists.help	The item kits, console shortcuts and Common NPCs in their files in the mod's folder, written as shipped on the first run, which a newer version does not change.
 $config.button.addMissing	Add new shipped entries

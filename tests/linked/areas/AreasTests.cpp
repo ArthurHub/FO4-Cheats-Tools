@@ -137,7 +137,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "navigation", { "markers", "bookmarks", "testCells" } },
                         { "world", { "time", "weather", "difficulty" } },
                         { "actors", { "spawn" } },
-                        { "developer", { "console", "checkpoints" } } });
+                        { "developer", { "console", "checkpoints", "debugViews", "damage" } } });
 }
 
 TEST_CASE("Areas: the modules add their devbench queries, in the area list's order")
@@ -164,7 +164,8 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "weathers",
                                    "npcs",
                                    "spawned",
-                                   "checkpoints" });
+                                   "checkpoints",
+                                   "debugviews" });
 }
 
 TEST_CASE("Areas: Player's Cheats page is the cheats in four folding sections, Common open, each magnitude under its cheat")

@@ -21,6 +21,7 @@
 #include "areas/developer/SavesView.h"
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/ConsoleView.h"
+#include "areas/developer/debugviews/DamageView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
 #include "areas/items/ItemBrowserView.h"
@@ -1271,4 +1272,145 @@ TEST_CASE("Panel render: Developer » Checkpoints, Delete on Combat test asking,
         test_panel::drawFrame(render.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("developer-checkpoints-delete"));
+}
+
+namespace
+{
+    /**
+     * Developer » Debug views and Damage as the design's previews have them, over stand-in actions: the page's rows from
+     * the Developer module, Kinds a stepper over the kinds, Within a slider over its stops, the switches as the test sets
+     * them; Damage's view over a list of hits.
+     */
+    struct DebugViewsSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        std::map<std::string, bool> on;
+        std::vector<areas::developer::debugviews::HitLine> hits;
+        std::shared_ptr<areas::developer::debugviews::DamageView> damage;
+
+        explicit DebugViewsSetup(const std::size_t page)
+        {
+            test_texts::loadEnglish();
+            actions::ActionRegistry moduleRegistry;
+            actions::SessionTracker moduleTracker{ moduleRegistry };
+            ui::ToolPanel modulePanel{ moduleRegistry, moduleTracker };
+            const auto modules = areas::makeModules({ .registry = moduleRegistry, .tracker = moduleTracker, .panel = modulePanel });
+            const auto shown = areas::panelAreas(modules);
+            const auto developer = std::ranges::find(shown, std::string("developer"), &ui::Area::id);
+            REQUIRE(developer != shown.end());
+            const auto views = std::ranges::find(developer->pages, std::string("debugViews"), &ui::Page::id);
+            REQUIRE(views != developer->pages.end());
+            for (const auto id : { "debug.bounds", "debug.axes", "debug.names", "debug.damage" }) {
+                addSwitch(id);
+            }
+            addValue("debug.kinds",
+                { .value = 0.0f,
+                    .min = 0.0f,
+                    .max = 6.0f,
+                    .detail = "(Default: All but statics)",
+                    .choices = { "All but statics", "Actors", "Items", "Doors and containers", "Activators and furniture", "Statics", "All" },
+                    .dropdown = true });
+            addValue("debug.within",
+                { .value = 10.0f,
+                    .min = 2.0f,
+                    .max = 50.0f,
+                    .detail = "(Default: 10 m) Drawing the nearest 200 of 304.",
+                    .stops = { 2.0f, 5.0f, 10.0f, 25.0f, 50.0f },
+                    .text = [](const float value) {
+                        return std::format("{} m", static_cast<int>(value));
+                    } });
+            damage = std::make_shared<areas::developer::debugviews::DamageView>(areas::developer::debugviews::DamageHost{ .on =
+                                                                                                                              [this] {
+                                                                                                                                  return on["debug.damage"];
+                                                                                                                              },
+                .hits =
+                    [this] {
+                        return hits;
+                    },
+                .run =
+                    [this](const std::string& id, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                        panel.runRow(id, params, std::move(onResult));
+                    } });
+            panel.setAreas({ { .id = "favorites", .pages = { { .id = "favorites" } }, .onePage = true },
+                { .id = "items", .pages = { { .id = "browser" } } },
+                { .id = "player", .pages = { { .id = "cheats" } } },
+                { .id = "navigation", .pages = { { .id = "markers" } } },
+                { .id = "world", .pages = { { .id = "time" } } },
+                { .id = "actors", .pages = { { .id = "spawn" } } },
+                { .id = "developer", .pages = { { .id = "console" }, { .id = "checkpoints" }, *views, { .id = "damage", .view = damage } } } });
+            panel.openPage(6, page);
+            test_panel::drawFrames(panel, 3);
+        }
+
+        void addSwitch(const std::string& id)
+        {
+            registry.add({ .id = id,
+                .actionClass = actions::ActionClass::Temporary,
+                .params = { { .name = "on", .type = actions::ParamType::Bool } },
+                .run =
+                    [this, id](const actions::Params& params) {
+                        on[id] = params.getBool("on");
+                        return actions::ActionResult::done("Switched.");
+                    },
+                .isOn =
+                    [this, id] {
+                        return on[id];
+                    },
+                .turnOff =
+                    [this, id] {
+                        on[id] = false;
+                        return actions::ActionResult::done("Off.");
+                    } });
+        }
+
+        void addValue(const std::string& id, actions::ValueSpec spec)
+        {
+            registry.add({ .id = id,
+                .actionClass = actions::ActionClass::Persistent,
+                .params = { { .name = "value", .type = actions::ParamType::Int } },
+                .run =
+                    [](const actions::Params&) {
+                        return actions::ActionResult::done("Set.");
+                    },
+                .favorite = false,
+                .rerun = false,
+                .readValue =
+                    [spec] {
+                        return std::optional(spec);
+                    } });
+        }
+    };
+}
+
+TEST_CASE("Panel render: Developer » Debug views, Reference bounds and names on, the ray on Within", "[.render]")
+{
+    DebugViewsSetup setup(2);
+    setup.on["debug.bounds"] = true;
+    setup.on["debug.names"] = true;
+    test_panel::pointAt(setup.panel, "row", "debug.within");
+    WARN("Saved " << test_render::saveRender("developer-debug-views"));
+}
+
+TEST_CASE("Panel render: Developer » Damage, the readout on with four hits, the ray on the switch", "[.render]")
+{
+    DebugViewsSetup setup(3);
+    setup.on["debug.damage"] = true;
+    setup.hits = {
+        { .who = "Raider Waster, head", .damage = "34 of 41 \u00b7 7 resisted \u00b7 crit", .detail = "Pipe Pistol \u00b7 41 physical \u00b7 limb 68 \u00b7 crit \u00d72" },
+        { .who = "Raider Waster", .damage = "96 of 104 \u00b7 8 resisted \u00b7 8 hits", .detail = "Combat Shotgun \u00b7 104 physical \u00b7 limb 96" },
+        { .who = "You, left arm", .damage = "12 of 16 \u00b7 4 resisted \u00b7 25% blocked", .detail = "Laser Musket \u00b7 4 physical, 12 energy \u00b7 limb 9" },
+        { .who = "Mirelurk, right leg", .damage = "22 of 22 \u00b7 sneak", .detail = "Hunting Rifle \u00b7 22 physical \u00b7 limb 40 \u00b7 sneak \u00d72.5" }
+    };
+    test_panel::pointAt(setup.panel, "row", "debug.damage");
+    WARN("Saved " << test_render::saveRender("developer-damage"));
+}
+
+TEST_CASE("Panel render: Developer » Damage, the readout off with no hits", "[.render]")
+{
+    DebugViewsSetup setup(3);
+    test_panel::drawFrames(setup.panel, 3);
+    WARN("Saved " << test_render::saveRender("developer-damage-off"));
 }

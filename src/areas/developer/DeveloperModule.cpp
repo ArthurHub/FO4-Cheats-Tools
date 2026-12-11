@@ -5,6 +5,9 @@
 #include "console/ConsoleActions.h"
 #include "console/GameConsole.h"
 #include "core/game/Console.h"
+#include "debugviews/DebugViewsActions.h"
+#include "debugviews/DebugViewsQueries.h"
+#include "debugviews/HitReadout.h"
 #include "session/CheckpointsFile.h"
 #include "tool/DevBenchTool.h"
 
@@ -20,6 +23,8 @@ namespace cheats_tools::areas::developer
     {
         registerSessionActions(context.registry, context.tracker, modFolder() / session::CHECKPOINTS_FILE);
         console::registerConsoleActions(context.registry);
+        debugviews::registerDebugViewsActions(context.registry);
+        debugviews::registerHitReadout(context.registry);
         _consoleView = std::make_shared<console::ConsoleView>(console::ConsoleViewHost{ .startCapture =
                                                                                             [] {
                                                                                                 return f4cf::game::console::startCapture();
@@ -46,6 +51,23 @@ namespace cheats_tools::areas::developer
             _context.panel.openPageById("developer", "checkpoints");
         });
         context.panel.setSavesView(_savesView);
+        _damageView = std::make_shared<debugviews::DamageView>(debugviews::DamageHost{ .on =
+                                                                                           [&registry = context.registry] {
+                                                                                               const auto action = registry.find(debugviews::DAMAGE);
+                                                                                               return action && action->isOn();
+                                                                                           },
+            .hits =
+                [] {
+                    std::vector<debugviews::HitLine> lines;
+                    for (const auto& hit : debugviews::lastHits()) {
+                        lines.push_back({ .who = debugviews::hitWho(hit), .damage = debugviews::hitDamage(hit), .detail = debugviews::hitDetail(hit) });
+                    }
+                    return lines;
+                },
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runRow(actionId, params, std::move(onResult));
+                } });
     }
 
     /**
@@ -66,13 +88,44 @@ namespace cheats_tools::areas::developer
             .handler = [](const nlohmann::json&) {
                 return readCheckpointsJson();
             } });
+        debugviews::addDebugViewsQuery(tool);
     }
 
     /**
-     * Developer: Console and Checkpoints, their views.
+     * On a new game and each save load: what the debug views kept of the session before dropped.
+     */
+    void DeveloperModule::onSessionLoaded()
+    {
+        debugviews::onDebugViewsSessionLoaded();
+        debugviews::onReferenceViewsSessionLoaded();
+        debugviews::onHitReadoutSessionLoaded();
+    }
+
+    /**
+     * Each frame: the debug views.
+     */
+    void DeveloperModule::onFrameUpdate()
+    {
+        debugviews::onDebugViewsFrameUpdate();
+        debugviews::onReferenceViewsFrameUpdate();
+        debugviews::onHitReadoutFrameUpdate();
+    }
+
+    /**
+     * Developer: Console and Checkpoints, their views; Debug views, which references then what to draw of them; and Damage,
+     * the readout's switch and Last hits, its view.
      */
     ui::Area DeveloperModule::panelArea() const
     {
-        return { .id = "developer", .pages = { { .id = "console", .view = _consoleView }, { .id = "checkpoints", .view = _checkpointsView } } };
+        return { .id = "developer",
+            .pages = { { .id = "console", .view = _consoleView },
+                { .id = "checkpoints", .view = _checkpointsView },
+                { .id = "debugViews",
+                    .rows = { { .actionId = debugviews::KINDS, .section = "which" },
+                        { .actionId = debugviews::WITHIN, .section = "which" },
+                        { .actionId = debugviews::BOUNDS, .section = "draw" },
+                        { .actionId = debugviews::AXES, .section = "draw" },
+                        { .actionId = debugviews::NAMES, .section = "draw", .below = debugviews::drawKindsLegend } } },
+                { .id = "damage", .view = _damageView } } };
     }
 }

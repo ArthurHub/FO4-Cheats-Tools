@@ -64,6 +64,10 @@ namespace cheats_tools
         obtainableOnly = config["Items"]["bObtainableOnly"].value_or(true);
         oneNpcOfEachName = config["Actors"]["bOneNpcOfEachName"].value_or(true);
 
+        debugNamesSize = std::clamp(config["DebugViews"]["fNamesSize"].value_or(DEBUG_NAMES_SIZE_DEFAULT), DEBUG_NAMES_SIZE_MIN, DEBUG_NAMES_SIZE_MAX);
+        damageSize = std::clamp(config["DebugViews"]["fDamageSize"].value_or(DAMAGE_SIZE_DEFAULT), DAMAGE_SIZE_MIN, DAMAGE_SIZE_MAX);
+        damageSeconds = std::clamp(config["DebugViews"]["fDamageSeconds"].value_or(DAMAGE_SECONDS_DEFAULT), DAMAGE_SECONDS_MIN, DAMAGE_SECONDS_MAX);
+
         // last, so the panel takes the values when all of them are read
         panelChanged = true;
     }

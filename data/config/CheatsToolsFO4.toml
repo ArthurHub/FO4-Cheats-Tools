@@ -171,6 +171,20 @@ bObtainableOnly = true
 bOneNpcOfEachName = true
 
 
+[DebugViews]
+
+# VR only. The text size of the names Developer » Debug views draws above the references, as the debug
+# overlay sizes its text: 2 by default, 0.5 to 5.
+fNamesSize = 2.0
+
+# VR only. The text size of the damage Developer » Damage's readout shows where a hit you deal lands: 2.25 by
+# default, 0.5 to 6.
+fDamageSize = 2.25
+
+# VR only. How many seconds that damage stays where the hit landed: 4 by default, 0.5 to 15.
+fDamageSeconds = 4.0
+
+
 [Debug]
 
 # The level of log message to output; 2 - info (basic), 1 - debug (more logs), 0 - trace (A LOT of logs)

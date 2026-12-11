@@ -6,6 +6,7 @@
 #include "SavesView.h"
 #include "areas/AreaModule.h"
 #include "console/ConsoleView.h"
+#include "debugviews/DamageView.h"
 
 namespace cheats_tools::areas::developer
 {
@@ -19,6 +20,8 @@ namespace cheats_tools::areas::developer
         explicit DeveloperModule(const ModuleContext& context);
         ui::Area panelArea() const override;
         void addQueries(tool::DevBenchTool& tool) override;
+        void onSessionLoaded() override;
+        void onFrameUpdate() override;
 
     private:
         // the Console page's view, which keeps its output and history while the panel is closed
@@ -26,6 +29,9 @@ namespace cheats_tools::areas::developer
 
         // the Checkpoints page's view, which keeps Save here's name and the last results while the panel is closed
         std::shared_ptr<CheckpointsView> _checkpointsView;
+
+        // the Damage page's view, which keeps its switch's last result while the panel is closed
+        std::shared_ptr<debugviews::DamageView> _damageView;
 
         // the front page's Saves, which keeps Save here's name and the last Load's result while the panel is closed
         std::shared_ptr<SavesView> _savesView;

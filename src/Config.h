@@ -28,6 +28,20 @@ namespace cheats_tools
     // `theme::NAV_WIDTH`, for the pages' names
     inline constexpr float AREA_LIST_WIDTH_DEFAULT = 6.0f;
 
+    // the text size of Developer » Debug views' names where the config has none, and the range a value is kept in
+    inline constexpr float DEBUG_NAMES_SIZE_DEFAULT = 2.0f;
+    inline constexpr float DEBUG_NAMES_SIZE_MIN = 0.5f;
+    inline constexpr float DEBUG_NAMES_SIZE_MAX = 5.0f;
+
+    // the text size of the damage the readout shows where a hit landed, and how many seconds it stays, where the config
+    // has none, and the ranges a value is kept in
+    inline constexpr float DAMAGE_SIZE_DEFAULT = 2.25f;
+    inline constexpr float DAMAGE_SIZE_MIN = 0.5f;
+    inline constexpr float DAMAGE_SIZE_MAX = 6.0f;
+    inline constexpr float DAMAGE_SECONDS_DEFAULT = 4.0f;
+    inline constexpr float DAMAGE_SECONDS_MIN = 0.5f;
+    inline constexpr float DAMAGE_SECONDS_MAX = 15.0f;
+
     // the minimize key where the config has none or one that is no key binding: Shift+Insert (VK_INSERT, 0x2D)
     inline const input::KeyCombo MINIMIZE_KEY_DEFAULT{ .modifiers = input::MODIFIER_SHIFT, .held = {}, .key = 0x2D };
 
@@ -96,6 +110,12 @@ namespace cheats_tools
         // [Actors]: Actors » Spawn lists one NPC of each name in a source and a type, the leveled one first, then the first in
         // load order
         bool oneNpcOfEachName = true;
+
+        // [DebugViews]: the text size of the names Developer » Debug views draws, as the debug draw sizes a label
+        float debugNamesSize = DEBUG_NAMES_SIZE_DEFAULT;
+        // [DebugViews]: the damage readout's label where a hit landed, its text size and how many seconds it stays
+        float damageSize = DAMAGE_SIZE_DEFAULT;
+        float damageSeconds = DAMAGE_SECONDS_DEFAULT;
 
         // set by every load, which the panel takes on the game thread before its next frame
         std::atomic_bool panelChanged = false;

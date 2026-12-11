@@ -20,6 +20,8 @@ add_executable(${PROJECT_NAME}_tests
   actors/SpawningTests.cpp
   console/CommandHistoryTests.cpp
   console/ConsoleCommandsTests.cpp
+  debugviews/HitLogTests.cpp
+  debugviews/ReferenceSelectionTests.cpp
   developer/SaveNamesTests.cpp
   favorites/FavoritesTests.cpp
   files/ModFilesTests.cpp
@@ -51,6 +53,8 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/areas/developer/console/CommandHistory.cpp
   ${SOURCE_DIR}/areas/developer/console/ConsoleCommands.cpp
   ${SOURCE_DIR}/areas/developer/SaveNames.cpp
+  ${SOURCE_DIR}/debugviews/HitLog.cpp
+  ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp
   ${SOURCE_DIR}/items/ItemParts.cpp
@@ -141,6 +145,11 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/actors/NpcSpawnView.cpp
   ${SOURCE_DIR}/areas/developer/CheckpointRows.cpp
   ${SOURCE_DIR}/areas/developer/CheckpointsView.cpp
+  ${SOURCE_DIR}/areas/developer/debugviews/DamageView.cpp
+  ${SOURCE_DIR}/areas/developer/debugviews/DebugViewsActions.cpp
+  ${SOURCE_DIR}/areas/developer/debugviews/DebugViewsQueries.cpp
+  ${SOURCE_DIR}/areas/developer/debugviews/HitReadout.cpp
+  ${SOURCE_DIR}/areas/developer/debugviews/NearbyReferences.cpp
   ${SOURCE_DIR}/areas/developer/DeveloperModule.cpp
   ${SOURCE_DIR}/areas/developer/SaveNames.cpp
   ${SOURCE_DIR}/areas/developer/SavesView.cpp
@@ -190,6 +199,8 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/world/WeatherView.cpp
   ${SOURCE_DIR}/areas/world/WorldActions.cpp
   ${SOURCE_DIR}/areas/world/WorldModule.cpp
+  ${SOURCE_DIR}/debugviews/HitLog.cpp
+  ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp
   ${SOURCE_DIR}/favorites/FavoritesFile.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp
