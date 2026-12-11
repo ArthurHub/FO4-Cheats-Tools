@@ -38,10 +38,13 @@ namespace cheats_tools::world
     QuestIndex::QuestIndex(std::vector<std::string> plugins, std::vector<QuestEntry> entries)
         : _plugins(std::move(plugins))
     {
+        std::vector<std::string> shown;
         std::vector<search::FoldedName> names;
+        shown.reserve(entries.size());
         names.reserve(entries.size());
         for (const auto& entry : entries) {
-            names.emplace_back(entry.name.empty() ? entry.editorId : entry.name);
+            shown.push_back(questShownName(entry.name, entry.editorId));
+            names.emplace_back(shown.back());
         }
         std::vector<std::size_t> order(entries.size());
         std::iota(order.begin(), order.end(), std::size_t{ 0 });
@@ -55,6 +58,7 @@ namespace cheats_tools::world
             return entries[a].localId < entries[b].localId;
         });
         _entries.reserve(entries.size());
+        _shownNames.reserve(entries.size());
         _names.reserve(entries.size());
         _editorIds.reserve(entries.size());
         _editorWords.reserve(entries.size());
@@ -62,6 +66,7 @@ namespace cheats_tools::world
             _editorIds.emplace_back(entries[place].editorId);
             _editorWords.emplace_back(search::identifierWords(entries[place].editorId));
             _entries.push_back(std::move(entries[place]));
+            _shownNames.push_back(std::move(shown[place]));
             _names.push_back(std::move(names[place]));
         }
 
@@ -95,16 +100,12 @@ namespace cheats_tools::world
     }
 
     /**
-     * The name a quest is shown with: its name, else its editor ID, for a quest with no name.
+     * The name a quest is listed and found by (questShownName).
      */
     const std::string& QuestIndex::shownName(const std::size_t place) const
     {
         static const std::string none;
-        if (place >= _entries.size()) {
-            return none;
-        }
-        const auto& entry = _entries[place];
-        return entry.name.empty() ? entry.editorId : entry.name;
+        return place < _shownNames.size() ? _shownNames[place] : none;
     }
 
     /**
@@ -222,6 +223,39 @@ namespace cheats_tools::world
     {
         const auto first = name.find_first_not_of(' ');
         return first != std::string_view::npos && name[first] == '[';
+    }
+
+    /**
+     * The name a quest is listed by where the game does not fill it: each of its tokens ("<Alias=ActualLocation>", which
+     * the game fills only for a running quest) as "…", a leading "…:" dropped ("<Alias=ActualLocation>: Greenskins" is
+     * "Greenskins", "Defend <Alias=ActualLocation>" is "Defend …"); the editor ID where that leaves nothing else.
+     */
+    std::string questShownName(const std::string_view name, const std::string_view editorId)
+    {
+        constexpr std::string_view ELLIPSIS = "\xE2\x80\xA6"; // \u2026
+        std::string shown;
+        // the name less its tokens and separators: what it says apart from them
+        std::string words;
+        std::size_t at = 0;
+        while (at < name.size()) {
+            const auto open = name.find('<', at);
+            const auto close = open == std::string_view::npos ? std::string_view::npos : name.find('>', open);
+            const auto text = name.substr(at, close == std::string_view::npos ? std::string_view::npos : open - at);
+            shown += text;
+            words += text;
+            if (close == std::string_view::npos) {
+                break;
+            }
+            shown += ELLIPSIS;
+            at = close + 1;
+        }
+        if (words.find_first_not_of(" :") == std::string::npos) {
+            return std::string(editorId.empty() ? name : editorId);
+        }
+        if (shown.starts_with(ELLIPSIS) && shown.compare(ELLIPSIS.size(), 1, ":") == 0) {
+            shown.erase(0, shown.find_first_not_of(": ", ELLIPSIS.size()));
+        }
+        return shown;
     }
 
     /**

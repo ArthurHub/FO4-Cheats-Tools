@@ -82,7 +82,7 @@ namespace
             for (const auto& [id, quests] : view->sections()) {
                 std::vector<std::string> names;
                 for (const auto place : quests) {
-                    names.push_back(index.shownName(place));
+                    names.push_back(view->rowName(index, place));
                 }
                 sections.emplace_back(id, std::move(names));
             }
@@ -137,6 +137,20 @@ TEST_CASE("QuestsView: a quest that moves on changes section at the next read of
     setup.view->questsChanged();
     drawFrames(setup.panel, 1);
     CHECK(setup.shown().front() == std::pair<std::string, std::vector<std::string>>{ "running", { "The Big Dig", "The Molecular Level", "When Freedom Calls" } });
+}
+
+TEST_CASE("QuestsView: a running quest shows the name the game fills in, at its place by the name with its tokens")
+{
+    TestSetup setup;
+    setup.index = cheats_tools::world::QuestIndex{ { "Fallout4.esm" },
+        { { .formId = 0x000A1412, .plugin = 0, .localId = 0xA1412, .editorId = "MinRadiantOwned01", .name = "Defend <Alias=ActualLocation>", .type = 4 },
+            { .formId = 0x00157CA5, .plugin = 0, .localId = 0x157CA5, .editorId = "MinRecruit04", .name = "<Alias=ActualLocation>: Greenskins", .type = 4 },
+            { .formId = 0x001A001C, .plugin = 0, .localId = 0x1A001C, .editorId = "Min00", .name = "When Freedom Calls", .type = 4 } } };
+    setup.states = { { 0x000A1412, { .running = true, .name = "Defend Sanctuary Hills" } }, { 0x001A001C, { .running = true } } };
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+
+    CHECK(setup.shown() == Sections{ { "running", { "Defend Sanctuary Hills", "When Freedom Calls" } }, { "notRunning", { "Greenskins" } } });
 }
 
 TEST_CASE("QuestsView: From and Type narrow the list, and a type the game does not name is listed by its number")

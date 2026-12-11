@@ -5,6 +5,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <imgui.h>
@@ -77,6 +78,7 @@ namespace cheats_tools::areas::world
 
         // the sections' ids and their quests' places, in the list's order, as it last took them
         [[nodiscard]] std::vector<std::pair<std::string, std::vector<std::size_t>>> sections() const;
+        [[nodiscard]] const std::string& rowName(const cheats_tools::world::QuestIndex& index, std::size_t place) const;
 
     private:
         /**
@@ -120,6 +122,8 @@ namespace cheats_tools::areas::world
         // folded, kept for the session
         ui::SectionedList _list;
         std::vector<Section> _sections;
+        // the names the game fills in for running quests, by place in the index, as the states were last read
+        std::unordered_map<std::size_t, std::string> _filledNames;
         bool _filtersFolded = false;
         bool _optionsFolded = true;
     };

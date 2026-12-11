@@ -116,9 +116,6 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The world queries: the calendar and the difficulty, and the weathers.
-     */
-    /**
      * Opens a quest's page under the page shown, named as the list shows the quest, as its Open does; false for a quest
      * the index does not have or with no page shown.
      */
@@ -130,16 +127,21 @@ namespace cheats_tools::areas::world
             return false;
         }
         const auto& entry = index->entries()[*place];
+        const auto state = readQuestState(formId);
+        const auto name = state && !state->name.empty() ? state->name : index->shownName(*place);
         _questPage->setQuest({ .formId = entry.formId,
-            .name = index->shownName(*place),
+            .name = name,
             .editorId = entry.editorId,
             .plugin = index->plugins()[entry.plugin],
             .localId = entry.localId,
             .type = entry.type,
             .event = entry.event });
-        return _context.panel.openChild(_questPage, index->shownName(*place));
+        return _context.panel.openChild(_questPage, name);
     }
 
+    /**
+     * The world queries: the calendar and the difficulty, the weathers, and the quests.
+     */
     void WorldModule::addQueries(tool::DevBenchTool& tool)
     {
         tool.addQuery({ .name = "world",

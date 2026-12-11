@@ -208,6 +208,16 @@ namespace cheats_tools::areas::world
         _list.markStale();
     }
 
+    /**
+     * The name a quest's row shows: the game's, its tokens filled in, for a running quest whose name has them, as the
+     * states were last read; else the index's.
+     */
+    const std::string& QuestsView::rowName(const QuestIndex& index, const std::size_t place) const
+    {
+        const auto filled = _filledNames.find(place);
+        return filled == _filledNames.end() ? index.shownName(place) : filled->second;
+    }
+
     std::vector<std::pair<std::string, std::vector<std::size_t>>> QuestsView::sections() const
     {
         std::vector<std::pair<std::string, std::vector<std::size_t>>> sections;
@@ -285,8 +295,12 @@ namespace cheats_tools::areas::world
         F4CF_PERF_SCOPE("QuestsView::readStates");
         _readAt = now();
         std::array<std::vector<std::size_t>, cheats_tools::world::QUEST_STATUS_COUNT> byStatus;
+        _filledNames.clear();
         for (const auto place : _shown) {
             const auto state = _host.state ? _host.state(index.entries()[place].formId) : std::nullopt;
+            if (state && !state->name.empty()) {
+                _filledNames.emplace(place, state->name);
+            }
             byStatus[static_cast<std::size_t>(state ? state->status() : QuestStatus::NotRunning)].push_back(place);
         }
         _sections.clear();
@@ -401,7 +415,7 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * A quest's row: the name it is shown by, what of it the search found, and Open, which opens its page a level down,
+     * A quest's row: the name it is shown by (the game's, its tokens filled in, for a running quest), what of it the search found, and Open, which opens its page a level down,
      * pressed on the button only; disabled while there is no page to open. No star: opening a page is not an action.
      * The help line has its type and plugin.
      */
@@ -409,7 +423,7 @@ namespace cheats_tools::areas::world
     {
         const auto& entry = index.entries()[quest];
         const auto key = questKey(index, entry);
-        const auto& name = index.shownName(quest);
+        const auto& name = rowName(index, quest);
         const auto found = ui::foundIn(_list.query(), name);
         std::size_t stop = 0;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),

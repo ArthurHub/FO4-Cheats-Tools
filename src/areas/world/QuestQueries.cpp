@@ -274,8 +274,9 @@ namespace cheats_tools::areas::world
                 continue;
             }
             auto item = questJson(*quest);
-            item["shown"] = index->shownName(place);
-            item["status"] = cheats_tools::world::QUEST_STATUS_IDS[static_cast<std::size_t>(questState(*quest).status())];
+            const auto state = questState(*quest);
+            item["shown"] = state.name.empty() ? index->shownName(place) : state.name;
+            item["status"] = cheats_tools::world::QUEST_STATUS_IDS[static_cast<std::size_t>(state.status())];
             quests.push_back(std::move(item));
         }
         json types = json::object();

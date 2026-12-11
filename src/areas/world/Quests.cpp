@@ -106,6 +106,24 @@ namespace
         RE::BGSQuestInstanceText::ParseString(&text, &quest, quest.currentInstanceID);
         return textOf(text.c_str());
     }
+
+    /**
+     * A running quest's name as the Pip-Boy shows it, its tokens filled in for the quest's instance
+     * (BGSQuestInstanceText::ParseString, as for its objectives); empty for a name with no token, a quest that does not
+     * run, whose aliases are not filled, and a token the game leaves as written.
+     */
+    std::string filledName(RE::TESQuest& quest)
+    {
+        const std::string written(RE::TESFullName::GetFullName(quest, false));
+        if (written.find('<') == std::string::npos || !quest.HasFlag(RE::QuestFlag::kEnabled)) {
+            return {};
+        }
+        RE::BSStringT<char> text;
+        text.Set(written.c_str(), 0);
+        RE::BGSQuestInstanceText::ParseString(&text, &quest, quest.currentInstanceID);
+        auto name = textOf(text.c_str());
+        return name.find('<') == std::string::npos ? name : std::string{};
+    }
 }
 
 namespace cheats_tools::areas::world
@@ -143,16 +161,17 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * A quest's state as the game has it now: its running, completed and failed flags, its current stage, and whether
-     * it runs once and has run.
+     * A quest's state as the game has it now: its running, completed and failed flags, its current stage, whether it
+     * runs once and has run, and a running quest's name with its tokens filled in.
      */
-    QuestState questState(const RE::TESQuest& quest)
+    QuestState questState(RE::TESQuest& quest)
     {
         return { .running = quest.HasFlag(RE::QuestFlag::kEnabled),
             .completed = quest.HasFlag(RE::QuestFlag::kCompleted),
             .failed = quest.HasFlag(RE::QuestFlag::kFailed),
             .stage = quest.currentStage,
-            .ranOnce = quest.HasFlag(RE::QuestFlag::kRunOnce) && quest.alreadyRun };
+            .ranOnce = quest.HasFlag(RE::QuestFlag::kRunOnce) && quest.alreadyRun,
+            .name = filledName(quest) };
     }
 
     /**

@@ -899,6 +899,8 @@ TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on
     add(0x20000, "MS04", "Here There Be Monsters", 7, { .running = true });
     add(0x22A07, "MS16", "The Big Dig", 7, { .running = true });
     add(0x1A001D, "Min01", "Taking Independence", 4, { .running = true });
+    add(0xA1412, "MinRadiantOwned01", "Defend <Alias=ActualLocation>", 4, { .running = true, .name = "Defend Sanctuary Hills" });
+    add(0x99848, "MinRecruit02", "Kidnapping at <Alias=ActualLocation>", 4, { .running = true });
     add(0x1CC2A, "MQ102", "Out of Time", 1, { .running = true, .completed = true });
     add(0x1A001C, "Min00", "When Freedom Calls", 4, { .completed = true });
     add(0x30000, "MS07a", "Long Time Coming", 7, {});
@@ -918,7 +920,7 @@ TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on
     panel.openPage(0, 3);
     view->setSource(*index.sourceById("Fallout4.esm"));
     test_panel::drawFrames(panel, 3);
-    const auto at = test_panel::targetAt("row", "Fallout4.esm:0xB1752");
+    const auto at = test_panel::targetAt("row", "Fallout4.esm:0xA1412");
     REQUIRE(at);
     for (int frame = 0; frame < 3; ++frame) {
         test_panel::drawFrame(panel, *at);

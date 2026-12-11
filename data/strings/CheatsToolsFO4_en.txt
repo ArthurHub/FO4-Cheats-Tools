@@ -851,9 +851,9 @@ $quest.type.minutemen	Minutemen
 $quest.type.railroad	Railroad
 $quest.type.misc	Miscellaneous
 $quest.type.side	Side
-$quest.type.dlc01	DLC 1
-$quest.type.dlc02	DLC 2
-$quest.type.dlc03	DLC 3
+$quest.type.dlc01	DLC 1 (Automatron)
+$quest.type.dlc02	DLC 2 (Wasteland Workshop)
+$quest.type.dlc03	DLC 3 (Far Harbor)
 $quest.type.number	Type {}
 $questPage.gone	This quest is not in the game any more.
 $questPage.quest	The quest

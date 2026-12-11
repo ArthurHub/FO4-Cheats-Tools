@@ -54,8 +54,9 @@ namespace cheats_tools::world
     };
 
     /**
-     * A quest's state as the game has it now: running, completed and failed (its flags), its current stage, and
-     * whether it runs once and has run, which no start runs again.
+     * A quest's state as the game has it now: running, completed and failed (its flags), its current stage, whether
+     * it runs once and has run, which no start runs again, and its name as the Pip-Boy shows it, its tokens filled in
+     * (empty where its name has no token, the quest does not run, or the game leaves a token unfilled).
      */
     struct QuestState
     {
@@ -64,6 +65,7 @@ namespace cheats_tools::world
         bool failed = false;
         std::uint16_t stage = 0;
         bool ranOnce = false;
+        std::string name;
 
         [[nodiscard]] QuestStatus status() const;
     };
@@ -130,8 +132,8 @@ namespace cheats_tools::world
     /**
      * Every quest record of the load order, built once from the game's scan, and what World » Quests asks of it: the
      * sources and the type values with their counts, and the quests of a source and a type that a query finds, by name,
-     * by editor ID or by form ID. Records are kept in the order they are shown, by the name they are shown with (the
-     * name, else the editor ID), then in load order. While the options list the Pip-Boy's quests only, a quest of type
+     * by editor ID or by form ID. Records are kept in the order they are shown, by the name they are shown with
+     * (questShownName: the name with its tokens as "…", else the editor ID), then in load order. While the options list the Pip-Boy's quests only, a quest of type
      * None (0), which no Pip-Boy group shows (dialogue, scenes, radiant and system quests), is left out; while they
      * hide control quests, so is a quest named in brackets, as the game names the quests that run others ("[BoS100
      * Fight Controller]"). Places in it are stable for its life; a quest's status is the game's, read apart.
@@ -201,7 +203,8 @@ namespace cheats_tools::world
 
         std::vector<std::string> _plugins;
         std::vector<QuestEntry> _entries;
-        // each record's shown name as the search folds it, and its editor ID folded whole and as words
+        // each record's shown name (questShownName), and as the search folds it, and its editor ID folded whole and as words
+        std::vector<std::string> _shownNames;
         std::vector<search::FoldedName> _names;
         std::vector<search::FoldedName> _editorIds;
         std::vector<search::FoldedName> _editorWords;
@@ -212,5 +215,6 @@ namespace cheats_tools::world
     };
 
     std::string_view questTypeId(int type);
+    std::string questShownName(std::string_view name, std::string_view editorId);
     bool isControlQuestName(std::string_view name);
 }

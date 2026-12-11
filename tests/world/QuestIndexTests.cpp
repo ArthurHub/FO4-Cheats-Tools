@@ -162,6 +162,26 @@ TEST_CASE("QuestIndex: a completed or failed quest is Completed, running or not"
     CHECK(QuestState{ .failed = true }.status() == QuestStatus::Completed);
 }
 
+TEST_CASE("QuestIndex: a name's tokens show as an ellipsis, a leading one with its colon dropped, the editor ID for a name of tokens alone")
+{
+    CHECK(questShownName("<Alias=ActualLocation>: Greenskins", "MinRecruit04") == "Greenskins");
+    CHECK(questShownName("Defend <Alias=ActualLocation>", "MinRadiantOwned01") == "Defend \xE2\x80\xA6");
+    CHECK(questShownName("<Alias=TroubleName> for <Alias=ActualLocation>", "MinRadiantOwned06") == "\xE2\x80\xA6 for \xE2\x80\xA6");
+    CHECK(questShownName("<Alias=ActualLocation>", "RERadiant") == "RERadiant");
+    CHECK(questShownName("<Alias=A>: <Alias=B>", "RERadiant2") == "RERadiant2");
+    CHECK(questShownName("", "DialogueDiamondCity") == "DialogueDiamondCity");
+    CHECK(questShownName("Out of Time", "MQ102") == "Out of Time");
+    CHECK(questShownName("A < B", "Odd") == "A < B");
+
+    const QuestIndex quests({ "Fallout4.esm" },
+        { quest(FALLOUT4, 0x00157CA5, 0x157CA5, "MinRecruit04", "<Alias=ActualLocation>: Greenskins", 4),
+            quest(FALLOUT4, 0x000A1412, 0xA1412, "MinRadiantOwned01", "Defend <Alias=ActualLocation>", 4),
+            quest(FALLOUT4, 0x0001CC2A, 0x1CC2A, "MQ102", "Out of Time", 1) });
+    CHECK(names(quests, quests.find(0, std::nullopt, search::SearchQuery())) == std::vector<std::string>{ "Defend \xE2\x80\xA6", "Greenskins", "Out of Time" });
+    CHECK(names(quests, quests.find(0, std::nullopt, search::SearchQuery("alias"))).empty());
+    CHECK(names(quests, quests.find(0, std::nullopt, search::SearchQuery("green"))) == std::vector<std::string>{ "Greenskins" });
+}
+
 TEST_CASE("QuestIndex: a type value's id, none for one the game does not name")
 {
     CHECK(questTypeId(1) == "main");
