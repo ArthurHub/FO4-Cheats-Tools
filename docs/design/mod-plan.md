@@ -62,7 +62,7 @@ What each milestone holds:
 | 12 | Debug views | The bounds, axes and names of nearby references are drawn in the world, each a switch listed on the front page while on; the damage of each hit shows as it happens | done |
 | 13 | Quest browser | A quest found by name shows its stage and objectives, a stage is set from its own stages, and the player moves to its target | done |
 | 14a | Cheat Terminal's remainder: Player | No survival needs and no time on fast travel turn on and off, the chances are set, and the 22 factions' relations are set, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
-| 14b | Storage | The eight personal storage containers open from the panel, and are emptied after a question | todo |
+| 14b | Storage | Dropped: no vanilla container can be the storage ([phase 2's plan](mod-plan-phase-2.md#milestone-14b-storage-dropped)) | dropped |
 | 14c | Survival | The game's save and autosave, the Survival rules, cell respawn, and Survival mode turned on again if its route is found | todo |
 | 14d | Workshops | Settlers and workbenches placed, and the workshop actions on this workshop or every one | todo |
 | 14e | Companions and vendors | Every companion and vendor brought or gone to; the companion's cheats and its next affinity talk | todo |

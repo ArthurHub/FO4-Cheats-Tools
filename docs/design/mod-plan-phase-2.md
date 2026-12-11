@@ -209,27 +209,15 @@ Done when: no survival needs and no time on fast travel turn on and off as cheat
 | --- | --- | --- |
 | M93 | This plan, 14a to 14e, and its decisions in the design docs | done |
 | M93a | 14a reviewed: no survival needs by the rule globals, no time on fast travel the DLL's own, the chances as two value actions, Reputation a shipped list read from the faction's data; 14a to 14e numbered after milestone 13 | done |
+| M93b | 14b reviewed: dropped, no vanilla container can be the storage | done |
 | M94 | Checked from devbench: the chances, the survival rule globals, the fast travel route, a relation set and read against Papyrus and kept through a save | todo |
 | F27 | FO4-CommonLib: `FACTION_DATA`'s player-enemy and expelled flags and the reaction read, tagged `// VR: tested` | todo |
 | M95 | No survival needs and no time on fast travel; the chances on Character | todo |
 | M96 | Player » Reputation: `Reputation.toml`, the relations, devbench's `reputation`; unit tests for the file | todo |
 
-## Milestone 14b: Storage
+## Milestone 14b: Storage, dropped
 
-Done when: the eight personal storage containers open from the panel, and one is emptied after a question.
-
-### How it is built
-
-- **Checked first, from devbench.** The vanilla containers, in a cell the player never visits, that hold storage, and how one opens from the panel while its cell is not loaded ([Open questions](open-questions.md#feasibility)).
-- **Items » Storage** (`StoragePage`): eight personal containers, each with Open, showing it beside the inventory, the panel minimized, and Empty, destructive, asking first (`ConfirmDialog`); the help line has how many items each holds. Cheat Terminal's scratch containers are not carried.
-- **Actions.** Persistent `storage.open` (`container`); destructive `storage.empty` (`container`; asks; no favorite, no last action). devbench's `storage` lists the containers and their counts.
-
-### Commits
-
-| # | Commit | Status |
-| --- | --- | --- |
-| M97 | Checked from devbench: the storage containers; devbench's `storage` | todo |
-| M98 | Items » Storage: open, and empty after a question | todo |
+Dropped as the plan was reviewed: no vanilla container can be the storage. Of Fallout4.esm's 367 persistent containers, the 40 that do not respawn and have no owner or script each serve something (a workshop, a vendor, the Aspiration vendors, a quest's alias), as do the DLC's; the debug cells' chests (QASmoke's QA chests) are temporary references, not there while their cell is not loaded. Cheat Terminal adds its eight footlockers in QASmoke with its plugin. Containers the mod placed would be its own references in the save, and a plugin of its own breaks "DLL only", so personal storage is in the [backlog](backlog.md#items), and Cheat Terminal keeps it for VR players. What was found stays for it: a persistent container opens from the panel with `ActivateRef` by the player, its cell loaded or not, as Cheat Terminal's `Activate` does, and empties a stack at a time with `RemoveItem`.
 
 ## Milestone 14c: Survival
 
@@ -246,8 +234,8 @@ Done when: the game's save and autosave run from the panel, in Survival too; the
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M99 | Checked from devbench: the Survival settings, cell respawn, turning Survival on again | todo |
-| M100 | World » Survival: saving, the rules, cell respawn; Survival mode if found | todo |
+| M97 | Checked from devbench: the Survival settings, cell respawn, turning Survival on again | todo |
+| M98 | World » Survival: saving, the rules, cell respawn; Survival mode if found | todo |
 
 ## Milestone 14d: Workshops
 
@@ -264,8 +252,8 @@ Done when: in a settlement, the player spawns settlers assigned to it and places
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M101 | Checked from devbench: the current workshop, adding an actor to it and taking one out; devbench's `workshops` | todo |
-| M102 | World » Workshops: on the current settlement; settlers assigned and workbenches placed, in the spawn registry; the actions | todo |
+| M99 | Checked from devbench: the current workshop, adding an actor to it and taking one out; devbench's `workshops` | todo |
+| M100 | World » Workshops: on the current settlement; settlers assigned and workbenches placed, in the spawn registry; the actions | todo |
 
 ## Milestone 14e: Companions and vendors
 
@@ -282,5 +270,5 @@ Done when: any companion and vendor is brought to the player or gone to; the com
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M103 | Checked from devbench: the companion with you, Essential | todo |
-| M104 | Actors » Companions and Vendors: the lists as data, Bring and Go; the companion's cheats and next affinity talk | todo |
+| M101 | Checked from devbench: the companion with you, Essential | todo |
+| M102 | Actors » Companions and Vendors: the lists as data, Bring and Go; the companion's cheats and next affinity talk | todo |

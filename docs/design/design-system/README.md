@@ -59,7 +59,7 @@ Every row belongs to one of the four classes of Features. The class decides the 
 | Read-only | An inspection, actor values read | Nothing changes | None | Nothing |
 | Temporary | God mode, AI frozen, a debug view; an override (holding the weather, freezing the time of day) | Amber dot; the On cell amber; listed on the front page. A load starts with it off | Favorite star | Turns it off; an override is released, and the game chooses its own again |
 | Persistent | Add items, add a perk, complete or fail a quest objective, bring a companion; every value and setting (movement speed, carry weight, timescale, SPECIAL, level) | No amber: the result says what changed, a value shows it. A value's help line has the game's default | Favorite star, or nothing for a value | Nothing |
-| Destructive | Delete a reference, set a quest stage, start, stop, complete or reset a quest, load a checkpoint, remove every item, empty a storage container | The button in `red`; a confirmation first, but where the action runs at once (remove every item, load a checkpoint) | None | Nothing; the dialog or the help line says so |
+| Destructive | Delete a reference, set a quest stage, start, stop, complete or reset a quest, load a checkpoint, remove every item | The button in `red`; a confirmation first, but where the action runs at once (remove every item, load a checkpoint) | None | Nothing; the dialog or the help line says so |
 
 - The help line says a row's class in words; a switch's state shows it once on (the amber dot, the amber On cell). Sections group by topic, and may mix classes.
 - A game setting set as a value (jump height) is not saved by the game: the mod puts back the game's value when a save loads, and the help line says so. It has no amber and no Reset, as any value.
@@ -169,7 +169,6 @@ Every page of phase 1 has a component:
 | 12 Debug views | `DebugViewsPage`, `DamagePage` |
 | 13 Quest browser | `QuestsPage`, `QuestPage`; setting a stage as `ConfirmDialog`'s example |
 | 14a Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel; `CharacterPage`: Chances; `ReputationPage` |
-| 14b Storage | `StoragePage` |
 | 14c Survival | `SurvivalPage` |
 | 14d Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | 14e Companions and vendors | `CompanionsPage`, `VendorsPage` |

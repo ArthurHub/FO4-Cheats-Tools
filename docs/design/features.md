@@ -101,8 +101,6 @@ Cheat Terminal's script features that this mod carries run through vanilla forms
 | Item kits | Named sets of items added in one go from Items » Kits, kept in `ItemKits.toml` so a mod's items join, in the sections the file names: shipped with a survival kit, the common weapons, chems, explosives, armor sets and the unique weapons | New | 3 ✓ |
 | Mods and legendary effects | The mods that fit the held, worn or chosen item, attached at once or added loose, and the item equipped from the same page; legendary effects the same way, the one attached removed. A kit's item names its mods, added with them attached: a kit per weapon with each of its scopes, for testing scopes | CT | 9 ✓ |
 | Remove | Every item but the Pip-Boy and quest items (after a confirmation), or chosen items | CT, New | 3 ✓ |
-| Personal storage | Eight containers that open from the panel; each emptied, after a question | CT | 14b |
-| Vanilla containers | The personal storage containers are containers that already exist in a vanilla cell the player never visits, known by their form IDs, so nothing of the mod's own is in the save. Which ones is picked when milestone 14b starts | New | 14b |
 | Spawn in the world | At the pointed spot | New | 16 |
 | Power armor, ready to wear | A frame with a full set and a fusion core, placed in front of the player from Items » Power armor, and listed on the front page with Remove; at the pointed spot with milestone 16 | GME | 9 ✓ |
 

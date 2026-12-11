@@ -20,6 +20,7 @@ Phase 4 of the [Mod work plan](mod-plan.md): the features with no milestone yet,
 | Duplicate | A copy of the held or pointed item, its mods and legendary effect kept | New, EE |
 | Condition | Repair the equipped items; set the health of each power armor piece | New |
 | Weapon inspector | The held weapon's damage, fire rate, reload speed, recoil, spread, range, projectile, ammo and mods; edited live, which changes the base weapon until the game quits. A changed value is amber with the plugin's value beside it, and Reset puts it back | New, PR |
+| Personal storage | Containers that open from the panel and empty after a question. No vanilla container can be one (each persistent one that keeps its items serves a workshop, a vendor or a quest), so it waits for a way that puts nothing of the mod's own in the save and needs no plugin ([milestone 14b](mod-plan-phase-2.md#milestone-14b-storage-dropped)) | CT |
 | Armor inspector | The chosen armor's rating, resistances, weight and value; edited live, which changes the base armor until the game quits, shown as the weapon inspector's | PR |
 
 ## Actors

@@ -150,7 +150,7 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Storage [8] | Containers that open from the menu: weapons, armor, ammo, aid, misc, general 1 to 3 | Improved: as [vanilla containers](features.md#items), each emptied after a question |
+| Storage [8] | Containers that open from the menu: weapons, armor, ammo, aid, misc, general 1 to 3 | Not carried: they are Cheat Terminal's own containers, and no vanilla container can be one ([backlog](backlog.md#items)) |
 
 ## Move to Location
 
