@@ -17,8 +17,8 @@ namespace cheats_tools::world
     // the From list's id of its first source; a plugin's is its file name
     inline constexpr std::string_view ALL_QUEST_SOURCE = "all";
 
-    // each value of a quest's type (QUEST_DATA::questType) the game names, in its order: its strings' keys
-    // ("quest.type.main"); a value past them has no id and shows as its number
+    // each value of a quest's type (QUEST_DATA::questType) the game names, in its order: the ids of its strings' keys;
+    // a value past them has no id and shows as its number
     inline constexpr std::array<std::string_view, 11>
         QUEST_TYPE_IDS{ "none", "main", "brotherhood", "institute", "minutemen", "railroad", "misc", "side", "dlc01", "dlc02", "dlc03" };
 
@@ -34,7 +34,7 @@ namespace cheats_tools::world
     };
 
     inline constexpr std::size_t QUEST_STATUS_COUNT = 3;
-    // each status's id, in the order of QuestStatus: its section's id and its strings' key ("quest.status.running")
+    // each status's id, in the order of QuestStatus: its section's id and the id of its strings' key
     inline constexpr std::array<std::string_view, QUEST_STATUS_COUNT> QUEST_STATUS_IDS{ "running", "completed", "notRunning" };
 
     /**

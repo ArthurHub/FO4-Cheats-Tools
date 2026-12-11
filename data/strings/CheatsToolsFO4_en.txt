@@ -857,6 +857,72 @@ $world.difficulty.3	Hard
 $world.difficulty.4	Very Hard
 $world.difficulty.5	Survival
 $world.difficulty.6	True Survival
+$action.quest.setStage	Set stage
+$action.quest.setStage.button	Set
+$action.quest.setStage.help	Sets the stage, after a question: its scripts run, and what they change stays. It starts a quest that is not running.
+$action.quest.setStage.confirm.title	Set stage {} of {}?
+$action.quest.setStage.confirm.text	A stage set runs its scripts, and what they change stays: setting an earlier stage does not undo it.
+$action.quest.setStage.confirm.starts	This starts the quest.
+$action.quest.setStage.confirm.verb	Set
+$action.quest.start	Start
+$action.quest.start.button	Start
+$action.quest.start.help	Starts the quest, after a question, as the console's startquest: it fills its aliases and runs its first stage.
+$action.quest.start.confirm.title	Start {}?
+$action.quest.start.confirm.text	Its scripts run, and what they change stays. A quest that starts on its event alone does not start here.
+$action.quest.start.confirm.verb	Start
+$action.quest.stop	Stop
+$action.quest.stop.button	Stop
+$action.quest.stop.help	Stops the quest, after a question, as the console's stopquest. What its scripts changed stays.
+$action.quest.stop.confirm.title	Stop {}?
+$action.quest.stop.confirm.text	It stops running; what its scripts changed stays.
+$action.quest.stop.confirm.verb	Stop
+$action.quest.complete	Complete
+$action.quest.complete.button	Complete
+$action.quest.complete.help	Marks the quest completed, after a question, as the console's completequest: no stage runs, and it is not stopped.
+$action.quest.complete.confirm.title	Complete {}?
+$action.quest.complete.confirm.text	This marks it completed; it does not run its stages or stop it.
+$action.quest.complete.confirm.verb	Complete
+$action.quest.reset	Reset
+$action.quest.reset.button	Reset
+$action.quest.reset.help	Puts the quest back to its start, after a question, as the console's resetquest. What its scripts changed stays.
+$action.quest.reset.confirm.title	Reset {}?
+$action.quest.reset.confirm.text	This stops it and puts it back to its start; what its scripts changed stays.
+$action.quest.reset.confirm.verb	Reset
+$action.quest.completeObjective	Complete objective
+$action.quest.completeObjective.button	Complete
+$action.quest.completeObjective.help	Completes the objective at once; no stage runs. Reset does not take it back.
+$action.quest.failObjective	Fail objective
+$action.quest.failObjective.button	Fail
+$action.quest.failObjective.help	Fails the objective at once; no stage runs. Reset does not take it back.
+$action.quest.goToTarget	Quest target
+$action.quest.goToTarget.button	Go
+$action.quest.goToTarget.help	Moves you to where the compass points for this quest, as the console's movetoqt, and minimizes the panel.
+$quest.notFound	No quest {} of {}.
+$quest.setStage.noStage	Not set: {} has no stage {}.
+$quest.setStage.done	Stage {} of {} is set.
+$quest.setStage.pending	Setting stage {} of {}…
+$quest.setStage.failed	Stage {} of {} was not set: the game did not take it.
+$quest.setStage.timedOut	Stage {} of {} did not run.
+$quest.setStage.repeat	Not set: stage {} of {} is done, and the quest runs no stage again.
+$quest.start.running	Not started: {} is running already.
+$quest.start.event	Not started: {} starts on its event alone.
+$quest.start.ranOnce	Not started: {} runs once, and it has run.
+$quest.start.pending	Starting {}…
+$quest.start.done	{} is running.
+$quest.start.timedOut	{} did not start: its aliases may not have filled.
+$quest.stop.notRunning	Not stopped: {} is not running.
+$quest.stop.done	{} is stopped.
+$quest.complete.already	Not changed: {} is completed already.
+$quest.complete.done	{} is marked completed.
+$quest.reset.done	{} is back at its start.
+$quest.objective.notRunning	Not changed: {} is not running, and the game changes none of its objectives.
+$quest.objective.none	Not changed: {} has no objective {}.
+$quest.objective.already	Not changed: objective {} of {} is completed or failed already.
+$quest.objective.completed	Objective completed: {} ({}).
+$quest.objective.failed	Objective failed: {} ({}).
+$quest.goToTarget.none	Not moved: the compass points nowhere for {}.
+$quest.goToTarget.failed	Not moved: where the compass points for {} has no place.
+$quest.goToTarget.done	Going to where the compass points for {}.
 $area.navigation	Navigation
 $area.navigation.help	Places to go to: every map marker of the load order, your bookmarks, and the game's test cells. A search finds them by name.
 $page.navigation.markers	Map markers

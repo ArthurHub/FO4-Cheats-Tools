@@ -197,6 +197,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/player/PowerArmorCheats.cpp
   ${SOURCE_DIR}/areas/player/WeaponActions.cpp
   ${SOURCE_DIR}/areas/world/DifficultyActions.cpp
+  ${SOURCE_DIR}/areas/world/QuestActions.cpp
   ${SOURCE_DIR}/areas/world/QuestQueries.cpp
   ${SOURCE_DIR}/areas/world/Quests.cpp
   ${SOURCE_DIR}/areas/world/WeatherActions.cpp

@@ -207,6 +207,16 @@ namespace cheats_tools::actions
     };
 
     /**
+     * What a destructive action's confirmation asks and says, where they name what the run picks ("Set stage 40 of The
+     * Molecular Level?").
+     */
+    struct ConfirmTexts
+    {
+        std::string title;
+        std::string text;
+    };
+
+    /**
      * An operation of the mod, registered once and run the same way from a row, a favorite, Run again and devbench.
      * Its id is dotted by area (`player.godMode`, `items.add`), and the panel's strings are found by it.
      * A temporary action also tells whether it is on, as the game has it now, and turns itself off for Reset. An
@@ -221,7 +231,8 @@ namespace cheats_tools::actions
      * A run of a persistent action a favorite can keep becomes the front page's last action, which Rerun runs again,
      * unless it is not `rerun` (a save, a bookmark made, a perk's rank set as a value).
      * A destructive action's row opens the panel's confirmation first unless it does not `ask` (Remove every item),
-     * which runs it at once, with `confirm`.
+     * which runs it at once, with `confirm`. Its confirmation's texts are its strings' unless `confirmTexts` makes
+     * them from the run's parameters.
      */
     struct Action
     {
@@ -246,5 +257,6 @@ namespace cheats_tools::actions
 
         // Destructive only
         bool ask = true;
+        std::function<ConfirmTexts(const Params&)> confirmTexts;
     };
 }

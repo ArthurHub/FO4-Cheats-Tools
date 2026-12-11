@@ -605,6 +605,33 @@ TEST_CASE("ToolPanel: the confirmation's verb runs the action with confirm")
     CHECK(setup.panel.lastResult()->result.message == "Removed.");
 }
 
+TEST_CASE("ToolPanel: the confirmation names what the run picks where its action makes its texts, else has its strings'")
+{
+    ConfirmSetup setup;
+    setup.registry.add({ .id = "test.setStage",
+        .actionClass = actions::ActionClass::Destructive,
+        .params = { { .name = "stage", .type = actions::ParamType::Int } },
+        .run =
+            [](const actions::Params&) {
+                return actions::ActionResult::done("Set.");
+            },
+        .confirmTexts =
+            [](const actions::Params& params) {
+                return actions::ConfirmTexts{ .title = std::format("Set stage {}?", params.getInt("stage")), .text = "It runs its scripts." };
+            } });
+
+    setup.panel.runRow("test.setStage", { { "stage", 40 } }, {});
+    REQUIRE(setup.panel.confirmation());
+    CHECK(setup.panel.confirmation()->title == "Set stage 40?");
+    CHECK(setup.panel.confirmation()->text == "It runs its scripts.");
+
+    setup.panel.back();
+    drawFrames(setup.panel, 2);
+    pressTarget(setup.panel, ROW, REMOVE_ALL);
+    REQUIRE(setup.panel.confirmation());
+    CHECK(setup.panel.confirmation()->title == common::text("action.test.removeAll.confirm.title"));
+}
+
 TEST_CASE("ToolPanel: a destructive row that does not ask runs at once, confirmed, and opens no confirmation")
 {
     ConfirmSetup setup;

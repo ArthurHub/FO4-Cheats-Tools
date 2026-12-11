@@ -45,4 +45,6 @@ namespace cheats_tools::areas::navigation
     nlohmann::json readMarkers(const nlohmann::json& args);
     nlohmann::json readPosition();
     std::string placeNameHere();
+    std::string moveBlocked();
+    bool moveToReference(RE::TESObjectREFR& reference);
 }

@@ -933,11 +933,25 @@ namespace cheats_tools::ui
 
     /**
      * Opens the confirmation of an action, which runs it with the params as its verb or Save first is pressed. One is
-     * open at a time: another replaces it.
+     * open at a time: another replaces it. Its texts are taken as it opens: the action's own from the params where it
+     * makes them, else its strings'.
      */
     void ToolPanel::ask(const std::string& actionId, const actions::ParamValues& params, RowResultHandler onResult)
     {
-        _confirmation = Confirmation{ .actionId = actionId, .params = params, .onResult = std::move(onResult) };
+        const auto prefix = actionKey(actionId) + ".confirm";
+        Confirmation confirmation{ .actionId = actionId,
+            .params = params,
+            .onResult = std::move(onResult),
+            .title = common::text(prefix + ".title"),
+            .text = common::text(prefix + ".text") };
+        if (const auto action = _registry.find(actionId); action && action->confirmTexts) {
+            if (const auto checked = _registry.paramsFor(actionId, params); std::holds_alternative<actions::Params>(checked)) {
+                auto texts = action->confirmTexts(std::get<actions::Params>(checked));
+                confirmation.title = std::move(texts.title);
+                confirmation.text = std::move(texts.text);
+            }
+        }
+        _confirmation = std::move(confirmation);
     }
 
     /**
@@ -997,8 +1011,8 @@ namespace cheats_tools::ui
             ImGui::Dummy(ImVec2(width, height));
         };
         const auto textColor = ImGui::GetColorU32(ImGuiCol_Text);
-        drawLine(common::text(prefix + ".title"), textColor, look().titleFontSize);
-        drawLine(common::text(prefix + ".text"), textColor, look().bodyFontSize);
+        drawLine(_confirmation->title, textColor, look().titleFontSize);
+        drawLine(_confirmation->text, textColor, look().bodyFontSize);
 
         const auto verb = common::text(prefix + ".verb");
         const auto cancel = common::text("confirm.cancel");

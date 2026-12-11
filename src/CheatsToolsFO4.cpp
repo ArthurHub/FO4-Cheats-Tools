@@ -4,6 +4,7 @@
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/GameConsole.h"
 #include "areas/navigation/NavigationActions.h"
+#include "areas/world/QuestActions.h"
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
 #include "game/GameSettings.h"
@@ -44,7 +45,8 @@ namespace cheats_tools
         // a move or a checkpoint's load minimizes the panel, from its row or from anywhere else, so the player sees where
         // Go took them, and Restore brings it back on its page
         _actionRegistry.addRunListener([this](const actions::Action& action, const actions::Params&, const actions::ActionResult& result) {
-            if (result.isDone() && (std::ranges::contains(areas::navigation::MOVES, action.id) || action.id == areas::developer::LOAD)) {
+            if (result.isDone() &&
+                (std::ranges::contains(areas::navigation::MOVES, action.id) || action.id == areas::world::GO_TO_QUEST_TARGET || action.id == areas::developer::LOAD)) {
                 _gamePanel.minimizeForMove();
             }
         });

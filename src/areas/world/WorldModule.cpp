@@ -1,6 +1,7 @@
 #include "WorldModule.h"
 
 #include "DifficultyActions.h"
+#include "QuestActions.h"
 #include "QuestQueries.h"
 #include "Quests.h"
 #include "WeatherActions.h"
@@ -18,6 +19,7 @@ namespace cheats_tools::areas::world
         registerWorldActions(context.registry);
         registerWeatherActions(context.registry);
         registerDifficultyActions(context.registry, context.tracker.settings());
+        registerQuestActions(context.registry);
         _weatherView = std::make_shared<WeatherView>(WeatherHost{ .list =
                                                                       [] {
                                                                           return weatherList();

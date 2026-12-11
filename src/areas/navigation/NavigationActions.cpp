@@ -562,6 +562,30 @@ namespace
 namespace cheats_tools::areas::navigation
 {
     /**
+     * Why a move may not be made now, empty where it may, as Go refuses: no game, a game menu taking the controllers,
+     * or the player in furniture.
+     */
+    std::string moveBlocked()
+    {
+        return goBlocked();
+    }
+
+    /**
+     * Queues the player's move to a reference, at its position and facing its rotation, in its cell's worldspace or in
+     * its interior, as the console's moveto; false where it has no cell.
+     */
+    bool moveToReference(RE::TESObjectREFR& reference)
+    {
+        const auto player = loadedPlayer();
+        const auto cell = reference.parentCell;
+        if (!player || !cell) {
+            return false;
+        }
+        queueMove(*player, worldOf(*cell), cell->IsInterior() ? cell : nullptr, reference.data.location, reference.data.angle.z);
+        return true;
+    }
+
+    /**
      * Registers the navigation actions, each persistent: the moves change where the player is, Show and Enable change
      * flags the save keeps, and the bookmarks are kept in `bookmarksFile`, read again on each run.
      */

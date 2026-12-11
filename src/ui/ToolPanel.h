@@ -52,6 +52,9 @@ namespace cheats_tools::ui
         std::string actionId;
         actions::ParamValues params;
         RowResultHandler onResult;
+        // what it asks and says, the action's own (`confirmTexts`) or its strings'
+        std::string title;
+        std::string text;
     };
 
     /**
