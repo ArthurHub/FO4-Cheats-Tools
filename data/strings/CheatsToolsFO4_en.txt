@@ -707,7 +707,7 @@ $action.player.infiniteAP.help	Your action points fill again as you spend them, 
 $action.player.infiniteCarryWeight	Infinite carry weight
 $action.player.infiniteCarryWeight.help	Carry any weight: the base carry weight setting is held high. A game setting is the same for every actor, so companions and NPCs get it too. Reset turns it off; a load starts with it off.
 $action.player.noSurvivalNeeds	No survival needs
-$action.player.noSurvivalNeeds.help	In a Survival save, no hunger, thirst or tiredness comes while it is on: the game's own Survival rules for them are held off. Hunger, thirst or tiredness you have already stays. Reset turns it off; a load starts with it off.
+$action.player.noSurvivalNeeds.help	In a Survival save, the hunger, thirst and tiredness you have go as it turns on, as if you ate, drank and slept, and no new ones come while it is on: the game's own Survival rules for them are held off. Reset turns it off; a load starts with it off.
 $player.noSurvivalNeeds.notSurvival	Not available: this is not a Survival save.
 $action.player.noFallDamage	No fall damage
 $action.player.noFallDamage.help	No fall hurts: the fall height setting is held high. A game setting is the same for every actor, so companions and NPCs get it too. Reset turns it off; a load starts with it off.

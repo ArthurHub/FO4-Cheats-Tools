@@ -11,6 +11,7 @@
 #include "areas/items/Inventory.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/game/GameUtils.h"
 
 using json = nlohmann::json;
 
@@ -40,8 +41,24 @@ namespace
 
     // Fallout4.esm's rules Survival's manager (HC_Manager, Hardcore:HC_ManagerScript) gives hunger, thirst and sleep
     // effects by: HC_Rule_SustenanceEffects and HC_Rule_SleepEffects, 1 in a Survival save, which a load sets again.
-    // At 0 no new hunger, thirst or tiredness comes (checked in game); one the player has already stays.
+    // At 0 no new hunger, thirst or tiredness comes (checked in game); one the player has already stays, so the cheat
+    // cures it as it turns on.
     constexpr std::array<CheatGlobal, 2> SURVIVAL_NEEDS_GLOBALS{ { { 0x00000854, 0.0f }, { 0x00000812, 0.0f } } };
+
+    // Survival's manager quest, and what curing the needs takes. A stage (Hungry, Tired...) is a potion whose effects
+    // last while the player's actor value for that need is at its tier, so it goes as the value does: hunger and thirst
+    // through the manager's own functions, which set the value from its food and drink pools and so keep them in step
+    // (a value set alone comes back from a stale pool), sleep, which has no pool, by its value (HC_SleepEffect, Rested
+    // 1), and the action points the needs took (Fatigue, as the manager's ClearFatigue restores it).
+    constexpr std::uint32_t HC_MANAGER_QUEST = 0x0000080E;
+    constexpr float CURE_FOOD = 9999.0f;
+    // the manager clamps a drink to MaxDrinkValue (167), and Severely Dehydrated is 180 below Hydrated: two drinks
+    constexpr std::int32_t CURE_DRINK = 167;
+    constexpr int CURE_DRINKS = 2;
+    constexpr std::uint32_t HC_SLEEP_EFFECT = 0x00000828;
+    constexpr float SLEEP_RESTED = 1.0f;
+    constexpr std::uint32_t FATIGUE = 0x0000034F;
+    constexpr float FATIGUE_RESTORE = 1000.0f;
 
     /**
      * A global a cheat holds now, and its value from before.
@@ -219,6 +236,29 @@ namespace
 
     Sinks g_sinks;
 
+    /**
+     * Takes away the hunger, thirst and tiredness the player has, as eating, drinking and sleeping would: through
+     * Survival's manager (Hardcore:HC_ManagerScript's ModFoodPoolAndUpdateHungerEffects as eating a corpse calls it,
+     * past the food clamp, and ModDrinkPoolAndUpdateThirstEffects), queued on the Papyrus VM, and the sleep need and the
+     * action points they took at once. With the rules held off, the manager re-equips no stage after it.
+     */
+    void cureSurvivalNeeds(RE::PlayerCharacter& player)
+    {
+        if (const auto manager = RE::TESForm::GetFormByID<RE::TESQuest>(HC_MANAGER_QUEST)) {
+            f4cf::game::callPapyrusMethod(manager, "ModFoodPoolAndUpdateHungerEffects", CURE_FOOD, true);
+            for (int drink = 0; drink < CURE_DRINKS; ++drink) {
+                f4cf::game::callPapyrusMethod(manager, "ModDrinkPoolAndUpdateThirstEffects", CURE_DRINK);
+            }
+        }
+        if (const auto sleep = RE::TESForm::GetFormByID<RE::ActorValueInfo>(HC_SLEEP_EFFECT)) {
+            player.SetBaseActorValue(*sleep, SLEEP_RESTED);
+        }
+        if (const auto fatigue = RE::TESForm::GetFormByID<RE::ActorValueInfo>(FATIGUE)) {
+            player.RestoreActorValue(*fatigue, FATIGUE_RESTORE);
+        }
+        logger::info("Player: survival needs cured");
+    }
+
     ActionResult switched(const std::string& id, const bool on)
     {
         auto result = ActionResult::done(common::formatText(on ? "player.cheat.on" : "player.cheat.off", common::text("action." + id)));
@@ -281,7 +321,8 @@ namespace cheats_tools::areas::player
 {
     /**
      * Registers Infinite items, Always legendary drops, Instant terminals and No survival needs, the last refused
-     * outside a Survival save, where the game has no needs (turning it off always runs).
+     * outside a Survival save, where the game has no needs (turning it off always runs), and curing the needs the
+     * player has as it turns on.
      */
     void registerGameplayCheats(ActionRegistry& registry)
     {
@@ -298,6 +339,9 @@ namespace cheats_tools::areas::player
         auto noNeeds = flagCheat(NO_SURVIVAL_NEEDS, &g_noSurvivalNeeds, [](const bool on) {
             if (on) {
                 g_survivalNeedsHold.hold();
+                if (const auto player = loadedPlayer()) {
+                    cureSurvivalNeeds(*player);
+                }
             } else {
                 g_survivalNeedsHold.release();
             }
