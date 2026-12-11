@@ -89,7 +89,7 @@ Each cheat is a switch that shows whether it is on; a cheat with a magnitude has
 | Date and time [~100] | Month; day +1, −1, 1st, 15th, 28th; year +1, −1; hour +1, −1, every 3 hours; each with its current value | Improved: time of day, day, month and year as rows with sliders, the date written out in the help line |
 | Position [~150] | Move the player along X, Y or Z by a step from 1 to 1000, in units, feet or metres (a setting) | Not carried: in VR, No clip moves you anywhere, and Teleport to the pointed spot is [added](features.md#navigation) for exact placement |
 | Mysterious Stranger chance [18] | 10% to 100% | Improved: a slider |
-| Teleport merchants [67] | 67 named vendors in 6 groups, with settlement merchants; they come to you or you go to them (a setting) | As in CT, the list as the mod's own data. Coming or going is a choice in the action |
+| Teleport merchants [67] | 67 named vendors on alphabetical pages, with settlement merchants; they come to you or you go to them (a setting) | As in CT, the list as the mod's own data by place, Doctor Sun added, the six vendors who wait in a holding cell until their shop is built left out. Going is a button of its own, to the vendor's editor place where its reference is not in memory; Bring only where it is |
 | Map markers | Show all; enable all for fast travel | As in CT |
 
 ### The player
@@ -133,7 +133,7 @@ Shown in Survival mode, as in CT.
 | --- | --- | --- |
 | Custom companions | Add a male, female or synth companion; dismiss it | Not carried: they are Cheat Terminal's NPCs and quest |
 | Teleport [13] | Each vanilla companion; they come or you go (a setting) | As in CT; coming or going is a choice in the action |
-| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, essential | As in CT, held on the companion they were turned on for |
+| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, essential; kept on the actor in the save | As in CT, held on the companion they were turned on for, for the session; infinite carry weight a temporary modifier, not Cheat Terminal's perk. Essential not carried: the Followers quest's alias makes a companion essential |
 | Affinity, SPECIAL, height, speed | Unlock the next dialogue; each stat to 1, 5 or 10, ±1; height presets; speed 0.25× to 10× | Affinity as in CT. SPECIAL, height and speed: the actor page's values, for any actor ([milestone 18](features.md#changing-actors)) |
 | Fixes | Stop attacking you; change appearance; out of power armor; stuck on the floor | Not carried: one script per fix, as the [quest fixes](#quests) |
 | Target | The current companion | Improved: the current companion, or the actor pointed at |
