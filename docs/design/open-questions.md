@@ -24,5 +24,4 @@ Each is answered by the mod's own DLL in the game, at the milestone named.
 - What does the engine expose of Papyrus state, animation-graph variables and game events on Fallout 4 VR, and at what cost?
 - Where is `TESDataHandler`'s runtime data on VR? FO4-CommonLib's `GetRuntimeData()` returns `0xFF0`, inside `loadedMods`, where the VR struct has it at `0x17C0`; checked before the mod reads it.
 - FO4-CommonLib's `TESQuest::GetAliasedRef` uses ID 847223, which the address library's database names `DoGetAliasedRef(uint)` (VR `0x5DE170`); `GetAliasedRef(uint)` is 688914 (VR `0x5C7A20`). Which one does the function mean? Not used by milestone 13; checked before a feature reads an alias.
-- Workshops: how is the workshop whose area the player is in found; which vanilla workshop script call adds a spawned actor to a workshop, and which takes it out again, for Remove? Milestone 14d.
 - Companions: how is the companion with the player found; is Essential on a companion the actor's own flag the save keeps; does a vendor or companion brought to the player walk back by its own routine? Milestone 14e.

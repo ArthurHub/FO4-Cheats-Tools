@@ -120,8 +120,8 @@ Shown in Survival mode, as in CT.
 
 | Feature | Cheat Terminal | This mod |
 | --- | --- | --- |
-| Spawn settlers [10] | Random, male, female, ghoul male, ghoul female, guard, Minuteman, male and female Minuteman, brahmin | As in CT, in the settlement you are in and assigned to it, only there; at the pointed spot with milestone 16 |
-| Spawn workbenches [5], trade caravan post | Weapon, armor, power armor, chemistry, cooking | As in CT, in the settlement you are in, only there; at the pointed spot with milestone 16. Workbenches persist is a setting, as in CT |
+| Spawn settlers [10] | Random, male, female, ghoul male, ghoul female, guard, Minuteman, male and female Minuteman, brahmin | As in CT, with the DLC's (Far Harbor, Vault-Tec, Nuka-World's raiders), in the settlement you are in and assigned to it, only there, and taken out of it by Remove; at the pointed spot with milestone 16 |
+| Spawn workbenches [5], trade caravan post | Weapon, armor, power armor, chemistry, cooking | As in CT, part of the settlement you are in, or outside one gone as its cell unloads, the trade caravan post only in a settlement; at the pointed spot with milestone 16. No Workbenches persist: one placed in a settlement is the settlement's, as anything built there |
 | Build size | ×2, ÷2 | As in CT |
 | Happiness, repair, components | Happiness to 100, repair items, add every component to the workbench: at the current workshop or all | At the settlement you are in only; all workshops at once is not carried |
 | Unlocks | Add every material and workshop unlock | As in CT |
@@ -201,7 +201,7 @@ The DLC have no sections of their own. Their items, perks, map markers and NPCs 
 | Add Every Component at the top or bottom | | Not carried: it has one place |
 | Show gir489's weapons | | Not carried |
 | Stored VATS criticals, chem strength | | Replaced: beside their cheat, chem strength as Longer chems' duration |
-| Instantly unlock terminals reactivation, workbenches persist, the level 11 SPECIAL cap | | A setting each, in Mods Config FO4 VR |
+| Instantly unlock terminals reactivation, workbenches persist, the level 11 SPECIAL cap | | A setting each, in Mods Config FO4 VR, but workbenches persist: one placed in a settlement is the settlement's |
 | The Merchant's goods | | Not carried, with the Merchant |
 | Position units | | Not carried, with Position |
 | Companion and merchant teleport method | | Replaced: a choice in the action |

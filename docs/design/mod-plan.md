@@ -64,7 +64,7 @@ What each milestone holds:
 | 14a | Cheat Terminal's remainder: Player | No survival needs and no time on fast travel turn on and off, the chances are set, and the 22 factions' relations are set, as [Cheat Terminal parity](cheat-terminal.md) has them | todo |
 | 14b | Storage | Dropped: no vanilla container can be the storage ([phase 2's plan](mod-plan-phase-2.md#milestone-14b-storage-dropped)) | dropped |
 | 14c | Survival | The Survival rules set and kept across loads as the config has them, cell respawn in days, and Survival allowed again in a save that left it | todo |
-| 14d | Workshops | Settlers and workbenches placed, and the workshop actions on this workshop or every one | todo |
+| 14d | Workshops | Settlers and workbenches placed in the settlement the player is in, and taken out of it; the workshop actions on it; workbenches anywhere; every workshop unlock | todo |
 | 14e | Companions and vendors | Every companion and vendor brought or gone to; the companion's cheats and its next affinity talk | todo |
 
 - Milestone 11 starts with the hook and perfect stealth alone, tried in the headset. If the hook does not hold, the cheats that need it are not carried, and the milestone keeps the others.
