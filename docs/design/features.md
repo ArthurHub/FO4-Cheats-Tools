@@ -164,8 +164,8 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Spawn settlers and workbenches | Cheat Terminal's 10 settler types and the DLC's (Far Harbor, Vault-Tec, Nuka-World's raiders), 5 workbenches and the trade caravan post, in front of the player in the settlement they are in, a settler assigned to it and a workbench part of it; a workbench outside a settlement too, gone as its cell unloads; at the pointed spot with milestone 16 | CT | 14d |
-| Workshop actions | Build size halved or doubled, happiness to 100, repair, every component by an amount, at the settlement the player is in; every workshop unlock, anywhere | CT | 14d |
+| Spawn settlers and workbenches | Cheat Terminal's 10 settler types and the DLC's (Far Harbor, Vault-Tec, Nuka-World's raiders), 5 workbenches and the trade caravan post, in front of the player in the settlement they are in, a settler assigned to it and a workbench part of it; a workbench outside a settlement too, gone as its cell unloads; at the pointed spot with milestone 16 | CT | 14d ✓ |
+| Workshop actions | Build size halved or doubled, happiness to 100, repair, every component by an amount, at the settlement the player is in; every workshop unlock, anywhere | CT | 14d ✓ |
 
 ## Navigation
 
