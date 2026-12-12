@@ -23,13 +23,15 @@
 namespace cheats_tools::ui
 {
     /**
-     * What the title bar's Minimize and Close do, which the host does, and what the front page tells of the game: the
-     * panel does not know the game.
+     * What the title bar's Settings, Minimize and Close do, which the host does, and what the front page tells of the
+     * game: the panel does not know the game.
      */
     struct PanelActions
     {
         std::function<void()> minimize;
         std::function<void()> close;
+        // the mod's page in Mods Config; none leaves the title bar's Settings out
+        std::function<void()> openSettings;
         // a spawn's actors as the game has them now, for the front page's help line; none tells nothing of them
         std::function<actors::SpawnStates(const actors::Spawn&)> spawnStates;
         // the area list's width, in the panel's pixels, as a drag of the gap beside it left it; none keeps the gap still
@@ -68,7 +70,7 @@ namespace cheats_tools::ui
 
     /**
      * The content of the panel, drawn with ImGui as the design system's ToolPanel: the title bar with its breadcrumbs,
-     * Minimize and Close; the area list beside the content pane, which shows the front page or a page of an area; and
+     * Settings, Minimize and Close; the area list beside the content pane, which shows the front page or a page of an area; and
      * the help line at the foot. Each row runs its action through the registry, and the front page lists what the
      * session tracker has on, with Reset all. It knows nothing of the game, so a test draws it too.
      */

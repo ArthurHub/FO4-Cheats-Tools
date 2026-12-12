@@ -151,7 +151,7 @@ namespace cheats_tools::ui
 
     /**
      * Draws one frame of the panel: the title bar, the area list and the content pane side by side, and the help line.
-     * Minimize and Close are done after the frame is drawn, as they may take the panel away.
+     * Settings, Minimize and Close are done after the frame is drawn, as they may take the panel away.
      */
     void ToolPanel::draw()
     {
@@ -205,10 +205,11 @@ namespace cheats_tools::ui
     }
 
     /**
-     * The breadcrumbs, `CHEATS & TOOLS » <area> » <page>`, and a fourth, a page under the page, its name, and Minimize
-     * and Close. The first crumb opens the front page and is the selected one while it is open; an area's crumb opens
-     * its first page, a page's crumb goes back to it from the page under it, and an area of one page (Favorites) has no
-     * page crumb. The search's "(filtered)" follows its page's crumb only. A press on Minimize or Close calls the host's.
+     * The breadcrumbs, `CHEATS & TOOLS » <area> » <page>`, and a fourth, a page under the page, its name, then Settings
+     * (where the host opens them), Minimize and Close. The first crumb opens the front page and is the selected one while
+     * it is open; an area's crumb opens its first page, a page's crumb goes back to it from the page under it, and an area
+     * of one page (Favorites) has no page crumb. The search's "(filtered)" follows its page's crumb only. A press on a
+     * button calls the host's.
      */
     ToolPanel::Drawn ToolPanel::drawTitleBar()
     {
@@ -232,10 +233,12 @@ namespace cheats_tools::ui
             }
         }
 
-        // from the right of the bar
-        const std::array buttons{ controls::TitleButton{ .name = "Close", .icon = controls::Icon::Cross },
-            controls::TitleButton{ .name = "Minimize", .icon = controls::Icon::Minimize } };
-        const std::array buttonKeys{ "panel.close", "panel.minimize" };
+        // from the right of the bar; Settings only where the host opens them
+        const std::array allButtons{ controls::TitleButton{ .name = "Close", .icon = controls::Icon::Cross },
+            controls::TitleButton{ .name = "Minimize", .icon = controls::Icon::Minimize },
+            controls::TitleButton{ .name = "Settings", .icon = controls::Icon::Gear } };
+        const std::array buttonKeys{ "panel.close", "panel.minimize", "panel.settings" };
+        const std::span<const controls::TitleButton> buttons(allButtons.data(), _actions.openSettings ? allButtons.size() : allButtons.size() - 1);
         const auto suffix = shownPageFound() && !selection.child ? common::text("search.filtered") : std::string();
         const auto bar = controls::titleBar({ .crumbs = crumbs, .buttons = buttons, .suffix = suffix, .height = theme::TITLEBAR_HEIGHT });
 
@@ -251,7 +254,8 @@ namespace cheats_tools::ui
         if (bar.pressedButton) {
             _pressActed = true;
             // after the frame: the host may take the panel away
-            _afterFrame = *bar.pressedButton == 0 ? _actions.close : _actions.minimize;
+            const std::array pressed{ _actions.close, _actions.minimize, _actions.openSettings };
+            _afterFrame = pressed[*bar.pressedButton];
         }
         Drawn drawn;
         if (bar.pointedButton) {

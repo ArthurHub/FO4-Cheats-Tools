@@ -458,6 +458,21 @@ TEST_CASE("ToolPanel: Minimize and Close call the host's after the frame")
     CHECK(setup.closed == 1);
 }
 
+TEST_CASE("ToolPanel: Settings shows only where the host opens them, and calls the host's after the frame")
+{
+    TestSetup setup;
+    drawFrames(setup.panel, 2);
+    CHECK_FALSE(targetAt("titleButton", "Settings"));
+
+    int settings = 0;
+    setup.panel.setActions({ .openSettings = [&settings] {
+        ++settings;
+    } });
+    drawFrames(setup.panel, 2);
+    CHECK(pressTarget(setup.panel, "titleButton", "Settings"));
+    CHECK(settings == 1);
+}
+
 TEST_CASE("ToolPanel: the search keeps the pages with a match, and the open page its rows that match")
 {
     TestSetup setup;

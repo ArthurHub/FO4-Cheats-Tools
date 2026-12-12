@@ -47,6 +47,7 @@ namespace cheats_tools
         }
 
     private:
+        ui::PanelActions panelActions(bool settings);
         void open();
         void setMinimized(bool minimized);
 #ifndef ENABLE_FALLOUT_VR
@@ -65,6 +66,7 @@ namespace cheats_tools
         bool _closeRequested = false;
         bool _minimizeRequested = false;
         bool _restoreRequested = false;
+        bool _settingsRequested = false;
 
 #ifndef ENABLE_FALLOUT_VR
         // a text field of the panel takes the typing, as its last frame left it: the keys are not read then

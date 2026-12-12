@@ -120,6 +120,27 @@ TEST_CASE("Panel render: Items » Browser, the ray on a row", "[.render]")
     WARN("Saved " << test_render::saveRender("items-browser"));
 }
 
+TEST_CASE("Panel render: the title bar with Settings, the ray on it", "[.render]")
+{
+    BrowserSetup setup;
+    setup.panel.setActions({ .minimize =
+                                 [] {
+                                 },
+        .close =
+            [] {
+            },
+        .openSettings =
+            [] {
+            } });
+    test_panel::drawFrames(setup.panel, 2);
+    const auto at = test_panel::targetAt("titleButton", "Settings");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("title-bar-settings"));
+}
+
 TEST_CASE("Panel render: Items » Browser, 10mm Pistol × 1 kept, the ray on Combat Rifle's star", "[.render]")
 {
     BrowserSetup setup;

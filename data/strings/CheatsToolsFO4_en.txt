@@ -3,6 +3,8 @@ $panel.idle	Point at a row to see what it does. What an action did shows here.
 $panel.minimize	Minimize
 $panel.minimize.help	Hides the panel as you left it. Restore on your offhand wrist shows it again.
 $panel.minimize.help.flat	Hides the panel as you left it. Cheats & Tools in Mods Config's quick launch shows it again.
+$panel.settings	Settings
+$panel.settings.help	Opens this mod's page in Mods Config and minimizes the panel. Cheats & Tools in Mods Config's quick launch shows it again.
 $badge.restore	Restore from Mods Config's quick launch
 $badge.restoreKey	Restore with {}
 $panel.close	Close

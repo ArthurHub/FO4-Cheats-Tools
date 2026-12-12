@@ -91,7 +91,7 @@ Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework
 
 ## Layout
 
-- **Panel** (`ToolPanel`): the title bar (`titlebar-height`) with the breadcrumbs, Minimize and Close (no `?`: no Help page); then the area list (`nav-width`), with the search as its header, and the content pane side by side with a `space-4` gap; then the help line (`footer-height`).
+- **Panel** (`ToolPanel`): the title bar (`titlebar-height`) with the breadcrumbs, Settings, Minimize and Close (no `?`: no Help page); then the area list (`nav-width`), with the search as its header, and the content pane side by side with a `space-4` gap; then the help line (`footer-height`).
 - **Breadcrumbs**: `CHEATS & TOOLS » <area> » <page>` in `t-title`, as Mods Config's: the last crumb `green`, the others `green-muted` and pressable. Favorites, the one area with one page, has no page crumb. A page under a page adds its name as a fourth crumb.
 - **Front page** (`FrontPage`): where the panel opens, every time. The first breadcrumb opens it from any page. It lists what is on, each with Turn off, the last action with Rerun, what was spawned, each spawn with Remove, and the named saves with Save and Load.
 - **Back** goes from a page under a page to the page it is under, from a page to its area's first page, from there to the front page, and from the front page closes the panel.

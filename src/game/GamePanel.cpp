@@ -76,12 +76,21 @@ namespace
 namespace cheats_tools
 {
     /**
-     * Hosts the panel's content, whose Minimize and Close are asked of the frame update.
+     * Hosts the panel's content, whose Settings, Minimize and Close are asked of the frame update.
      */
     GamePanel::GamePanel(ui::ToolPanel& content)
         : _content(content)
     {
-        _content.setActions({
+        _content.setActions(panelActions(false));
+    }
+
+    /**
+     * What the panel's title bar and front page ask of the game, each press acted on in the frame update. With
+     * `settings`, the title bar's Settings too, given only once Mods Config is connected, so a game without it shows none.
+     */
+    ui::PanelActions GamePanel::panelActions(const bool settings)
+    {
+        return {
             .minimize =
                 [this] {
                     _minimizeRequested = true;
@@ -90,6 +99,10 @@ namespace cheats_tools
                 [this] {
                     _closeRequested = true;
                 },
+            .openSettings = settings ? std::function<void()>([this] {
+                _settingsRequested = true;
+            })
+                                     : nullptr,
             .spawnStates = areas::actors::spawnStates,
 #ifndef ENABLE_FALLOUT_VR
             // on flat the mouse drags the gap beside the area list, and the width it leaves is kept
@@ -98,7 +111,7 @@ namespace cheats_tools
                     g_config.saveAreaListWidth(width / imgui::CANVAS_PIXELS_PER_UNIT);
                 },
 #endif
-        });
+        };
     }
 
     /**
@@ -113,6 +126,7 @@ namespace cheats_tools
     {
         using namespace mods_config::api;
         auto& client = ModsConfigFO4Client::get();
+        _content.setActions(panelActions(client.isConnected()));
         const bool tokens = client.apiVersion() >= 3;
         const auto entryText = [tokens](const std::string_view key) {
             return tokens ? "$" + std::string(key) : common::text(key);
@@ -204,6 +218,14 @@ namespace cheats_tools
         if (std::exchange(_restoreRequested, false)) {
             setMinimized(false);
         }
+        // the mod's page in Mods Config, the panel minimized as it was left, so the quick launch brings it back there
+        if (std::exchange(_settingsRequested, false) && !_minimized) {
+            if (mods_config::api::ModsConfigFO4Client::get().openMenu()) {
+                setMinimized(true);
+            } else {
+                logger::warn("Mods Config did not open the mod's page");
+            }
+        }
         if (_minimized) {
             return;
         }
@@ -259,7 +281,7 @@ namespace cheats_tools
         _surface.close();
         _open = false;
         _minimized = false;
-        _closeRequested = _minimizeRequested = _restoreRequested = false;
+        _closeRequested = _minimizeRequested = _restoreRequested = _settingsRequested = false;
     }
 
     /**
