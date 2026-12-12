@@ -296,7 +296,7 @@ Done when: any companion is brought to the player or gone to, and any vendor gon
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M101 | Checked from devbench: the companion with the player, the cheats on that actor, the affinity talk queued, Bring, a temporary vendor's reference from afar; devbench's `companions` | done (the vendor's reference with M103) |
+| M101 | Checked from devbench: the companion with the player, the cheats on that actor, the affinity talk queued, Bring, a temporary vendor's reference from afar; devbench's `companions` | done |
 | F30 | FO4-CommonLib: the quest's aliased handles, `MoveTo` and the relationship rank set at their VR addresses, tagged `// VR: tested` | done |
 | M102 | Actors » Companions: `Companions.toml`, With you, the companion's cheats and next affinity talk, Bring and Go; unit tests for the file | done |
-| M103 | Actors » Vendors: `Vendors.toml` with each vendor's editor place, Go and Bring; unit tests for the file | done (not yet tried in the game) |
+| M103 | Actors » Vendors: `Vendors.toml` with each vendor's editor place, Go and Bring; unit tests for the file | done |

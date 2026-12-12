@@ -31,8 +31,8 @@ namespace
     }
 
     /**
-     * The actor a vendor's reference is, while it is in memory: most vendors' references are temporary, there only
-     * while their cell is loaded.
+     * The actor a vendor's reference is, while it is in memory: a reference that is not persistent, as Opal's, is
+     * there only while its cell is loaded.
      */
     RE::Actor* actorOf(const cheats_tools::actions::FormRef& ref)
     {

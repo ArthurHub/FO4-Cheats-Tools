@@ -65,7 +65,7 @@ What each milestone holds:
 | 14b | Storage | Dropped: no vanilla container can be the storage ([phase 2's plan](mod-plan-phase-2.md#milestone-14b-storage-dropped)) | dropped |
 | 14c | Survival | The Survival rules set and kept across loads as the config has them, cell respawn in days, and Survival allowed again in a save that left it | done |
 | 14d | Workshops | Settlers and workbenches placed in the settlement the player is in, and taken out of it; the workshop actions on it; workbenches anywhere; every workshop unlock | done |
-| 14e | Companions and vendors | Every companion brought or gone to, every vendor gone to; the companion's cheats and its next affinity talk | todo |
+| 14e | Companions and vendors | Every companion brought or gone to, every vendor gone to; the companion's cheats and its next affinity talk | done |
 
 - Milestone 11 starts with the hook and perfect stealth alone, tried in the headset. If the hook does not hold, the cheats that need it are not carried, and the milestone keeps the others.
 - Milestones 14a to 14e hold only what general features carry; they are one milestone split in five, so phase 3 keeps its numbers. What Cheat Terminal does with one script per action (the DLC's own actions, the quest and companion fixes, custom companions, workshop clean-up) is not built. The Survival rules, affinity and the workshop actions run through vanilla forms and scripts ([How the cheats work](features.md#how-the-cheats-work)).
