@@ -1435,6 +1435,56 @@ $area.actors	Actors
 $area.actors.help	NPCs of the load order, to spawn beside you as allies, as foes or as their records have them.
 $page.actors.spawn	Spawn
 $page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you as allies, as foes or as their records have them. The front page lists each spawn, with Remove. A search finds an NPC by name.
+$page.actors.companions	Companions
+$page.actors.companions.help	The companion with you, their cheats and their next affinity talk, then every companion of Companions.toml, to bring in front of you or to go to.
+$action.companion.infiniteAmmo	Infinite ammo
+$action.companion.infiniteAmmo.help	Your companion fires without spending ammo. It stays on them while it is on, even after another companion joins you; a load turns it off.
+$action.companion.infiniteCarryWeight	Infinite carry weight
+$action.companion.infiniteCarryWeight.help	Your companion carries anything you give them. It stays on them while it is on, even after another companion joins you; a load turns it off.
+$action.companion.powerArmorNeverBreaks	Power armor never breaks
+$action.companion.powerArmorNeverBreaks.help	The power armor your companion wears takes no damage. It stays on them while it is on, even after another companion joins you; a load turns it off.
+$action.companion.nextAffinity	Next affinity talk
+$action.companion.nextAffinity.button	Unlock
+$action.companion.nextAffinity.help	Raises your companion's affinity to their next talk, which they bring up soon after, while you are near.
+$action.actor.bring	Bring
+$action.actor.bring.button	Bring
+$action.actor.bring.help	Brings the companion in front of you. They may walk back to where their own routine sends them, as a dismissed companion goes home.
+$action.actor.goTo	Go to
+$action.actor.goTo.button	Go
+$action.actor.goTo.help	Takes you to the companion; the panel minimizes.
+$companions.withYou	With you
+$companions.withYou.none	None
+$companions.withYou.both	{} and {}
+$companions.withYou.help	The companion with you, whom Your companion acts on.
+$companions.none	No companion is with you.
+$companions.dead	This companion is dead.
+$companions.disabled	This companion is not in the world now.
+$companions.missing	This companion is not in the game.
+$companions.yourCompanion	Your companion
+$companions.yourCompanion.help	The cheats and the next affinity talk of the companion with you.
+$companions.yourCompanion.helpFolded	The cheats and the next affinity talk of the companion with you. Press to show them.
+$companions.list	Companions
+$companions.list.help	Every companion of Companions.toml, yours to extend, with Bring and Go.
+$companions.list.helpFolded	Every companion of Companions.toml, yours to extend, with Bring and Go. Press to show them.
+$companions.notLoaded.one	{} companion of Companions.toml is not in the load order.
+$companions.notLoaded.other	{} companions of Companions.toml are not in the load order.
+$companions.empty	Companions.toml lists no companion.
+$companions.tag.withYou	With you
+$companions.row.help	Bring moves them in front of you, though their own routine may walk them back; Go moves you to them, and the panel minimizes. From {}.
+$companions.cheat.on	{} on for {}.
+$companions.cheat.off	{} off.
+$companions.cheat.onName	{}: {}
+$companions.affinity.friend	Friend
+$companions.affinity.admiration	Admiration
+$companions.affinity.confidant	Confidant
+$companions.affinity.infatuation	Infatuation
+$companions.affinity.next	Affinity {}; Unlock raises it to {}, {}.
+$companions.affinity.lastHelp	Affinity {}: past their last talk.
+$companions.affinity.last	{} is past their last affinity talk.
+$companions.affinity.done	{}'s affinity is {} now, {}: their talk comes up soon.
+$companions.brought	{} brought to you.
+$companions.goneTo	Going to {}.
+$companions.noPlace	{} is in no cell to go to.
 $actors.notReadYet	The NPCs are read once a game is loaded.
 $actors.nothingHere	This source has no NPCs of this type.
 $actors.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.

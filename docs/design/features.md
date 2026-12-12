@@ -136,9 +136,9 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Teleport companions | Each vanilla and DLC companion comes to the player, or the player goes to it; the list as data, `Companions.toml` | CT | 14e |
-| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, held on the companion they were turned on for, taken off before a save. No essential: the Followers quest's alias makes a companion essential | CT | 14e |
-| Companion affinity | The next affinity dialogue unlocked. A companion's SPECIAL, height and speed are the actor page's, for any actor (milestone 18) | CT | 14e |
+| Teleport companions | Each vanilla and DLC companion comes to the player, or the player goes to it; the list as data, `Companions.toml` | CT | 14e ✓ |
+| Companion cheats | Infinite ammo, infinite carry weight, power armor never breaks, held on the companion they were turned on for, taken off before a save. No essential: the Followers quest's alias makes a companion essential | CT | 14e ✓ |
+| Companion affinity | The next affinity dialogue unlocked. A companion's SPECIAL, height and speed are the actor page's, for any actor (milestone 18) | CT | 14e ✓ |
 | Teleport vendors | Cheat Terminal's named vendors, the list as data, `Vendors.toml`, by place: the player goes to a vendor, to its editor place where its reference is not in memory, and brings one whose reference is | CT | 14e |
 
 ## World

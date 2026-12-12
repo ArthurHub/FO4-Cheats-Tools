@@ -572,12 +572,13 @@ namespace cheats_tools::areas::navigation
 
     /**
      * Queues the player's move to a reference, at its position and facing its rotation, in its cell's worldspace or in
-     * its interior, as the console's moveto; false where it has no cell.
+     * its interior, as the console's moveto; false where it has no cell. A persistent reference outside the loaded
+     * cells has no parent cell: the cell it is saved in is taken then, its worldspace's persistent cell for an exterior.
      */
     bool moveToReference(RE::TESObjectREFR& reference)
     {
         const auto player = loadedPlayer();
-        const auto cell = reference.parentCell;
+        const auto cell = reference.parentCell ? reference.parentCell : reference.GetSaveParentCell();
         if (!player || !cell) {
             return false;
         }

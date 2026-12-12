@@ -2,6 +2,8 @@
 
 #include "ActorActions.h"
 #include "CommonNpcs.h"
+#include "CompanionActions.h"
+#include "CompanionsFile.h"
 #include "Config.h"
 #include "tool/DevBenchTool.h"
 
@@ -14,6 +16,15 @@ namespace cheats_tools::areas::actors
         : AreaModule(context)
     {
         registerActorActions(context.registry, modFolder() / COMMON_NPCS_FILE, context.tracker.spawns());
+        registerCompanionActions(context.registry, modFolder() / COMPANIONS_FILE);
+        _companionsView = std::make_shared<CompanionsView>(CompanionsHost{ .withYou = withYouText,
+            .yourCompanion = yourCompanion,
+            .cheatOn = companionCheatOn,
+            .companions = companionList,
+            .reload = reloadCompanions,
+            .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                _context.panel.runRow(actionId, params, std::move(onResult));
+            } });
         _spawnView = std::make_shared<NpcSpawnView>(NpcSpawnHost{ .index = []() -> const cheats_tools::actors::NpcIndex* {
                                                                      return npcIndex();
                                                                  },
@@ -40,11 +51,11 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * Actors: Spawn, its view.
+     * Actors: Spawn and Companions, their views.
      */
     ui::Area ActorsModule::panelArea() const
     {
-        return { .id = "actors", .pages = { { .id = "spawn", .view = _spawnView } } };
+        return { .id = "actors", .pages = { { .id = "spawn", .view = _spawnView }, { .id = "companions", .view = _companionsView } } };
     }
 
     /**
@@ -85,6 +96,18 @@ namespace cheats_tools::areas::actors
             .handler = [](const nlohmann::json&) {
                 return readSpawned();
             } });
+        tool.addQuery({ .name = "companions",
+            .summary = "companions reads the companion with the player and the Companions list, brought with run actor.bring and gone to with run actor.goTo",
+            .description = "the companion with the player as each route finds it: route (followers: the Followers quest's Companion and DogmeatCompanion "
+                           "aliases; teammates: the player's teammates among the actors processed; none), companion, dogmeat and teammates, each its "
+                           "formId, name, teammate, lifeState, disabled, affinity (CA_Affinity), wantsToTalk (CA_WantsToTalk), meters, keywords "
+                           "(dontUseAmmo, preventArmorDamage) and carryWeight; withYou (as the page says it); held, each companion cheat on and its "
+                           "actor, name and whether the mod changed the actor (applied); saving; and companions, each entry of Companions.toml of a "
+                           "loaded plugin, its name, plugin, localId (the form actor.bring and actor.goTo take as actor), inMemory, withYou, why (why "
+                           "Bring and Go cannot run) and actor; notLoaded (entries of plugins not loaded) and error",
+            .handler = [](const nlohmann::json&) {
+                return readCompanionsQuery();
+            } });
     }
 
     /**
@@ -109,6 +132,7 @@ namespace cheats_tools::areas::actors
     void ActorsModule::onSessionLoaded()
     {
         actors::onSessionLoaded();
+        onCompanionsSessionLoaded();
     }
 
     /**
@@ -117,5 +141,21 @@ namespace cheats_tools::areas::actors
     void ActorsModule::onFrameUpdate()
     {
         actors::onFrameUpdate();
+    }
+
+    /**
+     * Before a save is written: the companion cheats' changes taken off their actors.
+     */
+    void ActorsModule::onGameSaving()
+    {
+        onCompanionsGameSaving();
+    }
+
+    /**
+     * After the save: the companion cheats' changes put back.
+     */
+    void ActorsModule::onGameSaved()
+    {
+        onCompanionsGameSaved();
     }
 }

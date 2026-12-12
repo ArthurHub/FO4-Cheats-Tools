@@ -1,0 +1,94 @@
+# Companions: the companions of Actors » Companions, each to bring to you or go to. The file is read again each time the
+# page opens.
+#
+# name   - the companion's name, as the page shows it
+# plugin - the plugin the companion is from, its file name
+# form   - the form ID of the companion's reference (not its NPC record) within the plugin: without the plugin's
+#          load-order index (0x002F1F for Piper in Fallout4.esm, 0x800 for a light plugin's first form)
+#
+# The companions are listed in the order of this file. A companion of a plugin that is not loaded is left out. An entry
+# without a name, a plugin or a form is left out.
+#
+# This file is written with the shipped companions once, when it is missing. To get the companions of a newer version,
+# press Add new shipped entries under Lists on the mod's page in Mods Config, which adds the companions this file has no
+# name of after yours, or Restore the shipped lists, which writes it as shipped and keeps yours as Companions.toml.bak.
+
+[[companion]]
+name = "Cait"
+plugin = "Fallout4.esm"
+form = 0x079305 # CompanionCait
+
+[[companion]]
+name = "Codsworth"
+plugin = "Fallout4.esm"
+form = 0x01CA7D # Codsworth
+
+[[companion]]
+name = "Curie"
+plugin = "Fallout4.esm"
+form = 0x102249 # CompanionCurie
+
+[[companion]]
+name = "Paladin Danse"
+plugin = "Fallout4.esm"
+form = 0x05DE4D # BoSPaladinDanse
+
+[[companion]]
+name = "Deacon"
+plugin = "Fallout4.esm"
+form = 0x050976 # CompanionDeacon
+
+[[companion]]
+name = "Dogmeat"
+plugin = "Fallout4.esm"
+form = 0x01D162 # Dogmeat
+
+[[companion]]
+name = "John Hancock"
+plugin = "Fallout4.esm"
+form = 0x022615 # Hancock
+
+[[companion]]
+name = "Robert Joseph MacCready"
+plugin = "Fallout4.esm"
+form = 0x02A8A7 # CompanionMacCready
+
+[[companion]]
+name = "Nick Valentine"
+plugin = "Fallout4.esm"
+form = 0x002F25 # CompanionNickValentine
+
+[[companion]]
+name = "Piper"
+plugin = "Fallout4.esm"
+form = 0x002F1F # CompanionPiper
+
+[[companion]]
+name = "Preston Garvey"
+plugin = "Fallout4.esm"
+form = 0x01A4D7 # PrestonGarvey
+
+[[companion]]
+name = "Strong"
+plugin = "Fallout4.esm"
+form = 0x03F2BB # CompanionStrong
+
+[[companion]]
+name = "X6-88"
+plugin = "Fallout4.esm"
+form = 0x0E210A # CompanionX6-88
+
+[[companion]]
+name = "Ada"
+plugin = "DLCRobot.esm"
+form = 0x00FF12 # DLC01Ada
+
+[[companion]]
+name = "Old Longfellow"
+plugin = "DLCCoast.esm"
+form = 0x014602 # DLC03_CompanionOldLongfellow
+
+[[companion]]
+name = "Gage"
+plugin = "DLCNukaWorld.esm"
+form = 0x00A5B1 # DLC04Gage

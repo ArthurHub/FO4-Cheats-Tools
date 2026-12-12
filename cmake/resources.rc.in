@@ -6,6 +6,7 @@
 #define IDR_KITS 104
 #define IDR_COMMON_NPCS 105
 #define IDR_REPUTATION 106
+#define IDR_COMPANIONS 107
 
 IDR_CONFIG RCDATA "@ROOT_DIR@/data/config/CheatsToolsFO4.toml"
 
@@ -20,3 +21,6 @@ IDR_COMMON_NPCS RCDATA "@ROOT_DIR@/data/config/CommonNpcs.toml"
 
 // The factions written on the first run, the rows of Player » Reputation
 IDR_REPUTATION RCDATA "@ROOT_DIR@/data/config/Reputation.toml"
+
+// The companions written on the first run, the list of Actors » Companions
+IDR_COMPANIONS RCDATA "@ROOT_DIR@/data/config/Companions.toml"

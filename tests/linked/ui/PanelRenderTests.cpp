@@ -18,6 +18,8 @@
 #include "TestRender.h"
 #include "actors/NpcIndex.h"
 #include "areas/Areas.h"
+#include "areas/actors/CompanionsFile.h"
+#include "areas/actors/CompanionsView.h"
 #include "areas/actors/NpcSpawnView.h"
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SavesView.h"
@@ -1485,6 +1487,59 @@ TEST_CASE("Panel render: Player » Reputation, the shipped factions, the ray on 
         }
     }
     WARN("Saved " << test_render::saveRender("player-reputation"));
+}
+
+TEST_CASE("Panel render: Actors » Companions, Piper with you and Infinite ammo on, the list open, the ray on Cait", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_COMPANIONS);
+    REQUIRE(defaults);
+    const auto read = areas::actors::parseCompanions(*defaults);
+    areas::actors::CompanionList list;
+    for (const auto& entry : read.companions) {
+        const actions::FormRef actor{ .plugin = entry.plugin, .localId = entry.localId };
+        list.companions.push_back(
+            { .name = entry.name, .actor = actor, .withYou = entry.name == "Piper", .why = entry.name == "X6-88" ? common::text("companions.disabled") : std::string() });
+    }
+    const actions::FormRef piper{ .plugin = "Fallout4.esm", .localId = 0x2F1F };
+    const auto view = std::make_shared<areas::actors::CompanionsView>(areas::actors::CompanionsHost{ .withYou =
+                                                                                                         [] {
+                                                                                                             return std::string("Piper");
+                                                                                                         },
+        .yourCompanion =
+            [&piper] {
+                return std::optional<areas::actors::YourCompanion>(areas::actors::YourCompanion{ .actor = piper,
+                    .name = "Piper",
+                    .affinity = common::formatText("companions.affinity.next", 320, 500, "Admiration"),
+                    .canUnlock = true });
+            },
+        .cheatOn =
+            [](const std::string& actionId, const actions::FormRef&) {
+                return actionId == areas::actors::COMPANION_INFINITE_AMMO;
+            },
+        .companions =
+            [&list] {
+                return list;
+            },
+        .run =
+            [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
+                onResult(actions::ActionResult::done(""));
+            } });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" }, { .id = "companions", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 1);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pressTarget(panel, "row", "section:companions");
+    test_panel::drawFrames(panel, 3);
+    if (const auto at = test_panel::targetAt("row", "companion:Fallout4.esm:0x79305")) {
+        for (int frame = 0; frame < 3; ++frame) {
+            test_panel::drawFrame(panel, ImVec2(at->x - 150.0f, at->y));
+        }
+    }
+    WARN("Saved " << test_render::saveRender("actors-companions"));
 }
 
 TEST_CASE("Panel render: the confirmation, Cancel and the verb, the ray on Cancel", "[.render]")
