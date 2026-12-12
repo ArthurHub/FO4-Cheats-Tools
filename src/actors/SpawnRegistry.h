@@ -17,12 +17,15 @@ namespace cheats_tools::actors
     inline constexpr auto REMOVE_SPAWNED_ACTION = "actors.removeSpawned";
 
     /**
-     * What a spawn placed: NPCs (Actors » Spawn), or a power armor frame with its set (Items » Power armor).
+     * What a spawn placed: NPCs (Actors » Spawn), a power armor frame with its set (Items » Power armor), settlers given
+     * to a settlement or a workbench (World » Workshops).
      */
     enum class SpawnKind : std::uint8_t
     {
         Npc,
-        PowerArmor
+        PowerArmor,
+        Settler,
+        Workbench
     };
 
     /**

@@ -7,7 +7,11 @@
 #include "Quests.h"
 #include "SurvivalActions.h"
 #include "WeatherActions.h"
+#include "WorkshopActions.h"
+#include "Workshops.h"
+#include "WorkshopsView.h"
 #include "WorldActions.h"
+#include "areas/actors/ActorActions.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
@@ -46,6 +50,14 @@ namespace cheats_tools::areas::world
         registerWeatherActions(context.registry);
         registerDifficultyActions(context.registry, context.tracker.settings());
         registerSurvivalActions(context.registry);
+        registerWorkshopActions(context.registry);
+        actors::setBeforeRemove([](const cheats_tools::actors::SpawnKind kind, RE::TESObjectREFR& reference) {
+            removeFromSettlement(kind == cheats_tools::actors::SpawnKind::Settler, reference);
+        });
+        _workshopsView = std::make_shared<WorkshopsView>([]() -> std::optional<std::string> {
+            const auto workshop = settlementWorkshop();
+            return workshop ? std::optional(settlementName(*workshop)) : std::nullopt;
+        });
         registerQuestActions(context.registry);
         _weatherView = std::make_shared<WeatherView>(WeatherHost{ .list =
                                                                       [] {
@@ -131,6 +143,18 @@ namespace cheats_tools::areas::world
         survivalRows.push_back(ui::PageRow{ .actionId = CELL_RESPAWN_DAYS, .section = "respawn" });
         survivalRows.push_back(ui::PageRow{ .actionId = CLEARED_CELL_RESPAWN_DAYS, .section = "respawn" });
         survivalRows.push_back(ui::PageRow{ .actionId = ALLOW_SURVIVAL_AGAIN, .section = "mode" });
+        std::vector<ui::PageRow> workshopRows;
+        for (const auto& settler : SETTLERS) {
+            workshopRows.push_back({ .actionId = settlerActionId(settler), .section = "settlers", .stops = { 1, 2, 3, 5, 10 } });
+        }
+        for (const auto& bench : BENCHES) {
+            workshopRows.push_back({ .actionId = benchActionId(bench), .section = "benches" });
+        }
+        for (const auto* id : { HALVE_BUILD_SIZE, DOUBLE_BUILD_SIZE, HAPPINESS, REPAIR }) {
+            workshopRows.push_back({ .actionId = id, .section = "actions" });
+        }
+        workshopRows.push_back({ .actionId = COMPONENTS, .section = "actions", .stops = { 100, 250, 500, 1000 } });
+        workshopRows.push_back({ .actionId = UNLOCKS, .section = "actions" });
         return { .id = "world",
             .pages = { { .id = "time",
                            .rows = { ui::PageRow{ .actionId = HOUR, .section = "date" },
@@ -142,6 +166,7 @@ namespace cheats_tools::areas::world
                 { .id = "weather", .view = _weatherView },
                 { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } },
                 { .id = "survival", .rows = std::move(survivalRows) },
+                { .id = "workshops", .rows = std::move(workshopRows), .view = _workshopsView, .foldingSections = true, .openAtFirst = { "actions" } },
                 { .id = "quests", .view = _questsView } } };
     }
 
@@ -185,6 +210,15 @@ namespace cheats_tools::areas::world
                            "engine's hours and the multiplier globals) and survivalDenied (the game's lock on Survival, 0 for none)",
             .handler = [](const nlohmann::json&) {
                 return readWorld();
+            } });
+        tool.addQuery({ .name = "workshops",
+            .summary = "workshops reads the settlement the player is in",
+            .description = "the settlement the player is in, as the engine finds its workshop (null outside one): settlement (its name), workshop "
+                           "(the workshop reference's form ID), buildSize (WorkshopMaxTriangles and WorkshopMaxDraws, now and base), happiness, resources "
+                           "and damaged (how many resource objects are linked to the workshop, and of those damaged), resourceObjects (each its formId, "
+                           "name and damaged) and resourceValues (how many actor values are workshop resources)",
+            .handler = [](const nlohmann::json&) {
+                return readWorkshops();
             } });
         tool.addQuery({ .name = "weathers",
             .summary = "weathers lists the load order's weathers, set with run world.setWeather",

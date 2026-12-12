@@ -29,4 +29,5 @@ namespace cheats_tools::areas::actors
     nlohmann::json readSpawned();
     cheats_tools::actors::SpawnStates spawnStates(const cheats_tools::actors::Spawn& spawn);
     int addPlaced(cheats_tools::actors::Spawn spawn, const std::vector<RE::ObjectRefHandle>& placed);
+    void setBeforeRemove(std::function<void(cheats_tools::actors::SpawnKind kind, RE::TESObjectREFR& reference)> beforeRemove);
 }

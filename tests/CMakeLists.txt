@@ -216,6 +216,9 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/world/WeatherView.cpp
   ${SOURCE_DIR}/areas/world/WorldActions.cpp
   ${SOURCE_DIR}/areas/world/WorldModule.cpp
+  ${SOURCE_DIR}/areas/world/Workshops.cpp
+  ${SOURCE_DIR}/areas/world/WorkshopActions.cpp
+  ${SOURCE_DIR}/areas/world/WorkshopsView.cpp
   ${SOURCE_DIR}/debugviews/HitLog.cpp
   ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp

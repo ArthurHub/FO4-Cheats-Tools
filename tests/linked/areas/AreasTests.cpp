@@ -21,6 +21,7 @@
 #include "areas/world/DifficultyActions.h"
 #include "areas/world/SurvivalActions.h"
 #include "areas/world/WeatherActions.h"
+#include "areas/world/WorkshopActions.h"
 #include "areas/world/WorldActions.h"
 #include "tool/DevBenchTool.h"
 
@@ -125,8 +126,8 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
         std::vector<std::string> pages;
         for (const auto& page : area.pages) {
             pages.push_back(page.id);
-            // a page is its rows or its view
-            CHECK((page.view != nullptr) == page.rows.empty());
+            // a page is its rows, its view, or a view above its rows (World » Workshops' settlement line)
+            CHECK((page.view != nullptr || !page.rows.empty()));
         }
         listed.emplace_back(area.id, std::move(pages));
         // Favorites alone is an area of one page
@@ -136,7 +137,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "items", { "browser", "mods", "powerArmor", "kits", "bulk" } },
                         { "player", { "cheats", "character", "perks", "reputation" } },
                         { "navigation", { "markers", "bookmarks", "testCells" } },
-                        { "world", { "time", "weather", "difficulty", "survival", "quests" } },
+                        { "world", { "time", "weather", "difficulty", "survival", "workshops", "quests" } },
                         { "actors", { "spawn" } },
                         { "developer", { "console", "checkpoints", "debugViews", "damage" } } });
 }
@@ -163,6 +164,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "markers",
                                    "position",
                                    "world",
+                                   "workshops",
                                    "weathers",
                                    "quests",
                                    "npcs",
@@ -296,6 +298,27 @@ TEST_CASE("Areas: World's Survival page has the rules as toggles, cell respawn, 
     const auto& allow = *made.registry.find(areas::world::ALLOW_SURVIVAL_AGAIN);
     CHECK(allow.actionClass == actions::ActionClass::Destructive);
     CHECK(ui::rowKindOf(allow) == ui::RowKind::Action);
+}
+
+TEST_CASE("Areas: World's Workshops page has the settlement's line, then the settlers, the workbenches and the actions in folding sections")
+{
+    const Modules made;
+    const auto shown = made.areas();
+    const auto& workshops = areaOf(shown, "world").pages[4];
+    CHECK(workshops.id == "workshops");
+    CHECK(workshops.view);
+    CHECK(workshops.foldingSections);
+    CHECK(workshops.openAtFirst == std::vector<std::string>{ "actions" });
+    REQUIRE(workshops.rows.size() == areas::world::SETTLERS.size() + areas::world::BENCHES.size() + 6);
+    CHECK(workshops.rows[0].actionId == areas::world::settlerActionId(areas::world::SETTLERS[0]));
+    CHECK(workshops.rows[0].section == "settlers");
+    CHECK(workshops.rows[0].stops == std::vector<int>{ 1, 2, 3, 5, 10 });
+    CHECK(workshops.rows[areas::world::SETTLERS.size()].section == "benches");
+    CHECK(workshops.rows.back().actionId == areas::world::UNLOCKS);
+    CHECK(workshops.rows.back().section == "actions");
+    for (const auto& row : workshops.rows) {
+        CHECK(ui::rowKindOf(*made.registry.find(row.actionId)) == ui::RowKind::Action);
+    }
 }
 
 TEST_CASE("Areas: World's Difficulty page has the difficulty and the damage multipliers, with no section")

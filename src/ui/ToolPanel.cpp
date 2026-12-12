@@ -557,8 +557,10 @@ namespace cheats_tools::ui
         for (const auto& spawn : spawns) {
             const auto key = std::format("frontPage.spawn.{}", spawn.number);
             const auto left = static_cast<int>(spawn.references.size());
-            const auto label = spawn.kind == actors::SpawnKind::PowerArmor
-                                   ? spawn.name
+            const auto counted = left == spawn.count ? std::to_string(left) : common::formatText("frontPage.spawnLeft", left, spawn.count);
+            const auto label = spawn.kind == actors::SpawnKind::PowerArmor || spawn.kind == actors::SpawnKind::Workbench ? spawn.name
+                               : spawn.kind == actors::SpawnKind::Settler
+                                   ? common::formatText("frontPage.settlerRow", spawn.name, counted)
                                    : common::formatText("frontPage.spawnRow",
                                          spawn.name,
                                          left == spawn.count ? std::to_string(left) : common::formatText("frontPage.spawnLeft", left, spawn.count),
@@ -593,7 +595,7 @@ namespace cheats_tools::ui
      */
     std::string ToolPanel::spawnHelp(const actors::Spawn& spawn) const
     {
-        if (spawn.kind == actors::SpawnKind::PowerArmor) {
+        if (spawn.kind == actors::SpawnKind::PowerArmor || spawn.kind == actors::SpawnKind::Workbench) {
             auto help = spawn.where.empty() ? common::formatText("frontPage.placedWhen", spawn.when) : common::formatText("frontPage.placedWhenWhere", spawn.when, spawn.where);
             if (_actions.spawnStates) {
                 const auto states = _actions.spawnStates(spawn);
@@ -603,7 +605,7 @@ namespace cheats_tools::ui
                     help += " " + common::formatText("frontPage.spawnDistance", static_cast<int>(*states.nearestMeters + 0.5f));
                 }
             }
-            return help + " " + common::text("frontPage.frameRemoveHelp");
+            return help + " " + common::text(spawn.kind == actors::SpawnKind::Workbench ? "frontPage.benchRemoveHelp" : "frontPage.frameRemoveHelp");
         }
         auto help = spawn.where.empty() ? common::formatText("frontPage.spawnWhen", spawn.when) : common::formatText("frontPage.spawnWhenWhere", spawn.when, spawn.where);
         if (_actions.spawnStates) {
@@ -622,7 +624,7 @@ namespace cheats_tools::ui
                 help += " " + common::formatText("frontPage.spawnNearest", static_cast<int>(*states.nearestMeters + 0.5f));
             }
         }
-        return help + " " + common::text("frontPage.spawnRemoveHelp");
+        return help + " " + common::text(spawn.kind == actors::SpawnKind::Settler ? "frontPage.settlerRemoveHelp" : "frontPage.spawnRemoveHelp");
     }
 
     /**
@@ -703,9 +705,9 @@ namespace cheats_tools::ui
                 const auto buttonKey = key + ".button";
                 const auto buttonText = common::Texts::get().has(buttonKey) ? common::text(buttonKey) : runText;
                 const bool hasAmount = !pageRow.stops.empty();
-                // an action of no parameters (but a destructive one's confirm) says why it cannot run now, as a switch does: the row is disabled with it
+                // an action of no parameters but an amount (and a destructive one's confirm) says why it cannot run now, as a switch does: the row is disabled with it
                 const bool noParams = std::ranges::all_of(action->params, [](const actions::ParamDef& param) {
-                    return param.name == "confirm";
+                    return param.name == "confirm" || param.name == "count";
                 });
                 const auto whyNot = action->check && noParams ? action->check(actions::Params{}) : std::string();
                 auto& stop = _rowStops[action->id];

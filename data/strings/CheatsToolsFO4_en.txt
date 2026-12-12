@@ -878,6 +878,140 @@ $survival.allow.inSurvival	Not available: this save is in Survival already.
 $survival.allow.notLocked	Not available: this save can pick Survival in the difficulty menu already.
 $survival.allow.done	Survival allowed again: pick it in the game's difficulty menu.
 $survival.allow.failed	Not changed: the game still locks this save out of Survival.
+$page.world.workshops	Workshops
+$page.world.workshops.help	The settlement you are in: settlers given to it, workbenches placed in it, and its actions. Every workshop unlock works anywhere.
+$page.world.workshops.settlers	Settlers
+$page.world.workshops.benches	Workbenches
+$page.world.workshops.actions	Actions
+$page.world.workshops.section.help.one	{} row. A press folds the section.
+$page.world.workshops.section.help.other	{} rows. A press folds the section.
+$page.world.workshops.section.helpFolded.one	{} row, folded. A press opens the section.
+$page.world.workshops.section.helpFolded.other	{} rows, folded. A press opens the section.
+$workshop.settlement	Settlement
+$workshop.settlement.none	None: not in a settlement
+$workshop.settlement.help	The settlement you are in, which the rows act on.
+$workshop.notInSettlement	Not available: you are not in a settlement.
+$action.workshop.settler.random	Settler
+$action.workshop.settler.random.help	A settler, man or woman, from the game's list, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.random.button	Spawn {}
+$workshop.settler.random	Settler
+$action.workshop.settler.male	Settler, male
+$action.workshop.settler.male.help	A male settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.male.button	Spawn {}
+$workshop.settler.male	Settler, male
+$action.workshop.settler.female	Settler, female
+$action.workshop.settler.female.help	A female settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.female.button	Spawn {}
+$workshop.settler.female	Settler, female
+$action.workshop.settler.ghoulMale	Settler, ghoul male
+$action.workshop.settler.ghoulMale.help	A male ghoul settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.ghoulMale.button	Spawn {}
+$workshop.settler.ghoulMale	Settler, ghoul male
+$action.workshop.settler.ghoulFemale	Settler, ghoul female
+$action.workshop.settler.ghoulFemale.help	A female ghoul settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.ghoulFemale.button	Spawn {}
+$workshop.settler.ghoulFemale	Settler, ghoul female
+$action.workshop.settler.guard	Guard
+$action.workshop.settler.guard.help	A settlement guard, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.guard.button	Spawn {}
+$workshop.settler.guard	Guard
+$action.workshop.settler.minuteman	Minuteman
+$action.workshop.settler.minuteman.help	A Minuteman, man or woman, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.minuteman.button	Spawn {}
+$workshop.settler.minuteman	Minuteman
+$action.workshop.settler.minutemanMale	Minuteman, male
+$action.workshop.settler.minutemanMale.help	A male Minuteman, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.minutemanMale.button	Spawn {}
+$workshop.settler.minutemanMale	Minuteman, male
+$action.workshop.settler.minutemanFemale	Minuteman, female
+$action.workshop.settler.minutemanFemale.help	A female Minuteman, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.minutemanFemale.button	Spawn {}
+$workshop.settler.minutemanFemale	Minuteman, female
+$action.workshop.settler.brahmin	Brahmin
+$action.workshop.settler.brahmin.help	A brahmin, which works no job, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.brahmin.button	Spawn {}
+$workshop.settler.brahmin	Brahmin
+$action.workshop.settler.farHarbor	Far Harbor settler
+$action.workshop.settler.farHarbor.help	A Far Harbor settler (Far Harbor), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.farHarbor.button	Spawn {}
+$workshop.settler.farHarbor	Far Harbor settler
+$action.workshop.settler.vaultTec	Vault-Tec settler
+$action.workshop.settler.vaultTec.help	A Vault-Tec settler (Vault-Tec Workshop), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.vaultTec.button	Spawn {}
+$workshop.settler.vaultTec	Vault-Tec settler
+$action.workshop.settler.disciple	Disciple
+$action.workshop.settler.disciple.help	A Disciples raider, for a raider outpost (Nuka-World), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.disciple.button	Spawn {}
+$workshop.settler.disciple	Disciple
+$action.workshop.settler.operator	Operator
+$action.workshop.settler.operator.help	An Operators raider, for a raider outpost (Nuka-World), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.operator.button	Spawn {}
+$workshop.settler.operator	Operator
+$action.workshop.settler.pack	Pack
+$action.workshop.settler.pack.help	A Pack raider, for a raider outpost (Nuka-World), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.pack.button	Spawn {}
+$workshop.settler.pack	Pack
+$action.workshop.bench.weapons	Weapons workbench
+$action.workshop.bench.weapons.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.weapons.button	Place
+$workshop.bench.weapons	Weapons workbench
+$action.workshop.bench.armor	Armor workbench
+$action.workshop.bench.armor.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.armor.button	Place
+$workshop.bench.armor	Armor workbench
+$action.workshop.bench.powerArmor	Power armor station
+$action.workshop.bench.powerArmor.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.powerArmor.button	Place
+$workshop.bench.powerArmor	Power armor station
+$action.workshop.bench.chemistry	Chemistry station
+$action.workshop.bench.chemistry.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.chemistry.button	Place
+$workshop.bench.chemistry	Chemistry station
+$action.workshop.bench.cooking	Cooking station
+$action.workshop.bench.cooking.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.cooking.button	Place
+$workshop.bench.cooking	Cooking station
+$action.workshop.bench.caravan	Trade caravan post
+$action.workshop.bench.caravan.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. Only in a settlement. The front page lists it with Remove.
+$action.workshop.bench.caravan.button	Place
+$workshop.bench.caravan	Trade caravan post
+$action.workshop.halveBuildSize	Halve build size
+$action.workshop.halveBuildSize.help	Halves how much the settlement can hold. It stays in the save.
+$action.workshop.halveBuildSize.button	Halve
+$action.workshop.doubleBuildSize	Double build size
+$action.workshop.doubleBuildSize.help	Doubles how much the settlement can hold. It stays in the save.
+$action.workshop.doubleBuildSize.button	Double
+$action.workshop.happiness	Happiness to 100
+$action.workshop.happiness.help	Sets the settlement's happiness to 100, with no damage, no missing needs and no attack lately to bring it down. It stays in the save.
+$action.workshop.happiness.button	Set
+$action.workshop.repair	Damaged objects
+$action.workshop.repair.help	Repairs every damaged object of the settlement, as the workshop menu repairs one. It stays in the save.
+$action.workshop.repair.button	Repair
+$action.workshop.components	Every component
+$action.workshop.components.help	Adds that many of every component to the settlement's workbench. It stays in the save.
+$action.workshop.components.button	Add {}
+$action.workshop.unlocks	Every workshop unlock
+$action.workshop.unlocks.help	Unlocks every material and workshop item the game unlocks by a perk or a quest: power armor paints, the artillery, decorations. It works anywhere, and stays in the save.
+$action.workshop.unlocks.button	Add
+$workshop.settler.notLoaded	Not spawned: {} is from {}, which is not loaded.
+$workshop.settler.notPlaced	Not spawned: the game placed no {}.
+$workshop.settler.done.one	{} × {} spawned at {}.
+$workshop.settler.done.other	{} × {} spawned at {}.
+$workshop.bench.notPlaced	Not placed: the game placed no {}.
+$workshop.bench.done	Placed a {} at {}.
+$workshop.bench.doneOutside	Placed a {}: it is gone when this place unloads.
+$workshop.buildSize.halved	Build size halved at {}.
+$workshop.buildSize.doubled	Build size doubled at {}.
+$workshop.happiness.done	Happiness set to 100 at {}.
+$workshop.repair.done.one	Repaired {} damaged object at {}.
+$workshop.repair.done.other	Repaired {} damaged objects at {}.
+$workshop.components.done	Added {} of {} components to the workbench at {}.
+$workshop.unlocks.done	Every workshop unlock added.
+$frontPage.settlerRow	{} · {}
+$frontPage.settlerRemoveHelp	Remove takes them out of the settlement and away.
+$frontPage.benchRemoveHelp	Remove takes it out of the settlement and away.
+$actors.removeSpawned.benches.one	Removed {} workbench.
+$actors.removeSpawned.benches.other	Removed {} workbenches.
 $page.world.quests	Quests
 $page.world.quests.help	Every quest of the load order by status, with Open, which shows its stage, objectives and stages. A search finds quests by name, editor ID or form ID.
 $quests.notReadYet	The quests are read once a game is loaded.

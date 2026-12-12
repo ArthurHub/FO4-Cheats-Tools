@@ -39,6 +39,7 @@
 #include "areas/world/QuestPageView.h"
 #include "areas/world/QuestsView.h"
 #include "areas/world/WeatherView.h"
+#include "areas/world/WorkshopsView.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Rows.h"
@@ -945,6 +946,53 @@ TEST_CASE("Panel render: World » Survival in a Survival save, fast travel on, t
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("world-survival"));
+}
+
+TEST_CASE("Panel render: World » Workshops in Sanctuary Hills, Settlers and Actions open, the ray on a settler", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    std::vector<ui::PageRow> rows;
+    const auto add = [&](const std::string& id, const std::string& section, std::vector<int> stops, const bool count) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Persistent,
+            .params = count ? std::vector<actions::ParamDef>{ { .name = "count", .type = actions::ParamType::Int, .defaultValue = 1 } } : std::vector<actions::ParamDef>{},
+            .run = [](const actions::Params&) {
+                return actions::ActionResult::done("Done.");
+            } });
+        rows.push_back({ .actionId = id, .section = section, .stops = std::move(stops) });
+    };
+    for (const auto* id : { "random", "male", "female", "guard", "brahmin" }) {
+        add(std::string("workshop.settler.") + id, "settlers", { 1, 2, 3, 5, 10 }, true);
+    }
+    for (const auto* id : { "weapons", "armor", "caravan" }) {
+        add(std::string("workshop.bench.") + id, "benches", {}, false);
+    }
+    for (const auto* id : { "workshop.halveBuildSize", "workshop.doubleBuildSize", "workshop.happiness", "workshop.repair" }) {
+        add(id, "actions", {}, false);
+    }
+    add("workshop.components", "actions", { 100, 250, 500, 1000 }, true);
+    add("workshop.unlocks", "actions", {}, false);
+    const auto view = std::make_shared<areas::world::WorkshopsView>([]() -> std::optional<std::string> {
+        return std::string("Sanctuary Hills");
+    });
+    panel.setAreas({ { .id = "world",
+                         .pages = { { .id = "time" },
+                             { .id = "survival" },
+                             { .id = "workshops", .rows = rows, .view = view, .foldingSections = true, .openAtFirst = { "settlers", "actions" } },
+                             { .id = "quests" } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 2);
+    test_panel::drawFrames(panel, 3);
+    const auto at = test_panel::targetAt("row", "workshop.settler.male");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-workshops"));
 }
 
 TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on a quest", "[.render]")
