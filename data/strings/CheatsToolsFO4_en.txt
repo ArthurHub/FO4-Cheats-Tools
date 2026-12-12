@@ -1005,6 +1005,7 @@ $workshop.buildSize.doubled	Build size doubled at {}.
 $workshop.happiness.done	Happiness set to 100 at {}.
 $workshop.repair.done.one	Repaired {} damaged object at {}.
 $workshop.repair.done.other	Repaired {} damaged objects at {}.
+$workshop.repair.failed	The game is not ready to repair: nothing was repaired.
 $workshop.components.done	Added {} of {} components to the workbench at {}.
 $workshop.unlocks.done	Every workshop unlock added.
 $frontPage.settlerRow	{} · {}

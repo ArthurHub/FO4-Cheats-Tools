@@ -31,6 +31,9 @@ namespace
     // the days since the last attack to 99, the damage and missing ratings to 0
     constexpr std::array<std::uint32_t, 5> HAPPINESS_VALUES{ 0x00127238, 0x0012722C, 0x00129157, 0x00127242, 0x00127237 };
     constexpr std::uint32_t DAYS_SINCE_ATTACK = 0x00127239;
+    // a workshop actor's wounded flag, WorkshopParentScript's WorkshopActorWounded: an engine actor value, no record of
+    // Fallout4.esm, which HandleDeath sets and HandleRepair clears
+    constexpr std::uint32_t WORKSHOP_ACTOR_WOUNDED = 0x0000033B;
     constexpr std::array<std::uint32_t, 11>
         TROUBLE_VALUES{ 0x0012722F, 0x00127231, 0x00127230, 0x00127235, 0x00127234, 0x00127233, 0x00127232, 0x0012723C, 0x0012723D, 0x0012723B, 0x001E3272 };
     constexpr float FULL_HAPPINESS = 100.0f;
@@ -268,22 +271,40 @@ namespace
     }
 
     /**
-     * Repairs the settlement's damaged objects, as Cheat Terminal does: a workshop actor through its own script
-     * (workshopObjectActorScript.HandleRepair), any other through the engine's repair task, as Papyrus
-     * ObjectReference.Repair queues it.
+     * Repairs a workshop actor (a turret, a settler) as its workshopObjectActorScript.HandleRepair does, through the engine
+     * calls behind it: a dead one resurrected as Papyrus Actor.Resurrect does (its inventory reset, its 3D attached where
+     * it has it), its wounded flag cleared, then the engine's repair task.
+     */
+    void repairActor(RE::Actor& actor, RE::TaskQueueInterface& tasks)
+    {
+        if (actor.IsDead(false)) {
+            actor.Resurrect(true, actor.Get3D() != nullptr);
+        }
+        if (const auto wounded = valueOf(WORKSHOP_ACTOR_WOUNDED)) {
+            actor.SetActorValue(*wounded, 0.0f);
+        }
+        tasks.QueueWorkshopItemRepair(&actor);
+    }
+
+    /**
+     * Repairs the settlement's damaged objects, as Cheat Terminal does: a workshop actor as its script's HandleRepair
+     * does, any other through the engine's repair task, as Papyrus ObjectReference.Repair queues it.
      */
     ActionResult repair(const Params&)
     {
         return onSettlement([](RE::TESObjectREFR& workshop, const std::string& settlement) {
-            int repaired = 0;
             const auto tasks = RE::TaskQueueInterface::GetSingleton();
+            if (!tasks) {
+                return ActionResult::failed(common::text("workshop.repair.failed"));
+            }
+            int repaired = 0;
             for (const auto& [reference, damaged] : cheats_tools::areas::world::workshopResources(workshop)) {
                 if (!damaged) {
                     continue;
                 }
                 if (const auto actor = reference->As<RE::Actor>()) {
-                    f4cf::game::callPapyrusMethod(actor, "HandleRepair");
-                } else if (tasks) {
+                    repairActor(*actor, *tasks);
+                } else {
                     tasks->QueueWorkshopItemRepair(reference.get());
                 }
                 ++repaired;
