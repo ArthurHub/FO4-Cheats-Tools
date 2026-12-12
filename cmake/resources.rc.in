@@ -7,6 +7,7 @@
 #define IDR_COMMON_NPCS 105
 #define IDR_REPUTATION 106
 #define IDR_COMPANIONS 107
+#define IDR_VENDORS 108
 
 IDR_CONFIG RCDATA "@ROOT_DIR@/data/config/CheatsToolsFO4.toml"
 
@@ -24,3 +25,6 @@ IDR_REPUTATION RCDATA "@ROOT_DIR@/data/config/Reputation.toml"
 
 // The companions written on the first run, the list of Actors » Companions
 IDR_COMPANIONS RCDATA "@ROOT_DIR@/data/config/Companions.toml"
+
+// The vendors written on the first run, the list of Actors » Vendors
+IDR_VENDORS RCDATA "@ROOT_DIR@/data/config/Vendors.toml"

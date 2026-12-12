@@ -4,13 +4,14 @@
 
 #include "CompanionsView.h"
 #include "NpcSpawnView.h"
+#include "VendorsView.h"
 #include "areas/AreaModule.h"
 
 namespace cheats_tools::areas::actors
 {
     /**
      * Actors: Spawn and Remove, into the session tracker's spawns, Spawn's view, and the NPC records, read once the
-     * game's data is loaded; Companions, the companion with the player's cheats, its next affinity talk, and Bring and Go.
+     * game's data is loaded; Companions, the companion with the player's cheats, its next affinity talk, and Bring and Go; Vendors, Bring and Go.
      */
     class ActorsModule : public AreaModule
     {
@@ -30,5 +31,7 @@ namespace cheats_tools::areas::actors
         std::shared_ptr<NpcSpawnView> _spawnView;
         // Companions' view, which keeps its folds while the game runs
         std::shared_ptr<CompanionsView> _companionsView;
+        // Vendors' view, which keeps its folds while the game runs
+        std::shared_ptr<VendorsView> _vendorsView;
     };
 }

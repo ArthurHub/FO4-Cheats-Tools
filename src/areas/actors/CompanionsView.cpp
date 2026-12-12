@@ -31,26 +31,12 @@ namespace
     }
 
     /**
-     * A folding heading of the page: its title, its count muted at its right, with the amber dot while folded with a
-     * switch on (`dotted`), folded or open by a press (the `section:<id>` target), the help line its `helpKey`'s `.help`
-     * or `.helpFolded`.
+     * A folding heading of the page, the help line its `helpKey`'s `.help` or `.helpFolded` while the ray is on it.
      */
     std::optional<cheats_tools::ui::PointedRow> foldingHeading(const std::string& title, const std::string& id, bool& folded, const std::string& countText,
         const std::string& helpKey, const float width, const bool dotted = false)
     {
-        const auto pos = ImGui::GetCursorScreenPos();
-        const auto row = controls::addFoldingRow(("##" + id).c_str(), folded);
-        if (row.pressed) {
-            controls::get().pulse();
-        }
-        if (row.shown) {
-            const std::array counts{
-                controls::MarkedCount{ .mark = folded && dotted ? controls::CountMark::Dot : controls::CountMark::None, .text = countText, .color = colors().muted }
-            };
-            controls::drawFoldingHeading(title, pos, width, folded, counts);
-            controls::targets().add(controls::target::ROW, "section:" + id, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
-        }
-        if (!row.pointed) {
+        if (!cheats_tools::ui::drawFoldingHeading(title, id, folded, countText, width, dotted)) {
             return std::nullopt;
         }
         return cheats_tools::ui::PointedRow{ .text = title, .help = common::text(helpKey + (folded ? ".helpFolded" : ".help")) };

@@ -84,6 +84,28 @@ namespace cheats_tools::ui
     }
 
     /**
+     * A folding heading of a view at the cursor, as a page's section: its title, its count muted at its right, with the
+     * amber dot while folded with a switch on (`dotted`), folded or open by a press (the `section:<id>` target). Returns
+     * whether the ray is on it, for the view's help line.
+     */
+    bool drawFoldingHeading(const std::string& title, const std::string& id, bool& folded, const std::string& countText, const float width, const bool dotted)
+    {
+        const auto pos = ImGui::GetCursorScreenPos();
+        const auto row = controls::addFoldingRow(("##" + id).c_str(), folded);
+        if (row.pressed) {
+            controls::get().pulse();
+        }
+        if (row.shown) {
+            const std::array counts{
+                controls::MarkedCount{ .mark = folded && dotted ? controls::CountMark::Dot : controls::CountMark::None, .text = countText, .color = colors().muted }
+            };
+            controls::drawFoldingHeading(title, pos, width, folded, counts);
+            controls::targets().add(controls::target::ROW, "section:" + id, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
+        }
+        return row.pointed;
+    }
+
+    /**
      * A text in the rows' color at the cursor, wrapped as a row's text is, as the front page's line for a section with
      * nothing in it.
      */

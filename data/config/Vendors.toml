@@ -1,0 +1,768 @@
+# Vendors: the vendors of Actors » Vendors, each to go to or to bring to you. The file is read again each time the page
+# opens.
+#
+# name    - the vendor's name, as the page shows it
+# section - the section it is listed in, a place, named as written; the sections are in the order this file first names
+#           them
+# sells   - what the vendor sells, as the help line says it
+# plugin  - the plugin the vendor is from, its file name
+# form    - the form ID of the vendor's reference (not its NPC record) within the plugin: without the plugin's load-order
+#           index (0x002CB9 for Arturo Rodriguez in Fallout4.esm, 0x800 for a light plugin's first form)
+# place   - where the game places the vendor: an interior cell, or the worldspace of an exterior, by its plugin and its
+#           form ID within it; with x, y and z, the position there. Go goes there while the vendor's reference is not in
+#           memory, as most vendors exist only while their place is loaded
+#
+# A vendor of a plugin that is not loaded is left out. An entry without a name, a section, a plugin or a form is left
+# out; one without a place can be gone to only while it is in memory.
+#
+# This file is written with the shipped vendors once, when it is missing. To get the vendors of a newer version, press
+# Add new shipped entries under Lists on the mod's page in Mods Config, which adds the vendors this file has no name of
+# after yours, or Restore the shipped lists, which writes it as shipped and keeps yours as Vendors.toml.bak.
+
+[[vendor]]
+name = "Arturo Rodriguez"
+section = "Diamond City"
+sells = "Weapons, armor and ammo"
+plugin = "Fallout4.esm"
+form = 0x002CB9 # ArturoRodriguez
+place = { plugin = "Fallout4.esm", form = 0x001E55 } # DmndArturosHouse01
+x = 1030.8
+y = -224.2
+z = 64.8
+
+[[vendor]]
+name = "Myrna"
+section = "Diamond City"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x002CC0 # Myrna
+place = { plugin = "Fallout4.esm", form = 0x001E56 } # DmndCitySurplus01New
+x = 1391.7
+y = -145.3
+z = 69.0
+
+[[vendor]]
+name = "Percy"
+section = "Diamond City"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x002CC2 # Percy
+place = { plugin = "Fallout4.esm", form = 0x001E56 } # DmndCitySurplus01New
+x = 1306.3
+y = -193.9
+z = 65.0
+
+[[vendor]]
+name = "Polly"
+section = "Diamond City"
+sells = "Meat"
+plugin = "Fallout4.esm"
+form = 0x002CD5 # Polly
+place = { plugin = "Fallout4.esm", form = 0x001E5C } # DmndChoiceChops01
+x = 1492.9
+y = 26.9
+z = 7.0
+
+[[vendor]]
+name = "Becky Fallon"
+section = "Diamond City"
+sells = "Clothing"
+plugin = "Fallout4.esm"
+form = 0x002CC9 # BeckyFallon
+place = { plugin = "Fallout4.esm", form = 0x001E53 } # DmndFallons01
+x = 1159.7
+y = -416.8
+z = 72.7
+
+[[vendor]]
+name = "Vadim Bobrov"
+section = "Diamond City"
+sells = "Drinks"
+plugin = "Fallout4.esm"
+form = 0x002EFD # VadimBobrov
+place = { plugin = "Fallout4.esm", form = 0x001E5D } # DmndDugoutInn01
+x = -523.6
+y = -3626.3
+z = 0.0
+
+[[vendor]]
+name = "Takahashi"
+section = "Diamond City"
+sells = "Noodles"
+plugin = "Fallout4.esm"
+form = 0x002CDB # Takahashi
+place = { plugin = "Fallout4.esm", form = 0x001E5D } # DmndDugoutInn01
+x = 151.8
+y = -3654.6
+z = 2.3
+
+[[vendor]]
+name = "Scarlett"
+section = "Diamond City"
+sells = "Drinks"
+plugin = "Fallout4.esm"
+form = 0x04B242 # Scarlett
+place = { plugin = "Fallout4.esm", form = 0x001E5D } # DmndDugoutInn01
+x = -241.1
+y = -3778.4
+z = 0.8
+
+[[vendor]]
+name = "Solomon"
+section = "Diamond City"
+sells = "Chems"
+plugin = "Fallout4.esm"
+form = 0x002CBD # Solomon
+place = { plugin = "Fallout4.esm", form = 0x001E59 } # DmndSolomonsHouse01
+x = 1308.1
+y = -123.2
+z = 64.0
+
+[[vendor]]
+name = "Moe Cronin"
+section = "Diamond City"
+sells = "Baseball bats"
+plugin = "Fallout4.esm"
+form = 0x002CAE # MoeCronin
+place = { plugin = "Fallout4.esm", form = 0x001E54 } # DmndMoeCroninsHouse01
+x = 1231.3
+y = -24.1
+z = 68.2
+
+[[vendor]]
+name = "Sheng Kawolski"
+section = "Diamond City"
+sells = "Purified water"
+plugin = "Fallout4.esm"
+form = 0x002F03 # ShengKawolski
+place = { plugin = "Fallout4.esm", form = 0x001E4A } # DmndOutfieldShengsHouse01
+x = 1528.1
+y = -87.7
+z = 75.3
+
+[[vendor]]
+name = "Doctor Sun"
+section = "Diamond City"
+sells = "Medicine and healing"
+plugin = "Fallout4.esm"
+form = 0x020B91 # DoctorSun
+place = { plugin = "Fallout4.esm", form = 0x001E5F } # DmndWaterfrontSunsHouse01
+x = 1350.4
+y = 28.4
+z = 121.9
+
+[[vendor]]
+name = "Wellingham"
+section = "Diamond City"
+sells = "Drinks"
+plugin = "Fallout4.esm"
+form = 0x002F23 # Wellingham
+place = { plugin = "Fallout4.esm", form = 0x001E51 } # DmndStandsTaphouse01
+x = 293.4
+y = 55.9
+z = 0.0
+
+[[vendor]]
+name = "Daisy"
+section = "Goodneighbor"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x022953 # Daisy
+place = { plugin = "Fallout4.esm", form = 0x054BD5 } # Goodneighbor
+x = 22003.9
+y = -12395.7
+z = 634.8
+
+[[vendor]]
+name = "KL-E-0"
+section = "Goodneighbor"
+sells = "Weapons and armor"
+plugin = "Fallout4.esm"
+form = 0x0228CF # Kleo
+place = { plugin = "Fallout4.esm", form = 0x054BD5 } # Goodneighbor
+x = 21976.6
+y = -11895.0
+z = 635.2
+
+[[vendor]]
+name = "Fred Allen"
+section = "Goodneighbor"
+sells = "Chems"
+plugin = "Fallout4.esm"
+form = 0x0226DA # FredAllen
+place = { plugin = "Fallout4.esm", form = 0x022683 } # GoodneighborHotelRexford
+x = 2112.7
+y = 16.4
+z = -256.0
+
+[[vendor]]
+name = "Whitechapel Charlie"
+section = "Goodneighbor"
+sells = "Drinks"
+plugin = "Fallout4.esm"
+form = 0x022688 # WhitechapelCharlie
+place = { plugin = "Fallout4.esm", form = 0x02263E } # GoodneighborTheThirdRail
+x = 2021.9
+y = -546.4
+z = -1024.0
+
+[[vendor]]
+name = "Rufus Rubins"
+section = "Goodneighbor"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x181E01 # RufusRubins
+place = { plugin = "Fallout4.esm", form = 0x022683 } # GoodneighborHotelRexford
+x = 2052.2
+y = 62.6
+z = 0.2
+
+[[vendor]]
+name = "Deb"
+section = "Bunker Hill"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x01997D # Deb
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 17664.0
+y = 13246.2
+z = 1195.7
+
+[[vendor]]
+name = "Kay"
+section = "Bunker Hill"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x01997C # Kay
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 17662.3
+y = 13407.4
+z = 1195.6
+
+[[vendor]]
+name = "Alexis Combes"
+section = "Vault 81"
+sells = "General goods and components"
+plugin = "Fallout4.esm"
+form = 0x02A81A # V81_AlexisCombes
+place = { plugin = "Fallout4.esm", form = 0x02A728 } # Vault81
+x = -3228.6
+y = -991.8
+z = -528.0
+
+[[vendor]]
+name = "Maria Summerset"
+section = "Vault 81"
+sells = "Food and drinks"
+plugin = "Fallout4.esm"
+form = 0x02A820 # V81_MariaSummerset
+place = { plugin = "Fallout4.esm", form = 0x02A728 } # Vault81
+x = -2548.5
+y = -1219.6
+z = -784.0
+
+[[vendor]]
+name = "Rachel"
+section = "Vault 81"
+sells = "Medicine"
+plugin = "Fallout4.esm"
+form = 0x02A824 # Rachel
+place = { plugin = "Fallout4.esm", form = 0x02A728 } # Vault81
+x = -2256.0
+y = -2208.0
+z = -784.0
+
+[[vendor]]
+name = "Lucas Miller"
+section = "Traveling"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x130B7A # LucasMiller
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -7995.0
+y = 46735.5
+z = 990.7
+
+[[vendor]]
+name = "Doc Weathers"
+section = "Traveling"
+sells = "Medicine"
+plugin = "Fallout4.esm"
+form = 0x12FCCC # DocWeathers
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 37511.0
+y = 31892.2
+z = 895.2
+
+[[vendor]]
+name = "Trashcan Carla"
+section = "Traveling"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x0DC939 # Carla
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -55088.0
+y = 59129.5
+z = 4832.4
+
+[[vendor]]
+name = "Cricket"
+section = "Traveling"
+sells = "Weapons and ammo"
+plugin = "Fallout4.esm"
+form = 0x12FCD0 # Cricket
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -16855.6
+y = -31574.2
+z = 1349.5
+
+[[vendor]]
+name = "Proctor Teagan"
+section = "Factions"
+sells = "Weapons, armor and ammo"
+plugin = "Fallout4.esm"
+form = 0x01CBFF # BoSProctorTeagan
+place = { plugin = "Fallout4.esm", form = 0x05C92E } # PrydwenHull01
+x = 112.5
+y = 6881.4
+z = -766.1
+
+[[vendor]]
+name = "Knight-Captain Cade"
+section = "Factions"
+sells = "Medicine and healing"
+plugin = "Fallout4.esm"
+form = 0x08B335 # BoSKnightCaptainCade
+place = { plugin = "Fallout4.esm", form = 0x05C92E } # PrydwenHull01
+x = -338.2
+y = 3122.5
+z = -768.0
+
+[[vendor]]
+name = "Tinker Tom"
+section = "Factions"
+sells = "Weapons and ammo"
+plugin = "Fallout4.esm"
+form = 0x0508EA # TinkerTom
+place = { plugin = "Fallout4.esm", form = 0x092B21 } # RailroadHQ01
+x = 13822.4
+y = 960.6
+z = 0.6
+
+[[vendor]]
+name = "Doctor Carrington"
+section = "Factions"
+sells = "Medicine and healing"
+plugin = "Fallout4.esm"
+form = 0x050950 # DoctorCarrington
+place = { plugin = "Fallout4.esm", form = 0x092B21 } # RailroadHQ01
+x = 12697.7
+y = 774.7
+z = 3.5
+
+[[vendor]]
+name = "Institute supplies synth"
+section = "Factions"
+sells = "Institute weapons, armor and supplies"
+plugin = "Fallout4.esm"
+form = 0x1814F3 # InstituteSynthMiscVendor
+place = { plugin = "Fallout4.esm", form = 0x02A199 } # InstituteConcourse
+x = 1479.0
+y = -226.0
+z = 0.6
+
+[[vendor]]
+name = "Institute food synth"
+section = "Factions"
+sells = "Food"
+plugin = "Fallout4.esm"
+form = 0x16A06F # InstituteSynthFoodVendor
+place = { plugin = "Fallout4.esm", form = 0x02A199 } # InstituteConcourse
+x = -182.8
+y = 1382.3
+z = 0.0
+
+[[vendor]]
+name = "Daniel Finch"
+section = "Settlements"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x045C36 # DanielFinch
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 55384.6
+y = 47889.8
+z = 811.2
+
+[[vendor]]
+name = "Doctor Patricia"
+section = "Settlements"
+sells = "Medicine and healing"
+plugin = "Fallout4.esm"
+form = 0x0F246C # MS17DoctorPatricia
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -5882.3
+y = 46128.4
+z = 1116.4
+
+[[vendor]]
+name = "Penny Fitzgerald"
+section = "Settlements"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x0537E4 # MS17PennyFitzgerald
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -5546.0
+y = 46336.9
+z = 1128.0
+
+[[vendor]]
+name = "Wolfgang"
+section = "Settlements"
+sells = "Chems"
+plugin = "Fallout4.esm"
+form = 0x106A07 # Wolfgang
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -51146.5
+y = 54752.8
+z = 4681.1
+
+[[vendor]]
+name = "Trudy"
+section = "Settlements"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x106A00 # Trudy
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -50361.4
+y = 54931.8
+z = 4687.7
+
+[[vendor]]
+name = "Leonard Moore"
+section = "Settlements"
+sells = "Food, chems and ammo"
+plugin = "Fallout4.esm"
+form = 0x1E8113 # POIRJ11_Leonard
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 72927.0
+y = 80460.8
+z = 1478.9
+
+[[vendor]]
+name = "Opal"
+section = "Settlements"
+sells = "General goods"
+plugin = "Fallout4.esm"
+form = 0x0975E8 # DNFinancial_Opal
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 28794.9
+y = -9417.2
+z = 1296.7
+
+[[vendor]]
+name = "Slim"
+section = "Settlements"
+sells = "Chems"
+plugin = "Fallout4.esm"
+form = 0x15DCE1 # TheaterDrifterSlim
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 17977.9
+y = -31940.1
+z = 753.3
+
+[[vendor]]
+name = "Bethany"
+section = "Settlements"
+sells = "Medicine and healing"
+plugin = "Fallout4.esm"
+form = 0x227ED4 # POIDL030_Bethany
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -75035.8
+y = 23195.0
+z = 4478.7
+
+[[vendor]]
+name = "Eleanor"
+section = "Settlements"
+sells = "Weapons, ammo and junk"
+plugin = "Fallout4.esm"
+form = 0x1E1F3F # POISC06_Eleanor
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = -18643.4
+y = -46762.6
+z = 2856.0
+
+[[vendor]]
+name = "Waitron"
+section = "Settlements"
+sells = "Food and drinks"
+plugin = "Fallout4.esm"
+form = 0x0E937D # DN049_LvlMrHandy_Diner_Waitron
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 6472.0
+y = 84312.0
+z = 1728.0
+
+[[vendor]]
+name = "Sprocket"
+section = "Settlements"
+sells = "Odds and ends"
+plugin = "Fallout4.esm"
+form = 0x0E9381 # DN049_LvlMrHandy_Outlet_Sprocket
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 4696.0
+y = 84128.0
+z = 1728.0
+
+[[vendor]]
+name = "Reg"
+section = "Settlements"
+sells = "Clothing and junk"
+plugin = "Fallout4.esm"
+form = 0x0FDD3E # DN049_LvlMrHandy_Fallons_Reg
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 8928.0
+y = 83104.0
+z = 1984.0
+
+[[vendor]]
+name = "Crisp"
+section = "Settlements"
+sells = "Odds and ends"
+plugin = "Fallout4.esm"
+form = 0x0E7B6D # DN049_LvlMrHandy_Bake_Crisp
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 8290.8
+y = 81532.4
+z = 1722.5
+
+[[vendor]]
+name = "Bean"
+section = "Settlements"
+sells = "Odds and ends"
+plugin = "Fallout4.esm"
+form = 0x0E7AFE # DN049_LvlMrHandy_Slo_Bean
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 7016.0
+y = 80484.0
+z = 1732.2
+
+[[vendor]]
+name = "Danny"
+section = "Settlements"
+sells = "Chems"
+plugin = "Fallout4.esm"
+form = 0x0E524E # DN049_LvlMrHandy_Mad_Danny
+place = { plugin = "Fallout4.esm", form = 0x00003C } # Commonwealth
+x = 4384.0
+y = 81792.0
+z = 1730.2
+
+[[vendor]]
+name = "Allen Lee"
+section = "Far Harbor"
+sells = "Weapons, armor and ammo"
+plugin = "DLCCoast.esm"
+form = 0x005C9A # DLC03AllenLee
+place = { plugin = "DLCCoast.esm", form = 0x000B0F } # DLC03FarHarbor
+x = 54330.0
+y = 33984.8
+z = 800.0
+
+[[vendor]]
+name = "Brooks"
+section = "Far Harbor"
+sells = "Weapons, ammo and food"
+plugin = "DLCCoast.esm"
+form = 0x005C9C # DLC03Brooks
+place = { plugin = "DLCCoast.esm", form = 0x000B0F } # DLC03FarHarbor
+x = 54887.5
+y = 34174.0
+z = 800.0
+
+[[vendor]]
+name = "Teddy Wright"
+section = "Far Harbor"
+sells = "Medicine and healing"
+plugin = "DLCCoast.esm"
+form = 0x005C98 # DLC03TeddyWright
+place = { plugin = "DLCCoast.esm", form = 0x000B0F } # DLC03FarHarbor
+x = 54440.3
+y = 34830.4
+z = 801.8
+
+[[vendor]]
+name = "Mitch"
+section = "Far Harbor"
+sells = "Drinks"
+plugin = "DLCCoast.esm"
+form = 0x005CA0 # DLC03Mitch
+place = { plugin = "DLCCoast.esm", form = 0x003392 } # DLC03FarHarborLastPlank
+x = 438.3
+y = 5696.8
+z = 1761.8
+
+[[vendor]]
+name = "Dejen"
+section = "Far Harbor"
+sells = "Weapons and ammo"
+plugin = "DLCCoast.esm"
+form = 0x005429 # DLC03Dejen
+place = { plugin = "DLCCoast.esm", form = 0x004643 } # DLC03Acadia
+x = -306.9
+y = -710.0
+z = -377.3
+
+[[vendor]]
+name = "Cog"
+section = "Far Harbor"
+sells = "General goods and clothing"
+plugin = "DLCCoast.esm"
+form = 0x005428 # DLC03Cog
+place = { plugin = "DLCCoast.esm", form = 0x004643 } # DLC03Acadia
+x = 1135.5
+y = -563.9
+z = -381.9
+
+[[vendor]]
+name = "Aster"
+section = "Far Harbor"
+sells = "Medicine and healing"
+plugin = "DLCCoast.esm"
+form = 0x005427 # DLC03Aster
+place = { plugin = "DLCCoast.esm", form = 0x004643 } # DLC03Acadia
+x = 755.6
+y = -1245.2
+z = -382.0
+
+[[vendor]]
+name = "Brother Kane"
+section = "Far Harbor"
+sells = "Weapons, armor and ammo"
+plugin = "DLCCoast.esm"
+form = 0x00447C # DLC03CoA_BrotherKane
+place = { plugin = "DLCCoast.esm", form = 0x003A6F } # DLC03Nucleus
+x = 9142.2
+y = -1157.4
+z = 642.0
+
+[[vendor]]
+name = "Sister Mai"
+section = "Far Harbor"
+sells = "Food and Children of Atom gear"
+plugin = "DLCCoast.esm"
+form = 0x004479 # DLC03CoA_SisterMai
+place = { plugin = "DLCCoast.esm", form = 0x003A6F } # DLC03Nucleus
+x = 9649.2
+y = -926.8
+z = 443.3
+
+[[vendor]]
+name = "The Archemist"
+section = "Far Harbor"
+sells = "Medicine"
+plugin = "DLCCoast.esm"
+form = 0x00447B # DLC03CoA_Archemist
+place = { plugin = "DLCCoast.esm", form = 0x003A6F } # DLC03Nucleus
+x = 9020.1
+y = -936.6
+z = 426.4
+
+[[vendor]]
+name = "Pearl"
+section = "Far Harbor"
+sells = "General goods"
+plugin = "DLCCoast.esm"
+form = 0x03250A # DLC03_Vault118_HandyPearl
+place = { plugin = "DLCCoast.esm", form = 0x0054D9 } # DLC03Vault118
+x = 636.6
+y = 1354.8
+z = 37.7
+
+[[vendor]]
+name = "Isabel Cruz"
+section = "Automatron"
+sells = "Components"
+plugin = "DLCRobot.esm"
+form = 0x00097C # DLC01Mechanist
+place = { plugin = "DLCRobot.esm", form = 0x0008A3 } # DLC01Lair01
+x = -3464.0
+y = 2256.0
+z = 64.0
+
+[[vendor]]
+name = "Katelyn Alden"
+section = "Nuka-World"
+sells = "General goods"
+plugin = "DLCNukaWorld.esm"
+form = 0x01E309 # DLC04KatelynAlden
+place = { plugin = "DLCNukaWorld.esm", form = 0x00290F } # NukaWorld
+x = 905.0
+y = -20339.1
+z = 472.0
+
+[[vendor]]
+name = "Fritsch"
+section = "Nuka-World"
+sells = "Chems"
+plugin = "DLCNukaWorld.esm"
+form = 0x031240 # DLC04Fritsch
+place = { plugin = "DLCNukaWorld.esm", form = 0x01951F } # DLC04Nukacade01
+x = 1084.9
+y = 2096.6
+z = 256.7
+
+[[vendor]]
+name = "Lauren Plummer"
+section = "Nuka-World"
+sells = "Drinks"
+plugin = "DLCNukaWorld.esm"
+form = 0x020A2D # DLC04LaurenPlummer
+place = { plugin = "DLCNukaWorld.esm", form = 0x018595 } # DLC04HubCappysCafe01
+x = 1020.4
+y = 1894.2
+z = 257.3
+
+[[vendor]]
+name = "Maddox"
+section = "Nuka-World"
+sells = "Chems"
+plugin = "DLCNukaWorld.esm"
+form = 0x01FB06 # DLC04Maddox
+place = { plugin = "DLCNukaWorld.esm", form = 0x053C58 } # NukaWorldMarket
+x = 1560.4
+y = -19158.1
+z = 474.5
+
+[[vendor]]
+name = "Shelbie Chase"
+section = "Nuka-World"
+sells = "Nuka-Cola"
+plugin = "DLCNukaWorld.esm"
+form = 0x01FB04 # DLC04ShelbieChase
+place = { plugin = "DLCNukaWorld.esm", form = 0x053C58 } # NukaWorldMarket
+x = 529.7
+y = -17547.0
+z = 483.5
+
+[[vendor]]
+name = "Mackenzie Bridgeman"
+section = "Nuka-World"
+sells = "Medicine and healing"
+plugin = "DLCNukaWorld.esm"
+form = 0x01FB00 # DLC04MackenzieBridgeman
+place = { plugin = "DLCNukaWorld.esm", form = 0x053C58 } # NukaWorldMarket
+x = 1272.0
+y = -17966.1
+z = 472.8
+
+[[vendor]]
+name = "Aaron Corbett"
+section = "Nuka-World"
+sells = "Weapons, armor and ammo"
+plugin = "DLCNukaWorld.esm"
+form = 0x01FB02 # DLC04AaronCorbett
+place = { plugin = "DLCNukaWorld.esm", form = 0x053C58 } # NukaWorldMarket
+x = -498.9
+y = -18092.0
+z = 479.9

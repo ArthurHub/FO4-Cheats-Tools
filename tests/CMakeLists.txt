@@ -106,6 +106,8 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/areas/CommonNpcsTests.cpp
   linked/areas/CompanionsFileTests.cpp
   linked/areas/CompanionsViewTests.cpp
+  linked/areas/VendorsFileTests.cpp
+  linked/areas/VendorsViewTests.cpp
   linked/areas/FavoriteActionsTests.cpp
   linked/areas/FavoritesViewTests.cpp
   linked/areas/BookmarksViewTests.cpp
@@ -155,6 +157,9 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/actors/CompanionActions.cpp
   ${SOURCE_DIR}/areas/actors/CompanionsFile.cpp
   ${SOURCE_DIR}/areas/actors/CompanionsView.cpp
+  ${SOURCE_DIR}/areas/actors/VendorActions.cpp
+  ${SOURCE_DIR}/areas/actors/VendorsFile.cpp
+  ${SOURCE_DIR}/areas/actors/VendorsView.cpp
   ${SOURCE_DIR}/areas/actors/NpcSpawnView.cpp
   ${SOURCE_DIR}/areas/developer/CheckpointRows.cpp
   ${SOURCE_DIR}/areas/developer/CheckpointsView.cpp

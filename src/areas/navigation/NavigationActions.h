@@ -47,4 +47,5 @@ namespace cheats_tools::areas::navigation
     std::string placeNameHere();
     std::string moveBlocked();
     bool moveToReference(RE::TESObjectREFR& reference);
+    bool moveToPlace(const actions::FormRef& place, const RE::NiPoint3& position);
 }

@@ -1484,6 +1484,22 @@ $companions.affinity.last	{} is past their last affinity talk.
 $companions.affinity.done	{}'s affinity is {} now, {}: their talk comes up soon.
 $companions.brought	{} brought to you.
 $companions.goneTo	Going to {}.
+$page.actors.vendors	Vendors
+$page.actors.vendors.help	The named vendors of Vendors.toml by place, each to go to, or to bring in front of you while they are near.
+$vendors.notLoaded.one	{} vendor of Vendors.toml is not in the load order.
+$vendors.notLoaded.other	{} vendors of Vendors.toml are not in the load order.
+$vendors.empty	Vendors.toml lists no vendor.
+$vendors.section.help.one	{} vendor of this place.
+$vendors.section.help.other	{} vendors of this place.
+$vendors.section.helpFolded.one	{} vendor of this place. Press to show it.
+$vendors.section.helpFolded.other	{} vendors of this place. Press to show them.
+$vendors.row.help	{}, {}. Bring moves them in front of you, though their own routine may walk them back; Go moves you to them, and the panel minimizes.
+$vendors.sells.none	A vendor
+$vendors.row.far	They are too far for the game to have them: Go takes you to where it places them, then Bring works.
+$vendors.row.farNoPlace	They are too far for the game to have them, and Vendors.toml has no place for them.
+$vendors.dead	This vendor is dead.
+$vendors.disabled	This vendor is not in the world now.
+$vendors.notInMemory	{} is too far for the game to have them: go there first.
 $companions.noPlace	{} is in no cell to go to.
 $actors.notReadYet	The NPCs are read once a game is loaded.
 $actors.nothingHere	This source has no NPCs of this type.

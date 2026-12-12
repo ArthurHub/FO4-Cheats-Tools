@@ -26,6 +26,7 @@ namespace cheats_tools::ui
     std::vector<controls::TextRange> foundIn(const search::SearchQuery& query, std::string_view name);
     void drawMutedText(const std::string& text, float width);
     bool drawPropLine(std::string_view key, std::string_view value, float width);
+    bool drawFoldingHeading(const std::string& title, const std::string& id, bool& folded, const std::string& countText, float width, bool dotted = false);
     void drawText(const std::string& text, float width);
     void drawTextPieces(std::span<const controls::TextPiece> pieces, float width);
 

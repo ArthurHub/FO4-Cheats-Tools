@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "CompanionsFile.h"
+#include "VendorActions.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "areas/navigation/NavigationActions.h"
@@ -419,9 +420,14 @@ namespace
     ActionResult bring(const Params& params)
     {
         const auto player = loadedPlayer();
-        const auto actor = actorOf(params.getForm("actor"));
+        const auto& ref = params.getForm("actor");
+        const auto actor = actorOf(ref);
         if (!player) {
             return ActionResult::refused(common::text("player.noGame"));
+        }
+        // a vendor's temporary reference is in memory only while its cell is loaded
+        if (!actor && !ref.plugin.empty() && cheats_tools::areas::actors::vendorPlace(ref)) {
+            return ActionResult::refused(common::formatText("vendors.notInMemory", cheats_tools::areas::actors::vendorName(ref)));
         }
         if (const auto why = whyNotMove(actor); !why.empty()) {
             return ActionResult::refused(why);
@@ -442,14 +448,26 @@ namespace
     }
 
     /**
-     * Go: the player moved to the actor, as the console's moveto; the panel minimizes, as for every move.
+     * Go: the player moved to the actor, as the console's moveto; a vendor whose reference is not in memory, to where
+     * the Vendors file says the game places it. The panel minimizes, as for every move.
      */
     ActionResult goTo(const Params& params)
     {
         if (const auto blocked = cheats_tools::areas::navigation::moveBlocked(); !blocked.empty()) {
             return ActionResult::refused(blocked);
         }
-        const auto actor = actorOf(params.getForm("actor"));
+        const auto& ref = params.getForm("actor");
+        const auto actor = actorOf(ref);
+        if (!actor && !ref.plugin.empty()) {
+            if (const auto place = cheats_tools::areas::actors::vendorPlace(ref)) {
+                const auto name = cheats_tools::areas::actors::vendorName(ref);
+                if (!cheats_tools::areas::navigation::moveToPlace({ .plugin = place->plugin, .localId = place->localId }, RE::NiPoint3(place->x, place->y, place->z))) {
+                    return ActionResult::failed(common::formatText("companions.noPlace", name));
+                }
+                logger::info("Vendors: going to {} at its place {} 0x{:X}", name, place->plugin, place->localId);
+                return ActionResult::done(common::formatText("companions.goneTo", name));
+            }
+        }
         if (const auto why = whyNotMove(actor); !why.empty()) {
             return ActionResult::refused(why);
         }
@@ -465,8 +483,9 @@ namespace
      */
     std::string describeActor(const Params& params)
     {
-        const auto actor = actorOf(params.getForm("actor"));
-        return actor ? nameOf(*actor) : std::string();
+        const auto& ref = params.getForm("actor");
+        const auto actor = actorOf(ref);
+        return actor ? nameOf(*actor) : cheats_tools::areas::actors::vendorName(ref);
     }
 
     void readFile()
@@ -694,6 +713,7 @@ namespace cheats_tools::areas::actors
             { "saving", g_saving },
             { "companions", companions },
             { "notLoaded", list.notLoaded },
-            { "error", list.error } };
+            { "error", list.error },
+            { "vendors", readVendorsQuery() } };
     }
 }

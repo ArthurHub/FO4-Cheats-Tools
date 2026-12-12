@@ -587,6 +587,21 @@ namespace cheats_tools::areas::navigation
     }
 
     /**
+     * Queues the player's move to a position in a place, an interior cell or a worldspace by its plugin and form, as
+     * `navigation.goPosition` does, facing north; false where the place is neither.
+     */
+    bool moveToPlace(const actions::FormRef& place, const RE::NiPoint3& position)
+    {
+        const auto player = loadedPlayer();
+        const auto [world, cell] = placeOf(formOf(place));
+        if (!player || (!world && !cell)) {
+            return false;
+        }
+        queueMove(*player, world, cell, position, 0.0f);
+        return true;
+    }
+
+    /**
      * Registers the navigation actions, each persistent: the moves change where the player is, Show and Enable change
      * flags the save keeps, and the bookmarks are kept in `bookmarksFile`, read again on each run.
      */

@@ -21,6 +21,8 @@
 #include "areas/actors/CompanionsFile.h"
 #include "areas/actors/CompanionsView.h"
 #include "areas/actors/NpcSpawnView.h"
+#include "areas/actors/VendorsFile.h"
+#include "areas/actors/VendorsView.h"
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SavesView.h"
 #include "areas/developer/SessionActions.h"
@@ -1540,6 +1542,45 @@ TEST_CASE("Panel render: Actors » Companions, Piper with you and Infinite ammo 
         }
     }
     WARN("Saved " << test_render::saveRender("actors-companions"));
+}
+
+TEST_CASE("Panel render: Actors » Vendors, the shipped vendors by place, the ray on Arturo Rodriguez", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_VENDORS);
+    REQUIRE(defaults);
+    const auto read = areas::actors::parseVendors(*defaults);
+    areas::actors::VendorList list;
+    for (const auto& entry : read.vendors) {
+        list.vendors.push_back({ .name = entry.name,
+            .section = entry.section,
+            .sells = entry.sells,
+            .actor = { .plugin = entry.plugin, .localId = entry.localId },
+            .inMemory = entry.section == "Diamond City",
+            .hasPlace = true });
+    }
+    const auto view = std::make_shared<areas::actors::VendorsView>(areas::actors::VendorsHost{ .vendors =
+                                                                                                   [&list] {
+                                                                                                       return list;
+                                                                                                   },
+        .run =
+            [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
+                onResult(actions::ActionResult::done(""));
+            } });
+    panel.setAreas(
+        { { .id = "actors", .pages = { { .id = "spawn" }, { .id = "companions" }, { .id = "vendors", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 2);
+    test_panel::drawFrames(panel, 3);
+    if (const auto at = test_panel::targetAt("row", "vendor:Fallout4.esm:0x2cb9")) {
+        for (int frame = 0; frame < 3; ++frame) {
+            test_panel::drawFrame(panel, ImVec2(at->x - 150.0f, at->y));
+        }
+    }
+    WARN("Saved " << test_render::saveRender("actors-vendors"));
 }
 
 TEST_CASE("Panel render: the confirmation, Cancel and the verb, the ray on Cancel", "[.render]")

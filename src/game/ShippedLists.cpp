@@ -7,6 +7,7 @@
 #include "Resources.h"
 #include "areas/actors/CommonNpcs.h"
 #include "areas/actors/CompanionsFile.h"
+#include "areas/actors/VendorsFile.h"
 #include "areas/developer/console/ConsoleShortcuts.h"
 #include "areas/items/BulkActions.h"
 #include "areas/player/ReputationFile.h"
@@ -41,6 +42,7 @@ namespace
         ShippedListFile{ cheats_tools::areas::actors::COMMON_NPCS_FILE, IDR_COMMON_NPCS, "group" },
         ShippedListFile{ cheats_tools::areas::player::REPUTATION_FILE, IDR_REPUTATION, "faction" },
         ShippedListFile{ cheats_tools::areas::actors::COMPANIONS_FILE, IDR_COMPANIONS, "companion" },
+        ShippedListFile{ cheats_tools::areas::actors::VENDORS_FILE, IDR_VENDORS, "vendor" },
     };
 
     std::filesystem::path pathOf(const ShippedListFile& list)

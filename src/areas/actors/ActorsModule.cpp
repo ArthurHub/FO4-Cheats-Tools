@@ -5,6 +5,7 @@
 #include "CompanionActions.h"
 #include "CompanionsFile.h"
 #include "Config.h"
+#include "VendorActions.h"
 #include "tool/DevBenchTool.h"
 
 namespace cheats_tools::areas::actors
@@ -22,6 +23,12 @@ namespace cheats_tools::areas::actors
             .cheatOn = companionCheatOn,
             .companions = companionList,
             .reload = reloadCompanions,
+            .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                _context.panel.runRow(actionId, params, std::move(onResult));
+            } });
+        setVendorsFile(modFolder() / VENDORS_FILE);
+        _vendorsView = std::make_shared<VendorsView>(VendorsHost{ .vendors = vendorList,
+            .reload = reloadVendors,
             .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                 _context.panel.runRow(actionId, params, std::move(onResult));
             } });
@@ -51,11 +58,11 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * Actors: Spawn and Companions, their views.
+     * Actors: Spawn, Companions and Vendors, their views.
      */
     ui::Area ActorsModule::panelArea() const
     {
-        return { .id = "actors", .pages = { { .id = "spawn", .view = _spawnView }, { .id = "companions", .view = _companionsView } } };
+        return { .id = "actors", .pages = { { .id = "spawn", .view = _spawnView }, { .id = "companions", .view = _companionsView }, { .id = "vendors", .view = _vendorsView } } };
     }
 
     /**
@@ -97,14 +104,16 @@ namespace cheats_tools::areas::actors
                 return readSpawned();
             } });
         tool.addQuery({ .name = "companions",
-            .summary = "companions reads the companion with the player and the Companions list, brought with run actor.bring and gone to with run actor.goTo",
+            .summary = "companions reads the companion with the player and the Companions and Vendors lists, brought with run actor.bring and gone to with run actor.goTo",
             .description = "the companion with the player as each route finds it: route (followers: the Followers quest's Companion and DogmeatCompanion "
                            "aliases; teammates: the player's teammates among the actors processed; none), companion, dogmeat and teammates, each its "
                            "formId, name, teammate, lifeState, disabled, affinity (CA_Affinity), wantsToTalk (CA_WantsToTalk), meters, keywords "
                            "(dontUseAmmo, preventArmorDamage) and carryWeight; withYou (as the page says it); held, each companion cheat on and its "
                            "actor, name and whether the mod changed the actor (applied); saving; and companions, each entry of Companions.toml of a "
                            "loaded plugin, its name, plugin, localId (the form actor.bring and actor.goTo take as actor), inMemory, withYou, why (why "
-                           "Bring and Go cannot run) and actor; notLoaded (entries of plugins not loaded) and error",
+                           "Bring and Go cannot run) and actor; notLoaded (entries of plugins not loaded) and error; vendors: each entry of "
+                           "Vendors.toml of a loaded plugin, its name, section, plugin, localId, inMemory (its reference, which Bring needs), hasPlace and "
+                           "place (where Go goes while it is not in memory) and why, with notLoaded and error",
             .handler = [](const nlohmann::json&) {
                 return readCompanionsQuery();
             } });
