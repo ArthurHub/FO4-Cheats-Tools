@@ -156,9 +156,9 @@ NPCs, creatures, companions and factions. An action on an actor acts on the one 
 
 | Feature | What it does | Source | Milestone |
 | --- | --- | --- | --- |
-| Survival rules | Fast travel, stimpaks heal limbs, companions heal, encumbrance effects: settings of the config, written to the vanilla `HC_Rule_*` globals at every load of a Survival save | CT | 14c |
-| Cell respawn | Days to respawn a cell, and a cleared cell, over stops that hold both modes' defaults, through the vanilla multipliers | CT | 14c |
-| Allow Survival again | A save that left Survival offers it again in the game's difficulty menu: the game's "Survival Denied" stat lowered, as Cheat Terminal does | CT | 14c |
+| Survival rules | Fast travel, stimpaks heal limbs, companions heal, encumbrance effects: settings of the config, written to the vanilla `HC_Rule_*` globals at every load of a Survival save | CT | 14c ✓ |
+| Cell respawn | Days to respawn a cell, and a cleared cell, over stops that hold both modes' defaults, through the vanilla multipliers | CT | 14c ✓ |
+| Allow Survival again | A save that left Survival offers it again in the game's difficulty menu: the game's "Survival Denied" stat lowered, as Cheat Terminal does | CT | 14c ✓ |
 
 ### Workshops
 
