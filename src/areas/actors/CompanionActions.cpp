@@ -1,5 +1,6 @@
 #include "CompanionActions.h"
 
+#include <chrono>
 #include <format>
 #include <map>
 #include <numbers>
@@ -9,6 +10,7 @@
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "areas/navigation/NavigationActions.h"
+#include "areas/player/ReputationActions.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
 
@@ -21,6 +23,7 @@ namespace
     using cheats_tools::areas::actors::ACTOR_GO_TO;
     using cheats_tools::areas::actors::COMPANION_INFINITE_AMMO;
     using cheats_tools::areas::actors::COMPANION_INFINITE_CARRY_WEIGHT;
+    using cheats_tools::areas::actors::COMPANION_MAKE_FRIENDLY;
     using cheats_tools::areas::actors::COMPANION_NEXT_AFFINITY;
     using cheats_tools::areas::actors::COMPANION_POWER_ARMOR_NEVER_BREAKS;
 
@@ -42,6 +45,9 @@ namespace
 
     // the carry weight Infinite carry weight adds, as a temporary modifier
     constexpr float CARRY_WEIGHT_BONUS = 100000.0f;
+
+    // how long Make friendly waits for the companion to read as no longer hostile
+    constexpr std::chrono::milliseconds FRIENDLY_TIMEOUT{ 2000 };
 
     /**
      * An affinity talk's step: the affinity Next affinity talk raises it to, as Cheat Terminal's, and its threshold's
@@ -220,6 +226,29 @@ namespace
             return common::text("companions.disabled");
         }
         return {};
+    }
+
+    /**
+     * Whether an actor, alive and not the player, is hostile to the player as the engine reads it: its anger at the
+     * player's attacks, its relationship and its factions' reactions to the player.
+     */
+    bool hostileToPlayer(RE::Actor& actor)
+    {
+        const auto player = loadedPlayer();
+        return player && &actor != player && !isDead(actor) && actor.GetHostileToActor(player);
+    }
+
+    /**
+     * An actor's crime faction as the page shows it: its name and whether it holds the player an enemy (the engine's
+     * GetPCAnEnemy, which drops a mark whose time has passed); an empty name for none.
+     */
+    cheats_tools::areas::actors::CrimeFaction crimeFactionOf(RE::Actor& actor)
+    {
+        const auto faction = actor.GetCrimeTrackingFaction();
+        if (!faction) {
+            return {};
+        }
+        return { .name = cheats_tools::areas::player::factionName(*faction), .playerEnemy = faction->GetPCAnEnemy() };
     }
 
     RE::BGSKeyword* keywordOf(const std::string_view actionId)
@@ -415,6 +444,59 @@ namespace
     }
 
     /**
+     * Make friendly: what the player's assault on the actor did undone. Its crime faction (a companion's own) no longer
+     * holds the player an enemy, as Papyrus Faction.SetPlayerEnemy(false) does, the cached fight reactions dropped so the
+     * actor reads it again; then, as Papyrus Actor.StopCombatAlarm does, its combat and its alarm ended and its anger at
+     * the player cleared. Pending until the actor reads as no longer hostile; one still hostile after `FRIENDLY_TIMEOUT`
+     * is so by its relationship or its other factions, which this leaves alone.
+     */
+    ActionResult makeFriendly(const Params& params)
+    {
+        const auto actor = actorOf(params.getForm("actor"));
+        if (!loadedPlayer() || !actor) {
+            return ActionResult::refused(common::text("companions.none"));
+        }
+        const auto name = nameOf(*actor);
+        if (isDead(*actor)) {
+            return ActionResult::refused(common::text("companions.dead"));
+        }
+        if (!hostileToPlayer(*actor)) {
+            return ActionResult::refused(common::formatText("companions.friendly.notHostile", name));
+        }
+        const auto lists = RE::ProcessLists::GetSingleton();
+        const auto crimeFaction = actor->GetCrimeTrackingFaction();
+        const bool wasEnemy = crimeFaction && crimeFaction->GetPCAnEnemy();
+        if (wasEnemy) {
+            crimeFaction->SetPCAnEnemy(false, true);
+            if (lists) {
+                lists->ClearCachedFactionFightReactions();
+            }
+        }
+        if (lists) {
+            lists->StopCombatAndAlarmOnActor(actor, false);
+        }
+        actor->StopCombat();
+        actor->SetAngryAtPlayer(false);
+        logger::info("Companions: made {:08X} {} friendly{}", actor->formID, name, wasEnemy ? ", its crime faction no longer an enemy" : "");
+        const auto handle = actor->GetHandle();
+        return ActionResult::pendingUntil(
+            common::formatText("companions.friendly.pending", name),
+            [handle, name]() -> std::optional<ActionResult> {
+                const auto reference = handle.get();
+                const auto current = reference ? reference->As<RE::Actor>() : nullptr;
+                if (current && hostileToPlayer(*current)) {
+                    return std::nullopt;
+                }
+                return ActionResult::done(common::formatText("companions.friendly.done", name));
+            },
+            FRIENDLY_TIMEOUT,
+            [name] {
+                logger::info("Companions: {} still hostile after Make friendly", name);
+                return ActionResult::failed(common::formatText("companions.friendly.still", name));
+            });
+    }
+
+    /**
      * Bring: the actor moved in front of the player, facing them, as Papyrus ObjectReference.MoveTo moves it.
      */
     ActionResult bring(const Params& params)
@@ -501,8 +583,9 @@ namespace
 namespace cheats_tools::areas::actors
 {
     /**
-     * Registers the companion actions: the three cheats, temporary, each held on one actor; Next affinity talk; and Bring
-     * and Go, persistent, for any actor the list names. The list is `companionsFile`, read as the page is shown.
+     * Registers the companion actions: the three cheats, temporary, each held on one actor; Next affinity talk; Make
+     * friendly, Bring and Go, persistent, for any actor the list names. The list is `companionsFile`, read as the page
+     * is shown.
      */
     void registerCompanionActions(ActionRegistry& registry, const std::filesystem::path& companionsFile)
     {
@@ -516,6 +599,14 @@ namespace cheats_tools::areas::actors
             .params = { { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
             .run = nextAffinity,
             .rerun = false });
+        registry.add({ .id = COMPANION_MAKE_FRIENDLY,
+            .actionClass = ActionClass::Persistent,
+            .params = { { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
+            .run = makeFriendly,
+            .pends = true,
+            .favorite = false,
+            .rerun = false,
+            .describe = describeActor });
         registry.add({ .id = ACTOR_BRING, .actionClass = ActionClass::Persistent, .params = { actor }, .run = bring, .describe = describeActor });
         registry.add({ .id = ACTOR_GO_TO, .actionClass = ActionClass::Persistent, .params = { actor }, .run = goTo, .describe = describeActor });
     }
@@ -544,7 +635,7 @@ namespace cheats_tools::areas::actors
         if (!actor) {
             return std::nullopt;
         }
-        YourCompanion companion{ .actor = refOf(*actor), .name = nameOf(*actor) };
+        YourCompanion companion{ .actor = refOf(*actor), .name = nameOf(*actor), .hostile = hostileToPlayer(*actor), .crimeFaction = crimeFactionOf(*actor) };
         if (const auto value = affinityValue()) {
             const float affinity = actor->GetActorValue(*value);
             if (const auto step = nextStep(affinity)) {
@@ -592,6 +683,8 @@ namespace cheats_tools::areas::actors
             list.companions.push_back({ .name = entry.name,
                 .actor = ref,
                 .withYou = actor && (actor == with.companion || actor == with.dogmeat),
+                .hostile = actor && hostileToPlayer(*actor),
+                .crimeFaction = actor ? crimeFactionOf(*actor) : CrimeFaction{},
                 .why = actor ? whyNotMove(actor) : common::text("companions.missing") });
         }
         return list;
@@ -654,7 +747,7 @@ namespace cheats_tools::areas::actors
     /**
      * devbench's `companions`: who is with the player and the route that found them, Your companion's affinity, its
      * threshold step and whether it wants to talk, the cheats held and on whom, and each entry of the Companions file
-     * with whether its reference is in memory, dead or disabled.
+     * with whether its reference is in memory, dead, disabled, hostile to the player or in combat, and its crime faction.
      */
     json readCompanionsQuery()
     {
@@ -666,7 +759,16 @@ namespace cheats_tools::areas::actors
                 { "name", nameOf(*actor) },
                 { "teammate", RE::IsPlayerTeammate(*actor) },
                 { "lifeState", static_cast<int>(actor->lifeState) },
-                { "disabled", actor->IsDisabled() } };
+                { "disabled", actor->IsDisabled() },
+                { "hostileToPlayer", hostileToPlayer(*actor) },
+                { "inCombat", actor->IsInActiveCombat() } };
+            if (const auto crime = actor->GetCrimeTrackingFaction()) {
+                entry["crimeFaction"] = { { "formId", std::format("{:08X}", crime->formID) },
+                    { "name", cheats_tools::areas::player::factionName(*crime) },
+                    { "playerEnemy", crime->GetPCAnEnemy() } };
+            } else {
+                entry["crimeFaction"] = nullptr;
+            }
             if (const auto value = affinityValue()) {
                 entry["affinity"] = actor->GetActorValue(*value);
             }

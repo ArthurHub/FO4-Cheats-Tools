@@ -19,6 +19,7 @@ namespace
 
     // the keys of the rows that are not a companion's: their targets
     constexpr auto NEXT_AFFINITY_KEY = "companion:nextAffinity";
+    constexpr auto MAKE_FRIENDLY_KEY = "companion:makeFriendly";
 
     std::string buttonOf(const std::string_view actionId)
     {
@@ -28,6 +29,18 @@ namespace
     std::string helpOf(const std::string_view actionId)
     {
         return common::text("action." + std::string(actionId) + ".help");
+    }
+
+    /**
+     * A crime faction as a help line says it: its name, and that it holds the player an enemy where it does; empty for
+     * none.
+     */
+    std::string crimeFactionHelp(const cheats_tools::areas::actors::CrimeFaction& faction)
+    {
+        if (faction.name.empty()) {
+            return {};
+        }
+        return " " + common::formatText(faction.playerEnemy ? "companions.crimeFaction.lineEnemy" : "companions.crimeFaction.line", faction.name);
     }
 
     /**
@@ -86,7 +99,8 @@ namespace cheats_tools::areas::actors
 
     /**
      * Your companion: the cheats as switches, each on while held on that companion, then Next affinity talk with Unlock,
-     * disabled at the last step; with no companion every row disabled, the help line saying so.
+     * disabled at the last step, Make friendly with Calm, tagged Hostile and enabled only while the companion is hostile
+     * to the player, and their crime faction, read-only; with no companion every row disabled, the help line saying so.
      */
     std::optional<ui::PointedRow> CompanionsView::drawYourCompanion(const std::optional<YourCompanion>& companion, const float width)
     {
@@ -97,7 +111,7 @@ namespace cheats_tools::areas::actors
         auto pointed = foldingHeading(common::text("companions.yourCompanion"),
             "yourCompanion",
             _yourFolded,
-            std::to_string(COMPANION_CHEATS.size() + 1),
+            std::to_string(COMPANION_CHEATS.size() + 2),
             "companions.yourCompanion",
             width,
             anyOn);
@@ -145,13 +159,61 @@ namespace cheats_tools::areas::actors
             const auto help = companion ? helpOf(COMPANION_NEXT_AFFINITY) + " " + companion->affinity : common::text("companions.none");
             follow(NEXT_AFFINITY_KEY, drawn.hovered, pointed, { .text = label, .help = help });
         }
+        if (auto row = drawMakeFriendly(companion)) {
+            pointed = std::move(row);
+        }
+        const auto crimeKey = common::text("companions.crimeFaction");
+        std::string crimeValue = common::text("companions.crimeFaction.none");
+        if (companion && !companion->crimeFaction.name.empty()) {
+            crimeValue = companion->crimeFaction.playerEnemy ? common::formatText("companions.crimeFaction.enemy", companion->crimeFaction.name) : companion->crimeFaction.name;
+        }
+        if (ui::drawPropLine(crimeKey, companion ? crimeValue : std::string(), width)) {
+            pointed = ui::PointedRow{ .text = crimeKey, .help = common::text(companion ? "companions.crimeFaction.help" : "companions.none") };
+        }
+        return pointed;
+    }
+
+    /**
+     * Make friendly, the last row of Your companion: Calm, tagged Hostile and enabled only while the companion is hostile
+     * to the player; no star, as a fix is no favorite.
+     */
+    std::optional<ui::PointedRow> CompanionsView::drawMakeFriendly(const std::optional<YourCompanion>& companion)
+    {
+        const bool hostile = companion && companion->hostile;
+        const auto label = common::text(std::string("action.") + COMPANION_MAKE_FRIENDLY);
+        const auto button = buttonOf(COMPANION_MAKE_FRIENDLY);
+        const auto hostileTag = common::text("companions.tag.hostile");
+        const ui::RowFavorite favorite{ .action = COMPANION_MAKE_FRIENDLY };
+        std::size_t stop = 0;
+        const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
+            { .key = MAKE_FRIENDLY_KEY,
+                .label = label,
+                .buttonText =
+                    [&button](int) {
+                        return button;
+                    },
+                .enabled = hostile,
+                .mark = _resultKey == MAKE_FRIENDLY_KEY ? _result.mark() : controls::Mark::None,
+                .tag = hostile ? std::string_view(hostileTag) : std::string_view(),
+                .wholeRow = false,
+                .favorite = &favorite },
+            stop);
+        if (drawn.pressed && hostile) {
+            run(MAKE_FRIENDLY_KEY, COMPANION_MAKE_FRIENDLY, { { "actor", companion->actor } });
+        }
+        std::optional<ui::PointedRow> pointed;
+        const auto help = !companion ? common::text("companions.none")
+                          : hostile  ? helpOf(COMPANION_MAKE_FRIENDLY) + crimeFactionHelp(companion->crimeFaction)
+                                     : common::formatText("companions.friendly.notHostile", companion->name);
+        follow(MAKE_FRIENDLY_KEY, drawn.hovered, pointed, { .text = label, .help = help });
         return pointed;
     }
 
     /**
      * Companions: the file's list in its order, each with Bring before Go, pressed on its buttons only, the With you tag
-     * on the one with the player, and the star, which keeps Go; the help line what both do and the plugin, or, disabled
-     * where the companion is dead, disabled or not in the game, why. With none, the file's error or a line saying so.
+     * on the one with the player, and the star, which keeps Go; one hostile to the player tagged Hostile, with Calm (Make
+     * friendly) in Bring's place. The help line what the buttons do and the plugin, or, disabled where the companion is
+     * dead, disabled or not in the game, why. With none, the file's error or a line saying so.
      */
     std::optional<ui::PointedRow> CompanionsView::drawCompanions(const float width)
     {
@@ -169,7 +231,9 @@ namespace cheats_tools::areas::actors
         }
         const auto go = buttonOf(ACTOR_GO_TO);
         const auto bringText = buttonOf(ACTOR_BRING);
+        const auto calmText = buttonOf(COMPANION_MAKE_FRIENDLY);
         const auto withYouTag = common::text("companions.tag.withYou");
+        const auto hostileTag = common::text("companions.tag.hostile");
         for (std::size_t i = 0; i < list.companions.size(); ++i) {
             const auto& line = list.companions[i];
             const auto key = "companion:" + line.actor.plugin + ":" + std::format("{:#x}", line.actor.localId);
@@ -186,8 +250,10 @@ namespace cheats_tools::areas::actors
                         },
                     .enabled = line.why.empty(),
                     .mark = _resultKey == key ? _result.mark() : controls::Mark::None,
-                    .tag = line.withYou ? std::string_view(withYouTag) : std::string_view(),
-                    .secondText = bringText,
+                    .tag = line.hostile   ? std::string_view(hostileTag)
+                           : line.withYou ? std::string_view(withYouTag)
+                                          : std::string_view(),
+                    .secondText = line.hostile ? calmText : bringText,
                     .wholeRow = false,
                     .favorite = &favorite },
                 stop);
@@ -196,13 +262,15 @@ namespace cheats_tools::areas::actors
                 run(key, ACTOR_GO_TO, params);
             }
             if (drawn.second) {
-                run(key, ACTOR_BRING, params);
+                run(key, line.hostile ? COMPANION_MAKE_FRIENDLY : ACTOR_BRING, params);
             }
             if (drawn.onStar) {
                 pointed = ui::favoritePointed();
                 continue;
             }
-            const auto help = !line.why.empty() ? line.why : common::formatText("companions.row.help", line.actor.plugin);
+            const auto help = !line.why.empty() ? line.why
+                              : line.hostile    ? common::formatText("companions.row.hostileHelp", line.actor.plugin) + crimeFactionHelp(line.crimeFaction)
+                                                : common::formatText("companions.row.help", line.actor.plugin);
             follow(key, drawn.hovered, pointed, { .text = line.name, .help = help });
         }
         return pointed;

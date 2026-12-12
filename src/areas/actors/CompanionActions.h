@@ -16,6 +16,7 @@ namespace cheats_tools::areas::actors
     inline constexpr auto COMPANION_INFINITE_CARRY_WEIGHT = "companion.infiniteCarryWeight";
     inline constexpr auto COMPANION_POWER_ARMOR_NEVER_BREAKS = "companion.powerArmorNeverBreaks";
     inline constexpr auto COMPANION_NEXT_AFFINITY = "companion.nextAffinity";
+    inline constexpr auto COMPANION_MAKE_FRIENDLY = "companion.makeFriendly";
     inline constexpr auto ACTOR_BRING = "actor.bring";
     inline constexpr auto ACTOR_GO_TO = "actor.goTo";
 
@@ -23,8 +24,19 @@ namespace cheats_tools::areas::actors
     inline constexpr std::array<const char*, 3> COMPANION_CHEATS{ COMPANION_INFINITE_AMMO, COMPANION_INFINITE_CARRY_WEIGHT, COMPANION_POWER_ARMOR_NEVER_BREAKS };
 
     /**
+     * The faction that tracks crimes against a companion, as the page shows it: its name (else its editor ID), empty for
+     * none, and whether it holds the player an enemy, as the player's assault on the companion makes it.
+     */
+    struct CrimeFaction
+    {
+        std::string name;
+        bool playerEnemy = false;
+    };
+
+    /**
      * The companion Your companion acts on, as the page shows it: its reference, its name, its affinity and the help
-     * line's text of it, and whether its next affinity talk can be unlocked.
+     * line's text of it, whether its next affinity talk can be unlocked, whether it is hostile to the player, and its
+     * crime faction.
      */
     struct YourCompanion
     {
@@ -32,17 +44,22 @@ namespace cheats_tools::areas::actors
         std::string name;
         std::string affinity;
         bool canUnlock = false;
+        bool hostile = false;
+        CrimeFaction crimeFaction;
     };
 
     /**
-     * A companion of the list as the page shows it: its name and reference, whether it is with the player, and why Bring
-     * and Go cannot run where they cannot (dead, disabled), empty where they can.
+     * A companion of the list as the page shows it: its name and reference, whether it is with the player, whether it is
+     * hostile to the player and its crime faction, and why Bring and Go cannot run where they cannot (dead, disabled),
+     * empty where they can.
      */
     struct CompanionLine
     {
         std::string name;
         actions::FormRef actor;
         bool withYou = false;
+        bool hostile = false;
+        CrimeFaction crimeFaction;
         std::string why;
     };
 

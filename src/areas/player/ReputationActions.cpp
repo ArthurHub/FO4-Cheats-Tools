@@ -61,20 +61,6 @@ namespace
         return cheats_tools::player::relationOf(static_cast<int>(faction.GetFightReaction(&player)), enemy);
     }
 
-    /**
-     * A faction's name as the game has it, else its editor ID, else its form ID.
-     */
-    std::string factionName(RE::TESFaction& faction)
-    {
-        if (const auto name = RE::TESFullName::GetFullName(faction); !name.empty()) {
-            return std::string(name);
-        }
-        if (const char* editorId = faction.GetFormEditorID(); editorId && *editorId) {
-            return editorId;
-        }
-        return std::format("{:08X}", faction.GetFormID());
-    }
-
     std::string relationText(const Relation relation)
     {
         return common::text(std::string("reputation.relation.") + RELATION_IDS[static_cast<std::size_t>(relation)]);
@@ -110,7 +96,7 @@ namespace
         if (const auto processLists = RE::ProcessLists::GetSingleton()) {
             processLists->ClearCachedFactionFightReactions();
         }
-        const auto name = factionName(*faction);
+        const auto name = cheats_tools::areas::player::factionName(*faction);
         const auto now = relationNow(*faction, *player);
         logger::info("Reputation: {} set to {}, reads {}", name, RELATION_IDS[static_cast<std::size_t>(*relation)], RELATION_IDS[static_cast<std::size_t>(now)]);
         if (now != *relation) {
@@ -124,6 +110,20 @@ namespace
 
 namespace cheats_tools::areas::player
 {
+    /**
+     * A faction's name as the game has it, else its editor ID, else its form ID.
+     */
+    std::string factionName(RE::TESFaction& faction)
+    {
+        if (const auto name = RE::TESFullName::GetFullName(faction); !name.empty()) {
+            return std::string(name);
+        }
+        if (const char* editorId = faction.GetFormEditorID(); editorId && *editorId) {
+            return editorId;
+        }
+        return std::format("{:08X}", faction.GetFormID());
+    }
+
     /**
      * Registers the faction relation's set, persistent: no favorite and no last action, a faction being reached from its
      * row.

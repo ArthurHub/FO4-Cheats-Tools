@@ -33,8 +33,9 @@ namespace cheats_tools::areas::actors
 
     /**
      * Actors » Companions, as the design system's CompanionsPage: With you, a read-only line; Your companion, folding,
-     * its cheats as switches and Next affinity talk with Unlock, acting on the companion with the player; then
-     * Companions, folding, the file's list, each with Bring and Go and the star.
+     * its cheats as switches, Next affinity talk with Unlock, Make friendly with Calm and their crime faction, acting on
+     * the companion with the player; then Companions, folding, the file's list, each with Bring (Calm on one hostile to
+     * the player) and Go and the star.
      */
     class CompanionsView : public ui::PageView
     {
@@ -48,6 +49,7 @@ namespace cheats_tools::areas::actors
 
     private:
         std::optional<ui::PointedRow> drawYourCompanion(const std::optional<YourCompanion>& companion, float width);
+        std::optional<ui::PointedRow> drawMakeFriendly(const std::optional<YourCompanion>& companion);
         std::optional<ui::PointedRow> drawCompanions(float width);
         void run(const std::string& key, const std::string& actionId, actions::ParamValues params);
         void follow(const std::string& key, bool hovered, std::optional<ui::PointedRow>& pointed, ui::PointedRow row);

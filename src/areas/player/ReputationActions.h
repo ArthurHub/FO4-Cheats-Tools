@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 
 #include <nlohmann/json.hpp>
 
@@ -14,6 +15,7 @@ namespace cheats_tools::areas::player
     inline constexpr auto SET_RELATION = "faction.setRelation";
 
     void registerReputationActions(actions::ActionRegistry& registry);
+    [[nodiscard]] std::string factionName(RE::TESFaction& faction);
     void onReputationGameDataLoaded();
     [[nodiscard]] bool factionLoaded(const ReputationFaction& faction);
     [[nodiscard]] std::optional<cheats_tools::player::Relation> readRelation(const ReputationFaction& faction);

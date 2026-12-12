@@ -1437,7 +1437,7 @@ $area.actors.help	NPCs of the load order, to spawn beside you as allies, as foes
 $page.actors.spawn	Spawn
 $page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you as allies, as foes or as their records have them. The front page lists each spawn, with Remove. A search finds an NPC by name.
 $page.actors.companions	Companions
-$page.actors.companions.help	The companion with you, their cheats and their next affinity talk, then every companion of Companions.toml, to bring in front of you or to go to.
+$page.actors.companions.help	The companion with you, their cheats, their next affinity talk and Make friendly for one hostile to you, then every companion of Companions.toml, to bring in front of you, to go to, or to calm.
 $action.companion.infiniteAmmo	Infinite ammo
 $action.companion.infiniteAmmo.help	Your companion fires without spending ammo. It stays on them while it is on, even after another companion joins you; a load turns it off.
 $action.companion.infiniteCarryWeight	Infinite carry weight
@@ -1447,6 +1447,9 @@ $action.companion.powerArmorNeverBreaks.help	The power armor your companion wear
 $action.companion.nextAffinity	Next affinity talk
 $action.companion.nextAffinity.button	Unlock
 $action.companion.nextAffinity.help	Raises your companion's affinity to their next talk, which they bring up soon after, while you are near.
+$action.companion.makeFriendly	Make friendly
+$action.companion.makeFriendly.button	Calm
+$action.companion.makeFriendly.help	Your companion is hostile to you. Calm ends their fight with you, the anger your hits raised and their crime faction's enmity, which your hits raised too.
 $action.actor.bring	Bring
 $action.actor.bring.button	Bring
 $action.actor.bring.help	Brings the companion in front of you. They may walk back to where their own routine sends them, as a dismissed companion goes home.
@@ -1462,15 +1465,27 @@ $companions.dead	This companion is dead.
 $companions.disabled	This companion is not in the world now.
 $companions.missing	This companion is not in the game.
 $companions.yourCompanion	Your companion
-$companions.yourCompanion.help	The cheats and the next affinity talk of the companion with you.
-$companions.yourCompanion.helpFolded	The cheats and the next affinity talk of the companion with you. Press to show them.
+$companions.yourCompanion.help	The cheats, the next affinity talk and Make friendly of the companion with you.
+$companions.yourCompanion.helpFolded	The cheats, the next affinity talk and Make friendly of the companion with you. Press to show them.
 $companions.list	Companions
-$companions.list.help	Every companion of Companions.toml, yours to extend, with Bring and Go.
-$companions.list.helpFolded	Every companion of Companions.toml, yours to extend, with Bring and Go. Press to show them.
+$companions.list.help	Every companion of Companions.toml, yours to extend, with Bring and Go, and Calm for one hostile to you.
+$companions.list.helpFolded	Every companion of Companions.toml, yours to extend, with Bring and Go, and Calm for one hostile to you. Press to show them.
 $companions.notLoaded.one	{} companion of Companions.toml is not in the load order.
 $companions.notLoaded.other	{} companions of Companions.toml are not in the load order.
 $companions.empty	Companions.toml lists no companion.
 $companions.tag.withYou	With you
+$companions.tag.hostile	Hostile
+$companions.crimeFaction	Crime faction
+$companions.crimeFaction.none	None
+$companions.crimeFaction.enemy	{} · holds you an enemy
+$companions.crimeFaction.help	The faction that tracks crimes against your companion. Shooting them makes it hold you an enemy, which keeps them hostile; Calm clears it.
+$companions.crimeFaction.line	Crime faction: {}.
+$companions.crimeFaction.lineEnemy	Crime faction: {}, which holds you an enemy.
+$companions.row.hostileHelp	Hostile to you: Calm ends their fight with you, the anger your hits raised and their crime faction's enmity; Go moves you to them, and the panel minimizes. From {}.
+$companions.friendly.notHostile	{} is not hostile to you.
+$companions.friendly.pending	Calming {}…
+$companions.friendly.done	{} is friendly again.
+$companions.friendly.still	{} is still hostile to you: their relationship or another faction of theirs holds it, not your hits. Player » Reputation sets the factions.
 $companions.row.help	Bring moves them in front of you, though their own routine may walk them back; Go moves you to them, and the panel minimizes. From {}.
 $companions.cheat.on	{} on for {}.
 $companions.cheat.off	{} off.

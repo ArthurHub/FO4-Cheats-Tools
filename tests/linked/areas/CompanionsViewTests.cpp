@@ -178,6 +178,39 @@ TEST_CASE("CompanionsView: a companion's Go and Bring run with its reference, an
     CHECK(setup.runs.size() == 2);
 }
 
+TEST_CASE("CompanionsView: Make friendly is enabled only while your companion is hostile, and Calm runs it on them")
+{
+    TestSetup setup;
+    setup.pressMain("companion:makeFriendly");
+    CHECK(setup.runs.empty());
+
+    setup.companion->hostile = true;
+    drawFrames(setup.panel, 2);
+    setup.pressMain("companion:makeFriendly");
+    REQUIRE(setup.runs.size() == 1);
+    CHECK(setup.runs[0].first == areas::actors::COMPANION_MAKE_FRIENDLY);
+    CHECK(std::get<actions::FormRef>(setup.runs[0].second.at("actor")) == PIPER);
+}
+
+TEST_CASE("CompanionsView: a hostile companion of the list has Calm in Bring's place, which runs Make friendly on it")
+{
+    TestSetup setup;
+    setup.list.companions[0].hostile = true;
+    pressTarget(setup.panel, ROW, "section:companions");
+    drawFrames(setup.panel, 2);
+
+    CHECK_FALSE(targetAt(BUTTON, rowKey(CAIT) + "/" + common::text("action.actor.bring.button")));
+    pressTarget(setup.panel, BUTTON, rowKey(CAIT) + "/" + common::text("action.companion.makeFriendly.button"));
+    REQUIRE(setup.runs.size() == 1);
+    CHECK(setup.runs[0].first == areas::actors::COMPANION_MAKE_FRIENDLY);
+    CHECK(std::get<actions::FormRef>(setup.runs[0].second.at("actor")) == CAIT);
+
+    // Go stays
+    setup.pressMain(rowKey(CAIT));
+    REQUIRE(setup.runs.size() == 2);
+    CHECK(setup.runs[1].first == areas::actors::ACTOR_GO_TO);
+}
+
 TEST_CASE("CompanionsView: with no companion the cheats run nothing")
 {
     TestSetup setup(false);

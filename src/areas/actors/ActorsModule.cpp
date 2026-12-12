@@ -104,13 +104,15 @@ namespace cheats_tools::areas::actors
                 return readSpawned();
             } });
         tool.addQuery({ .name = "companions",
-            .summary = "companions reads the companion with the player and the Companions and Vendors lists, brought with run actor.bring and gone to with run actor.goTo",
+            .summary = "companions reads the companion with the player and the Companions and Vendors lists, brought with run actor.bring, gone to with run actor.goTo and made "
+                       "friendly with run companion.makeFriendly",
             .description = "the companion with the player as each route finds it: route (followers: the Followers quest's Companion and DogmeatCompanion "
                            "aliases; teammates: the player's teammates among the actors processed; none), companion, dogmeat and teammates, each its "
-                           "formId, name, teammate, lifeState, disabled, affinity (CA_Affinity), wantsToTalk (CA_WantsToTalk), meters, keywords "
+                           "formId, name, teammate, lifeState, disabled, hostileToPlayer, inCombat, crimeFaction (formId, name, playerEnemy), affinity (CA_Affinity), wantsToTalk "
+                           "(CA_WantsToTalk), meters, keywords "
                            "(dontUseAmmo, preventArmorDamage) and carryWeight; withYou (as the page says it); held, each companion cheat on and its "
                            "actor, name and whether the mod changed the actor (applied); saving; and companions, each entry of Companions.toml of a "
-                           "loaded plugin, its name, plugin, localId (the form actor.bring and actor.goTo take as actor), inMemory, withYou, why (why "
+                           "loaded plugin, its name, plugin, localId (the form actor.bring, actor.goTo and companion.makeFriendly take as actor), inMemory, withYou, why (why "
                            "Bring and Go cannot run) and actor; notLoaded (entries of plugins not loaded) and error; vendors: each entry of "
                            "Vendors.toml of a loaded plugin, its name, section, plugin, localId, inMemory (its reference, which Bring needs), hasPlace and "
                            "place (where Go goes while it is not in memory) and why, with notLoaded and error",
