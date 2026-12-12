@@ -54,6 +54,11 @@ namespace cheats_tools
 
         specialCapAt11 = config["Player"]["bSpecialCapAt11"].value_or(true);
 
+        for (std::size_t rule = 0; rule < world::SURVIVAL_RULES.size(); ++rule) {
+            const auto& [id, formId, onAtZero, key, survivalDefault] = world::SURVIVAL_RULES[rule];
+            survivalRules[rule] = config["Survival"][key].value_or(survivalDefault);
+        }
+
         chemDuration = player::nearestStop(player::CHEM_DURATION_STOPS, config["Cheats"]["iChemDuration"].value_or(player::CHEM_DURATION_DEFAULT));
         storedCriticals = player::nearestStop(player::STORED_CRITICALS_STOPS, config["Cheats"]["iStoredCriticals"].value_or(player::STORED_CRITICALS_DEFAULT));
 
@@ -108,6 +113,18 @@ namespace cheats_tools
     {
         areaListWidth = std::round(units * 100.0f) / 100.0f;
         saveConfigValue(PANEL_SECTION, "fAreaListWidth", areaListWidth);
+    }
+
+    /**
+     * Keeps a Survival rule on or off, in memory and in the file, as its row on World » Survival sets it. Game thread.
+     */
+    void Config::saveSurvivalRule(const std::size_t rule, const bool on)
+    {
+        if (rule >= world::SURVIVAL_RULES.size()) {
+            return;
+        }
+        survivalRules[rule] = on;
+        saveConfigValue("Survival", std::string(world::SURVIVAL_RULES[rule].configKey).c_str(), on);
     }
 
     /**

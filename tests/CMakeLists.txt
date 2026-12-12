@@ -37,6 +37,7 @@ add_executable(${PROJECT_NAME}_tests
   player/PerkChartTests.cpp
   player/RelationTests.cpp
   player/WeaponCheatsTests.cpp
+  world/SurvivalRulesTests.cpp
   search/SearchTests.cpp
   session/CheckpointsTests.cpp
   ui/FavoriteStarsTests.cpp
@@ -206,6 +207,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   ${SOURCE_DIR}/areas/player/WeaponActions.cpp
   ${SOURCE_DIR}/areas/world/DifficultyActions.cpp
   ${SOURCE_DIR}/areas/world/QuestActions.cpp
+  ${SOURCE_DIR}/areas/world/SurvivalActions.cpp
   ${SOURCE_DIR}/areas/world/QuestPageView.cpp
   ${SOURCE_DIR}/areas/world/QuestQueries.cpp
   ${SOURCE_DIR}/areas/world/Quests.cpp

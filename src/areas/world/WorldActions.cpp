@@ -1,5 +1,7 @@
 #include "WorldActions.h"
 
+#include "SurvivalActions.h"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -378,6 +380,7 @@ namespace cheats_tools::areas::world
             return { { "loaded", false } };
         }
         return { { "loaded", true },
+            { "survival", readSurvival() },
             { "hour", c->hour->value },
             { "clock", date::clockText(c->hour->value) },
             { "day", wholeValue(*c->day) },

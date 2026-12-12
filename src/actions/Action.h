@@ -204,6 +204,8 @@ namespace cheats_tools::actions
         std::vector<float> stops;
         std::function<std::string(float value)> text;
         bool enabled = true;
+        // a setting on or off, drawn as a switch with no amber: its value 0 or 1, run with `value` 0 or 1
+        bool toggle = false;
     };
 
     /**

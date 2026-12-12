@@ -9,6 +9,7 @@
 #include "core/imgui/PanelSurface.h"
 #include "core/input/KeyCombo.h"
 #include "player/HookCheats.h"
+#include "world/SurvivalRules.h"
 #ifdef ENABLE_FALLOUT_VR
 #include "vr/input/VRControllersManager.h"
 #endif
@@ -88,6 +89,11 @@ namespace cheats_tools
 
         // [Player]: Player » Character's SPECIAL go up to 11, else to 99
         bool specialCapAt11 = true;
+
+        // [Survival]: the Survival rules World » Survival sets, in world::SURVIVAL_RULES' order, each on or off; a rule
+        // that differs from Survival's own is written to its global in a Survival save, as a load sets them again
+        std::array<bool, world::SURVIVAL_RULES.size()> survivalRules{};
+        void saveSurvivalRule(std::size_t rule, bool on);
 
         // [Cheats]: Longer chems' duration, times, and More stored criticals' count, each on its row's stops; ints, read
         // by the game thread as the loader writes them

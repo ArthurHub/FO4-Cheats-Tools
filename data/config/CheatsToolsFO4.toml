@@ -129,6 +129,24 @@ bConsoleInSurvival = false
 bSpecialCapAt11 = true
 
 
+[Survival]
+
+# The Survival rules World » Survival sets. A load of a Survival save sets the game's own again, so the mod
+# writes each one set here other than Survival's own at every load of a Survival save. Outside Survival they
+# do nothing.
+# You can fast travel in a Survival save.
+bFastTravel = false
+
+# A stimpak heals a crippled limb in a Survival save.
+bStimpaksHealLimbs = false
+
+# A companion heals after a fight in a Survival save.
+bCompanionsHeal = false
+
+# Carrying too much hurts you and slows you in a Survival save.
+bEncumbranceEffects = true
+
+
 [Cheats]
 
 # Longer chems: how many times longer a chem lasts while it is on: 5, 10, 25, 50 or 100.

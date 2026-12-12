@@ -884,6 +884,69 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
     WARN("Saved " << test_render::saveRender("world-difficulty"));
 }
 
+TEST_CASE("Panel render: World » Survival in a Survival save, fast travel on, the ray on Allow Survival again", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto days = [](const float value) {
+        return std::format("{} days", static_cast<int>(value));
+    };
+    const std::vector<float> stops{ 1, 2, 3, 5, 7, 10, 14, 20, 35, 60, 80 };
+    const auto add = [&](const std::string& id, actions::ValueSpec spec) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Persistent,
+            .params = { { .name = "value", .type = actions::ParamType::Int } },
+            .run =
+                [](const actions::Params&) {
+                    return actions::ActionResult::done("Set.");
+                },
+            .readValue =
+                [spec] {
+                    return std::optional(spec);
+                } });
+    };
+    add("survival.fastTravel", { .value = 1.0f, .max = 1.0f, .detail = "(Default: Off)", .toggle = true });
+    add("survival.stimpaksHealLimbs", { .value = 0.0f, .max = 1.0f, .detail = "(Default: Off)", .toggle = true });
+    add("survival.companionsHeal", { .value = 0.0f, .max = 1.0f, .detail = "(Default: Off)", .toggle = true });
+    add("survival.encumbranceEffects", { .value = 1.0f, .max = 1.0f, .detail = "(Default: On)", .toggle = true });
+    add("survival.cellRespawnDays", { .value = 35.0f, .min = 1.0f, .max = 80.0f, .detail = "(Default: 35 days)", .stops = stops, .text = days });
+    add("survival.clearedCellRespawnDays", { .value = 80.0f, .min = 1.0f, .max = 80.0f, .detail = "(Default: 80 days)", .stops = stops, .text = days });
+    registry.add({ .id = "survival.allowAgain",
+        .actionClass = actions::ActionClass::Destructive,
+        .run =
+            [](const actions::Params&) {
+                return actions::ActionResult::done("Allowed.");
+            },
+        .check =
+            [](const actions::Params&) {
+                return std::string("Not available: this save is in Survival already.");
+            } });
+    panel.setAreas({ { .id = "world",
+                         .pages = { { .id = "time" },
+                             { .id = "difficulty" },
+                             { .id = "survival",
+                                 .rows = { { .actionId = "survival.fastTravel", .section = "rules" },
+                                     { .actionId = "survival.stimpaksHealLimbs", .section = "rules" },
+                                     { .actionId = "survival.companionsHeal", .section = "rules" },
+                                     { .actionId = "survival.encumbranceEffects", .section = "rules" },
+                                     { .actionId = "survival.cellRespawnDays", .section = "respawn" },
+                                     { .actionId = "survival.clearedCellRespawnDays", .section = "respawn" },
+                                     { .actionId = "survival.allowAgain", .section = "mode" } } },
+                             { .id = "quests" } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 2);
+    test_panel::drawFrames(panel, 3);
+    const auto at = test_panel::targetAt("row", "survival.allowAgain");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-survival"));
+}
+
 TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on a quest", "[.render]")
 {
     test_panel::PanelContext context;

@@ -61,6 +61,52 @@
     },
     {
       "type": "section",
+      "text": "$config.section.survival",
+      "content": [
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.survival.fastTravel",
+          "help": "$config.survival.fastTravel.help",
+          "default": false,
+          "storage": {
+            "path": ["Survival", "bFastTravel"]
+          }
+        },
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.survival.stimpaksHealLimbs",
+          "help": "$config.survival.stimpaksHealLimbs.help",
+          "default": false,
+          "storage": {
+            "path": ["Survival", "bStimpaksHealLimbs"]
+          }
+        },
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.survival.companionsHeal",
+          "help": "$config.survival.companionsHeal.help",
+          "default": false,
+          "storage": {
+            "path": ["Survival", "bCompanionsHeal"]
+          }
+        },
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.survival.encumbranceEffects",
+          "help": "$config.survival.encumbranceEffects.help",
+          "default": true,
+          "storage": {
+            "path": ["Survival", "bEncumbranceEffects"]
+          }
+        }
+      ]
+    },
+    {
+      "type": "section",
       "text": "$config.section.console",
       "content": [
         {

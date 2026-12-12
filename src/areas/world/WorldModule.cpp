@@ -5,6 +5,7 @@
 #include "QuestActions.h"
 #include "QuestQueries.h"
 #include "Quests.h"
+#include "SurvivalActions.h"
 #include "WeatherActions.h"
 #include "WorldActions.h"
 #include "tool/DevBenchTool.h"
@@ -44,6 +45,7 @@ namespace cheats_tools::areas::world
         registerWorldActions(context.registry);
         registerWeatherActions(context.registry);
         registerDifficultyActions(context.registry, context.tracker.settings());
+        registerSurvivalActions(context.registry);
         registerQuestActions(context.registry);
         _weatherView = std::make_shared<WeatherView>(WeatherHost{ .list =
                                                                       [] {
@@ -122,6 +124,13 @@ namespace cheats_tools::areas::world
         // dealt before taken, as the notes say them
         auto takenRow = ui::PageRow{ .actionId = DAMAGE_TAKEN, .section = "" };
         takenRow.note = damageNote;
+        std::vector<ui::PageRow> survivalRows;
+        for (const auto& rule : cheats_tools::world::SURVIVAL_RULES) {
+            survivalRows.push_back(ui::PageRow{ .actionId = survivalRuleActionId(rule), .section = "rules" });
+        }
+        survivalRows.push_back(ui::PageRow{ .actionId = CELL_RESPAWN_DAYS, .section = "respawn" });
+        survivalRows.push_back(ui::PageRow{ .actionId = CLEARED_CELL_RESPAWN_DAYS, .section = "respawn" });
+        survivalRows.push_back(ui::PageRow{ .actionId = ALLOW_SURVIVAL_AGAIN, .section = "mode" });
         return { .id = "world",
             .pages = { { .id = "time",
                            .rows = { ui::PageRow{ .actionId = HOUR, .section = "date" },
@@ -132,6 +141,7 @@ namespace cheats_tools::areas::world
                                ui::PageRow{ .actionId = TIMESCALE, .section = "flow" } } },
                 { .id = "weather", .view = _weatherView },
                 { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } },
+                { .id = "survival", .rows = std::move(survivalRows) },
                 { .id = "quests", .view = _questsView } } };
     }
 
@@ -170,7 +180,9 @@ namespace cheats_tools::areas::world
             .description = "the game's calendar at once: hour (0 to 24), clock, day, month (1 to 12), year (2287), date, daysPassed (the days the "
                            "game's timers count), timescale, frozen (the hour and daysPassed Freeze the time of day holds, null while off), and "
                            "difficulty: level (0 Very Easy to 4 Very Hard, 5 Survival, 6 True Survival), name, survival, damageTaken and "
-                           "damageDealt (multipliers, times the difficulty's own) and settings (each damage setting now and the game's)",
+                           "damageDealt (multipliers, times the difficulty's own) and settings (each damage setting now and the game's); and "
+                           "survival: rules (each Survival rule's global, on as World » Survival shows it, and the config's value), respawn (the "
+                           "engine's hours and the multiplier globals) and survivalDenied (the game's lock on Survival, 0 for none)",
             .handler = [](const nlohmann::json&) {
                 return readWorld();
             } });
@@ -252,11 +264,13 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The frozen time written back, and the held weather forced back where the climate changed it.
+     * The frozen time written back, the held weather forced back where the climate changed it, and the Survival rules
+     * the config sets written again where a load put the game's back.
      */
     void WorldModule::onFrameUpdate()
     {
         world::onFrameUpdate();
+        onSurvivalFrameUpdate();
         onWeatherFrameUpdate();
     }
 }

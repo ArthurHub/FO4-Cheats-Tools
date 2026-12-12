@@ -845,6 +845,39 @@ $world.weather.released	The game chooses the weather again.
 $page.world.weather	Weather
 $page.world.difficulty	Difficulty
 $page.world.difficulty.help	The game's difficulty, and the damage you take and deal, times the difficulty's own.
+$page.world.survival	Survival
+$page.world.survival.help	Survival's rules, how long a cleared place takes to fill again, and Survival allowed again in a save that left it.
+$page.world.survival.rules	Survival rules
+$page.world.survival.respawn	Cell respawn
+$page.world.survival.mode	Survival mode
+$action.survival.fastTravel	Fast travel
+$action.survival.fastTravel.help	Whether you can fast travel in a Survival save. Kept in the config and set again at every load.
+$action.survival.stimpaksHealLimbs	Stimpaks heal limbs
+$action.survival.stimpaksHealLimbs.help	Whether a stimpak heals a crippled limb in a Survival save. Kept in the config and set again at every load.
+$action.survival.companionsHeal	Companions heal
+$action.survival.companionsHeal.help	Whether a companion heals after a fight in a Survival save. Kept in the config and set again at every load.
+$action.survival.encumbranceEffects	Encumbrance effects
+$action.survival.encumbranceEffects.help	Whether carrying too much hurts you and slows you in a Survival save. Kept in the config and set again at every load.
+$action.survival.cellRespawnDays	A cell respawns after
+$action.survival.cellRespawnDays.help	How long an emptied place takes to fill again with enemies and loot. It stays in the save; leaving or starting Survival sets the game's own back.
+$action.survival.clearedCellRespawnDays	A cleared cell respawns after
+$action.survival.clearedCellRespawnDays.help	How long a place you cleared takes to fill again. It stays in the save; leaving or starting Survival sets the game's own back.
+$action.survival.allowAgain	Allow Survival again
+$action.survival.allowAgain.button	Allow
+$action.survival.allowAgain.help	Offers Survival again in the game's difficulty menu, in a save that left it: pick it there to start Survival. It stays in the save.
+$action.survival.allowAgain.confirm.title	Allow Survival again?
+$action.survival.allowAgain.confirm.text	The game's difficulty menu offers Survival again. Pick it there to start Survival, which the game does not let you leave and come back to.
+$action.survival.allowAgain.confirm.verb	Allow
+$survival.notSurvival	Not available: this is not a Survival save.
+$survival.rule.on	{} on.
+$survival.rule.off	{} off.
+$survival.respawn.done	{} {} now.
+$survival.days.one	{} day
+$survival.days.other	{} days
+$survival.allow.inSurvival	Not available: this save is in Survival already.
+$survival.allow.notLocked	Not available: this save can pick Survival in the difficulty menu already.
+$survival.allow.done	Survival allowed again: pick it in the game's difficulty menu.
+$survival.allow.failed	Not changed: the game still locks this save out of Survival.
 $page.world.quests	Quests
 $page.world.quests.help	Every quest of the load order by status, with Open, which shows its stage, objectives and stages. A search finds quests by name, editor ID or form ID.
 $quests.notReadYet	The quests are read once a game is loaded.
@@ -1326,6 +1359,15 @@ $config.button.openPanel	Cheats & Tools panel
 $config.button.openPanel.help	Opens the panel for cheats and testing in the running game. This menu closes.
 $config.button.open	Open
 $config.section.console	Console
+$config.section.survival	Survival rules
+$config.survival.fastTravel	Fast travel in Survival
+$config.survival.fastTravel.help	You can fast travel in a Survival save. The mod sets it again at every load of a Survival save, as the game puts its own back.
+$config.survival.stimpaksHealLimbs	Stimpaks heal limbs in Survival
+$config.survival.stimpaksHealLimbs.help	A stimpak heals a crippled limb in a Survival save. The mod sets it again at every load of a Survival save.
+$config.survival.companionsHeal	Companions heal in Survival
+$config.survival.companionsHeal.help	A companion heals after a fight in a Survival save. The mod sets it again at every load of a Survival save.
+$config.survival.encumbranceEffects	Encumbrance effects in Survival
+$config.survival.encumbranceEffects.help	Carrying too much hurts you and slows you in a Survival save. Off, it does not. The mod sets it again at every load of a Survival save.
 $config.consoleInSurvival	Console in Survival
 $config.consoleInSurvival.help	Runs console commands from the panel in a Survival save too, and allows the game's console there for the session. Off, the panel refuses commands in Survival.
 $config.section.player	Player

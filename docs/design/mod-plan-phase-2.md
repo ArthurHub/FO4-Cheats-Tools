@@ -241,9 +241,9 @@ Done when: the Survival rules are set and kept across loads as the config has th
 
 | # | Commit | Status |
 | --- | --- | --- |
-| M97 | Checked from devbench: the rules put back at a load and read by the game, the respawn multipliers, the Survival lock lowered | todo |
-| F28 | FO4-CommonLib: the misc stat read and change behind `Game.QueryStat` / `IncrementStat` at their VR addresses, tagged `// VR: tested` | todo |
-| M98 | World » Survival: the rules as config settings, cell respawn in days, Allow Survival again | todo |
+| M97 | Checked from devbench: the rules put back at a load and read by the game, the respawn multipliers, the Survival lock lowered | done |
+| F28 | FO4-CommonLib: the misc stat read and change behind `Game.QueryStat` / `IncrementStat` at their VR addresses, tagged `// VR: tested` | done |
+| M98 | World » Survival: the rules as config settings, cell respawn in days, Allow Survival again | done |
 
 ## Milestone 14d: Workshops
 

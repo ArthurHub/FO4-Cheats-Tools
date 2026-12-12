@@ -19,6 +19,7 @@
 #include "areas/player/PowerArmorCheats.h"
 #include "areas/player/WeaponActions.h"
 #include "areas/world/DifficultyActions.h"
+#include "areas/world/SurvivalActions.h"
 #include "areas/world/WeatherActions.h"
 #include "areas/world/WorldActions.h"
 #include "tool/DevBenchTool.h"
@@ -135,7 +136,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "items", { "browser", "mods", "powerArmor", "kits", "bulk" } },
                         { "player", { "cheats", "character", "perks", "reputation" } },
                         { "navigation", { "markers", "bookmarks", "testCells" } },
-                        { "world", { "time", "weather", "difficulty", "quests" } },
+                        { "world", { "time", "weather", "difficulty", "survival", "quests" } },
                         { "actors", { "spawn" } },
                         { "developer", { "console", "checkpoints", "debugViews", "damage" } } });
 }
@@ -273,6 +274,28 @@ TEST_CASE("Areas: World's Time page has the date and time, then Freeze and the t
         CHECK(ui::rowKindOf(*made.registry.find(time.rows[place].actionId)) == std::get<1>(expected[place]));
         CHECK(time.rows[place].section == std::get<2>(expected[place]));
     }
+}
+
+TEST_CASE("Areas: World's Survival page has the rules as toggles, cell respawn, and Allow Survival again")
+{
+    const Modules made;
+    const auto shown = made.areas();
+    const auto& survival = areaOf(shown, "world").pages[3];
+    CHECK(survival.id == "survival");
+    REQUIRE(survival.rows.size() == 7);
+    for (std::size_t place = 0; place < 4; ++place) {
+        CHECK(survival.rows[place].actionId == areas::world::survivalRuleActionId(cheats_tools::world::SURVIVAL_RULES[place]));
+        CHECK(survival.rows[place].section == "rules");
+        CHECK(ui::rowKindOf(*made.registry.find(survival.rows[place].actionId)) == ui::RowKind::Value);
+    }
+    CHECK(survival.rows[4].actionId == areas::world::CELL_RESPAWN_DAYS);
+    CHECK(survival.rows[5].actionId == areas::world::CLEARED_CELL_RESPAWN_DAYS);
+    CHECK(survival.rows[4].section == "respawn");
+    CHECK(survival.rows[6].actionId == areas::world::ALLOW_SURVIVAL_AGAIN);
+    CHECK(survival.rows[6].section == "mode");
+    const auto& allow = *made.registry.find(areas::world::ALLOW_SURVIVAL_AGAIN);
+    CHECK(allow.actionClass == actions::ActionClass::Destructive);
+    CHECK(ui::rowKindOf(allow) == ui::RowKind::Action);
 }
 
 TEST_CASE("Areas: World's Difficulty page has the difficulty and the damage multipliers, with no section")

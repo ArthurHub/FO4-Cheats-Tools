@@ -28,6 +28,18 @@ namespace cheats_tools::game
     }
 
     /**
+     * An int setting's value by its name; none where there is no setting of that name and type.
+     */
+    std::optional<int> intSetting(const char* name)
+    {
+        const auto setting = findSetting(name);
+        if (!setting || setting->GetType() != RE::Setting::SETTING_TYPE::kInt) {
+            return std::nullopt;
+        }
+        return setting->GetInt();
+    }
+
+    /**
      * The held settings' way into the game: float and binary settings, read and written in place.
      */
     actions::SettingAccess settingAccess()

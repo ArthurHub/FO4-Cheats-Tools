@@ -703,6 +703,11 @@ namespace cheats_tools::ui
                 const auto buttonKey = key + ".button";
                 const auto buttonText = common::Texts::get().has(buttonKey) ? common::text(buttonKey) : runText;
                 const bool hasAmount = !pageRow.stops.empty();
+                // an action of no parameters (but a destructive one's confirm) says why it cannot run now, as a switch does: the row is disabled with it
+                const bool noParams = std::ranges::all_of(action->params, [](const actions::ParamDef& param) {
+                    return param.name == "confirm";
+                });
+                const auto whyNot = action->check && noParams ? action->check(actions::Params{}) : std::string();
                 auto& stop = _rowStops[action->id];
                 const RowFavorite favorite{ .action = action->id,
                     .params = hasAmount ? actions::ParamValues{ { "count", pageRow.stops[(std::min)(stop, pageRow.stops.size() - 1)] } } : actions::ParamValues{} };
@@ -715,19 +720,20 @@ namespace cheats_tools::ui
                                 return hasAmount && common::Texts::get().has(buttonKey) ? common::formatText(buttonKey, amount) : buttonText;
                             },
                         .tone = action->actionClass == actions::ActionClass::Destructive ? controls::Tone::Error : controls::Tone::Normal,
+                        .enabled = whyNot.empty(),
                         .exactAmount = hasAmount,
                         .mark = _rowResults[action->id].mark(),
                         .found = nameFound,
                         .favorite = actions::canFavorite(*action) ? &favorite : nullptr },
                     stop);
                 _rowResults[action->id].follow(row.hovered);
-                if (row.pressed) {
+                if (row.pressed && whyNot.empty()) {
                     runRow(action->id, hasAmount ? actions::ParamValues{ { "count", *row.pressed } } : actions::ParamValues{});
                 }
                 if (row.onStar) {
                     drawn.pointed = favoritePointed();
                 } else if (ImGui::IsItemHovered()) {
-                    drawn.pointed = pointedRow(name, optionalText(key + ".help"), action->id);
+                    drawn.pointed = pointedRow(name, whyNot.empty() ? optionalText(key + ".help") : whyNot, action->id);
                 }
             }
             if (pageRow.note) {
@@ -745,7 +751,7 @@ namespace cheats_tools::ui
     /**
      * A value row over the value the game has now, in amber where asked, disabled while it has none or its spec is not
      * enabled, its slot left empty as a value has no
-     * Reset: a stepper or a dropdown over the spec's choices, a slider over its stops, else a slider over its range, each value's text
+     * Reset: a switch for a setting on or off (`toggle`), a stepper or a dropdown over the spec's choices, a slider over its stops, else a slider over its range, each value's text
      * the spec's own where it has one. A change runs the action with `value`, rounded where the action takes a whole
      * number. A done change tells nothing, as the row shows it; a refused or failed one stays with the row for the help
      * line. Returns the detail the help line tells after the row's help.
@@ -760,7 +766,14 @@ namespace cheats_tools::ui
             .slot = slotWidth(),
             .key = action.id };
         std::optional<float> picked;
-        if (spec && !spec->choices.empty()) {
+        if (spec && spec->toggle) {
+            bool on = spec->value > 0.5f;
+            const auto offText = common::text("row.off");
+            const auto onText = common::text("row.on");
+            if (controls::labelledSwitcher(name, on, row, offText.c_str(), onText.c_str())) {
+                picked = on ? 1.0f : 0.0f;
+            }
+        } else if (spec && !spec->choices.empty()) {
             picked = drawChoiceRow(name, *spec, row);
         } else if (spec && !spec->stops.empty()) {
             picked = drawStopsRow(name, *spec, row);
