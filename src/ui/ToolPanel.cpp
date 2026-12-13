@@ -135,7 +135,7 @@ namespace
 namespace cheats_tools::ui
 {
     /**
-     * Sets the areas of the area list, as the shipped milestones have them. A selection whose page is gone shows the
+     * Sets the areas of the area list. A selection whose page is gone shows the
      * front page.
      */
     void ToolPanel::setAreas(std::vector<Area> areas)

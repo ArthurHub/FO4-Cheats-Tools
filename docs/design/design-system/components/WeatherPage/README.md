@@ -1,4 +1,4 @@
-World » Weather (milestone 7): the weather now and how a set weather is held, then every weather of the load order by kind, each with Set.
+World » Weather: the weather now and how a set weather is held, then every weather of the load order by kind, each with Set.
 
 - **Weather**, a plain section of three rows:
   - **Now:** the weather the game shows, read-only; its plugin is in the help line.

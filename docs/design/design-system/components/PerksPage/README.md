@@ -1,4 +1,4 @@
-Player » Perks (milestone 4): the perk chart from the game data, one list folding by SPECIAL, with a rank slider per perk.
+Player » Perks: the perk chart from the game data, one list folding by SPECIAL, with a rank slider per perk.
 
 - **Sections** fold, as the item browser's (`SectionHeader`): Strength to Luck, then Other for companion perks and perks of the DLC and mods that sit under no SPECIAL (from the game data, not a curated list), each with how many perks it has. All open at first; a fold is kept until the game quits. No filter: the sections are the chart's own.
 - The page's help (in the help line, on its name in the area list) says that ranks set here cost no perk points: it is a cheat, as in Cheat Terminal. The perk points themselves are a row on Character. The area list's search finds a perk by name.

@@ -1,4 +1,4 @@
-Items » Power armor (milestone 9): every power armor set of the load order, each placed in front of you ready to enter, a page of its own between Mods and Bulk adds, as Place puts a frame in the world where Bulk adds fills the inventory.
+Items » Power armor: every power armor set of the load order, each placed in front of you ready to enter, a page of its own between Mods and Bulk adds, as Place puts a frame in the world where Bulk adds fills the inventory.
 
 - **Sets:** one section, a row per set in name order: "Raider power armor", "T-45 power armor", "T-51 power armor", "T-60 power armor", "X-01 power armor", then a DLC's or a mod's sets while its plugin is loaded. A set is read from the game data: a power armor family with a piece for each of the six slots; a family missing one is not listed. Each row is an `ActionRow` with a plain **Place** and the star.
 - **Place** puts a power armor frame 3 m in front of you, facing as you do so its back is to you, or to a side where a frame stands there already (1.5 m apart, then a row further), with the set's six pieces (helmet, torso, both arms, both legs) and a fusion core in it, ready to enter. The panel stays open, and the row's result comes once the game shows the frame.
@@ -7,4 +7,4 @@ Items » Power armor (milestone 9): every power armor set of the load order, eac
 - The star keeps Place with its set, and a Place is the front page's last action, for Rerun.
 - A search finds a set by its name.
 - Before the game's data is loaded the page says "No game loaded."; with no set in the load order, "No power armor sets in the load order."
-- Later: placed at the pointed spot (milestone 16); each piece's condition (backlog).
+- Later: placed at the pointed spot (the pointing ticket); each piece's condition (backlog).

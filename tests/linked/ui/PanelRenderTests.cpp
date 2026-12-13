@@ -1662,7 +1662,7 @@ TEST_CASE("Panel render: Actors » Vendors, the shipped vendors by place, the ra
 TEST_CASE("Panel render: the confirmation, Cancel and the verb, the ray on Cancel", "[.render]")
 {
     test_panel::PanelContext context;
-    // the design's sample of a quest stage, a milestone still to come: its texts written beside a copy of the English for this test
+    // the design's sample of a quest stage: its texts written beside a copy of the English for this test
     const auto folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-confirm-render";
     std::filesystem::create_directories(folder);
     test_texts::copyEnglishTo(folder);

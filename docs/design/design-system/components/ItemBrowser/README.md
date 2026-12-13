@@ -1,4 +1,4 @@
-The Items page (milestone 3): every item of the load order, from a plugin and of a type, in the same rows as every other page.
+The Items page: every item of the load order, from a plugin and of a type, in the same rows as every other page.
 
 - **The filters** sit at the top of the list, scrolling with it as the whole page does, a `rule` under them, under a folding heading (`SectionHeader`) that sums them up, "Fallout4.esm · Weapons", with how many the list holds. Open by default; folded, more of the list fits at first, and once scrolled the list has the whole height.
 - **From** (`SourcePicker`), a dropdown row under it: All plugins, then each plugin with items in load order. No All ammo source: All plugins with the Ammo type is every round. Each option, and the closed dropdown, has how many items it has in all, muted before the arrow: "Fallout4.esm 9812". The area list's search finds an item by name: every word must start a word of the name, as Mods Config's search. With From set to All plugins it searches the whole load order.
@@ -12,5 +12,5 @@ The Items page (milestone 3): every item of the load order, from a plugin and of
   - Ballistic and energy: Pistols (`WeaponTypePistol`, or the pistol grip `AnimsGripPistol`), Shotguns (`WeaponTypeShotgun`; the game's shotguns are rifles too), Rifles (`WeaponTypeRifle`, `WeaponTypeAssaultRifle`, `WeaponTypeSniper`, `WeaponTypeGaussRifle`), Other (the pipe guns and the base laser and plasma guns, whose mods make them pistols or rifles).
   - Melee: One-handed, Two-handed, by the weapon type. Explosives: Grenades, Mines, by the weapon type. Heavy and Unarmed have no subgroups.
 - **Rows** are `ActionRow`s: the name, the amount slider and its button "Add n", and the star in the slot. Each row's slider starts at 1. The help line has how many are in the inventory and the plugin; a weapon comes with its ammo, which its help and its result say.
-- The browser adds; equipping is the Pip-Boy's. Spawning at the pointed spot comes with pointing (milestone 16), its control decided then: the framework has no menu on a button.
+- The browser adds; equipping is the Pip-Boy's. Spawning at the pointed spot comes with pointing (the pointing ticket), its control decided then: the framework has no menu on a button.
 - Later (backlog): filters for non-playable items, equipment slot and legendary, and plugins sorted by name; a card of the chosen item's stats before adding it. No 3D model: the item spawned at the pointed spot is the preview.

@@ -1,4 +1,4 @@
-Items » Bulk adds (milestone 3): everything of a kind in one action, and Remove every item. The kits and power armor are pages of their own (`KitsPage`, `PowerArmorPage`).
+Items » Bulk adds: everything of a kind in one action, and Remove every item. The kits and power armor are pages of their own (`KitsPage`, `PowerArmorPage`).
 
 - **Crafting:** every crafting component, an amount of each. **Caps and keys:** caps with an amount; every key, with DLC keys while loaded. **Magazines and bobbleheads:** every magazine; every bobblehead, which gives each its effect.
 - **Ammo:** magazines of ammo for the weapon in hand, and for every weapon carried, each an amount in magazines (1, 2, 5, 10, 25, 50).

@@ -1,4 +1,4 @@
-World » Quests (milestone 13): the quests of the load order, each opening a page of its own (`QuestPage`). Replaces Cheat Terminal's quest fixes: a stuck quest is moved on from its own stages.
+World » Quests: the quests of the load order, each opening a page of its own (`QuestPage`). Replaces Cheat Terminal's quest fixes: a stuck quest is moved on from its own stages.
 
 - **At the top of the list**, scrolling with it as the whole page does, a `rule` under them, under the folding filters heading (`SectionHeader`) that sums them up ("Fallout4.esm · All types") with how many the list holds:
   - **From** (`SourcePicker`), a dropdown row: All plugins, then each plugin with quests in load order, each with its count.

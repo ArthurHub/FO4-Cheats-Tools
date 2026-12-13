@@ -1,4 +1,4 @@
-Actors » Vendors (milestone 14e): Cheat Terminal's named vendors and the DLC's, to go to or bring.
+Actors » Vendors: Cheat Terminal's named vendors and the DLC's, to go to or bring.
 
 - **Sections** by place, folding, each with its count (Diamond City, Goodneighbor, Bunker Hill, Vault 81, Traveling, Factions, Settlements, Far Harbor, Automatron, Nuka-World), the first two open at first, the vendors by name. The list is the mod's own data, `Vendors.toml`, each vendor with its section, what they sell and where the game places them; a vendor whose plugin is not loaded is left out. The vendors who wait in a holding cell until the player builds their shop are not listed.
 - **Rows**: the vendor's name, **Bring** and **Go**, and the star, which keeps Go. Go moves you to them, or to where the game places them while they are far away, and minimizes the panel. Bring moves the vendor in front of you, only while they are near enough for the game to have them (most vendors exist only while their place is loaded): otherwise Bring is disabled and the help line says to go there first. Their own routine may walk them back to their stall, as the help line says.

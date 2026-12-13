@@ -1,4 +1,4 @@
-World » Survival (milestone 14c): the Survival rules, cell respawn, and Survival allowed again.
+World » Survival: the Survival rules, cell respawn, and Survival allowed again.
 
 - **No saving of its own**: Save here (`CheckpointsPage`, and the front page's Saves) saves in a Survival save already. The autosave options (on rest, wait, travel, every so many minutes) are the game's Settings menu's.
 - **Survival rules**: **Fast travel**, **Stimpaks heal limbs**, **Companions heal**, **Encumbrance effects**. Each is a setting: Mods Config's toggle showing the game's value, never amber, no Reset, the default (Survival's own) in the help line (`ValueRow`). A load of a Survival save puts the rules back, so each is kept in the config, `[Survival]`, which a change here writes, as Mods Config's row does, and the mod sets it again at every load of a Survival save: "Whether you can fast travel in a Survival save. Kept in the config and set again at every load. (Default: Off)". Outside a Survival save they are disabled, and the help line says why: "Not available: this is not a Survival save."

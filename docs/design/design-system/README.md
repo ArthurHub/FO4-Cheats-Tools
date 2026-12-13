@@ -1,6 +1,6 @@
 Cheats and Tools FO4 VR is one panel in the world for changing and testing the running game in Fallout 4 VR, operated with a controller ray; on flat Fallout 4, Cheats and Tools FO4, the same panel is a window on the screen, operated with the mouse. It looks like Mods Config FO4 VR because the two mods sit side by side: the same dark glass, the same phosphor green, Roboto Medium, 48 px targets and drawn icons. Its layout, though, is built around what this mod does. You pick an area, act on a row or on the thing the ray picked, see what each action did, and put changes back with Reset. These rules are for the C++ that draws it with Dear ImGui on a CommonFramework panel. The previews recreate the ImGui output at 1 layout pixel to 1 CSS pixel.
 
-The source of the components is the mod's design docs (`docs/design`: Features, Mod work plan, Cheat Terminal and PALM parity, Open questions). The tokens, type and icon style are Mods Config FO4 VR's design system, copied with this mod's meaning for each color.
+The source of the components is the mod's design docs (`docs/design`, `docs/adr` and `docs/tickets`). The tokens, type and icon style are Mods Config FO4 VR's design system, copied with this mod's meaning for each color.
 
 ## What is shared and what is not
 
@@ -96,7 +96,7 @@ Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework
 - **Front page** (`FrontPage`): where the panel opens, every time. The first breadcrumb opens it from any page. It lists what is on, each with Turn off, the last action with Rerun, what was spawned, each spawn with Remove, and the named saves with Save and Load.
 - **Back** goes from a page under a page to the page it is under, from a page to its area's first page, from there to the front page, and from the front page closes the panel.
 - **A page under a page** (`QuestPage`): where a list's entry has more than one row can hold (a quest's stages, objectives and lifecycle), its row's **Open** opens a page of its own, a level down. The area list keeps the list's page selected. Only where a dropdown at the top of one page would not do: the Mods page picks its item from a short list (`ModsPage`), a quest is one of hundreds.
-- **Area list** (`AreaNav`): Favorites, then the areas in the order a test session uses them: Items, Player, Navigation, World, Actors, Target, Developer. Each area has pages, as Mods Config's tree has a mod's pages: selecting an area expands it and opens its first page, and the open page is the solid `green` row ending in the 10 px tip. Favorites is the one area with one page, with no arrow: a page that stands alone goes under the area it fits (World » Quests, Target » Inspect, Developer » Checkpoints). A row where the mod changed something shows the amber dot. An area or page whose milestone has not shipped is left out, not disabled. About ten rows fit; past that the list scrolls. The pages are listed in `AreaNav`.
+- **Area list** (`AreaNav`): Favorites, then the areas in the order a test session uses them: Items, Player, Navigation, World, Actors, Target, Developer. Each area has pages, as Mods Config's tree has a mod's pages: selecting an area expands it and opens its first page, and the open page is the solid `green` row ending in the 10 px tip. Favorites is the one area with one page, with no arrow: a page that stands alone goes under the area it fits (World » Quests, Target » Inspect, Developer » Checkpoints). A row where the mod changed something shows the amber dot. An area or page not built yet is left out, not disabled. About ten rows fit; past that the list scrolls. The pages are listed in `AreaNav`.
 - **Search** (`SearchPage`, `SearchField`): the one search of the panel, the area list's header, as Mods Config's tree. It finds the name of every row and the entries of every list: actions, values, items, NPCs, map markers, perks, weathers, quests (by name, editor ID or form ID). While there is a query, the area list keeps only the pages with a match, each with how many, and the open page shows only its rows that match, its crumb saying `(filtered)`. A page has no search field of its own.
 - **Favorites, Last action, Checkpoints** (`FavoritesPage`, `FrontPage`, `CheckpointsPage`): every action is one registered action with its parameters, so a favorite, the front page's last action and a row all run the same action. An action on a target keeps no target: from Favorites or by Rerun, it acts on what is picked now. The mod keeps the last action only, not a history.
 - **Content pane**: sections of rows (the page's help is the help line's as the ray is on its name in the area list, not drawn above its rows), which scroll with the thumbstick behind a `scrollbar-size` position bar. A page that acts on a picked thing has the target bar pinned above its rows.
@@ -149,32 +149,32 @@ No icon font. Draw every icon at 24 px in a 48 px button, with 2.5 px strokes, i
 - Change state on the frame it happens. No fades, slides or easing, as Mods Config.
 - A light pulse when a control engages, a distinct one when an action succeeds, and an error pulse when it fails or is refused. None for hover or small slider steps.
 
-## Pages by milestone
+## Pages
 
-Every page of phase 1 has a component:
+Every page built has a component:
 
-| Milestone | Pages |
+| Feature | Pages |
 | --- | --- |
-| 1 Foundation | `ToolPanel`, `AreaNav`, `SearchField`, `SearchPage`, `HelpLine`, `FrontPage`, `EmptyStates`; the mod's settings live in Mods Config FO4 VR's own design system |
-| 2 Console | `ConsolePage` |
-| 3 Item browser | `ItemBrowser`, `SourcePicker`, `BulkAddsPage`, `ConfirmDialog` |
-| 4 Player | `CheatsPage`, `CharacterPage`, `PerksPage` |
-| 5 Teleport | `MapMarkersPage`, `BookmarksPage`, `TestCellsPage` |
-| 6 NPCs | `NpcSpawnPage`; the spawns on the front page (`FrontPage`) |
-| 7 World | `TimePage`, `WeatherPage`, `DifficultyPage` |
-| 8 Workflow | `FavoritesPage`; Last action with Rerun on `FrontPage` |
-| 9 Mods and legendary | `ModsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
-| 10 Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
-| 11 Entry-point cheats | `CheatsPage`: milestone 11's cheats, the four sections with Common first, folding |
-| 12 Debug views | `DebugViewsPage`, `DamagePage` |
-| 13 Quest browser | `QuestsPage`, `QuestPage`; setting a stage as `ConfirmDialog`'s example |
-| 14a Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel; `CharacterPage`: Chances; `ReputationPage` |
-| 14c Survival | `SurvivalPage` |
-| 14d Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
-| 14e Companions and vendors | `CompanionsPage`, `VendorsPage` |
-| 15–17 (phase 3) | `TargetBar`, `InspectList` |
+| Foundation | `ToolPanel`, `AreaNav`, `SearchField`, `SearchPage`, `HelpLine`, `FrontPage`, `EmptyStates`; the mod's settings live in Mods Config FO4 VR's own design system |
+| Console | `ConsolePage` |
+| Item browser | `ItemBrowser`, `SourcePicker`, `BulkAddsPage`, `ConfirmDialog` |
+| Player | `CheatsPage`, `CharacterPage`, `PerksPage` |
+| Teleport | `MapMarkersPage`, `BookmarksPage`, `TestCellsPage` |
+| NPCs | `NpcSpawnPage`; the spawns on the front page (`FrontPage`) |
+| World | `TimePage`, `WeatherPage`, `DifficultyPage` |
+| Workflow | `FavoritesPage`; Last action with Rerun on `FrontPage` |
+| Mods and legendary | `ModsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
+| Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
+| Entry-point cheats | `CheatsPage`: the entry-point cheats, the four sections with Common first, folding |
+| Debug views | `DebugViewsPage`, `DamagePage` |
+| Quest browser | `QuestsPage`, `QuestPage`; setting a stage as `ConfirmDialog`'s example |
+| Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel; `CharacterPage`: Chances; `ReputationPage` |
+| Survival | `SurvivalPage` |
+| Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
+| Companions and vendors | `CompanionsPage`, `VendorsPage` |
+| Not built yet: the target and inspect tickets | `TargetBar`, `InspectList` |
 
 ## What this system does not have yet
 
-- Phase 3: the nearby list (15); the actor page: AI, factions, equipment, actor values (18); the views on the target (19).
-- Backlog: the pick's outline in the world, the item preview card and browser filters, the weapon and armor inspectors, the form, cell and globals browsers, game and INI settings, events, sharing bookmarks, missing content, the collision view.
+- Phase 3 ([tickets](../../tickets/README.md)): the nearby list (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views).
+- Backlog: the pick's outline in the world, the item preview card and browser filters, the weapon and armor inspectors, the form, cell and globals browsers, game and INI settings, events, sharing bookmarks, the collision view.

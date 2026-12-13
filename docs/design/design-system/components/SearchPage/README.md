@@ -6,4 +6,4 @@ The search while it has a query: the area list keeps the pages with a match, and
 - **Browser pages** keep their From and Type rows: the help line says how many match ("14 of 18204"). From set to All plugins searches the whole load order.
 - **The front page** while searching says how many match and that the area list has their pages.
 - **Clear** in the field, or Back, gives the whole tree and page back.
-- The indexes (items from milestone 3, then NPCs, markers, perks, quests with their milestones) are built once; a list joins the search when its page ships.
+- The indexes (items, NPCs, markers, perks, quests) are built once; a list joins the search when its page ships.

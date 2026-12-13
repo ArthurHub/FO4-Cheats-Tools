@@ -75,9 +75,9 @@ namespace cheats_tools::ui
     };
 
     /**
-     * An area of the area list, with its pages in order. An area or page whose milestone has not shipped is not in the
+     * An area of the area list, with its pages in order. An area or page not built yet is not in the
      * list at all, so every area has at least one page. An area of one page (Favorites) is itself the page: no arrow
-     * and no page crumb. Any other area keeps its arrow and page crumb while only one of its pages has shipped.
+     * and no page crumb. Any other area keeps its arrow and page crumb with only one page.
      */
     struct Area
     {

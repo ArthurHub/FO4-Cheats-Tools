@@ -15,7 +15,7 @@
 namespace cheats_tools::actions
 {
     /**
-     * How the panel treats an action (design: features.md, Operation classes): what the front page lists, what Reset
+     * How the panel treats an action (docs/adr/0002-operation-classes.md): what the front page lists, what Reset
      * puts back, and what asks for a confirmation first.
      */
     enum class ActionClass : std::uint8_t
