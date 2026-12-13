@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "actions/Action.h"
+#include "actions/ActionRegistry.h"
 #include "core/common/Texts.h"
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
@@ -21,7 +22,7 @@ namespace cheats_tools::ui
      * How a page's row runs its action. A switch is a temporary action that takes a bool `on` and tells `isOn`: the row
      * shows it and a press flips it. An action row runs its action with the defaults of its parameters, or with `count`
      * from its amount's stops where it has them. A value row is a slider over the action's `readValue`, which runs it
-     * with `value` as the slider is let go or stepped.
+     * with `value` as the slider is let go or stepped; a temporary one is in amber, with the dot, while it is on.
      */
     enum class RowKind : std::uint8_t
     {
@@ -31,12 +32,12 @@ namespace cheats_tools::ui
     };
 
     /**
-     * The kind of row an action draws as: a temporary action that tells `isOn` a switch, one that reads its value
-     * (`readValue`) a value row, any other an action row.
+     * The kind of row an action draws as: a switch (`actions::isSwitch`) a switch, one that reads its value
+     * (`readValue`) a value row, a temporary value too, any other an action row.
      */
     inline RowKind rowKindOf(const actions::Action& action)
     {
-        if (action.actionClass == actions::ActionClass::Temporary && action.isOn) {
+        if (actions::isSwitch(action)) {
             return RowKind::Switch;
         }
         return action.readValue ? RowKind::Value : RowKind::Action;

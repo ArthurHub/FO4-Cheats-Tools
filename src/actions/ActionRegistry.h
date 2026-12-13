@@ -45,6 +45,7 @@ namespace cheats_tools::actions
         ActionResult result;
     };
 
+    bool isSwitch(const Action& action);
     bool canFavorite(const Action& action);
     bool canRerun(const Action& action);
     std::string whyNotAsRow(const Action& action);

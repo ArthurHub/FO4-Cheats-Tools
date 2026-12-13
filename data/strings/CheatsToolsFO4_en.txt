@@ -786,7 +786,7 @@ $player.addPerkPoints.done.other	Added {} perk points: {} to spend.
 $area.world	World
 $area.world.help	The game's date and time, how fast its clock runs, the weather, and the difficulty.
 $page.world.time	Time
-$page.world.time.help	The date and time of day, set at once, the clock frozen, and the timescale.
+$page.world.time.help	The date and time of day, set at once, the clock frozen, the timescale, and the game's speed.
 $page.world.time.date	Date and time
 $page.world.time.flow	Time flow
 $action.world.hour	Time of day
@@ -801,6 +801,8 @@ $action.world.timescale	Timescale
 $action.world.timescale.help	How many times faster than real time the game's clock runs: 1 is real time. The game saves it.
 $action.world.freezeTime	Freeze the time of day
 $action.world.freezeTime.help	The clock stops where it is: waiting, sleeping and fast travel pass no time. Reset turns it off; a load starts with it off.
+$action.world.gameSpeed	Game speed
+$action.world.gameSpeed.help	The whole game slowed, as VATS slows it, or sped up: what moves, fights and falls, you and the clock with it; at 0% it stands still. Reset puts it back to 100%; a load starts at 100%.
 $world.noGame	Not changed: no game is loaded.
 $world.value.range	Not changed: {} is {} to {}.
 $world.value.default	(Default: {})
@@ -812,6 +814,9 @@ $world.timescale.done	Timescale set to {}.
 $world.freeze.on	Time of day frozen at {}.
 $world.freeze.off	The time of day runs again.
 $world.freeze.name	Time of day frozen: {}
+$world.gameSpeed.done	Game speed set to {}.
+$world.gameSpeed.off	The game runs at its own speed again.
+$world.gameSpeed.name	Game speed: {}
 $world.month.1	January
 $world.month.2	February
 $world.month.3	March

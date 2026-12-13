@@ -38,6 +38,41 @@ namespace
         }
     };
 
+    /**
+     * A temporary value as the game would hold it, game speed: run with `value` sets it, on while it is not 1, and
+     * turnOff puts 1 back.
+     */
+    struct Speed
+    {
+        float value = 1.0f;
+
+        Action action(std::string id)
+        {
+            return { .id = std::move(id),
+                .actionClass = ActionClass::Temporary,
+                .params = { { .name = "value", .type = ParamType::Float } },
+                .run =
+                    [this](const Params& params) {
+                        value = params.getFloat("value");
+                        return ActionResult::done("Set.");
+                    },
+                .favorite = false,
+                .isOn =
+                    [this] {
+                        return value < 1.0f;
+                    },
+                .turnOff =
+                    [this] {
+                        value = 1.0f;
+                        return ActionResult::done("Back.");
+                    },
+                .readValue =
+                    [this] {
+                        return std::optional(ValueSpec{ .value = value, .max = 1.0f });
+                    } };
+        }
+    };
+
     std::vector<std::string> ids(const std::vector<const Action*>& actions)
     {
         std::vector<std::string> list;
@@ -191,6 +226,33 @@ TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps what was on to turn
     CHECK(noClip.on);
     CHECK(ids(tracker.onActions()) == std::vector<std::string>{ "player.noClip", "player.godMode" });
     CHECK(tracker.lastAction()->action == "items.add");
+}
+
+TEST_CASE("SessionTracker: a temporary value is on while changed, Reset puts it back, and a checkpoint's load does not keep it")
+{
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    Switch godMode;
+    Speed speed;
+    registry.add(godMode.action("player.godMode"));
+    registry.add(speed.action("world.gameSpeed"));
+    CHECK_FALSE(isSwitch(*registry.find("world.gameSpeed")));
+    CHECK(isSwitch(*registry.find("player.godMode")));
+
+    registry.run("world.gameSpeed", { { "value", 0.25f } });
+    registry.run("player.godMode", { { "on", true } });
+    CHECK(ids(tracker.onActions()) == std::vector<std::string>{ "world.gameSpeed", "player.godMode" });
+
+    const auto kept = tracker.keepForOwnLoad();
+    CHECK(kept == std::vector<std::string>{ "player.godMode" });
+
+    registry.run("world.gameSpeed", { { "value", 0.5f } });
+    CHECK(ids(tracker.onActions()) == std::vector<std::string>{ "world.gameSpeed" });
+    const auto reset = tracker.resetAll();
+    REQUIRE(reset.size() == 1);
+    CHECK(reset[0].result.isDone());
+    CHECK_FALSE(registry.find("world.gameSpeed")->isOn());
+    CHECK(tracker.onActions().empty());
 }
 
 TEST_CASE("SessionTracker: the last action is the last run of a persistent action a favorite can keep, whatever its result")

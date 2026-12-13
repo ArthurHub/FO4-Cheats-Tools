@@ -945,6 +945,127 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
     WARN("Saved " << test_render::saveRender("world-difficulty"));
 }
 
+TEST_CASE("Panel render: World » Time, the game at 25% speed, the ray on it, then the front page listing it", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto addValue = [&](const char* id, actions::ValueSpec spec) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Persistent,
+            .params = { { .name = "value", .type = actions::ParamType::Float } },
+            .run =
+                [](const actions::Params&) {
+                    return actions::ActionResult::done("Set.");
+                },
+            .readValue =
+                [spec] {
+                    return std::optional(spec);
+                } });
+    };
+    addValue("world.hour", { .value = 21.25f, .max = 23.75f, .step = 0.25f, .detail = "23 October 2287, 21:15.", .text = [](const float) {
+                                return std::string("21:15");
+                            } });
+    addValue("world.day", { .value = 23.0f, .min = 1.0f, .max = 31.0f, .step = 1.0f });
+    addValue("world.month",
+        { .value = 10.0f,
+            .min = 1.0f,
+            .max = 12.0f,
+            .choices = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" } });
+    addValue("world.year", { .value = 2287.0f, .min = 2287.0f, .max = 2300.0f, .step = 1.0f });
+    bool frozen = false;
+    registry.add({ .id = "world.freezeTime",
+        .actionClass = actions::ActionClass::Temporary,
+        .params = { { .name = "on", .type = actions::ParamType::Bool } },
+        .run =
+            [&frozen](const actions::Params& params) {
+                frozen = params.getBool("on");
+                return actions::ActionResult::done("Done.");
+            },
+        .isOn =
+            [&frozen] {
+                return frozen;
+            },
+        .turnOff =
+            [&frozen] {
+                frozen = false;
+                return actions::ActionResult::done("Done.");
+            },
+        .isOverride = true });
+    addValue("world.timescale",
+        { .value = 60.0f,
+            .min = 1.0f,
+            .max = 500.0f,
+            .detail = "(Default: 20)",
+            .stops = { 1.0f, 2.0f, 5.0f, 10.0f, 20.0f, 30.0f, 60.0f, 120.0f, 200.0f, 300.0f, 400.0f, 500.0f } });
+    float speed = 1.0f;
+    const auto percent = [](const float value) {
+        return std::format("{}%", std::lround(value * 100.0f));
+    };
+    registry.add({ .id = "world.gameSpeed",
+        .actionClass = actions::ActionClass::Temporary,
+        .params = { { .name = "value", .type = actions::ParamType::Float } },
+        .run =
+            [&speed](const actions::Params& params) {
+                speed = params.getFloat("value");
+                return actions::ActionResult::done("Set.");
+            },
+        .favorite = false,
+        .rerun = false,
+        .isOn =
+            [&speed] {
+                return !common::fEqual(speed, 1.0f);
+            },
+        .turnOff =
+            [&speed] {
+                speed = 1.0f;
+                return actions::ActionResult::done("Done.");
+            },
+        .onName =
+            [&speed, percent] {
+                return common::formatText("world.gameSpeed.name", percent(speed));
+            },
+        .readValue =
+            [&speed, percent] {
+                return std::optional(actions::ValueSpec{ .value = speed,
+                    .max = 2.0f,
+                    .detail = "(Default: 100%)",
+                    .stops = { 0.0f, 0.01f, 0.05f, 0.1f, 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f },
+                    .text = percent });
+            } });
+    panel.setAreas({ { .id = "world",
+                         .pages = { { .id = "time",
+                                        .rows = { { .actionId = "world.hour", .section = "date" },
+                                            { .actionId = "world.day", .section = "date" },
+                                            { .actionId = "world.month", .section = "date" },
+                                            { .actionId = "world.year", .section = "date" },
+                                            { .actionId = "world.freezeTime", .section = "flow" },
+                                            { .actionId = "world.timescale", .section = "flow" },
+                                            { .actionId = "world.gameSpeed", .section = "flow" } } },
+                             { .id = "difficulty" } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    registry.run("world.gameSpeed", { { "value", 0.25f } });
+    panel.openPage(0, 0);
+    test_panel::drawFrames(panel, 3);
+    const auto at = test_panel::targetAt("row", "world.gameSpeed");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-time-game-speed"));
+
+    panel.openFrontPage();
+    test_panel::drawFrames(panel, 3);
+    const auto onNow = test_panel::targetAt("row", "world.gameSpeed");
+    REQUIRE(onNow);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *onNow);
+    }
+    WARN("Saved " << test_render::saveRender("front-page-game-speed"));
+}
+
 TEST_CASE("Panel render: World » Survival in a Survival save, fast travel on, the ray on Allow Survival again", "[.render]")
 {
     test_panel::PanelContext context;

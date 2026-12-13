@@ -607,7 +607,8 @@ namespace cheats_tools::ui
             } else if (kind == RowKind::Value) {
                 const auto under = pageRow.under.empty() ? nullptr : _registry.find(pageRow.under);
                 const bool underOn = under && under->isOn && under->isOn();
-                const auto detail = drawValueRow(*action, name, nameFound, underOn);
+                const bool on = action->actionClass == actions::ActionClass::Temporary && action->isOn && action->isOn();
+                const auto detail = drawValueRow(*action, name, nameFound, underOn || on, on);
                 if (ImGui::IsItemHovered()) {
                     auto help = optionalText(key + ".help");
                     if (!detail.empty()) {
@@ -664,20 +665,21 @@ namespace cheats_tools::ui
     }
 
     /**
-     * A value row over the value the game has now, in amber where asked, disabled while it has none or its spec is not
-     * enabled, its slot left empty as a value has no
+     * A value row over the value the game has now, in amber where asked and with the amber dot where asked (a temporary
+     * value while it is on), disabled while it has none or its spec is not enabled, its slot left empty as a value has no
      * Reset: a switch for a setting on or off (`toggle`), a stepper or a dropdown over the spec's choices, a slider over its stops, else a slider over its range, each value's text
      * the spec's own where it has one. A change runs the action with `value`, rounded where the action takes a whole
      * number. A done change tells nothing, as the row shows it; a refused or failed one stays with the row for the help
      * line. Returns the detail the help line tells after the row's help.
      */
-    std::string ToolPanel::drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, const bool amber)
+    std::string ToolPanel::drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, const bool amber, const bool dot)
     {
         const auto spec = action.readValue ? action.readValue() : std::nullopt;
         const controls::Labelled row{ .mark = _rowResults.mark(action.id),
             .tone = amber ? controls::Tone::Warning : controls::Tone::Normal,
             .disabled = !spec || !spec->enabled,
             .found = found,
+            .dot = dot,
             .slot = slotWidth(),
             .key = action.id };
         std::optional<float> picked;
@@ -735,7 +737,7 @@ namespace cheats_tools::ui
                 continue;
             }
             ++count;
-            anyOn = anyOn || (rowKindOf(*action) == RowKind::Switch && action->isOn());
+            anyOn = anyOn || (action->actionClass == actions::ActionClass::Temporary && action->isOn && action->isOn());
         }
         bool shownFolded = folded->second && !searching;
         const auto pos = ImGui::GetCursorScreenPos();

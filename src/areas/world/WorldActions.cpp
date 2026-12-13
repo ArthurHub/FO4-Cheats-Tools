@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "DifficultyActions.h"
+#include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "world/GameDate.h"
 
@@ -39,6 +40,16 @@ namespace
 
     // the timescale row's round stops, the game's own among them
     const std::vector<float> TIMESCALE_STOPS{ 1.0f, 2.0f, 5.0f, 10.0f, 20.0f, 30.0f, 60.0f, 120.0f, 200.0f, 300.0f, 400.0f, 500.0f };
+
+    // game speed: the engine's global time multiplier, the console's sgtm and the one VATS uses (FO4-CommonLib's BSTimer:
+    // the timer, ID 1256126, VR RVA 0x5BBC040; the multiplier, ID 365546, 0x3881630; SetGlobalTimeMultiplier, ID 1419977,
+    // 0x1B96320; VR address library version-1-2-72-0.csv). Checked in the game: the function writes the target at
+    // 0x3881634 and reads the multiplier at 0x3881630, the global ROCK reads for its physics. 1 is the game's own; 0
+    // stops the game's time while frames go on. It scales the physics step too, so the top is kept at 2, where the
+    // game was tried, past which fast bodies may pass through what they hit.
+    constexpr float NORMAL_SPEED = 1.0f;
+    constexpr float MAX_SPEED = 2.0f;
+    const std::vector<float> GAME_SPEED_STOPS{ 0.0f, 0.01f, 0.05f, 0.1f, 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f };
 
     // the year row's last, unless the calendar is later
     constexpr int YEAR_ROW_MAX = 2300;
@@ -227,6 +238,85 @@ namespace
         result.data = { { "on", on } };
         return result;
     }
+
+    /**
+     * The game speed now: the global time multiplier, 1 for the game's own.
+     */
+    float gameSpeed()
+    {
+        return RE::BSTimer::QGlobalTimeMultiplier();
+    }
+
+    /**
+     * Sets the game speed at once, not eased in as VATS does; false where the game has no timer.
+     */
+    bool setGameSpeed(const float speed)
+    {
+        const auto timer = RE::BSTimer::GetSingleton();
+        if (!timer) {
+            return false;
+        }
+        timer->SetGlobalTimeMultiplier(speed, true);
+        return true;
+    }
+
+    /**
+     * A game speed as its row and the help line write it: a percent of the game's own ("25%").
+     */
+    std::string speedText(const float speed)
+    {
+        return std::format("{}%", std::lround(speed * 100.0f));
+    }
+
+    /**
+     * Game speed: a temporary value over its stops, 0% to 200%, on while it is not the game's own. Reset and a load put
+     * it back.
+     */
+    Action gameSpeedAction()
+    {
+        return { .id = GAME_SPEED,
+            .actionClass = ActionClass::Temporary,
+            .params = { { .name = "value", .type = ParamType::Float } },
+            .run =
+                [](const Params& params) {
+                    const float value = params.getFloat("value");
+                    if (value < 0.0f || value > MAX_SPEED) {
+                        return ActionResult::refused(common::formatText("world.value.range", actionName(GAME_SPEED), speedText(0.0f), speedText(MAX_SPEED)));
+                    }
+                    if (!setGameSpeed(value)) {
+                        return noGame();
+                    }
+                    logger::info("World: game speed set to {}", value);
+                    return changed(common::formatText("world.gameSpeed.done", speedText(value)), value);
+                },
+            .favorite = false,
+            .rerun = false,
+            .isOn =
+                [] {
+                    return !common::fEqual(gameSpeed(), NORMAL_SPEED);
+                },
+            .turnOff =
+                [] {
+                    if (!setGameSpeed(NORMAL_SPEED)) {
+                        return noGame();
+                    }
+                    logger::info("World: game speed back to the game's own");
+                    return ActionResult::done(common::text("world.gameSpeed.off"));
+                },
+            .onName =
+                [] {
+                    return common::formatText("world.gameSpeed.name", speedText(gameSpeed()));
+                },
+            .readValue =
+                [] {
+                    return std::optional(ValueSpec{ .value = gameSpeed(),
+                        .min = 0.0f,
+                        .max = MAX_SPEED,
+                        .detail = common::formatText("world.value.default", speedText(NORMAL_SPEED)),
+                        .stops = GAME_SPEED_STOPS,
+                        .text = speedText });
+                } };
+    }
 }
 
 namespace cheats_tools::areas::world
@@ -340,6 +430,7 @@ namespace cheats_tools::areas::world
                     return common::formatText("world.freeze.name", date::clockText(g_frozen.hour));
                 },
             .isOverride = true });
+        registry.add(gameSpeedAction());
     }
 
     /**
@@ -363,15 +454,20 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * On a new game and each save load: the time of day runs again, as a load starts with Freeze off.
+     * On a new game and each save load: the time of day runs again, as a load starts with Freeze off, and the game runs
+     * at its own speed, which the game does not save.
      */
     void onSessionLoaded()
     {
         g_frozen = {};
+        if (!common::fEqual(gameSpeed(), NORMAL_SPEED)) {
+            setGameSpeed(NORMAL_SPEED);
+            logger::info("World: game speed put back at a load");
+        }
     }
 
     /**
-     * The date, time, timescale, freeze and difficulty at once, for devbench's `world`: a script checks a change against it.
+     * The date, time, timescale, freeze, game speed and difficulty at once, for devbench's `world`: a script checks a change against it.
      */
     json readWorld()
     {
@@ -390,6 +486,7 @@ namespace cheats_tools::areas::world
             { "daysPassed", c->daysPassed->value },
             { "timescale", c->timeScale->value },
             { "frozen", g_frozen.on ? json{ { "hour", g_frozen.hour }, { "daysPassed", g_frozen.daysPassed } } : json() },
+            { "gameSpeed", gameSpeed() },
             { "difficulty", readDifficulty() } };
     }
 }

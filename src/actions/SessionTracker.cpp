@@ -92,16 +92,19 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Ends the session for a load the mod started, a checkpoint: the player asked for that load, so what was on is to
-     * be turned on again, and the held settings and the last action stay. The spawns go, as the save has them as its
-     * own, and the cheats' holds end, after what is on is read, as turnBackOn makes them again. Answers the actions
-     * that were on, in the order turned on, for turnBackOn once the save has loaded.
+     * Ends the session for a load the mod started, a checkpoint: the player asked for that load, so the switches that
+     * were on are to be turned on again, and the held settings and the last action stay. A temporary value (game speed)
+     * ends with the load, as at any other. The spawns go, as the save has them as its own, and the cheats' holds end,
+     * after what is on is read, as turnBackOn makes them again. Answers the switches that were on, in the order turned
+     * on, for turnBackOn once the save has loaded.
      */
     std::vector<std::string> SessionTracker::keepForOwnLoad()
     {
         std::vector<std::string> ids;
         for (const auto action : onActions()) {
-            ids.push_back(action->id);
+            if (isSwitch(*action)) {
+                ids.push_back(action->id);
+            }
         }
         _turnedOn.clear();
         _holds.sessionLoaded();

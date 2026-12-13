@@ -5,7 +5,7 @@ Each action has a class, which follows where its change lives and decides how th
 | Class | Examples | How the mod treats it |
 | --- | --- | --- |
 | Read-only | Inspect a reference, read actor values | Nothing changes |
-| Temporary | God mode, AI frozen, a debug view; an override (a held weather, a frozen time of day) | Listed on the front page while on; Reset turns it off, and an override is released: the game chooses its own again |
+| Temporary | God mode, AI frozen, a debug view, the game's speed; an override (a held weather, a frozen time of day) | Listed on the front page while on; Reset turns it off, a temporary value goes back to the game's own, and an override is released: the game chooses its own again |
 | Persistent | Add items, add a perk, complete or fail a quest objective; every value (movement speed, carry weight, timescale, difficulty, the level) | Part of the save from then on; Reset does not undo it. A value is set back by hand, its default in the help line |
 | Destructive | Delete a reference, set a quest stage, start, stop, complete or reset a quest, load or delete a checkpoint, remove every item | Asks for a confirmation that says what cannot be undone, but where the action runs at once from its red row. It makes no save: a checkpoint made beforehand is the way back |
 

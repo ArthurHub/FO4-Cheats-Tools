@@ -162,7 +162,8 @@ namespace cheats_tools::areas::world
                                ui::PageRow{ .actionId = MONTH, .section = "date" },
                                ui::PageRow{ .actionId = YEAR, .section = "date" },
                                ui::PageRow{ .actionId = FREEZE_TIME, .section = "flow" },
-                               ui::PageRow{ .actionId = TIMESCALE, .section = "flow" } } },
+                               ui::PageRow{ .actionId = TIMESCALE, .section = "flow" },
+                               ui::PageRow{ .actionId = GAME_SPEED, .section = "flow" } } },
                 { .id = "weather", .view = _weatherView, .viewActions = { HOLD_WEATHER } },
                 { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } },
                 { .id = "survival", .rows = std::move(survivalRows) },
@@ -201,10 +202,11 @@ namespace cheats_tools::areas::world
     {
         tool.addQuery({ .name = "world",
             .summary = "world reads the date, time and timescale, set with run world.hour, world.day, world.month, world.year and world.timescale, the time of day frozen with run "
-                       "world.freezeTime, and the difficulty with run world.difficulty, world.damageTaken and world.damageDealt",
+                       "world.freezeTime, the game slowed with run world.gameSpeed, and the difficulty with run world.difficulty, world.damageTaken and world.damageDealt",
             .description = "the game's calendar at once: hour (0 to 24), clock, day, month (1 to 12), year (2287), date, daysPassed (the days the "
-                           "game's timers count), timescale, frozen (the hour and daysPassed Freeze the time of day holds, null while off), and "
-                           "difficulty: level (0 Very Easy to 4 Very Hard, 5 Survival, 6 True Survival), name, survival, damageTaken and "
+                           "game's timers count), timescale, frozen (the hour and daysPassed Freeze the time of day holds, null while off), "
+                           "gameSpeed (the global time multiplier, 1 the game's own), and difficulty: level (0 Very Easy to 4 Very Hard, 5 Survival, 6 True Survival), name, "
+                           "survival, damageTaken and "
                            "damageDealt (multipliers, times the difficulty's own) and settings (each damage setting now and the game's); and "
                            "survival: rules (each Survival rule's global, on as World » Survival shows it, and the config's value), respawn (the "
                            "engine's hours and the multiplier globals) and survivalDenied (the game's lock on Survival, 0 for none)",

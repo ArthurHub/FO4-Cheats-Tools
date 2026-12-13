@@ -185,7 +185,7 @@ namespace cheats_tools::ui
         Drawn drawFrontPage();
         void drawLastAction(Drawn& drawn);
         Drawn drawPage(const Area& area, const Page& page);
-        std::string drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, bool amber = false);
+        std::string drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, bool amber = false, bool dot = false);
         bool drawFoldingSection(const Area& area, const Page& page, const std::string& section, bool searching, Drawn& drawn);
         void drawConfirmation();
         void runConfirmed();

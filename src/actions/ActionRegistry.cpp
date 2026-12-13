@@ -90,6 +90,15 @@ namespace cheats_tools::actions
     }
 
     /**
+     * Whether the action is a switch: a temporary action that takes `on`, as against a temporary value (game speed),
+     * which reads its value and takes `value`, and is on while it is not the game's own.
+     */
+    bool isSwitch(const Action& action)
+    {
+        return action.actionClass == ActionClass::Temporary && action.isOn && !action.readValue;
+    }
+
+    /**
      * Whether a favorite can keep the action: not a value, which the player sets once and it stays, nor a destructive
      * action, nor one that is not `favorite` (a Remove, the favorites' own, Rerun). The star and `favorites.add` both ask.
      */
@@ -117,11 +126,11 @@ namespace cheats_tools::actions
         if (!action.check) {
             return {};
         }
-        const bool isSwitch = action.actionClass == ActionClass::Temporary && action.isOn;
+        const bool aSwitch = isSwitch(action);
         const bool rowGivesAll = std::ranges::all_of(action.params, [](const ParamDef& param) {
             return param.name == CONFIRM_PARAM || param.name == COUNT_PARAM;
         });
-        return isSwitch || rowGivesAll ? action.check(Params{}) : std::string();
+        return aSwitch || rowGivesAll ? action.check(Params{}) : std::string();
     }
 
     /**
@@ -214,8 +223,8 @@ namespace cheats_tools::actions
     std::variant<ParamValues, std::string> ActionRegistry::favoriteParams(const std::string_view id, ParamValues given) const
     {
         const auto action = find(id);
-        const bool isSwitch = action && action->actionClass == ActionClass::Temporary;
-        if (isSwitch) {
+        const bool aSwitch = action && isSwitch(*action);
+        if (aSwitch) {
             given.insert_or_assign(ON_PARAM, Value(true));
         }
         auto checked = paramsFor(id, given);
@@ -223,7 +232,7 @@ namespace cheats_tools::actions
             return std::move(*why);
         }
         auto values = std::get<Params>(checked).values();
-        if (isSwitch) {
+        if (aSwitch) {
             values.erase(ON_PARAM);
         }
         return action ? withoutTargets(*action, std::move(values)) : values;
@@ -239,7 +248,7 @@ namespace cheats_tools::actions
     {
         const auto found = find(id);
         auto withOn = given;
-        if (found && found->actionClass == ActionClass::Temporary) {
+        if (found && isSwitch(*found)) {
             withOn.try_emplace(ON_PARAM, Value(true));
         }
         auto checked = paramsFor(id, withOn);

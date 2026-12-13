@@ -277,7 +277,7 @@ TEST_CASE("Areas: the Character page has the player's values in their sections, 
     CHECK(character.rows[17].stops == std::vector<int>{ 1, 2, 3, 5, 10, 20 });
 }
 
-TEST_CASE("Areas: World's Time page has the date and time, then Freeze and the timescale")
+TEST_CASE("Areas: World's Time page has the date and time, then Freeze, the timescale and the game speed")
 {
     const Modules made;
     const auto shown = made.areas();
@@ -288,7 +288,8 @@ TEST_CASE("Areas: World's Time page has the date and time, then Freeze and the t
         { areas::world::MONTH, ui::RowKind::Value, "date" },
         { areas::world::YEAR, ui::RowKind::Value, "date" },
         { areas::world::FREEZE_TIME, ui::RowKind::Switch, "flow" },
-        { areas::world::TIMESCALE, ui::RowKind::Value, "flow" } };
+        { areas::world::TIMESCALE, ui::RowKind::Value, "flow" },
+        { areas::world::GAME_SPEED, ui::RowKind::Value, "flow" } };
     REQUIRE(time.rows.size() == expected.size());
     for (std::size_t place = 0; place < expected.size(); ++place) {
         CHECK(time.rows[place].actionId == std::get<0>(expected[place]));
