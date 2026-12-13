@@ -86,12 +86,16 @@ namespace cheats_tools::areas::actors
         tool.addQuery({ .name = "npcs",
             .summary = "npcs finds the load order's NPCs, spawned with run actors.spawn",
             .description =
-                "the load order's NPC records (read on the first call), every one, in name order: those of a source and a type whose names "
-                "match a query. Answers records, names (how many names they have), sharedName (how many records share a name with "
+                "the load order's NPC records (read on the first call), every one, in name order: those of a source and a type that a "
+                "query finds. Answers records, names (how many names they have), sharedName (how many records share a name with "
                 "another), total (how many match) and npcs, each its name, plugin and localId (the form actors.spawn takes), formId, type "
                 "(humans, ghouls, superMutants, synths, robots, creatures, other), unique, leveled, preset (flagged a face preset), sameName (how many records have its name) "
                 "and race",
-            .arguments = { { "query", { { "type", "string" }, { "description", "npcs: words that each start a word of the name; none lists every NPC" } } },
+            .arguments = { { "query",
+                               { { "type", "string" },
+                                   { "description",
+                                       "npcs: words that each start a word of the name, or a form ID (four to eight hex digits, in this load order or within its plugin); none "
+                                       "lists every NPC" } } },
                 { "source", { { "type", "string" }, { "description", "npcs: all (the default), or a plugin's file name" } } },
                 { "type", { { "type", "string" }, { "description", "npcs: all (the default), or a type: humans, ghouls, superMutants, synths, robots, creatures, other" } } },
                 { "limit", { { "type", "integer" }, { "description", "npcs: the most to list, 50 by default, up to 1000" } } },

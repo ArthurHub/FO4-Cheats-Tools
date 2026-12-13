@@ -90,6 +90,16 @@ TEST_CASE("Markers are found by worldspace and query", "[MarkerList]")
     CHECK(list.find(0, search::SearchQuery("harbor")).empty());
 }
 
+TEST_CASE("Four hex digits or more find a marker by its reference's form ID or its form ID within its plugin", "[MarkerList]")
+{
+    const MarkerList list(worldspaces(), markers());
+    CHECK(names(list, list.find(std::nullopt, search::SearchQuery("0013"))) == std::vector<std::string>{ "Diamond City" });
+    CHECK(names(list, list.find(std::nullopt, search::SearchQuery("03001000"))) == std::vector<std::string>{ "Far Harbor" });
+    CHECK(names(list, list.find(std::nullopt, search::SearchQuery("1000"))) == std::vector<std::string>{ "Far Harbor" });
+    CHECK(list.find(0, search::SearchQuery("1000")).empty());
+    CHECK(list.find(std::nullopt, search::SearchQuery("13")).empty());
+}
+
 TEST_CASE("A filter keeps the markers enabled, discovered or visited, found by its id", "[MarkerList]")
 {
     auto records = markers();

@@ -141,10 +141,14 @@ namespace cheats_tools::areas::items
                 } };
         tool.addQuery({ .name = "items",
             .summary = "items finds the load order's items, to add one with run items.add",
-            .description = "the load order's items, as the item browser lists them (read on the first call): those of a source and a type whose names "
-                           "match a query, in name order. Answers total (how many match) and items, each its name, plugin and localId (the form "
+            .description = "the load order's items, as the item browser lists them (read on the first call): those of a source and a type that a "
+                           "query finds, in name order. Answers total (how many match) and items, each its name, plugin and localId (the form "
                            "items.add takes), type, groups, and have (how many the player has)",
-            .arguments = { { "query", { { "type", "string" }, { "description", "items: words that each start a word of the name; none lists every item" } } },
+            .arguments = { { "query",
+                               { { "type", "string" },
+                                   { "description",
+                                       "items: words that each start a word of the name, or a form ID (four to eight hex digits, in this load order or within its plugin); none "
+                                       "lists every item" } } },
                 { "source", { { "type", "string" }, { "description", "items: all (the default), or a plugin's file name" } } },
                 { "type",
                     { { "type", "string" },

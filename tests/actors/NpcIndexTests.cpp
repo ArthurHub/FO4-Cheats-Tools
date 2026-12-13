@@ -114,6 +114,29 @@ TEST_CASE("NpcIndex: a plugin lists its own NPCs, and a query matches the start 
     CHECK(npcs.find(all, std::nullopt, search::SearchQuery("evil")).empty());
 }
 
+TEST_CASE("NpcIndex: four hex digits or more find the very record by its form ID or its form ID within its plugin")
+{
+    const auto npcs = index({ { .name = "Creatures", .npcs = { { "Fallout4.esm", 0x600 }, { "DLCCoast.esm", 0x900 } } } });
+    const auto all = *npcs.sourceById("all");
+    const auto find = [&](const std::size_t source, const std::string& query) {
+        return npcs.find(source, std::nullopt, search::SearchQuery(query));
+    };
+
+    // a record that is not the first of its name is found itself, with one NPC of each name too
+    const auto raider = find(all, "0200");
+    REQUIRE(raider.size() == 1);
+    CHECK(npcs.entries()[raider[0]].localId == 0x200);
+    CHECK(names(npcs, find(all, "03000900")) == std::vector<std::string>{ "Angler" });
+    CHECK(names(npcs, find(all, "0900")) == std::vector<std::string>{ "Angler" });
+    CHECK(names(npcs, find(*npcs.sourceById("DLCRobot.esm"), "01000800")) == std::vector<std::string>{ "Rust Devil Robot" });
+    CHECK(find(*npcs.sourceById("DLCRobot.esm"), "0900").empty());
+    CHECK(find(all, "900").empty());
+
+    const auto common = npcs.findCommon(std::nullopt, search::SearchQuery("0900"));
+    CHECK(names(npcs, common[0]) == std::vector<std::string>{ "Angler" });
+    CHECK(names(npcs, find(*npcs.sourceById("common"), "0600")) == std::vector<std::string>{ "Deathclaw" });
+}
+
 TEST_CASE("NpcIndex: Common NPCs are the file's groups, an NPC the load order lacks left out and counted")
 {
     const std::vector<CommonGroupDef> groups{

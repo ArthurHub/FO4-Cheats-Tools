@@ -233,18 +233,22 @@ namespace cheats_tools::items
     }
 
     /**
-     * The places of the items of a source and a filter whose names match a query, in name order: every word of the
-     * query starts a word of the name. An empty query matches every item, as the browser with no search shows them all.
-     * With collapsed names, only the first of each name among them, by load order and then form ID.
+     * The places of the items of a source and a filter that a query finds, in name order: every word of the query
+     * starts a word of the name, or the whole query is a form ID (search::formIdQuery) that is the item's form ID or its
+     * form ID within its plugin. An empty query matches every item, as the browser with no search shows them all. With
+     * collapsed names, only the first of each name among them, by load order and then form ID.
      */
     std::vector<std::size_t> ItemIndex::find(const std::size_t source, const std::size_t filter, const search::SearchQuery& query) const
     {
         std::vector<std::size_t> found;
+        const auto formId = query.empty() ? std::nullopt : search::formIdQuery(query.text());
         for (std::size_t place = 0; place < _entries.size(); ++place) {
             if (_options.collapseSameNames && !found.empty() && _nameIds[found.back()] == _nameIds[place]) {
                 continue;
             }
-            if (isIn(_entries[place], source, filter) && (query.empty() || search::matches(query, _options.hideTags ? _bareNames[place] : _names[place]))) {
+            const auto& entry = _entries[place];
+            if (isIn(entry, source, filter) && (query.empty() || search::matches(query, _options.hideTags ? _bareNames[place] : _names[place]) ||
+                                                   (formId && (*formId == entry.formId || *formId == localId(entry))))) {
                 found.push_back(place);
             }
         }

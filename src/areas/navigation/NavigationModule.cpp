@@ -61,14 +61,18 @@ namespace cheats_tools::areas::navigation
     {
         tool.addQuery({ .name = "markers",
             .summary = "markers lists the map markers by worldspace, gone to with run navigation.goMarker",
-            .description = "the load order's map markers (read on the first call), by worldspace in load order, then by name: those of a worldspace whose "
-                           "names match a query. Answers total (how many match), unnamed (how many have no name and are left out), worldspaces (each "
+            .description = "the load order's map markers (read on the first call), by worldspace in load order, then by name: those of a worldspace that "
+                           "a query finds. Answers total (how many match), unnamed (how many have no name and are left out), worldspaces (each "
                            "its id, name and count) and markers, each its name, plugin and localId (the form navigation.goMarker takes), worldspace "
                            "(its id), position, heading (degrees), shown, fastTravel and hidden (its flags now), raw (the bytes at 0x10 to 0x13 of its "
                            "map marker data) and disabled (its reference)",
             .arguments = { { "worldspace",
                                { { "type", "string" }, { "description", "markers: all (the default), or a worldspace's id as worldspaces lists it (Fallout4.esm:0x3C)" } } },
-                { "query", { { "type", "string" }, { "description", "markers: words that each start a word of the name; none lists every marker" } } },
+                { "query",
+                    { { "type", "string" },
+                        { "description",
+                            "markers: words that each start a word of the name, or a form ID (four to eight hex digits, in this load order or within its plugin); none lists every "
+                            "marker" } } },
                 { "limit", { { "type", "integer" }, { "description", "markers: the most to list, 50 by default, up to 1000" } } } },
             .handler = [](const nlohmann::json& args) {
                 return readMarkers(args);

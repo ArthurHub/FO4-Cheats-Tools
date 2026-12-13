@@ -123,6 +123,23 @@ TEST_CASE("Items: a query keeps the items each of its words starts a word of")
     CHECK(index.find(2, 0, SearchQuery("stim")).empty());
 }
 
+TEST_CASE("Items: four hex digits or more find an item by its form ID or its form ID within its plugin")
+{
+    const ItemIndex index(plugins(), groups(), entries());
+    const auto find = [&](const std::size_t source, const std::string& query) {
+        return names(index, index.find(source, 0, SearchQuery(query)));
+    };
+
+    CHECK(find(0, "4F46A") == std::vector<std::string>{ "Laser Gun" });
+    CHECK(find(0, "0004f46a") == std::vector<std::string>{ "Laser Gun" });
+    CHECK(find(0, "000F") == std::vector<std::string>{ "Bottlecap" });
+    CHECK(find(0, "FE001801") == std::vector<std::string>{ "\xC3\x89nergie Rifle" });
+    CHECK(find(0, "0801") == std::vector<std::string>{ "\xC3\x89nergie Rifle" });
+    CHECK(find(0, "801").empty());
+    CHECK(find(1, "0801").empty());
+    CHECK(index.find(0, filterOf(index, ItemType::Aid), SearchQuery("4F46A")).empty());
+}
+
 TEST_CASE("Items: an item is found by its plugin, in any case, and its form ID within it")
 {
     const ItemIndex index(plugins(), groups(), entries());

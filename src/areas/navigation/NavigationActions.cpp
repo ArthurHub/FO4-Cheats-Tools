@@ -731,7 +731,7 @@ namespace cheats_tools::areas::navigation
     }
 
     /**
-     * The markers for devbench's `markers`: those of a worldspace (its id, or all) whose names match `query`, at most
+     * The markers for devbench's `markers`: those of a worldspace (its id, or all) that `query` finds, at most
      * `limit`, each with its reference, worldspace, position and heading, whether its reference is disabled, and its
      * flags as the game has them now, decoded and as the raw bytes at 0x10 to 0x13 of its map marker data.
      */

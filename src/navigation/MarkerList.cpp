@@ -91,15 +91,18 @@ namespace cheats_tools::navigation
     }
 
     /**
-     * The places of the markers of a worldspace, or of every worldspace, that the filter keeps and whose names the query
-     * finds; every one of them for an empty query. In the list's order.
+     * The places of the markers of a worldspace, or of every worldspace, that the filter keeps and the query finds: its
+     * words start words of the name, or the whole query is a form ID (search::formIdQuery) that is the marker reference's
+     * form ID or its form ID within its plugin; every one of them for an empty query. In the list's order.
      */
     std::vector<std::size_t> MarkerList::find(const std::optional<std::size_t> worldspace, const search::SearchQuery& query, const MarkerFilter filter) const
     {
         std::vector<std::size_t> places;
+        const auto formId = query.empty() ? std::nullopt : search::formIdQuery(query.text());
         for (std::size_t place = 0; place < _markers.size(); ++place) {
             const auto& marker = _markers[place];
-            if ((!worldspace || marker.worldspace == *worldspace) && keeps(filter, marker.record) && (query.empty() || search::matches(query, marker.folded))) {
+            const auto byForm = formId && (*formId == marker.record.formId || *formId == marker.record.localId);
+            if ((!worldspace || marker.worldspace == *worldspace) && keeps(filter, marker.record) && (query.empty() || search::matches(query, marker.folded) || byForm)) {
                 places.push_back(place);
             }
         }

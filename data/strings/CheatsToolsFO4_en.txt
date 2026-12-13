@@ -293,7 +293,7 @@ $items.add.notFound	Not added: there is no item {} of {}.
 $items.add.noForm	Not added: the game has no form {}.
 $items.notRead	Not added: load a game first.
 $area.items	Items
-$area.items.help	Every item of the load order, to add to your inventory.
+$area.items.help	Every item of the load order, to add to your inventory. A search finds an item by name or form ID.
 $page.items.browser	Browser
 $items.from	From
 $items.from.help.one	Where the items come from: every plugin, or one plugin. This one has {} item.
@@ -1236,7 +1236,7 @@ $quest.goToTarget.done	Going to where the compass points for {}.
 $area.navigation	Navigation
 $area.navigation.help	Places to go to: every map marker of the load order, your bookmarks, and the game's test cells. A search finds them by name.
 $page.navigation.markers	Map markers
-$page.navigation.markers.help	Every map marker of the load order by worldspace, discovered or not, with Go. A search finds a marker by name.
+$page.navigation.markers.help	Every map marker of the load order by worldspace, discovered or not, with Go. A search finds a marker by name or form ID.
 $page.navigation.testCells	Test cells
 $page.navigation.testCells.help	The game's test and debug cells, gone to as the console's coc does. A map marker's Go takes you out.
 $testCells.none	The load order has none of the test cells.
@@ -1436,7 +1436,7 @@ $actors.removeSpawn.worn	Not removed: you are in it. Exit the power armor first.
 $area.actors	Actors
 $area.actors.help	NPCs of the load order, to spawn beside you as allies, as foes or as their records have them.
 $page.actors.spawn	Spawn
-$page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you as allies, as foes or as their records have them. The front page lists each spawn, with Remove. A search finds an NPC by name.
+$page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you as allies, as foes or as their records have them. The front page lists each spawn, with Remove. A search finds an NPC by name or form ID.
 $page.actors.companions	Companions
 $page.actors.companions.help	The companion with you, their cheats, their next affinity talk and Make friendly for one hostile to you, then every companion of Companions.toml, to bring in front of you, to go to, or to calm.
 $action.companion.infiniteAmmo	Infinite ammo

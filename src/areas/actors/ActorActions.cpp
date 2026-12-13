@@ -812,7 +812,7 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * The NPCs for devbench's `npcs`: those of a source (common, all or a plugin) and a type whose names match `query`,
+     * The NPCs for devbench's `npcs`: those of a source (common, all or a plugin) and a type that `query` finds,
      * every record whatever the page lists, at most `limit`, each with its plugin and local form ID, type, flags, race,
      * how many records share its name and whether the page lists it; with `keywords`, its race's keywords; with the
      * sources, their counts as the page lists them, and the Common NPCs' groups.

@@ -153,6 +153,7 @@ namespace cheats_tools::actors
 
     private:
         [[nodiscard]] bool isIn(std::size_t place, std::size_t source, std::optional<NpcType> type) const;
+        [[nodiscard]] bool foundBy(std::size_t place, const search::SearchQuery& query, std::optional<std::uint32_t> formId) const;
 
         std::vector<std::string> _plugins;
         std::vector<NpcEntry> _entries;

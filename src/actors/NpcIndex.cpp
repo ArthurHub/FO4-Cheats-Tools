@@ -111,6 +111,17 @@ namespace cheats_tools::actors
     }
 
     /**
+     * Whether a query finds a record: an empty query every one, else every word of it starting a word of the name, or
+     * the whole query a form ID (search::formIdQuery, given as `formId`) that is the record's form ID or its form ID
+     * within its plugin.
+     */
+    bool NpcIndex::foundBy(const std::size_t place, const search::SearchQuery& query, const std::optional<std::uint32_t> formId) const
+    {
+        const auto& entry = _entries[place];
+        return query.empty() || search::matches(query, _names[place]) || (formId && (*formId == entry.formId || *formId == entry.localId));
+    }
+
+    /**
      * Whether a record is in a source (the Common NPCs' groups, every plugin, or its own plugin) and of a type, any
      * type with none.
      */
@@ -144,8 +155,8 @@ namespace cheats_tools::actors
     }
 
     /**
-     * The places of a source's NPCs of a type (any type with none) whose names match the query, every one with an empty
-     * query. The Common NPCs in their groups' order, each once, every record they name. Any other source in name order,
+     * The places of a source's NPCs of a type (any type with none) that the query finds (`foundBy`), every one with an
+     * empty query. The Common NPCs in their groups' order, each once, every record they name. Any other source in name order,
      * while the options say so and `everyRecord` is off only the first of each name in the source and the type: the
      * leveled one, then the first in load order.
      */
@@ -166,11 +177,12 @@ namespace cheats_tools::actors
             }
             return found;
         }
+        const auto formId = query.empty() ? std::nullopt : search::formIdQuery(query.text());
         for (std::size_t place = 0; place < _entries.size(); ++place) {
             if (_options.oneOfEachName && !everyRecord && !found.empty() && _nameIds[found.back()] == _nameIds[place]) {
                 continue;
             }
-            if (isIn(place, source, type) && (query.empty() || search::matches(query, _names[place]))) {
+            if (isIn(place, source, type) && foundBy(place, query, formId)) {
                 found.push_back(place);
             }
         }
@@ -178,15 +190,16 @@ namespace cheats_tools::actors
     }
 
     /**
-     * The Common NPCs of a type (any type with none) whose names match the query, a list per group in the index's
+     * The Common NPCs of a type (any type with none) that the query finds (`foundBy`), a list per group in the index's
      * groups, empty for a group with none.
      */
     std::vector<std::vector<std::size_t>> NpcIndex::findCommon(const std::optional<NpcType> type, const search::SearchQuery& query) const
     {
         std::vector<std::vector<std::size_t>> found(_groups.size());
+        const auto formId = query.empty() ? std::nullopt : search::formIdQuery(query.text());
         for (std::size_t group = 0; group < _groups.size(); ++group) {
             for (const auto place : _groups[group].npcs) {
-                if ((!type || _entries[place].type == *type) && (query.empty() || search::matches(query, _names[place]))) {
+                if ((!type || _entries[place].type == *type) && foundBy(place, query, formId)) {
                     found[group].push_back(place);
                 }
             }
