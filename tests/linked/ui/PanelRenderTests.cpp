@@ -597,7 +597,28 @@ namespace
                     [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
                         onResult(actions::ActionResult::done("Set."));
                     } });
-            panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
+            // Hold, on while `held` is, so the area list has its dot on Weather
+            registry.add({ .id = "world.holdWeather",
+                .actionClass = actions::ActionClass::Temporary,
+                .params = { { .name = "on", .type = actions::ParamType::Bool } },
+                .run =
+                    [this](const actions::Params& params) {
+                        held = params.getBool("on");
+                        return actions::ActionResult::done("Done.");
+                    },
+                .isOn =
+                    [this] {
+                        return held;
+                    },
+                .turnOff =
+                    [this] {
+                        held = false;
+                        return actions::ActionResult::done("Done.");
+                    },
+                .isOverride = true });
+            panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather", .view = view, .viewActions = { "world.holdWeather" } } } },
+                { .id = "developer", .pages = { { .id = "console" } } } });
+            registry.run("world.holdWeather", { { "on", held } });
             panel.openPage(0, 1);
             test_panel::drawFrames(panel, 3);
         }
@@ -1568,7 +1589,25 @@ TEST_CASE("Panel render: Actors » Companions, Piper with you and Infinite ammo 
             [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
                 onResult(actions::ActionResult::done(""));
             } });
-    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" }, { .id = "companions", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
+    // Infinite ammo on, so the area list has its dot on Companions
+    registry.add({ .id = areas::actors::COMPANION_INFINITE_AMMO,
+        .actionClass = actions::ActionClass::Temporary,
+        .params = { { .name = "on", .type = actions::ParamType::Bool } },
+        .run =
+            [](const actions::Params&) {
+                return actions::ActionResult::done("Done.");
+            },
+        .isOn =
+            [] {
+                return true;
+            },
+        .turnOff =
+            [] {
+                return actions::ActionResult::done("Done.");
+            } });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" }, { .id = "companions", .view = view, .viewActions = { areas::actors::COMPANION_INFINITE_AMMO } } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    registry.run(areas::actors::COMPANION_INFINITE_AMMO, { { "on", true } });
     panel.openPage(0, 1);
     test_panel::drawFrames(panel, 3);
     test_panel::pressTarget(panel, "row", "section:companions");
@@ -1868,7 +1907,7 @@ namespace
                 { .id = "navigation", .pages = { { .id = "markers" } } },
                 { .id = "world", .pages = { { .id = "time" } } },
                 { .id = "actors", .pages = { { .id = "spawn" } } },
-                { .id = "developer", .pages = { { .id = "console" }, { .id = "checkpoints" }, *views, { .id = "damage", .view = damage } } } });
+                { .id = "developer", .pages = { { .id = "console" }, { .id = "checkpoints" }, *views, { .id = "damage", .view = damage, .viewActions = { "debug.damage" } } } } });
             panel.openPage(6, page);
             test_panel::drawFrames(panel, 3);
         }
@@ -1925,7 +1964,8 @@ TEST_CASE("Panel render: Developer » Debug views, Reference bounds and names on
 TEST_CASE("Panel render: Developer » Damage, the readout on with four hits, the ray on the switch", "[.render]")
 {
     DebugViewsSetup setup(3);
-    setup.on["debug.damage"] = true;
+    // turned on as the switch does, so the tracker lists it and the area list has its dot on Damage
+    setup.registry.run("debug.damage", { { "on", true } });
     setup.hits = {
         { .who = "Raider Waster, head", .damage = "34 of 41 \u00b7 7 resisted \u00b7 crit", .detail = "Pipe Pistol \u00b7 41 physical \u00b7 limb 68 \u00b7 crit \u00d72" },
         { .who = "Raider Waster", .damage = "96 of 104 \u00b7 8 resisted \u00b7 8 hits", .detail = "Combat Shotgun \u00b7 104 physical \u00b7 limb 96" },

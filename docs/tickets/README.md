@@ -35,7 +35,6 @@ Not planned yet: a ticket gets its "done when" when it is picked up.
 | [settings-editors](settings-editors/spec.md) | Globals, game settings, INI settings |  |
 | [developer-diagnostics](developer-diagnostics/spec.md) | Snapshot, events, Papyrus and animation state |  |
 | [debug-views-extras](debug-views-extras/spec.md) | Collision view, markers, the views on flat |  |
-| [panel-extras](panel-extras/spec.md) | A view's actions in the area list, the console's keys |  |
 | [integrations](integrations/spec.md) | Extension API (last), ROCK |  |
 | [research](research/spec.md) | Engine questions no feature owns, one issue each |  |
 

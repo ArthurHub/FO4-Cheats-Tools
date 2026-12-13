@@ -126,6 +126,6 @@ namespace cheats_tools::areas::developer
                         { .actionId = debugviews::BOUNDS, .section = "draw" },
                         { .actionId = debugviews::AXES, .section = "draw" },
                         { .actionId = debugviews::NAMES, .section = "draw", .below = debugviews::drawKindsLegend } } },
-                { .id = "damage", .view = _damageView } } };
+                { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE } } } };
     }
 }

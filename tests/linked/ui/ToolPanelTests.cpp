@@ -1026,3 +1026,39 @@ TEST_CASE("ToolPanel: the page's row in the area list goes back to it from the p
     CHECK(setup.panel.selection().isFrontPage());
     CHECK_FALSE(setup.panel.child());
 }
+
+TEST_CASE("ToolPanel: an action a page's view holds says on the front page where it lives, as a row's does")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    bool held = false;
+    registry.add({ .id = "test.hold",
+        .actionClass = actions::ActionClass::Temporary,
+        .params = { { .name = "on", .type = actions::ParamType::Bool } },
+        .run =
+            [&held](const actions::Params& params) {
+                held = params.getBool("on");
+                return actions::ActionResult::done(held ? "Held." : "Released.");
+            },
+        .isOn =
+            [&held] {
+                return held;
+            },
+        .turnOff =
+            [&held] {
+                held = false;
+                return actions::ActionResult::done("Released.");
+            },
+        .isOverride = true });
+    const auto weather = std::make_shared<StandInView>("weathers");
+    panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather", .view = weather, .viewActions = { "test.hold" } } } } });
+    registry.run("test.hold", { { "on", true } });
+    drawFrames(panel, 2);
+
+    pointAt(panel, ROW, "test.hold");
+    CHECK(panel.helpLine().text().find(
+              common::formatText("frontPage.onHelp", common::text("area.world"), common::text("page.world.weather"), common::text("frontPage.releaseHelp"))) != std::string::npos);
+}

@@ -1,9 +1,11 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "actions/Action.h"
@@ -62,17 +64,29 @@ namespace cheats_tools::ui
 
     /**
      * A page of an area: its id, unique in its area, its own view where it has one, and its rows in order under it.
-     * With `foldingSections`, each section's heading folds it, with its count, and the sections `openAtFirst` names are
-     * the only ones open at first.
+     * `viewActions` names the actions its view draws that can be on (World » Weather's Hold), which the panel sees in no
+     * row: the area list's dot and On now's place count them as the page's. With `foldingSections`, each section's
+     * heading folds it, with its count, and the sections `openAtFirst` names are the only ones open at first.
      */
     struct Page
     {
         std::string id;
         std::vector<PageRow> rows;
         std::shared_ptr<PageView> view;
+        std::vector<std::string> viewActions;
         bool foldingSections = false;
         std::vector<std::string> openAtFirst;
     };
+
+    /**
+     * Whether a page holds an action: a row of it runs the action, or its view names it among `viewActions`.
+     */
+    inline bool pageHolds(const Page& page, const std::string_view actionId)
+    {
+        return std::ranges::any_of(page.rows, [&](const PageRow& row) {
+            return row.actionId == actionId;
+        }) || std::ranges::find(page.viewActions, actionId) != page.viewActions.end();
+    }
 
     /**
      * An area of the area list, with its pages in order. An area or page not built yet is not in the

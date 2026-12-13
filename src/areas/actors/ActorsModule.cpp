@@ -72,7 +72,10 @@ namespace cheats_tools::areas::actors
      */
     ui::Area ActorsModule::panelArea() const
     {
-        return { .id = "actors", .pages = { { .id = "spawn", .view = _spawnView }, { .id = "companions", .view = _companionsView }, { .id = "vendors", .view = _vendorsView } } };
+        return { .id = "actors",
+            .pages = { { .id = "spawn", .view = _spawnView },
+                { .id = "companions", .view = _companionsView, .viewActions = { COMPANION_CHEATS.begin(), COMPANION_CHEATS.end() } },
+                { .id = "vendors", .view = _vendorsView } } };
     }
 
     /**

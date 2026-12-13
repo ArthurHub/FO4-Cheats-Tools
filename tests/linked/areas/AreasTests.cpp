@@ -92,6 +92,24 @@ TEST_CASE("Areas: every row of the areas runs a registered action")
     }
 }
 
+TEST_CASE("Areas: every action that can be on is held by a page, by a row or its view, so the area list and On now find it")
+{
+    const Modules made;
+    const auto shown = made.areas();
+
+    for (const auto* action : made.registry.actions()) {
+        if (action->actionClass != actions::ActionClass::Temporary || !action->isOn) {
+            continue;
+        }
+        INFO(action->id);
+        CHECK(std::ranges::any_of(shown, [&](const ui::Area& area) {
+            return std::ranges::any_of(area.pages, [&](const ui::Page& page) {
+                return ui::pageHolds(page, action->id);
+            });
+        }));
+    }
+}
+
 TEST_CASE("Areas: every area, page and action has its name in the English, and a page's row its help, the keys built from their ids")
 {
     const Modules made;

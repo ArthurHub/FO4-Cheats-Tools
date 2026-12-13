@@ -163,7 +163,7 @@ namespace cheats_tools::areas::world
                                ui::PageRow{ .actionId = YEAR, .section = "date" },
                                ui::PageRow{ .actionId = FREEZE_TIME, .section = "flow" },
                                ui::PageRow{ .actionId = TIMESCALE, .section = "flow" } } },
-                { .id = "weather", .view = _weatherView },
+                { .id = "weather", .view = _weatherView, .viewActions = { HOLD_WEATHER } },
                 { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } },
                 { .id = "survival", .rows = std::move(survivalRows) },
                 { .id = "workshops", .rows = std::move(workshopRows), .view = _workshopsView, .foldingSections = true, .openAtFirst = { "actions" } },

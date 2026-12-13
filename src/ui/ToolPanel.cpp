@@ -958,27 +958,23 @@ namespace cheats_tools::ui
     }
 
     /**
-     * How many of a page's rows are on, as the frame began.
+     * How many of the actions on, as the frame began, a page holds: its rows' and its view's (`pageHolds`).
      */
     std::size_t ToolPanel::onCount(const Page& page) const
     {
-        std::size_t count = 0;
-        for (const auto& row : page.rows) {
-            count += std::ranges::count(_on, row.actionId, &OnRow::id);
-        }
-        return count;
+        return static_cast<std::size_t>(std::ranges::count_if(_on, [&](const OnRow& on) {
+            return pageHolds(page, on.id);
+        }));
     }
 
     /**
-     * The first page with a row of the action, for where the front page says it lives.
+     * The first page that holds the action, by a row or its view (`pageHolds`), for where the front page says it lives.
      */
     std::optional<std::pair<const Area*, const Page*>> ToolPanel::pageOf(const std::string& actionId) const
     {
         for (const auto& area : _areas) {
             for (const auto& page : area.pages) {
-                if (std::ranges::any_of(page.rows, [&](const PageRow& row) {
-                        return row.actionId == actionId;
-                    })) {
+                if (pageHolds(page, actionId)) {
                     return std::pair{ &area, &page };
                 }
             }
