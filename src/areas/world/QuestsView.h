@@ -11,6 +11,7 @@
 #include <imgui.h>
 
 #include "ui/ActionRows.h"
+#include "ui/FilteredList.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
 #include "world/QuestIndex.h"
@@ -53,7 +54,7 @@ namespace cheats_tools::areas::world
 
         void textsChanged() override
         {
-            _list.markStale();
+            _browser.markStale();
         }
 
         void questsChanged();
@@ -73,7 +74,7 @@ namespace cheats_tools::areas::world
         // how many entries the search finds with every filter at All, while the filters chosen find none; 0 otherwise
         [[nodiscard]] std::size_t matchesElsewhere() const
         {
-            return _matchesElsewhere;
+            return _browser.matchesElsewhere();
         }
 
         // the sections' ids and their quests' places, in the list's order, as it last took them
@@ -93,10 +94,7 @@ namespace cheats_tools::areas::world
         void refresh(const cheats_tools::world::QuestIndex& index);
         void readStates(const cheats_tools::world::QuestIndex& index, bool toTop);
         [[nodiscard]] std::string typeName(std::optional<int> type) const;
-        std::optional<ui::PointedRow> drawFiltersHeading(const ImVec2& pos, float width);
-        std::optional<ui::PointedRow> drawChoice(const char* key, const ImVec2& pos, std::size_t chosen, const std::vector<std::string>& names,
-            const std::vector<std::string>& counts, std::optional<std::size_t> ruleAfter, const std::string& help, const std::function<void(std::size_t)>& pick);
-        std::optional<ui::PointedRow> drawOptions(const cheats_tools::world::QuestIndex& index, const ImVec2& pos, float width, float rowStep);
+        ui::FilterLead lead(const cheats_tools::world::QuestIndex& index);
         std::optional<ui::PointedRow> drawQuest(const cheats_tools::world::QuestIndex& index, std::size_t quest);
 
         QuestsHost _host;
@@ -112,19 +110,19 @@ namespace cheats_tools::areas::world
         std::vector<std::optional<int>> _typeOptions;
         std::vector<std::string> _typeNames;
         std::vector<std::string> _typeCounts;
-        const cheats_tools::world::QuestIndex* _shownIndex = nullptr;
-        std::uint32_t _shownRevision = 0;
-        std::size_t _matchesElsewhere = 0;
         // when the states were last read (ImGui's time), below 0 to read them on the next frame
         double _readAt = -1.0;
 
-        // the list's query, sections and folds, its sections' quests, and whether the filters and the options are
-        // folded, kept for the session
-        ui::SectionedList _list;
+        // the list under its filters: its query, sections and folds; and its sections' quests
+        ui::FilteredList _browser{ { .filters = "quests.filters",
+            .options = "quests.options",
+            .section = "quests.section",
+            .notReadYet = "quests.notReadYet",
+            .nothingHere = "quests.nothingHere",
+            .nothingMatches = "quests.nothingMatches",
+            .matchesElsewhere = "quests.matchesElsewhere" } };
         std::vector<Section> _sections;
         // the names the game fills in for running quests, by place in the index, as the states were last read
         std::unordered_map<std::size_t, std::string> _filledNames;
-        bool _filtersFolded = false;
-        bool _optionsFolded = true;
     };
 }

@@ -24,7 +24,6 @@
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
-#include "ui/SectionedListPane.h"
 
 using cheats_tools::items::ItemIndex;
 using cheats_tools::items::ItemSource;
@@ -40,8 +39,6 @@ namespace
     constexpr auto FROM_KEY = "items.from";
     constexpr auto TYPE_KEY = "items.type";
     constexpr auto EACH_KEY = "items.each";
-    constexpr auto FILTERS_KEY = "items.filters";
-    constexpr auto OPTIONS_KEY = "items.options";
 
     /**
      * An option's switch under Options: the option, and its text's key, `.help` after it for its help.
@@ -54,7 +51,6 @@ namespace
 
     constexpr std::array OPTION_ROWS{ OptionRow{ cheats_tools::areas::items::BrowserOption::ObtainableOnly, "items.option.obtainableOnly" },
         OptionRow{ cheats_tools::areas::items::BrowserOption::CollapseSameNames, "items.option.collapseSameNames" } };
-    constexpr std::size_t OPTION_COUNT = OPTION_ROWS.size();
 
     // a group's name in the Type list stands in from its type's
     constexpr auto GROUP_INDENT = "    ";
@@ -93,96 +89,42 @@ namespace
 namespace cheats_tools::areas::items
 {
     /**
-     * The whole page in one scrolling pane, as World » Weather's: the filters' folding heading and, while it is open,
-     * From, Type, Each of the n listed and Options, at the top as the list's lead, a rule under them; then the items in
-     * their sections. Before the game's data is loaded it says the items are read then.
+     * The whole page in one scrolling pane (ui::FilteredList): the filters at the top as the list's lead, then the
+     * items in their sections. The row whose exact amount is typed is drawn wherever it is, as its text input needs.
      */
     std::optional<ui::PointedRow> ItemBrowserView::draw(const float width, const float height)
     {
-        const auto pos = ImGui::GetCursorScreenPos();
         const auto index = _host.index();
-        if (!index) {
-            ui::drawMutedText(common::text("items.notReadYet"), width);
-            return std::nullopt;
-        }
-        if (_list.stale() || _shownIndex != index || _shownRevision != index->revision()) {
-            refresh(*index);
-        }
-
-        // the filters' rows stand further apart than the list's rows, as the design's, a row and a gap under the heading;
-        // the rule is a gap under the last of them, or under the heading while it is folded
-        const float rowStep = look().controlHeight + look().space2 * 2.0f;
-        const float filtersTop = look().controlHeight + look().space2;
-        // From, Type, Each of the n listed and the Options heading, and its switches while it is open
-        const float filterRows = _optionsFolded ? 4.0f : 4.0f + static_cast<float>(OPTION_COUNT);
-        const float ruleTop = _filtersFolded ? rowStep : filtersTop + rowStep * filterRows;
-        // the row whose exact amount is typed is drawn wherever it is, as its text input needs
-        std::optional<ui::ListRow> typed;
-        if (_typedSection && _typedItem && *_typedSection < _sections.size()) {
-            const auto& items = _sections[*_typedSection].items;
-            if (const auto at = std::ranges::find(items, *_typedItem); at != items.end()) {
-                typed = ui::ListRow{ *_typedSection, static_cast<std::size_t>(at - items.begin()) };
-            }
-        }
-        // the pane reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
-        // at the pane's edge, as the other pages'
-        auto pointed = ui::drawSectionedList(_list,
+        return _browser.draw(width,
+            height,
             { .id = "ItemRows",
-                .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
-                .headingHelp = "items.section",
-                .empty = _matchesElsewhere > 0 ? common::pluralText("items.matchesElsewhere", _matchesElsewhere, _matchesElsewhere)
-                                               : common::text(_list.query().empty() ? "items.nothingHere" : "items.nothingMatches"),
-                .leadHeight = ruleTop + look().frameBorderSize + look().space2,
-                .lead =
-                    [&](float, float) {
-                        const auto top = ImGui::GetCursorScreenPos();
-                        const float rowWidth = controls::rowWidth();
-                        ImGui::GetWindowDrawList()->AddLine(ImVec2(top.x, top.y + ruleTop), ImVec2(top.x + rowWidth, top.y + ruleTop), colors().rule, look().frameBorderSize);
-                        std::optional<ui::PointedRow> leadPointed;
-                        if (!_filtersFolded) {
-                            const float rowsTop = top.y + filtersTop;
-                            if (auto each = drawEach(*index, ImVec2(top.x, rowsTop + rowStep * 2.0f))) {
-                                leadPointed = std::move(each);
-                            }
-                            if (auto options = drawOptions(*index, ImVec2(top.x, rowsTop + rowStep * 3.0f), rowWidth, rowStep)) {
-                                leadPointed = std::move(options);
-                            }
-                            const auto fromCount = index->count(_source, 0);
-                            const auto fromHelp = common::pluralText("items.from.help", fromCount, fromCount);
-                            if (auto from = drawChoice(FROM_KEY, ImVec2(top.x, rowsTop), _source, _sourcePlaces, _sourceNames, _sourceCounts, _sourceLeads, 0, fromHelp)) {
-                                leadPointed = std::move(from);
-                            }
-                            const auto typeCount = index->count(_source, _filter);
-                            const auto typeHelp = common::pluralText("items.type.help", typeCount, typeCount);
-                            if (auto type = drawChoice(TYPE_KEY,
-                                    ImVec2(top.x, rowsTop + rowStep),
-                                    _filter,
-                                    _filterPlaces,
-                                    _filterNames,
-                                    _filterCounts,
-                                    _filterLeads,
-                                    std::nullopt,
-                                    typeHelp)) {
-                                leadPointed = std::move(type);
-                            }
-                        }
-                        if (auto heading = drawFiltersHeading(top, rowWidth)) {
-                            leadPointed = std::move(heading);
-                        }
-                        return leadPointed;
+                .index = index,
+                .revision = index ? index->revision() : 0,
+                .refresh =
+                    [&] {
+                        refresh(*index);
                     },
-                .pinned = typed,
+                .countEverywhere =
+                    [&] {
+                        return index->find(0, 0, _browser.query()).size();
+                    },
+                .lead =
+                    [&] {
+                        return lead(*index);
+                    },
+                .pinned = [&]() -> std::optional<ui::ListRow> {
+                    if (_typedSection && _typedItem && *_typedSection < _sections.size()) {
+                        const auto& items = _sections[*_typedSection].items;
+                        if (const auto at = std::ranges::find(items, *_typedItem); at != items.end()) {
+                            return ui::ListRow{ *_typedSection, static_cast<std::size_t>(at - items.begin()) };
+                        }
+                    }
+                    return std::nullopt;
+                },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
                         return drawItem(*index, section, _sections[section].items[row]);
                     } });
-        if (_list.stale()) {
-            refresh(*index);
-        }
-
-        ImGui::SetCursorScreenPos(pos);
-        ImGui::Dummy(ImVec2(width, height));
-        return pointed;
     }
 
     /**
@@ -192,12 +134,10 @@ namespace cheats_tools::areas::items
     std::size_t ItemBrowserView::search(const search::SearchQuery& query)
     {
         F4CF_PERF_SCOPE("ItemBrowserView::search");
-        _list.setQuery(query);
-        if (query.empty()) {
-            return 0;
-        }
-        const auto index = _host.index();
-        return index ? index->find(0, 0, query).size() : 0;
+        return _browser.search(query, [&] {
+            const auto index = _host.index();
+            return index ? index->find(0, 0, query).size() : 0;
+        });
     }
 
     /**
@@ -209,19 +149,19 @@ namespace cheats_tools::areas::items
             _source = 0;
             _filter = 0;
         }
-        _list.markStale();
+        _browser.markStale();
     }
 
     void ItemBrowserView::setSource(const std::size_t source)
     {
         _source = source;
-        _list.markStale();
+        _browser.markStale();
     }
 
     void ItemBrowserView::setFilter(const std::size_t filter)
     {
         _filter = filter;
-        _list.markStale();
+        _browser.markStale();
     }
 
     /**
@@ -231,23 +171,20 @@ namespace cheats_tools::areas::items
      */
     void ItemBrowserView::refresh(const ItemIndex& index)
     {
-        _shownIndex = &index;
-        _shownRevision = index.revision();
         if (_source >= index.sources().size()) {
             _source = 0;
         }
         if (_filter >= index.filters().size()) {
             _filter = 0;
         }
-        _shown = index.find(_source, _filter, _list.query());
+        _shown = index.find(_source, _filter, _browser.query());
         buildSections(index);
         // one section has its name over its items, and does not fold
         std::vector<ui::ListSection> sections;
         for (const auto& section : _sections) {
             sections.push_back({ .id = section.key, .name = section.name, .count = section.count, .rows = section.items.size(), .depth = section.depth });
         }
-        _list.setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain);
-        _matchesElsewhere = _shown.empty() && !_list.query().empty() ? index.find(0, 0, _list.query()).size() : 0;
+        _browser.list().setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain);
 
         _sourceNames.clear();
         _sourceCounts.clear();
@@ -291,49 +228,44 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * A row of a choice above the list, From or Type: the framework's dropdown of the options of the places
-     * given, each with how many items it has, a lead before it where it has one, and a rule after the option given, its
-     * slot kept so it lines up with the rows under it. The texts are by place. Picking an option takes the list's items
-     * again. The help line tells the option the ray is on in the open list.
+     * What stands above the items: the heading, what the filters choose, "Fallout4.esm · Weapons"; From and Type, each
+     * the options of its places with their counts; Each of the n listed; and the Options' switches, on as the index
+     * lists, each set for the session through the host, never saved.
      */
-    std::optional<ui::PointedRow> ItemBrowserView::drawChoice(const char* key, const ImVec2& pos, std::size_t& chosen, const std::vector<std::size_t>& places,
-        const std::vector<std::string>& names, const std::vector<std::string>& counts, const std::vector<std::string>& leads, const std::optional<std::size_t> ruleAfter,
-        const std::string& help)
+    ui::FilterLead ItemBrowserView::lead(const ItemIndex& index)
     {
-        std::vector<std::string_view> texts;
-        std::vector<std::string_view> details;
-        std::vector<std::string_view> leadTexts;
-        std::size_t option = places.size();
-        for (const auto place : places) {
-            if (place == chosen) {
-                option = texts.size();
+        std::string typeName = _filter < _filterNames.size() ? _filterNames[_filter] : std::string();
+        typeName.erase(0, typeName.find_first_not_of(' '));
+        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _source < _sourceNames.size() ? _sourceNames[_source] : std::string(), typeName), .listed = _shown.size() };
+        const auto fromCount = index.count(_source, 0);
+        lead.choices.push_back(ui::placedChoice(FROM_KEY,
+            _source,
+            { .places = _sourcePlaces, .names = _sourceNames, .counts = _sourceCounts, .leads = _sourceLeads, .ruleAfter = 0 },
+            common::pluralText("items.from.help", fromCount, fromCount),
+            [this](const std::size_t place) {
+                _source = place;
+            }));
+        const auto typeCount = index.count(_source, _filter);
+        lead.choices.push_back(ui::placedChoice(TYPE_KEY,
+            _filter,
+            { .places = _filterPlaces, .names = _filterNames, .counts = _filterCounts, .leads = _filterLeads },
+            common::pluralText("items.type.help", typeCount, typeCount),
+            [this](const std::size_t place) {
+                _filter = place;
+            }));
+        lead.ownRow = [this, &index](const ImVec2& pos) {
+            return drawEach(index, pos);
+        };
+        for (const auto& row : OPTION_ROWS) {
+            ui::FilterSwitch option{ .key = row.key, .on = row.option == BrowserOption::ObtainableOnly ? index.options().obtainableOnly : index.options().collapseSameNames };
+            if (_host.setOption) {
+                option.set = [this, which = row.option](const bool on) {
+                    _host.setOption(which, on);
+                };
             }
-            texts.emplace_back(names[place]);
-            details.emplace_back(place < counts.size() ? counts[place] : std::string_view());
-            if (!leads.empty()) {
-                leadTexts.emplace_back(place < leads.size() ? leads[place] : std::string_view());
-            }
+            lead.options.push_back(std::move(option));
         }
-        const auto label = common::text(key);
-        std::optional<std::size_t> pointedOption;
-        ImGui::SetCursorScreenPos(pos);
-        if (controls::labelledDropdown(label,
-                option,
-                texts,
-                { .slot = ui::slotWidth(), .key = key },
-                { .details = details, .leads = leadTexts, .ruleAfter = ruleAfter },
-                &pointedOption) &&
-            option < places.size()) {
-            chosen = places[option];
-            _list.markStale();
-        }
-        if (pointedOption && *pointedOption < texts.size()) {
-            return ui::PointedRow{ .text = label, .help = std::string(texts[*pointedOption]) };
-        }
-        if (ImGui::IsItemHovered()) {
-            return ui::PointedRow{ .text = label, .help = help };
-        }
-        return std::nullopt;
+        return lead;
     }
 
     /**
@@ -351,7 +283,7 @@ namespace cheats_tools::areas::items
         const ui::RowFavorite favorite{ .action = ADD_EACH,
             .params = { { "source", sourceId },
                 { "type", index.filterId(_filter) },
-                { "query", _list.query().text() },
+                { "query", _browser.query().text() },
                 { "count", EACH_STOPS[(std::min)(_eachStop, EACH_STOPS.size() - 1)] } } };
         const auto drawn = ui::drawActionRow(pos,
             { .key = EACH_KEY,
@@ -512,75 +444,6 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * The filters' folding heading, at the top: what they choose, "Fallout4.esm · Weapons", and how many items the
-     * list holds. A press folds From, Type and Each of the n listed away, so more of the list fits, or opens them.
-     */
-    std::optional<ui::PointedRow> ItemBrowserView::drawFiltersHeading(const ImVec2& pos, const float width)
-    {
-        std::optional<ui::PointedRow> pointed;
-        ImGui::SetCursorScreenPos(pos);
-        std::string typeName = _filter < _filterNames.size() ? _filterNames[_filter] : std::string();
-        typeName.erase(0, typeName.find_first_not_of(' '));
-        const auto text = std::format("{} \xC2\xB7 {}", _source < _sourceNames.size() ? _sourceNames[_source] : std::string(), typeName);
-        const auto row = controls::addFoldingRow("##filters", _filtersFolded);
-        if (row.pressed) {
-            controls::get().pulse();
-        }
-        if (row.shown) {
-            const std::array counts{ controls::MarkedCount{ .mark = controls::CountMark::None, .text = std::to_string(_shown.size()), .color = colors().muted } };
-            controls::drawFoldingHeading(text, pos, width, _filtersFolded, counts);
-            controls::targets().add(controls::target::ROW, FILTERS_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
-        }
-        if (row.pointed) {
-            pointed = ui::PointedRow{ .text = text, .help = common::text(_filtersFolded ? "items.filters.helpFolded" : "items.filters.help") };
-        }
-        return pointed;
-    }
-
-    /**
-     * The Options' folding heading, folded at first, and while it is open a switch for each option, a row apart under
-     * it, on as the index lists. A press sets the option for the session through the host, never saved, and the list
-     * is taken again as the index lists by it.
-     */
-    std::optional<ui::PointedRow> ItemBrowserView::drawOptions(const ItemIndex& index, const ImVec2& pos, const float width, const float rowStep)
-    {
-        std::optional<ui::PointedRow> pointed;
-        ImGui::SetCursorScreenPos(pos);
-        const auto title = common::text(OPTIONS_KEY);
-        const auto row = controls::addFoldingRow("##options", _optionsFolded);
-        if (row.pressed) {
-            controls::get().pulse();
-        }
-        if (row.shown) {
-            controls::drawFoldingHeading(title, pos, width, _optionsFolded);
-            controls::targets().add(controls::target::ROW, OPTIONS_KEY, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
-        }
-        if (row.pointed) {
-            pointed = ui::PointedRow{ .text = title, .help = common::text(_optionsFolded ? "items.options.helpFolded" : "items.options.help") };
-        }
-        if (_optionsFolded) {
-            return pointed;
-        }
-
-        const auto offText = common::text("row.off");
-        const auto onText = common::text("row.on");
-        for (std::size_t place = 0; place < OPTION_ROWS.size(); ++place) {
-            const auto& option = OPTION_ROWS[place];
-            bool on = option.option == BrowserOption::ObtainableOnly ? index.options().obtainableOnly : index.options().collapseSameNames;
-            const auto label = common::text(option.key);
-            ImGui::SetCursorScreenPos(ImVec2(pos.x, pos.y + rowStep * static_cast<float>(place + 1)));
-            if (controls::labelledSwitcher(label, on, { .slot = ui::slotWidth(), .key = option.key }, offText.c_str(), onText.c_str()) && _host.setOption) {
-                _host.setOption(option.option, on);
-                _list.markStale();
-            }
-            if (ImGui::IsItemHovered()) {
-                pointed = ui::PointedRow{ .text = label, .help = common::text(std::string(option.key) + ".help") };
-            }
-        }
-        return pointed;
-    }
-
-    /**
      * An item's row: its name, and the amount control, a slider over the stops with Add in its value's place. A press on
      * Add adds the amount; a long press on it types an exact amount, which Done adds. The help line has the plugin and
      * how many the player has.
@@ -590,7 +453,7 @@ namespace cheats_tools::areas::items
         std::optional<ui::PointedRow> pointed;
         const auto& entry = index.entries()[item];
         const auto key = itemKey(index, entry);
-        const auto found = ui::foundIn(_list.query(), index.name(item));
+        const auto found = ui::foundIn(_browser.query(), index.name(item));
         auto& amount = _amounts[item];
         const ui::RowFavorite favorite{ .action = ADD,
             .params = { { "item", actions::FormRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) } },

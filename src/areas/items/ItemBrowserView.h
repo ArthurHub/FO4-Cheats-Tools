@@ -14,6 +14,7 @@
 #include "items/ItemIndex.h"
 #include "items/ItemParts.h"
 #include "ui/ActionRows.h"
+#include "ui/FilteredList.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
 #include "ui/ToolPanel.h"
@@ -69,7 +70,7 @@ namespace cheats_tools::areas::items
 
         void textsChanged() override
         {
-            _list.markStale();
+            _browser.markStale();
         }
 
         void setSource(std::size_t source);
@@ -89,7 +90,7 @@ namespace cheats_tools::areas::items
         // how many entries the search finds with every filter at All, while the filters chosen find none; 0 otherwise
         [[nodiscard]] std::size_t matchesElsewhere() const
         {
-            return _matchesElsewhere;
+            return _browser.matchesElsewhere();
         }
 
         [[nodiscard]] const std::vector<std::size_t>& shownItems() const
@@ -118,11 +119,7 @@ namespace cheats_tools::areas::items
         void addSection(int depth, std::string key, std::string name, std::vector<std::size_t> items);
         void addSplit(const cheats_tools::items::ItemIndex& index, std::string key, std::string name, std::vector<std::size_t> items,
             std::optional<cheats_tools::items::PartScheme> scheme);
-        std::optional<ui::PointedRow> drawFiltersHeading(const ImVec2& pos, float width);
-        std::optional<ui::PointedRow> drawOptions(const cheats_tools::items::ItemIndex& index, const ImVec2& pos, float width, float rowStep);
-        std::optional<ui::PointedRow> drawChoice(const char* key, const ImVec2& pos, std::size_t& chosen, const std::vector<std::size_t>& places,
-            const std::vector<std::string>& names, const std::vector<std::string>& counts, const std::vector<std::string>& leads, std::optional<std::size_t> ruleAfter,
-            const std::string& help);
+        ui::FilterLead lead(const cheats_tools::items::ItemIndex& index);
         std::optional<ui::PointedRow> drawEach(const cheats_tools::items::ItemIndex& index, const ImVec2& pos);
         std::optional<ui::PointedRow> drawItem(const cheats_tools::items::ItemIndex& index, std::size_t section, std::size_t item);
         void add(const cheats_tools::items::ItemIndex& index, std::size_t item, int count);
@@ -143,21 +140,19 @@ namespace cheats_tools::areas::items
         std::vector<std::string> _filterLeads;
         // the places of the types and groups the Type list shows: those the source has items of, and the chosen one
         std::vector<std::size_t> _filterPlaces;
-        const cheats_tools::items::ItemIndex* _shownIndex = nullptr;
-        // how many entries the search finds with every filter at All while the filters chosen find none, which the empty
-        // list tells, as the area list counts them
-        std::size_t _matchesElsewhere = 0;
-        std::uint32_t _shownRevision = 0;
 
         // each row's amount, by its place among the stops, kept for the session; a row not moved is at the first
         std::map<std::size_t, std::size_t> _amounts;
 
-        // the list's query, sections and folds, and its sections' items; and whether the filters are folded, kept for
-        // the session
-        ui::SectionedList _list;
+        // the list under its filters: its query, sections and folds; and its sections' items
+        ui::FilteredList _browser{ { .filters = "items.filters",
+            .options = "items.options",
+            .section = "items.section",
+            .notReadYet = "items.notReadYet",
+            .nothingHere = "items.nothingHere",
+            .nothingMatches = "items.nothingMatches",
+            .matchesElsewhere = "items.matchesElsewhere" } };
         std::vector<Section> _sections;
-        bool _filtersFolded = false;
-        bool _optionsFolded = true;
 
         // the row whose exact amount is typed, by its section and item, drawn wherever it is
         std::optional<std::size_t> _typedSection;

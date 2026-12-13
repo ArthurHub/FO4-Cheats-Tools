@@ -11,6 +11,7 @@
 #include "actions/Action.h"
 #include "navigation/MarkerList.h"
 #include "ui/ActionRows.h"
+#include "ui/FilteredList.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
 #include "ui/ToolPanel.h"
@@ -49,7 +50,7 @@ namespace cheats_tools::areas::navigation
 
         void textsChanged() override
         {
-            _list.markStale();
+            _browser.markStale();
         }
 
         // From's choice: 0 for All worldspaces, else a worldspace's place in the list plus one
@@ -72,7 +73,7 @@ namespace cheats_tools::areas::navigation
         // how many entries the search finds with every filter at All, while the filters chosen find none; 0 otherwise
         [[nodiscard]] std::size_t matchesElsewhere() const
         {
-            return _matchesElsewhere;
+            return _browser.matchesElsewhere();
         }
 
         [[nodiscard]] const std::vector<std::size_t>& shownMarkers() const
@@ -93,31 +94,27 @@ namespace cheats_tools::areas::navigation
         void refresh(const cheats_tools::navigation::MarkerList& list);
         std::string choiceName() const;
         std::string worldspaceId(const cheats_tools::navigation::MarkerList& list) const;
-        std::optional<ui::PointedRow> drawFiltersHeading(const ImVec2& pos, float width);
-        std::optional<ui::PointedRow> drawFrom(const cheats_tools::navigation::MarkerList& list, const ImVec2& pos);
-        std::optional<ui::PointedRow> drawFilter(const ImVec2& pos);
+        ui::FilterLead lead(const cheats_tools::navigation::MarkerList& list);
         std::optional<ui::PointedRow> drawMarker(const cheats_tools::navigation::MarkerList& list, std::size_t place);
 
         MapMarkersHost _host;
         std::size_t _from = 0;
         std::size_t _filter = 0;
 
-        // the list's query, sections and folds; and the markers of From that match the query, in the list's order, by
-        // section, and From's texts, taken again as one of those or the list changes
-        ui::SectionedList _list;
+        // the list under its filters: its query, sections and folds; and the markers of From that match the query, in
+        // the list's order, by section, and From's texts, taken again as one of those or the list changes
+        ui::FilteredList _browser{ { .filters = "markers.filters",
+            .section = "markers.section",
+            .notReadYet = "markers.notReadYet",
+            .nothingHere = "markers.none",
+            .nothingMatches = "markers.nothingMatches",
+            .matchesElsewhere = "markers.matchesElsewhere" } };
         std::vector<std::size_t> _shown;
         std::vector<Section> _sections;
         std::vector<std::string> _fromNames;
         std::vector<std::string> _fromCounts;
         std::vector<std::string> _filterNames;
         std::vector<std::string> _filterCounts;
-        const cheats_tools::navigation::MarkerList* _shownList = nullptr;
-        // how many entries the search finds with every filter at All while the filters chosen find none, which the empty
-        // list tells, as the area list counts them
-        std::size_t _matchesElsewhere = 0;
-
-        // whether the filters are folded, kept for the session
-        bool _filtersFolded = false;
 
         // the last press's marker (Go, Discover or Visit) and its result, its mark on the row until it is read
         std::optional<std::size_t> _resultMarker;
