@@ -1,5 +1,8 @@
 #include "QuestQueries.h"
 
+#include <array>
+#include <format>
+
 #include "Quests.h"
 #include "areas/GameForms.h"
 #include "core/game/GameUtils.h"
@@ -94,7 +97,8 @@ namespace cheats_tools::areas::world
 
         /**
          * A quest as its page reads it (readQuestProgress, readStageLogs): its status, its stages with done and the first
-         * log entry, and the objectives it lists, shown and not shown yet, with their state and text.
+         * log entry, the objectives it lists, shown and not shown yet, with their state and text, and its aliases with
+         * what each holds.
          */
         json progressJson(const std::uint32_t formId)
         {
@@ -112,10 +116,20 @@ namespace cheats_tools::areas::world
             for (const auto& objective : progress->objectives) {
                 objectives.push_back({ { "index", objective.index }, { "state", static_cast<int>(objective.state) }, { "text", objective.text } });
             }
+            static constexpr std::array ALIAS_KINDS{ "reference", "collection", "location" };
+            json aliases = json::array();
+            for (const auto& alias : progress->aliases) {
+                json holds = json::array();
+                for (const auto& holder : alias.holds) {
+                    holds.push_back({ { "name", holder.name }, { "formId", std::format("{:08X}", holder.formId) }, { "plugin", holder.plugin } });
+                }
+                aliases.push_back({ { "id", alias.id }, { "name", alias.name }, { "kind", ALIAS_KINDS[static_cast<std::size_t>(alias.kind)] }, { "holds", std::move(holds) } });
+            }
             return { { "status", cheats_tools::world::QUEST_STATUS_IDS[static_cast<std::size_t>(progress->state.status())] },
                 { "stage", progress->state.stage },
                 { "stages", std::move(stages) },
-                { "objectives", std::move(objectives) } };
+                { "objectives", std::move(objectives) },
+                { "aliases", std::move(aliases) } };
         }
 
         /**
@@ -167,6 +181,18 @@ namespace cheats_tools::areas::world
                     { "parsed", textOf(text.c_str()) } });
             }
             result["objectives"] = std::move(objectives);
+            json aliases = json::array();
+            for (const auto alias : quest.aliases) {
+                if (alias) {
+                    aliases.push_back({ { "id", alias->aliasID },
+                        { "name", textOf(alias->aliasName.c_str()) },
+                        { "type", textOf(alias->QType().c_str()) },
+                        { "flags", std::format("{:08X}", alias->flags.underlying()) },
+                        { "fillType", alias->fillType } });
+                }
+            }
+            result["aliases"] = std::move(aliases);
+            result["handles"] = quest.aliasedHandles.size();
             result["targets"] = questTargets(quest);
             result["progress"] = progressJson(quest.GetFormID());
             return result;

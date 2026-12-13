@@ -106,14 +106,47 @@ namespace cheats_tools::world
     };
 
     /**
-     * A quest as its page reads it each frame: its state, its stages by index, and its objectives: those it shows in its
-     * order, then those it has not shown yet in its order.
+     * What a quest's alias is a slot for: one reference, a collection of references, or a location.
+     */
+    enum class AliasKind : std::uint8_t
+    {
+        Reference,
+        Collection,
+        Location,
+    };
+
+    /**
+     * What an alias holds: a reference or a location, its name (empty where it has none), its form ID in this game,
+     * and the plugin that defines it, empty for one the game made at run time.
+     */
+    struct AliasHolder
+    {
+        std::string name;
+        std::uint32_t formId = 0;
+        std::string plugin;
+    };
+
+    /**
+     * A quest's alias as its page lists it: its ID, its name, its kind and what it holds now, none while it is empty.
+     */
+    struct QuestAlias
+    {
+        std::uint32_t id = 0;
+        std::string name;
+        AliasKind kind = AliasKind::Reference;
+        std::vector<AliasHolder> holds;
+    };
+
+    /**
+     * A quest as its page reads it each frame: its state, its stages by index, its objectives (those it shows in its
+     * order, then those it has not shown yet in its order) and its aliases in its order.
      */
     struct QuestProgress
     {
         QuestState state;
         std::vector<QuestStage> stages;
         std::vector<QuestObjective> objectives;
+        std::vector<QuestAlias> aliases;
     };
 
     /**

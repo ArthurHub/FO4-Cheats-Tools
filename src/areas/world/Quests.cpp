@@ -1,10 +1,15 @@
 #include "Quests.h"
 
+#include <unordered_map>
+
 #include "Config.h"
 #include "areas/GameForms.h"
 #include "items/GameText.h"
 
+using cheats_tools::world::AliasHolder;
+using cheats_tools::world::AliasKind;
 using cheats_tools::world::ObjectiveState;
+using cheats_tools::world::QuestAlias;
 using cheats_tools::world::QuestEntry;
 using cheats_tools::world::QuestIndex;
 using cheats_tools::world::QuestObjective;
@@ -108,6 +113,98 @@ namespace
     }
 
     /**
+     * What an alias is a slot for, by the type its record has ("Loc", "RefCollection", else a reference).
+     */
+    AliasKind aliasKind(const RE::BGSBaseAlias& alias)
+    {
+        const std::string_view type = alias.QType().c_str();
+        if (type == "Loc") {
+            return AliasKind::Location;
+        }
+        return type == "RefCollection" ? AliasKind::Collection : AliasKind::Reference;
+    }
+
+    /**
+     * The plugin that defines a form, by its form ID's load-order index: the loaded file the index is (TESFile's own
+     * IsFormInMod), found once per index. Empty for a form the game made at run time. Not the form's GetFile(0), which
+     * for a placed reference another plugin edits names that plugin.
+     */
+    std::string definingPlugin(const std::uint32_t formId)
+    {
+        static std::unordered_map<std::uint32_t, std::string> byIndex;
+        const bool light = (formId >> 24) == 0xFE;
+        const auto index = light ? 0xFE000u | ((formId & 0x00FFF000) >> 12) : formId >> 24;
+        if (index == 0xFF) {
+            return {};
+        }
+        if (const auto known = byIndex.find(index); known != byIndex.end()) {
+            return known->second;
+        }
+        std::string name;
+        if (const auto dataHandler = RE::TESDataHandler::GetSingleton()) {
+            for (const auto file : dataHandler->files) {
+                if (file && file->IsFormInMod(formId)) {
+                    name = cheats_tools::items::gameTextToUtf8(file->filename);
+                    break;
+                }
+            }
+        }
+        return byIndex.emplace(index, std::move(name)).first->second;
+    }
+
+    /**
+     * A reference or a location as an alias holds it: its name as the game shows it, its form ID, and the plugin that
+     * defines it.
+     */
+    AliasHolder holderOf(const RE::TESForm& form, std::string name)
+    {
+        return { .name = std::move(name), .formId = form.GetFormID(), .plugin = definingPlugin(form.GetFormID()) };
+    }
+
+    /**
+     * A quest's aliases in its order, each with what it holds now. The references are the quest's aliasedHandles at
+     * the alias's place in its aliases, read under its aliasAccessLock as the game's TESQuest::GetAliasedRef reads them
+     * (VR 0x5C7A20, the VR address library's 688914: the lock at +0xD0, then GetAliasIndex, the alias's place, VR
+     * 0x5CD670); a collection holds them all. The handles are copied under the lock and their references found after
+     * it. A location is the quest's aliasedLocMap's by the alias's ID.
+     */
+    std::vector<QuestAlias> readAliases(RE::TESQuest& quest)
+    {
+        std::vector<QuestAlias> aliases;
+        std::vector<std::vector<RE::ObjectRefHandle>> handles;
+        {
+            const RE::BSAutoReadLock lock{ quest.aliasAccessLock };
+            for (std::uint32_t place = 0; place < quest.aliases.size(); ++place) {
+                const auto alias = quest.aliases[place];
+                if (!alias) {
+                    continue;
+                }
+                QuestAlias read{ .id = alias->aliasID, .name = textOf(alias->aliasName.c_str()), .kind = aliasKind(*alias) };
+                std::vector<RE::ObjectRefHandle> held;
+                if (read.kind == AliasKind::Location) {
+                    if (const auto found = quest.aliasedLocMap.find(alias->aliasID); found != quest.aliasedLocMap.end() && found->second) {
+                        read.holds.push_back(holderOf(*found->second, cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*found->second, false))));
+                    }
+                } else if (place < quest.aliasedHandles.size()) {
+                    for (const auto& handle : quest.aliasedHandles[place]) {
+                        held.push_back(handle);
+                    }
+                }
+                aliases.push_back(std::move(read));
+                handles.push_back(std::move(held));
+            }
+        }
+        for (std::size_t place = 0; place < aliases.size(); ++place) {
+            for (const auto& handle : handles[place]) {
+                if (const auto reference = handle.get()) {
+                    aliases[place].holds.push_back(holderOf(*reference, textOf(reference->GetDisplayFullName())));
+                }
+            }
+        }
+        return aliases;
+    }
+
+    /**
      * Whether a quest shows an objective, displayed, completed or failed, as the Pip-Boy lists a quest only then.
      */
     bool showsObjective(const RE::TESQuest& quest)
@@ -202,9 +299,10 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * A quest as its page reads it as it draws: its state, its stages by index with whether each is done, and its
+     * A quest as its page reads it as it draws: its state, its stages by index with whether each is done, its
      * objectives, their text filled in: those it shows in its order, then the dormant ones, which it has not shown yet,
-     * as hidden. One completed or failed and taken off the list is left out. None for no quest. Game thread only.
+     * as hidden (one completed or failed and taken off the list is left out), and its aliases with what each holds. None
+     * for no quest. Game thread only.
      */
     std::optional<QuestProgress> readQuestProgress(const std::uint32_t formId)
     {
@@ -232,6 +330,7 @@ namespace cheats_tools::areas::world
             }
         }
         progress.objectives.insert(progress.objectives.end(), std::make_move_iterator(hidden.begin()), std::make_move_iterator(hidden.end()));
+        progress.aliases = readAliases(*quest);
         return progress;
     }
 

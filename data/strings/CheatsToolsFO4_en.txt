@@ -1108,6 +1108,23 @@ $questPage.tag.hidden	Hidden
 $questPage.tag.done	Done
 $questPage.tag.now	Now
 $questPage.stages	Stages
+$questPage.aliases	Aliases
+$questPage.aliases.none	It has no aliases.
+$questPage.aliases.help.one	{} alias: the slot the quest fills with a reference or a location as it runs, with what it holds now. A press folds it.
+$questPage.aliases.help.other	{} aliases: the slots the quest fills with references and locations as it runs, with what each holds now. A press folds them.
+$questPage.aliases.helpFolded.one	{} alias, folded. A press opens it.
+$questPage.aliases.helpFolded.other	{} aliases, folded. A press opens them.
+$questPage.alias.unnamed	Alias {}
+$questPage.alias.empty	Empty
+$questPage.alias.references.one	{} reference
+$questPage.alias.references.other	{} references
+$questPage.alias.reference.help	A reference alias, ID {}.
+$questPage.alias.collection.help	A reference collection, ID {}.
+$questPage.alias.location.help	A location alias, ID {}.
+$questPage.alias.holds	It holds {}.
+$questPage.alias.holdsNothing	It holds nothing now: it did not fill, was cleared, or the quest does not run.
+$questPage.alias.holder	{}, {} of {}
+$questPage.alias.holderMade	{}, {}, made in the game
 $questPage.stages.none	It has no stages.
 $questPage.stages.noneWithLog	No stage has a log entry: turn off Logged stages only to list them all.
 $questPage.stages.count	{} of {}

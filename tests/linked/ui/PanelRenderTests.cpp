@@ -1271,7 +1271,7 @@ TEST_CASE("Panel render: a page under a page, a stand-in under World » Quests o
 namespace
 {
     /**
-     * A quest's page as the design's preview has it: The Molecular Level, running at stage 30, three objectives (one not shown yet), five
+     * A quest's page as the design's preview has it: The Molecular Level, running at stage 30, three objectives (one not shown yet), five aliases, five
      * stages, four of them with a log entry and listed by Logged stages only, a target in the Mass Fusion building; under
      * World » Quests.
      */
@@ -1294,7 +1294,20 @@ namespace
                             .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 }, { .index = 100 } },
                             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
                                 { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" },
-                                { .index = 30, .state = ObjectiveState::Hidden, .text = "Build the signal interceptor" } } });
+                                { .index = 30, .state = ObjectiveState::Hidden, .text = "Build the signal interceptor" } },
+                            .aliases = { { .id = 1, .name = "Sturges", .holds = { { .name = "Sturges", .formId = 0x0001A4D8, .plugin = "Fallout4.esm" } } },
+                                { .id = 2, .name = "Interceptor", .holds = { { .name = "Signal Interceptor", .formId = 0x0002ABD0, .plugin = "Fallout4.esm" } } },
+                                { .id = 3,
+                                    .name = "Settlers",
+                                    .kind = cheats_tools::world::AliasKind::Collection,
+                                    .holds = { { .name = "Marcy Long", .formId = 0x0001A4DA, .plugin = "Fallout4.esm" },
+                                        { .name = "Jun Long", .formId = 0x0001A4DB, .plugin = "Fallout4.esm" },
+                                        { .name = "Mama Murphy", .formId = 0x0001A4D9, .plugin = "Fallout4.esm" } } },
+                                { .id = 4,
+                                    .name = "MassFusion",
+                                    .kind = cheats_tools::world::AliasKind::Location,
+                                    .holds = { { .name = "Mass Fusion building", .formId = 0x0002ABD1, .plugin = "Fallout4.esm" } } },
+                                { .id = 5, .name = "Courser" } } });
                     },
                 .logs =
                     [](std::uint32_t) {
@@ -1353,6 +1366,32 @@ TEST_CASE("Panel render: a quest's page further down, the ray on stage 30", "[.r
         test_panel::drawFrame(setup.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("world-quest-stages"));
+}
+
+TEST_CASE("Panel render: a quest's page, its aliases open, the ray on the collection", "[.render]")
+{
+    QuestPageSetup setup;
+    const auto scrollTo = [&setup](const float share) {
+        for (auto* window : GImGui->Windows) {
+            if (std::string_view(window->Name).find("Content") != std::string_view::npos) {
+                ImGui::SetScrollY(window, window->ScrollMax.y * share);
+            }
+        }
+        test_panel::drawFrames(setup.panel, 2);
+    };
+    scrollTo(1.0f);
+    const auto heading = test_panel::targetAt("row", "section:aliases");
+    REQUIRE(heading);
+    for (const bool pressed : { false, false, true, false, false }) {
+        test_panel::drawFrame(setup.panel, *heading, pressed);
+    }
+    scrollTo(0.5f);
+    const auto at = test_panel::targetAt("row", "alias:3");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-quest-aliases"));
 }
 
 TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss Rifle pressed off", "[.render]")

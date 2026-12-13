@@ -112,7 +112,7 @@ namespace cheats_tools::areas::world
 
     /**
      * The whole page, read from the game as it draws: the quest's table, Quest target, Start or stop and Complete or
-     * reset, then its objectives and its stages, each under its heading. A quest the game no longer has says so.
+     * reset, then its objectives, its aliases and its stages, each under its heading. A quest the game no longer has says so.
      */
     std::optional<ui::PointedRow> QuestPageView::draw(const float width, float)
     {
@@ -131,6 +131,7 @@ namespace cheats_tools::areas::world
         keep(drawTarget());
         keep(drawLifecycle(progress->state));
         keep(drawObjectives(*progress, width));
+        keep(drawAliases(*progress, width));
         keep(drawStages(*progress, width));
         return pointed;
     }
@@ -372,6 +373,66 @@ namespace cheats_tools::areas::world
             }
             follow(key, drawn, pointed, { .text = text, .help = help });
         }
+        return pointed;
+    }
+
+    /**
+     * What an alias holds, as its line writes it: a name and its form ID ("Piper (00002F1E)"), the form ID alone where
+     * it has no name.
+     */
+    std::string holderText(const cheats_tools::world::AliasHolder& holder)
+    {
+        const auto formId = std::format("{:08X}", holder.formId);
+        return holder.name.empty() ? formId : std::format("{} ({})", holder.name, formId);
+    }
+
+    /**
+     * The quest's aliases in its order under a folding heading with their count, folded at first: each a read-only
+     * line, its name and what it holds now (a reference, a location, or a collection's count and names), Empty where it
+     * holds nothing. The help line names its kind and ID and each thing it holds in full, with its plugin.
+     */
+    std::optional<ui::PointedRow> QuestPageView::drawAliases(const QuestProgress& progress, const float width)
+    {
+        using cheats_tools::world::AliasKind;
+        const auto count = progress.aliases.size();
+        auto pointed = foldingHeading(common::text("questPage.aliases"), "aliases", _aliasesFolded, std::to_string(count), "questPage.aliases", count, width);
+        if (_aliasesFolded) {
+            return pointed;
+        }
+        if (progress.aliases.empty()) {
+            ui::drawMutedText(common::text("questPage.aliases.none"), width);
+            return pointed;
+        }
+        for (const auto& alias : progress.aliases) {
+            const auto name = alias.name.empty() ? common::formatText("questPage.alias.unnamed", alias.id) : alias.name;
+            std::string value;
+            std::string holds;
+            for (const auto& holder : alias.holds) {
+                value += (value.empty() ? "" : ", ") + (alias.kind == AliasKind::Collection && !holder.name.empty() ? holder.name : holderText(holder));
+                const auto formId = std::format("{:08X}", holder.formId);
+                const auto shown = holder.name.empty() ? formId : holder.name;
+                const auto full = holder.plugin.empty() ? common::formatText("questPage.alias.holderMade", shown, formId)
+                                                        : common::formatText("questPage.alias.holder", shown, formId, holder.plugin);
+                holds += (holds.empty() ? "" : "; ") + full;
+            }
+            if (alias.holds.empty()) {
+                value = common::text("questPage.alias.empty");
+            } else if (alias.kind == AliasKind::Collection) {
+                value = common::pluralText("questPage.alias.references", alias.holds.size(), alias.holds.size()) + ": " + value;
+            }
+            const auto pos = ImGui::GetCursorScreenPos();
+            const bool hovered = ui::drawPropLine(name, value, width);
+            controls::targets().add(controls::target::ROW, std::format("alias:{}", alias.id), ImRect(pos, ImVec2(pos.x + width, ImGui::GetItemRectMax().y)));
+            if (hovered) {
+                const auto kindKey = alias.kind == AliasKind::Location     ? "questPage.alias.location.help"
+                                     : alias.kind == AliasKind::Collection ? "questPage.alias.collection.help"
+                                                                           : "questPage.alias.reference.help";
+                const auto held = holds.empty() ? common::text("questPage.alias.holdsNothing") : common::formatText("questPage.alias.holds", holds);
+                pointed = ui::PointedRow{ .text = name, .help = joined(common::formatText(kindKey, alias.id), held) };
+            }
+        }
+        // the heading after the lines stands a gap below them, as after a row
+        ImGui::Dummy(ImVec2(width, ui::look().space2));
         return pointed;
     }
 

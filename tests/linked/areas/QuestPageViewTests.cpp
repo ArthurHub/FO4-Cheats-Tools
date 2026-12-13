@@ -49,7 +49,14 @@ namespace
             .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 } },
             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
                 { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" },
-                { .index = 30, .state = ObjectiveState::Hidden, .text = "Build the signal interceptor" } } };
+                { .index = 30, .state = ObjectiveState::Hidden, .text = "Build the signal interceptor" } },
+            .aliases = { { .id = 1, .name = "Sturges", .holds = { { .name = "Sturges", .formId = 0x0001A4D8, .plugin = "Fallout4.esm" } } },
+                { .id = 2,
+                    .name = "Settlers",
+                    .kind = cheats_tools::world::AliasKind::Collection,
+                    .holds = { { .name = "Marcy Long", .formId = 0x0001A4DA, .plugin = "Fallout4.esm" }, { .name = "Jun Long", .formId = 0x0001A4DB, .plugin = "Fallout4.esm" } } },
+                { .id = 3, .name = "Institute", .kind = cheats_tools::world::AliasKind::Location },
+                { .id = 4, .name = "Courser", .holds = { { .formId = 0xFF001234 } } } } };
         std::optional<std::string> target = "Mass Fusion building";
         // Logged stages only, off at first so the tests see every stage
         bool loggedOnly = false;
@@ -251,6 +258,31 @@ TEST_CASE("QuestPageView: an objective not shown yet is listed after the shown o
     CHECK(setup.runs.empty());
 }
 
+TEST_CASE("QuestPageView: the aliases are folded at first, and open list what each holds, the help line naming it in full")
+{
+    TestSetup setup;
+    setup.scrollToBottom();
+    CHECK(test_panel::targetAt(ROW, "section:aliases"));
+    CHECK_FALSE(test_panel::targetAt(ROW, "alias:1"));
+    test_panel::pointAt(setup.panel, ROW, "section:aliases");
+    CHECK(setup.panel.helpLine().text().find(common::pluralText("questPage.aliases.helpFolded", 4, 4)) != std::string::npos);
+
+    setup.pressAt(setup.rowOf("section:aliases").GetCenter());
+    drawFrames(setup.panel, 1);
+    setup.scrollToBottom();
+    for (const auto* key : { "alias:1", "alias:2", "alias:3", "alias:4" }) {
+        CHECK(test_panel::targetAt(ROW, key));
+    }
+    test_panel::pointAt(setup.panel, ROW, "alias:2");
+    const auto collection = setup.panel.helpLine().text();
+    CHECK(collection.find(common::formatText("questPage.alias.collection.help", 2)) != std::string::npos);
+    CHECK(collection.find(common::formatText("questPage.alias.holder", "Jun Long", "0001A4DB", "Fallout4.esm")) != std::string::npos);
+    test_panel::pointAt(setup.panel, ROW, "alias:3");
+    CHECK(setup.panel.helpLine().text().find(common::text("questPage.alias.holdsNothing")) != std::string::npos);
+    test_panel::pointAt(setup.panel, ROW, "alias:4");
+    CHECK(setup.panel.helpLine().text().find(common::formatText("questPage.alias.holderMade", "FF001234", "FF001234")) != std::string::npos);
+}
+
 TEST_CASE("QuestPageView: Set sets a stage, a done one too, and Go is disabled where the game keeps no target")
 {
     TestSetup setup;
@@ -316,6 +348,7 @@ TEST_CASE("QuestPageView: the objectives and the stages fold under their heading
     drawFrames(setup.panel, 2);
     CHECK_FALSE(test_panel::targetAt(ROW, "objective:10"));
     CHECK_FALSE(test_panel::targetAt(ROW, "stage:10"));
+    setup.scrollToBottom();
     CHECK(test_panel::targetAt(ROW, "section:stages"));
 }
 
