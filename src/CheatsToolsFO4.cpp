@@ -159,9 +159,9 @@ namespace cheats_tools
     }
 
     /**
-     * Every frame, from the game's main loop: the saves the game wrote end the run waiting for one of them, and each
-     * module changes again what it put back for them; a run that waited too long fails, before the player is checked, as
-     * a save can come while the player is not loaded.
+     * Every frame, from the game's main loop: the saves the game wrote end the run waiting for one of them, and the
+     * cheats' holds and each module change again what they put back for them; a run that waited too long fails, before
+     * the player is checked, as a save can come while the player is not loaded.
      */
     void CheatsToolsFO4::onFrameUpdate()
     {
@@ -174,6 +174,7 @@ namespace cheats_tools
             showFinished(_actionRegistry.onGameSaved(name));
         }
         if (!saved.empty()) {
+            _sessionTracker.holds().gameSaved();
             for (const auto& module : _modules) {
                 module->onGameSaved();
             }
@@ -188,6 +189,7 @@ namespace cheats_tools
         for (const auto& module : _modules) {
             module->onFrameUpdate();
         }
+        _sessionTracker.holds().keep();
         keepHeldSettings();
         _gamePanel.onFrameUpdate();
     }
@@ -212,11 +214,13 @@ namespace cheats_tools
      * F4SE's messages beyond the lifecycle: a save's name, kept for the next frame, as the registry is the game
      * thread's and the message comes on the thread that saved. Its data is the name, dataLen long, not null-terminated.
      * A load's start, whose data is the save it loads, marks whether it is a checkpoint the mod asked for. A save's
-     * start has each module put back what the save must not keep, at once, as the save is written after it.
+     * start has the cheats' holds and each module put back what the save must not keep, at once, as the save is
+     * written after it.
      */
     void CheatsToolsFO4::onF4SEMessage(const F4SE::MessagingInterface::Message& msg)
     {
         if (msg.type == F4SE::MessagingInterface::kPreSaveGame) {
+            _sessionTracker.holds().gameSaving();
             for (const auto& module : _modules) {
                 module->onGameSaving();
             }

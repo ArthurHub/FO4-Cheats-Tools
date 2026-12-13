@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "ActionRegistry.h"
+#include "CheatHolds.h"
 #include "HeldSettings.h"
 #include "actors/SpawnRegistry.h"
 
@@ -19,8 +20,8 @@ namespace cheats_tools::actions
 
     /**
      * What the mod changed in this session: the temporary actions the mod turned on, which the front page lists and
-     * Reset puts back, the game settings it holds, which their cheat or a load puts back, and what it spawned, which
-     * Remove spawned takes away. Scoped to the mod's own runs, and emptied when the session ends (a save load or a new
+     * Reset puts back, the game settings it holds, which their cheat or a load puts back, the cheats' holds on what the
+     * game saves, which a load ends, and what it spawned, which Remove spawned takes away. Scoped to the mod's own runs, and emptied when the session ends (a save load or a new
      * game), but for a checkpoint the mod loaded, which keeps what was on, the settings and the last action.
      */
     class SessionTracker
@@ -71,6 +72,11 @@ namespace cheats_tools::actions
             return _settings;
         }
 
+        [[nodiscard]] CheatHolds& holds()
+        {
+            return _holds;
+        }
+
         [[nodiscard]] actors::SpawnRegistry& spawns()
         {
             return _spawns;
@@ -83,6 +89,7 @@ namespace cheats_tools::actions
         // the ids the mod turned on, in that order
         std::vector<std::string> _turnedOn;
         HeldSettings _settings;
+        CheatHolds _holds;
         actors::SpawnRegistry _spawns;
         std::optional<LastAction> _lastAction;
         std::uint64_t _lastSerial = 0;

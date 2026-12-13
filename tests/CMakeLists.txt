@@ -13,6 +13,7 @@ endif()
 
 add_executable(${PROJECT_NAME}_tests
   actions/ActionRegistryTests.cpp
+  actions/CheatHoldsTests.cpp
   actions/HeldSettingsTests.cpp
   actions/SessionTrackerTests.cpp
   actors/NpcIndexTests.cpp
@@ -48,6 +49,7 @@ add_executable(${PROJECT_NAME}_tests
   world/WeatherListTests.cpp
   # the plain-std sources under test, as ${SOURCE_DIR}/<area>/<file>.cpp
   ${SOURCE_DIR}/actions/ActionRegistry.cpp
+  ${SOURCE_DIR}/actions/CheatHolds.cpp
   ${SOURCE_DIR}/actions/HeldSettings.cpp
   ${SOURCE_DIR}/actions/SessionTracker.cpp
   ${SOURCE_DIR}/actors/NpcIndex.cpp
@@ -144,6 +146,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   # the mod's sources under test
   ${SOURCE_DIR}/Config.cpp
   ${SOURCE_DIR}/actions/ActionRegistry.cpp
+  ${SOURCE_DIR}/actions/CheatHolds.cpp
   ${SOURCE_DIR}/actions/HeldSettings.cpp
   ${SOURCE_DIR}/actions/SessionTracker.cpp
   ${SOURCE_DIR}/actors/NpcIndex.cpp

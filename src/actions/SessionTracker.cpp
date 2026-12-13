@@ -79,13 +79,14 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Forgets what was tracked, as the session ends: a load starts with the mod's cheats off and no last action, and
-     * every setting the mod held is put back, as the game does not save settings.
+     * Forgets what was tracked, as the session ends: a load starts with the mod's cheats off and no last action,
+     * every setting the mod held is put back, as the game does not save settings, and every hold of a cheat ends.
      */
     void SessionTracker::clear()
     {
         _turnedOn.clear();
         _settings.putBackAll();
+        _holds.sessionLoaded();
         _spawns.clear();
         _lastAction.reset();
     }
@@ -93,7 +94,8 @@ namespace cheats_tools::actions
     /**
      * Ends the session for a load the mod started, a checkpoint: the player asked for that load, so what was on is to
      * be turned on again, and the held settings and the last action stay. The spawns go, as the save has them as its
-     * own. Answers the actions that were on, in the order turned on, for turnBackOn once the save has loaded.
+     * own, and the cheats' holds end, after what is on is read, as turnBackOn makes them again. Answers the actions
+     * that were on, in the order turned on, for turnBackOn once the save has loaded.
      */
     std::vector<std::string> SessionTracker::keepForOwnLoad()
     {
@@ -102,6 +104,7 @@ namespace cheats_tools::actions
             ids.push_back(action->id);
         }
         _turnedOn.clear();
+        _holds.sessionLoaded();
         _spawns.clear();
         return ids;
     }
