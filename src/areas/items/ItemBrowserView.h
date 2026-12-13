@@ -28,6 +28,7 @@ namespace cheats_tools::areas::items
     {
         ObtainableOnly,
         CollapseSameNames,
+        PluginsByName,
     };
 
     /**

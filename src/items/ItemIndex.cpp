@@ -20,6 +20,17 @@ namespace
         };
         return a.size() == b.size() && std::ranges::equal(a, b, {}, lower, lower);
     }
+
+    /**
+     * Whether a plugin file name comes before another by name, with no regard to the case of ASCII.
+     */
+    bool pluginNameBefore(const std::string_view a, const std::string_view b)
+    {
+        const auto lower = [](const char c) {
+            return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 0x20) : c;
+        };
+        return std::ranges::lexicographical_compare(a, b, {}, lower, lower);
+    }
 }
 
 namespace cheats_tools::items
@@ -124,6 +135,22 @@ namespace cheats_tools::items
             }
         }
         countItems();
+    }
+
+    /**
+     * The places of the sources in the order the From list shows them: All plugins first, then the plugins in load
+     * order, or by name where the options say so, the case of ASCII aside.
+     */
+    std::vector<std::size_t> ItemIndex::sourcesInOrder() const
+    {
+        std::vector<std::size_t> order(_sources.size());
+        std::iota(order.begin(), order.end(), std::size_t{ 0 });
+        if (_options.pluginsByName && order.size() > 1) {
+            std::ranges::stable_sort(order.begin() + 1, order.end(), [this](const std::size_t a, const std::size_t b) {
+                return pluginNameBefore(_plugins[_sources[a].plugin].name, _plugins[_sources[b].plugin].name);
+            });
+        }
+        return order;
     }
 
     /**

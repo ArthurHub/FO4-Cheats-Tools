@@ -121,8 +121,8 @@ namespace cheats_tools::items
 
         /**
          * What the index lists, from the config: one item of each name in a list, the data items or none, names with
-         * their sorting tags or without, which the search matches as shown, and every weapon and armor or only those
-         * the player can get in normal play.
+         * their sorting tags or without, which the search matches as shown, every weapon and armor or only those the
+         * player can get in normal play, and the From list's plugins in load order or by name.
          */
         struct Options
         {
@@ -130,6 +130,7 @@ namespace cheats_tools::items
             bool hideData = false;
             bool hideTags = false;
             bool obtainableOnly = false;
+            bool pluginsByName = false;
 
             bool operator==(const Options&) const = default;
         };
@@ -184,6 +185,7 @@ namespace cheats_tools::items
         [[nodiscard]] std::size_t sameNameCount(std::size_t place, std::size_t source, std::size_t filter) const;
         [[nodiscard]] std::optional<std::size_t> findForm(std::string_view plugin, std::uint32_t localId) const;
         [[nodiscard]] std::optional<std::size_t> sourceById(std::string_view id) const;
+        [[nodiscard]] std::vector<std::size_t> sourcesInOrder() const;
         [[nodiscard]] std::optional<std::size_t> filterById(std::string_view id) const;
         [[nodiscard]] std::string filterId(std::size_t filter) const;
 

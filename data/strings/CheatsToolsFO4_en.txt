@@ -457,6 +457,8 @@ $items.option.obtainableOnly	Obtainable weapons and armor only
 $items.option.obtainableOnly.help	Lists only the weapons and armor a leveled list gives, a container or an NPC holds or a recipe makes, as the player gets them. For this session; Mods Config sets it for good.
 $items.option.collapseSameNames	One item of each name
 $items.option.collapseSameNames.help	Lists one item of each name, the first in load order. For this session; Mods Config sets it for good.
+$items.option.pluginsByName	Plugins by name
+$items.option.pluginsByName.help	From lists the plugins by name, not in load order. For this session; Mods Config sets it for good.
 $items.section.help.one	{} item. A press folds the section.
 $items.section.help.other	{} items. A press folds the section.
 $items.section.helpFolded.one	{} item, folded. A press opens the section.
@@ -1649,6 +1651,8 @@ $config.hideDataItems	Hide data items
 $config.hideDataItems.help	The item browser leaves out misc items that are mods' data records, as Sim Settlements 2's plans, and quest items with no value or weight. Off, they are listed in Misc's Quest & data group.
 $config.hideSortingTags	Hide sorting tags
 $config.hideSortingTags.help	The item browser shows names without the sorting tags an item-sorting mod puts before them, as [Ammo], and its search does not match them. The list is in name order without the tags either way.
+$config.pluginsByName	Plugins by name
+$config.pluginsByName.help	The item browser's From list has the plugins by name. Off, they are in load order.
 $config.obtainableOnly	Obtainable weapons and armor only
 $config.obtainableOnly.help	The item browser lists only the weapons and armor the player can get in normal play: those a leveled list gives (loot, vendors), those a container or an NPC holds (a unique on its owner) and those a recipe makes. Ones placed in the world or given by a quest are left out too. Other items are all listed.
 $config.section.actors	Actors

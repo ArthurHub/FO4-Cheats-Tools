@@ -109,6 +109,8 @@ namespace cheats_tools
         // [Items]: the browser lists only the weapons and armor a leveled list gives, a container or an NPC holds or a recipe makes, as the player
         // gets them
         bool obtainableOnly = true;
+        // [Items]: the browser's From list has the plugins by name, not in load order
+        bool pluginsByName = false;
 
         // [Actors]: Actors » Spawn lists one NPC of each name in a source and a type, the leveled one first, then the first in
         // load order

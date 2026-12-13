@@ -172,6 +172,9 @@ bHideSortingTags = true
 # listed. Off, it lists every weapon and armor.
 bObtainableOnly = true
 
+# The item browser's From list has the plugins by name. Off, they are in load order.
+bPluginsByName = false
+
 
 [Actors]
 

@@ -46,11 +46,20 @@ namespace cheats_tools::areas::items
             // set only while it differs from the file's value, so it is cleared first, which loads the file's value
             .setOption =
                 [](const BrowserOption option, const bool on) {
-                    const bool obtainable = option == BrowserOption::ObtainableOnly;
-                    const auto key = obtainable ? "bObtainableOnly" : "bCollapseSameNames";
+                    const auto [key, saved] = [option]() -> std::pair<const char*, const bool*> {
+                        switch (option) {
+                        case BrowserOption::ObtainableOnly:
+                            return { "bObtainableOnly", &g_config.obtainableOnly };
+                        case BrowserOption::CollapseSameNames:
+                            return { "bCollapseSameNames", &g_config.collapseSameNames };
+                        case BrowserOption::PluginsByName:
+                            return { "bPluginsByName", &g_config.pluginsByName };
+                        }
+                        return { "bCollapseSameNames", &g_config.collapseSameNames };
+                    }();
                     const auto owner = std::string(Version::PROJECT);
                     g_config.clearConfigOverride(owner, "Items", key);
-                    if ((obtainable ? g_config.obtainableOnly : g_config.collapseSameNames) == on) {
+                    if (*saved == on) {
                         return;
                     }
                     if (const auto set = g_config.setConfigOverride(owner, "Items", key, on); !set) {

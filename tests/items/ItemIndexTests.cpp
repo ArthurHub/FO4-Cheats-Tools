@@ -72,6 +72,30 @@ TEST_CASE("Items: the sources are All plugins, then each plugin with items in lo
     CHECK(index.sources()[2].plugin == 2);
 }
 
+TEST_CASE("Items: the From list has All plugins first, then the plugins in load order, or by name with no regard to case")
+{
+    ItemIndex index({ { .name = "Zeta.esp", .index = 0 }, { .name = "alpha.esp", .index = 1 }, { .name = "Beta.esm", .index = 2 } },
+        {},
+        { { .formId = 0x00000800, .plugin = 0, .type = ItemType::Misc, .name = "Wrench" },
+            { .formId = 0x01000800, .plugin = 1, .type = ItemType::Misc, .name = "Spoon" },
+            { .formId = 0x02000800, .plugin = 2, .type = ItemType::Misc, .name = "Fork" } });
+    const auto pluginNames = [&index] {
+        std::vector<std::string> found;
+        for (const auto place : index.sourcesInOrder()) {
+            const auto& source = index.sources()[place];
+            found.push_back(source.kind == ItemSource::Kind::AllPlugins ? "all" : index.plugins()[source.plugin].name);
+        }
+        return found;
+    };
+
+    CHECK(pluginNames() == std::vector<std::string>{ "all", "Zeta.esp", "alpha.esp", "Beta.esm" });
+
+    index.setOptions({ .pluginsByName = true });
+    CHECK(pluginNames() == std::vector<std::string>{ "all", "alpha.esp", "Beta.esm", "Zeta.esp" });
+    // the sources keep their places, so a chosen one stays chosen
+    CHECK(index.sourceById("Zeta.esp") == 1u);
+}
+
 TEST_CASE("Items: the Type list is All, then each type followed by its groups")
 {
     const ItemIndex index(plugins(), groups(), entries());

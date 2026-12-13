@@ -50,7 +50,24 @@ namespace
     };
 
     constexpr std::array OPTION_ROWS{ OptionRow{ cheats_tools::areas::items::BrowserOption::ObtainableOnly, "items.option.obtainableOnly" },
-        OptionRow{ cheats_tools::areas::items::BrowserOption::CollapseSameNames, "items.option.collapseSameNames" } };
+        OptionRow{ cheats_tools::areas::items::BrowserOption::CollapseSameNames, "items.option.collapseSameNames" },
+        OptionRow{ cheats_tools::areas::items::BrowserOption::PluginsByName, "items.option.pluginsByName" } };
+
+    /**
+     * Whether an option is on, as the index lists by it.
+     */
+    bool optionOn(const cheats_tools::items::ItemIndex::Options& options, const cheats_tools::areas::items::BrowserOption option)
+    {
+        switch (option) {
+        case cheats_tools::areas::items::BrowserOption::ObtainableOnly:
+            return options.obtainableOnly;
+        case cheats_tools::areas::items::BrowserOption::CollapseSameNames:
+            return options.collapseSameNames;
+        case cheats_tools::areas::items::BrowserOption::PluginsByName:
+            return options.pluginsByName;
+        }
+        return false;
+    }
 
     // a group's name in the Type list stands in from its type's
     constexpr auto GROUP_INDENT = "    ";
@@ -166,8 +183,9 @@ namespace cheats_tools::areas::items
 
     /**
      * Takes the list's items again, and the From and Type lists' texts: each source with how many items it has of the
-     * type and a plugin's load-order index, each type and group with how many the source has of it. Each list shows
-     * its first, the chosen one and those with items. A source or a type the index does not have is the first.
+     * type and a plugin's load-order index, in the order the index gives (load order or by name), each type and group
+     * with how many the source has of it. Each list shows its first, the chosen one and those with items. A source or a
+     * type the index does not have is the first.
      */
     void ItemBrowserView::refresh(const ItemIndex& index)
     {
@@ -190,11 +208,13 @@ namespace cheats_tools::areas::items
         _sourceCounts.clear();
         _sourceLeads.clear();
         _sourcePlaces.clear();
-        for (std::size_t place = 0; place < index.sources().size(); ++place) {
-            const auto& source = index.sources()[place];
+        for (const auto place : index.sourcesInOrder()) {
             if (place == 0 || place == _source || index.count(place, _filter) > 0) {
                 _sourcePlaces.push_back(place);
             }
+        }
+        for (std::size_t place = 0; place < index.sources().size(); ++place) {
+            const auto& source = index.sources()[place];
             if (source.kind == ItemSource::Kind::AllPlugins) {
                 _sourceNames.push_back(common::text("items.source.all"));
                 _sourceLeads.emplace_back();
@@ -257,7 +277,7 @@ namespace cheats_tools::areas::items
             return drawEach(index, pos);
         };
         for (const auto& row : OPTION_ROWS) {
-            ui::FilterSwitch option{ .key = row.key, .on = row.option == BrowserOption::ObtainableOnly ? index.options().obtainableOnly : index.options().collapseSameNames };
+            ui::FilterSwitch option{ .key = row.key, .on = optionOn(index.options(), row.option) };
             if (_host.setOption) {
                 option.set = [this, which = row.option](const bool on) {
                     _host.setOption(which, on);

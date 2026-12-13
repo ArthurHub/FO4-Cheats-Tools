@@ -270,6 +270,16 @@
           "storage": {
             "path": ["Items", "bObtainableOnly"]
           }
+        },
+        {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.pluginsByName",
+          "help": "$config.pluginsByName.help",
+          "default": false,
+          "storage": {
+            "path": ["Items", "bPluginsByName"]
+          }
         }
       ]
     },

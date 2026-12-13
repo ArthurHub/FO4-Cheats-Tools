@@ -189,7 +189,8 @@ namespace cheats_tools::areas::items
         g_itemIndex->setOptions({ .collapseSameNames = g_config.collapseSameNames,
             .hideData = g_config.hideDataItems,
             .hideTags = g_config.hideSortingTags,
-            .obtainableOnly = g_config.obtainableOnly });
+            .obtainableOnly = g_config.obtainableOnly,
+            .pluginsByName = g_config.pluginsByName });
         return &*g_itemIndex;
     }
 

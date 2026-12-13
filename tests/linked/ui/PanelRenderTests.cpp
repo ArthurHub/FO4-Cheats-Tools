@@ -184,6 +184,31 @@ TEST_CASE("Panel render: Items » Browser, the From list open", "[.render]")
     WARN("Saved " << test_render::saveRender("items-browser-from-list"));
 }
 
+TEST_CASE("Panel render: Items » Browser, plugins by name, the From list open", "[.render]")
+{
+    BrowserSetup setup;
+    setup.index.setOptions({ .pluginsByName = true });
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pressTarget(setup.panel, "row", "items.from");
+    test_panel::drawFrames(setup.panel, 2);
+    WARN("Saved " << test_render::saveRender("items-browser-from-by-name"));
+}
+
+TEST_CASE("Panel render: Items » Browser, Options open, the ray on Plugins by name", "[.render]")
+{
+    BrowserSetup setup;
+    setup.index.setOptions({ .pluginsByName = true });
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pressTarget(setup.panel, "row", "items.options");
+    test_panel::drawFrames(setup.panel, 2);
+    const auto at = test_panel::targetAt("row", "items.option.pluginsByName");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("items-browser-options"));
+}
+
 TEST_CASE("Panel render: Items » Browser by group, one section folded, the ray on Each of the n listed", "[.render]")
 {
     BrowserSetup setup;

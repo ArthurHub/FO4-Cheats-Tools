@@ -379,10 +379,16 @@ TEST_CASE("ItemBrowserView: Options is folded at first, and its switch sets an o
     test_panel::pressTarget(setup.panel, ROW, "items.options");
     drawFrames(setup.panel, 2);
     REQUIRE(test_panel::targetAt(ROW, "items.option.collapseSameNames"));
+    REQUIRE(test_panel::targetAt(ROW, "items.option.pluginsByName"));
 
     // off as the index lists, so a press turns it on
     test_panel::pressTarget(setup.panel, ROW, "items.option.obtainableOnly");
     REQUIRE(setup.options.size() == 1);
     CHECK(setup.options[0].first == areas::items::BrowserOption::ObtainableOnly);
     CHECK(setup.options[0].second);
+
+    test_panel::pressTarget(setup.panel, ROW, "items.option.pluginsByName");
+    REQUIRE(setup.options.size() == 2);
+    CHECK(setup.options[1].first == areas::items::BrowserOption::PluginsByName);
+    CHECK(setup.options[1].second);
 }
