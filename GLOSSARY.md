@@ -1,0 +1,9 @@
+# Cheats and Tools FO4
+
+The words of the mod's design: what its cheats and tools do to the running game, and how the mod keeps its promise to write nothing of its own to the save.
+
+## Language
+
+**Hold**:
+A change a cheat keeps on something the game saves (a global, a keyword on an actor, a weapon's data) while it is on. It is taken back before a save is written, made again after it, and ended when a save loads.
+_Avoid_: Override, patch, lock

@@ -23,8 +23,6 @@ namespace cheats_tools::areas::actors
         void onPanelOpened() override;
         void onSessionLoaded() override;
         void onFrameUpdate() override;
-        void onGameSaving() override;
-        void onGameSaved() override;
 
     private:
         // Spawn's view, which keeps its From, Type, Spawn as and amounts while the panel is closed

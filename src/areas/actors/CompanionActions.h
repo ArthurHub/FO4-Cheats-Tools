@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include "actions/ActionRegistry.h"
+#include "actions/CheatHolds.h"
 
 namespace cheats_tools::areas::actors
 {
@@ -74,14 +75,12 @@ namespace cheats_tools::areas::actors
         std::string error;
     };
 
-    void registerCompanionActions(actions::ActionRegistry& registry, const std::filesystem::path& companionsFile);
+    void registerCompanionActions(actions::ActionRegistry& registry, const std::filesystem::path& companionsFile, actions::CheatHolds& holds);
     std::string withYouText();
     std::optional<YourCompanion> yourCompanion();
     bool companionCheatOn(const std::string& actionId, const actions::FormRef& actor);
     CompanionList companionList();
     void reloadCompanions();
     void onCompanionsSessionLoaded();
-    void onCompanionsGameSaving();
-    void onCompanionsGameSaved();
     nlohmann::json readCompanionsQuery();
 }

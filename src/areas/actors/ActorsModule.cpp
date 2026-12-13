@@ -17,7 +17,7 @@ namespace cheats_tools::areas::actors
         : AreaModule(context)
     {
         registerActorActions(context.registry, modFolder() / COMMON_NPCS_FILE, context.tracker.spawns());
-        registerCompanionActions(context.registry, modFolder() / COMPANIONS_FILE);
+        registerCompanionActions(context.registry, modFolder() / COMPANIONS_FILE, context.tracker.holds());
         _companionsView = std::make_shared<CompanionsView>(CompanionsHost{ .withYou = withYouText,
             .yourCompanion = yourCompanion,
             .cheatOn = companionCheatOn,
@@ -154,19 +154,4 @@ namespace cheats_tools::areas::actors
         actors::onFrameUpdate();
     }
 
-    /**
-     * Before a save is written: the companion cheats' changes taken off their actors.
-     */
-    void ActorsModule::onGameSaving()
-    {
-        onCompanionsGameSaving();
-    }
-
-    /**
-     * After the save: the companion cheats' changes put back.
-     */
-    void ActorsModule::onGameSaved()
-    {
-        onCompanionsGameSaved();
-    }
 }

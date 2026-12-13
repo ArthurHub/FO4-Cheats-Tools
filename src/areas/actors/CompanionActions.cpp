@@ -90,23 +90,20 @@ namespace
         LovesKeyword{ "DLCNukaWorld.esm", 0x044B3F } };
 
     /**
-     * A companion cheat held on an actor: the actor, its name as the front page shows it, and whether the mod changed it
-     * (a keyword it had already is left on, and so left as it was when the cheat goes off).
+     * A companion cheat held on an actor: the actor, and its name as the front page shows it.
      */
     struct Held
     {
         RE::ObjectRefHandle actor;
         std::string name;
-        bool applied = false;
     };
 
     std::filesystem::path g_companionsFile;
     cheats_tools::areas::actors::CompanionsRead g_companions;
     bool g_companionsRead = false;
-    // the cheats on, by action id
+    CheatHolds* g_holds = nullptr;
+    // whom each cheat that is on is held on, by action id: its hold, of the same name, makes the change
     std::map<std::string, Held, std::less<>> g_held;
-    // a save is being written: the cheats' changes are off the actors until it is
-    bool g_saving = false;
 
     RE::PlayerCharacter* loadedPlayer()
     {
@@ -257,46 +254,65 @@ namespace
     }
 
     /**
-     * Puts a cheat's change on its actor or takes it off: a keyword, put on only where the actor has it not and taken off
-     * only where the mod put it; or the carry weight's temporary modifier.
+     * Puts a cheat's change on an actor: the carry weight's temporary modifier, or a keyword. False where the mod
+     * changed nothing: a keyword the actor had already is left on, and so left as it was when the cheat goes off.
      */
-    void setChange(const std::string_view actionId, RE::Actor& actor, Held& held, const bool on)
+    bool makeChange(const std::string_view actionId, RE::Actor& actor)
     {
         if (actionId == COMPANION_INFINITE_CARRY_WEIGHT) {
-            if (on != held.applied) {
-                actor.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, *RE::ActorValue::GetSingleton()->carryWeight, on ? CARRY_WEIGHT_BONUS : -CARRY_WEIGHT_BONUS);
-                held.applied = on;
-            }
-            return;
+            actor.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, *RE::ActorValue::GetSingleton()->carryWeight, CARRY_WEIGHT_BONUS);
+            return true;
         }
         const auto keyword = keywordOf(actionId);
-        if (!keyword) {
-            return;
+        if (!keyword || static_cast<RE::IKeywordFormBase&>(actor).HasKeyword(keyword)) {
+            return false;
         }
-        if (on && !held.applied && !static_cast<RE::IKeywordFormBase&>(actor).HasKeyword(keyword)) {
-            actor.AddKeyword(keyword);
-            held.applied = true;
-        } else if (!on && held.applied) {
+        actor.AddKeyword(keyword);
+        return true;
+    }
+
+    /**
+     * Takes a cheat's change off an actor the mod made it on.
+     */
+    void takeBackChange(const std::string_view actionId, RE::Actor& actor)
+    {
+        if (actionId == COMPANION_INFINITE_CARRY_WEIGHT) {
+            actor.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, *RE::ActorValue::GetSingleton()->carryWeight, -CARRY_WEIGHT_BONUS);
+        } else if (const auto keyword = keywordOf(actionId)) {
             actor.RemoveKeyword(keyword);
-            held.applied = false;
         }
     }
 
     /**
-     * Takes a cheat's change off the actor it is held on, where that actor is still there, and forgets it.
+     * The steps of a companion cheat's hold on an actor: its change made and taken back where that actor is still
+     * there, as a persistent reference stays in memory across a load and a save.
+     */
+    HoldSteps companionSteps(const std::string& actionId, const RE::ObjectRefHandle& handle)
+    {
+        const auto actorOfHandle = [handle]() -> RE::Actor* {
+            const auto reference = handle.get();
+            return reference ? reference->As<RE::Actor>() : nullptr;
+        };
+        return { .apply =
+                     [actionId, actorOfHandle] {
+                         const auto actor = actorOfHandle();
+                         return actor && makeChange(actionId, *actor);
+                     },
+            .putBack =
+                [actionId, actorOfHandle] {
+                    if (const auto actor = actorOfHandle()) {
+                        takeBackChange(actionId, *actor);
+                    }
+                } };
+    }
+
+    /**
+     * Turns a cheat off: its hold released, which takes its change off the actor it is held on, and the actor forgotten.
      */
     void release(const std::string& actionId)
     {
-        const auto found = g_held.find(actionId);
-        if (found == g_held.end()) {
-            return;
-        }
-        if (const auto reference = found->second.actor.get()) {
-            if (const auto actor = reference->As<RE::Actor>()) {
-                setChange(actionId, *actor, found->second, false);
-            }
-        }
-        g_held.erase(found);
+        g_holds->release(actionId);
+        g_held.erase(actionId);
     }
 
     ActionResult switched(const std::string& actionId, const std::string& name, const bool on)
@@ -308,7 +324,7 @@ namespace
 
     /**
      * A companion cheat: on, held on the actor the run names (Your companion's with none), moved off another it was on;
-     * off, taken off whichever actor holds it.
+     * off, taken off whichever actor holds it. Its hold keeps the change out of a save.
      */
     Action companionCheat(const char* actionId)
     {
@@ -337,15 +353,10 @@ namespace
                         return ActionResult::failed(common::formatText("items.mods.noForm", "Fallout4.esm"));
                     }
                     const auto handle = actor->GetHandle();
-                    if (const auto found = g_held.find(id); found != g_held.end() && found->second.actor != handle) {
-                        release(id);
-                    }
                     auto& held = g_held[id];
                     held.actor = handle;
                     held.name = nameOf(*actor);
-                    if (!g_saving) {
-                        setChange(id, *actor, held, true);
-                    }
+                    g_holds->hold(id, companionSteps(id, handle));
                     logger::info("Companions: {} on for {:08X} {}", id, actor->formID, held.name);
                     return switched(id, held.name, true);
                 },
@@ -355,7 +366,7 @@ namespace
                 },
             .isOn =
                 [id] {
-                    return g_held.contains(id);
+                    return g_holds->isOn(id);
                 },
             .turnOff =
                 [id] {
@@ -587,8 +598,9 @@ namespace cheats_tools::areas::actors
      * friendly, Bring and Go, persistent, for any actor the list names. The list is `companionsFile`, read as the page
      * is shown.
      */
-    void registerCompanionActions(ActionRegistry& registry, const std::filesystem::path& companionsFile)
+    void registerCompanionActions(ActionRegistry& registry, const std::filesystem::path& companionsFile, CheatHolds& holds)
     {
+        g_holds = &holds;
         g_companionsFile = companionsFile;
         for (const auto id : COMPANION_CHEATS) {
             registry.add(companionCheat(id));
@@ -658,7 +670,7 @@ namespace cheats_tools::areas::actors
     {
         const auto found = g_held.find(actionId);
         const auto named = actorOf(actor);
-        return found != g_held.end() && named && found->second.actor == named->GetHandle();
+        return found != g_held.end() && g_holds->isOn(actionId) && named && found->second.actor == named->GetHandle();
     }
 
     /**
@@ -699,49 +711,12 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * On a new game and each save load: the cheats off, their changes taken off the actors where the mod made them, as
-     * a persistent reference stays in memory across a load.
+     * On a new game and each save load: the cheats are off, their holds ended by the session tracker, which took their
+     * changes off the actors; whom they were held on is forgotten.
      */
     void onCompanionsSessionLoaded()
     {
-        std::vector<std::string> ids;
-        for (const auto& [id, held] : g_held) {
-            ids.push_back(id);
-        }
-        for (const auto& id : ids) {
-            release(id);
-        }
-        g_saving = false;
-    }
-
-    /**
-     * F4SE's pre-save message: the cheats' changes taken off their actors, so the save keeps nothing of them.
-     */
-    void onCompanionsGameSaving()
-    {
-        g_saving = true;
-        for (auto& [id, held] : g_held) {
-            if (const auto reference = held.actor.get()) {
-                if (const auto actor = reference->As<RE::Actor>()) {
-                    setChange(id, *actor, held, false);
-                }
-            }
-        }
-    }
-
-    /**
-     * The frame after a save: the cheats' changes put back on their actors.
-     */
-    void onCompanionsGameSaved()
-    {
-        g_saving = false;
-        for (auto& [id, held] : g_held) {
-            if (const auto reference = held.actor.get()) {
-                if (const auto actor = reference->As<RE::Actor>()) {
-                    setChange(id, *actor, held, true);
-                }
-            }
-        }
+        g_held.clear();
     }
 
     /**
@@ -791,7 +766,7 @@ namespace cheats_tools::areas::actors
         json held = json::object();
         for (const auto& [id, cheat] : g_held) {
             const auto reference = cheat.actor.get();
-            held[id] = { { "actor", reference ? std::format("{:08X}", reference->formID) : std::string() }, { "name", cheat.name }, { "applied", cheat.applied } };
+            held[id] = { { "actor", reference ? std::format("{:08X}", reference->formID) : std::string() }, { "name", cheat.name }, { "applied", g_holds->isApplied(id) } };
         }
         json companions = json::array();
         const auto list = companionList();
@@ -812,7 +787,7 @@ namespace cheats_tools::areas::actors
             { "teammates", teammates },
             { "withYou", withYouText() },
             { "held", held },
-            { "saving", g_saving },
+            { "saving", g_holds->saving() },
             { "companions", companions },
             { "notLoaded", list.notLoaded },
             { "error", list.error },
