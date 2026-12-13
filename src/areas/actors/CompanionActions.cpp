@@ -272,12 +272,17 @@ namespace
     }
 
     /**
-     * Takes a cheat's change off an actor the mod made it on.
+     * Takes a cheat's change off an actor the mod made it on. The carry weight's bonus is taken off only while the
+     * actor's temporary modifier still has it: a load gives the actor the modifiers of its save, which has none of the
+     * bonus, and taking it off again would leave the actor 100000 short.
      */
     void takeBackChange(const std::string_view actionId, RE::Actor& actor)
     {
         if (actionId == COMPANION_INFINITE_CARRY_WEIGHT) {
-            actor.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, *RE::ActorValue::GetSingleton()->carryWeight, -CARRY_WEIGHT_BONUS);
+            const auto& carryWeight = *RE::ActorValue::GetSingleton()->carryWeight;
+            if (actor.GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, carryWeight) >= CARRY_WEIGHT_BONUS * 0.5f) {
+                actor.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, carryWeight, -CARRY_WEIGHT_BONUS);
+            }
         } else if (const auto keyword = keywordOf(actionId)) {
             actor.RemoveKeyword(keyword);
         }
