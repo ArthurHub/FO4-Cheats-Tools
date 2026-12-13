@@ -254,7 +254,6 @@ $action.developer.console.help	Gives a command to the game, as typed into its co
 $developer.console.ranOne	Ran {}.
 $developer.console.ran	Ran {} commands.
 $developer.console.empty	Not run: there is no command.
-$developer.console.survival	Not run: this is a Survival save. Turn on Console in Survival in the mod's settings to run commands here.
 $page.developer.console	Console
 $console.output.name	Output
 $console.output.help	Everything the console prints. Your commands show after >. Scroll up to stop following new lines.
@@ -1576,7 +1575,6 @@ $config.about.flat	Change and test the running game: cheats, equipment, spawning
 $config.button.openPanel	Cheats & Tools panel
 $config.button.openPanel.help	Opens the panel for cheats and testing in the running game. This menu closes.
 $config.button.open	Open
-$config.section.console	Console
 $config.section.survival	Survival rules
 $config.survival.fastTravel	Fast travel in Survival
 $config.survival.fastTravel.help	You can fast travel in a Survival save. The mod sets it again at every load of a Survival save, as the game puts its own back.
@@ -1586,8 +1584,6 @@ $config.survival.companionsHeal	Companions heal in Survival
 $config.survival.companionsHeal.help	A companion heals after a fight in a Survival save. The mod sets it again at every load of a Survival save.
 $config.survival.encumbranceEffects	Encumbrance effects in Survival
 $config.survival.encumbranceEffects.help	Carrying too much hurts you and slows you in a Survival save. Off, it does not. The mod sets it again at every load of a Survival save.
-$config.consoleInSurvival	Console in Survival
-$config.consoleInSurvival.help	Runs console commands from the panel in a Survival save too, and allows the game's console there for the session. Off, the panel refuses commands in Survival.
 $config.section.player	Player
 $config.specialCapAt11	SPECIAL up to 11
 $config.specialCapAt11.help	Player » Character's SPECIAL go up to 11, as the game's own cap with its bobbleheads and magazines. Off, they go up to 99.

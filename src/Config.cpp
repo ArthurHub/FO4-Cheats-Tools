@@ -50,8 +50,6 @@ namespace cheats_tools
         gamepadCursorSpeed = (std::max)(config["Gamepad"]["fCursorSpeed"].value_or(0.8f), 0.0f);
         gamepadScrollSpeed = (std::max)(config["Gamepad"]["fScrollSpeed"].value_or(50.0f), 0.0f);
 
-        consoleInSurvival = config["Console"]["bConsoleInSurvival"].value_or(false);
-
         specialCapAt11 = config["Player"]["bSpecialCapAt11"].value_or(true);
 
         for (std::size_t rule = 0; rule < world::SURVIVAL_RULES.size(); ++rule) {

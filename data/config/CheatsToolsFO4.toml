@@ -114,14 +114,6 @@ fCursorSpeed = 0.8
 fScrollSpeed = 50.0
 
 
-[Console]
-
-# Runs console commands from the panel in a Survival save too, where the game has no console. While on, the
-# game's own console is allowed in Survival for the session (bEnableConsoleMenuDuringSurvival), as Cheat
-# Terminal does. Off, the panel refuses commands in a Survival save.
-bConsoleInSurvival = false
-
-
 [Player]
 
 # Player » Character's SPECIAL go up to 11, as the game's own cap with its bobbleheads and magazines. Off,

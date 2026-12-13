@@ -106,22 +106,6 @@
       ]
     },
     {
-      "type": "section",
-      "text": "$config.section.console",
-      "content": [
-        {
-          "type": "switcher",
-          "valueType": "bool",
-          "text": "$config.consoleInSurvival",
-          "help": "$config.consoleInSurvival.help",
-          "default": false,
-          "storage": {
-            "path": ["Console", "bConsoleInSurvival"]
-          }
-        }
-      ]
-    },
-    {
       "type": "spacer"
     },
     {
