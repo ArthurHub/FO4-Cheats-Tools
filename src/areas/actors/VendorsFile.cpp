@@ -2,20 +2,10 @@
 
 #include <toml++/toml.hpp>
 
-#include "Resources.h"
-#include "core/common/CommonUtils.h"
-#include "files/ModFiles.h"
-#include "files/Toml.h"
+#include "files/ShippedList.h"
 
 namespace
 {
-    constexpr std::int64_t MAX_LOCAL_ID = 0xFFFFFF;
-
-    bool inRange(const std::optional<std::int64_t>& form)
-    {
-        return form && *form > 0 && *form <= MAX_LOCAL_ID;
-    }
-
     /**
      * A vendor's place from its entry: `place`, an inline table of a `plugin` and a `form`, with `x`, `y` and `z`; none
      * where one of them is missing or out of range.
@@ -27,15 +17,15 @@ namespace
             return std::nullopt;
         }
         const auto plugin = (*place)["plugin"].value_or(std::string());
-        const auto form = (*place)["form"].value<std::int64_t>();
+        const auto form = cheats_tools::files::localIdOf(*place);
         const auto x = fields["x"].value<double>();
         const auto y = fields["y"].value<double>();
         const auto z = fields["z"].value<double>();
-        if (plugin.empty() || !inRange(form) || !x || !y || !z) {
+        if (plugin.empty() || !form || !x || !y || !z) {
             return std::nullopt;
         }
         return cheats_tools::areas::actors::VendorPlace{ .plugin = plugin,
-            .localId = static_cast<std::uint32_t>(*form),
+            .localId = *form,
             .x = static_cast<float>(*x),
             .y = static_cast<float>(*y),
             .z = static_cast<float>(*z) };
@@ -52,35 +42,20 @@ namespace cheats_tools::areas::actors
     VendorsRead parseVendors(const std::string_view text)
     {
         VendorsRead read;
-        auto fileTable = files::parseToml(text);
-        if (const auto error = std::get_if<std::string>(&fileTable)) {
-            read.error = *error;
-            return read;
-        }
-        auto& table = std::get<toml::table>(fileTable);
-        const auto* entries = table["vendor"].as_array();
-        if (!entries) {
-            return read;
-        }
-        for (const auto& entry : *entries) {
-            const auto* fields = entry.as_table();
-            VendorEntry vendor;
-            std::optional<std::int64_t> form;
-            if (fields) {
-                vendor.name = (*fields)["name"].value_or(std::string());
-                vendor.section = (*fields)["section"].value_or(std::string());
-                vendor.sells = (*fields)["sells"].value_or(std::string());
-                vendor.plugin = (*fields)["plugin"].value_or(std::string());
-                form = (*fields)["form"].value<std::int64_t>();
-                vendor.place = placeOf(*fields);
+        read.error = files::forEachEntry(text, VENDORS_LIST.key, read.skipped, [&read](const toml::table& fields) {
+            VendorEntry vendor{ .name = fields["name"].value_or(std::string()),
+                .section = fields["section"].value_or(std::string()),
+                .sells = fields["sells"].value_or(std::string()),
+                .plugin = fields["plugin"].value_or(std::string()),
+                .place = placeOf(fields) };
+            const auto form = files::localIdOf(fields);
+            if (vendor.name.empty() || vendor.section.empty() || vendor.plugin.empty() || !form) {
+                return false;
             }
-            if (vendor.name.empty() || vendor.section.empty() || vendor.plugin.empty() || !inRange(form)) {
-                ++read.skipped;
-                continue;
-            }
-            vendor.localId = static_cast<std::uint32_t>(*form);
+            vendor.localId = *form;
             read.vendors.push_back(std::move(vendor));
-        }
+            return true;
+        });
         return read;
     }
 
@@ -89,13 +64,7 @@ namespace cheats_tools::areas::actors
      */
     VendorsRead readVendors(const std::filesystem::path& file)
     {
-        const auto read = files::readModFile(file, f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_VENDORS));
-        if (read.wroteDefaults) {
-            logger::info("Wrote the default vendors to '{}'", file.string());
-        }
-        if (!read.error.empty()) {
-            return { .error = read.error };
-        }
-        return parseVendors(read.text);
+        const auto read = files::readShippedList(VENDORS_LIST, file);
+        return read.error.empty() ? parseVendors(read.text) : VendorsRead{ .error = read.error };
     }
 }

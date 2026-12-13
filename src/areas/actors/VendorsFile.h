@@ -7,10 +7,14 @@
 #include <string_view>
 #include <vector>
 
+#include "Resources.h"
+#include "files/ShippedListDef.h"
+
 namespace cheats_tools::areas::actors
 {
     // the vendors' file, in the mod's folder
     inline constexpr auto VENDORS_FILE = "Vendors.toml";
+    inline constexpr files::ShippedListDef VENDORS_LIST{ .file = VENDORS_FILE, .resource = IDR_VENDORS, .key = "vendor" };
 
     /**
      * Where the game places a vendor: an interior cell, or the worldspace of an exterior, by its plugin and form ID within

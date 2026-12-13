@@ -6,10 +6,14 @@
 #include <string_view>
 #include <vector>
 
+#include "Resources.h"
+#include "files/ShippedListDef.h"
+
 namespace cheats_tools::areas::actors
 {
     // the companions' file, in the mod's folder
     inline constexpr auto COMPANIONS_FILE = "Companions.toml";
+    inline constexpr files::ShippedListDef COMPANIONS_LIST{ .file = COMPANIONS_FILE, .resource = IDR_COMPANIONS, .key = "companion" };
 
     /**
      * A companion of the Companions file: its name, and its reference's plugin and form ID within it.

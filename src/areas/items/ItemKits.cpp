@@ -5,23 +5,14 @@
 
 #include <toml++/toml.hpp>
 
-#include "Resources.h"
-#include "core/common/CommonUtils.h"
-#include "files/ModFiles.h"
-#include "files/Toml.h"
+#include "files/ShippedList.h"
 
 namespace
 {
     // the most of one item a kit adds
     constexpr std::int64_t MAX_KIT_COUNT = 1'000'000;
 
-    /**
-     * Whether a form ID within a plugin is one: above 0 and at most 24 bits.
-     */
-    bool validLocalId(const std::int64_t form)
-    {
-        return form > 0 && form <= 0xFFFFFF;
-    }
+    using cheats_tools::files::validLocalId;
 
     /**
      * The mods of a kit's item from its `mods` array: a bare number a form ID within the item's own plugin, an inline
@@ -59,56 +50,41 @@ namespace cheats_tools::areas::items
     KitsRead parseKits(const std::string_view text)
     {
         KitsRead read;
-        auto fileTable = files::parseToml(text);
-        if (const auto error = std::get_if<std::string>(&fileTable)) {
-            read.error = *error;
-            return read;
-        }
-        auto& table = std::get<toml::table>(fileTable);
-        const auto* entries = table["kit"].as_array();
-        if (!entries) {
-            return read;
-        }
-        for (const auto& entry : *entries) {
-            const auto* kit = entry.as_table();
-            ItemKit parsed;
-            if (kit) {
-                parsed.name = (*kit)["name"].value_or(std::string());
-                if (kit->contains("section")) {
-                    const auto section = (*kit)["section"].value<std::string>();
-                    if (!section) {
-                        logger::warn("Kits: the kit '{}' is left out: its section is not text", parsed.name);
+        read.error = files::forEachEntry(text, KITS_LIST.key, read.skipped, [&read](const toml::table& kit) {
+            ItemKit parsed{ .name = kit["name"].value_or(std::string()) };
+            if (kit.contains("section")) {
+                const auto section = kit["section"].value<std::string>();
+                if (!section) {
+                    logger::warn("Kits: the kit '{}' is left out: its section is not text", parsed.name);
+                    return false;
+                }
+                parsed.section = *section;
+            }
+            if (const auto* items = kit["items"].as_array()) {
+                for (const auto& item : *items) {
+                    const auto* fields = item.as_table();
+                    const auto plugin = fields ? (*fields)["plugin"].value<std::string>() : std::nullopt;
+                    const auto form = fields ? files::localIdOf(*fields) : std::nullopt;
+                    const auto count = fields ? (*fields)["count"].value_or(std::int64_t{ 1 }) : std::int64_t{ 0 };
+                    std::optional<std::vector<KitItemMod>> mods = std::vector<KitItemMod>();
+                    if (fields && fields->contains("mods")) {
+                        const auto* list = (*fields)["mods"].as_array();
+                        mods = list && plugin ? parseMods(*list, *plugin) : std::nullopt;
+                    }
+                    const auto maxCount = mods && !mods->empty() ? std::int64_t{ MAX_KIT_COPIES_WITH_MODS } : MAX_KIT_COUNT;
+                    if (!plugin || plugin->empty() || !form || count < 1 || count > maxCount || !mods) {
                         ++read.skipped;
                         continue;
                     }
-                    parsed.section = *section;
-                }
-                if (const auto* items = (*kit)["items"].as_array()) {
-                    for (const auto& item : *items) {
-                        const auto* fields = item.as_table();
-                        const auto plugin = fields ? (*fields)["plugin"].value<std::string>() : std::nullopt;
-                        const auto form = fields ? (*fields)["form"].value<std::int64_t>() : std::nullopt;
-                        const auto count = fields ? (*fields)["count"].value_or(std::int64_t{ 1 }) : std::int64_t{ 0 };
-                        std::optional<std::vector<KitItemMod>> mods = std::vector<KitItemMod>();
-                        if (fields && fields->contains("mods")) {
-                            const auto* list = (*fields)["mods"].as_array();
-                            mods = list && plugin ? parseMods(*list, *plugin) : std::nullopt;
-                        }
-                        const auto maxCount = mods && !mods->empty() ? std::int64_t{ MAX_KIT_COPIES_WITH_MODS } : MAX_KIT_COUNT;
-                        if (!plugin || plugin->empty() || !form || !validLocalId(*form) || count < 1 || count > maxCount || !mods) {
-                            ++read.skipped;
-                            continue;
-                        }
-                        parsed.items.push_back({ .plugin = *plugin, .localId = static_cast<std::uint32_t>(*form), .count = static_cast<int>(count), .mods = *mods });
-                    }
+                    parsed.items.push_back({ .plugin = *plugin, .localId = *form, .count = static_cast<int>(count), .mods = *mods });
                 }
             }
             if (parsed.name.empty() || parsed.items.empty()) {
-                ++read.skipped;
-                continue;
+                return false;
             }
             read.kits.push_back(std::move(parsed));
-        }
+            return true;
+        });
         return read;
     }
 
@@ -117,13 +93,7 @@ namespace cheats_tools::areas::items
      */
     KitsRead readKits(const std::filesystem::path& file)
     {
-        const auto read = files::readModFile(file, f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_KITS));
-        if (read.wroteDefaults) {
-            logger::info("Wrote the default item kits to '{}'", file.string());
-        }
-        if (!read.error.empty()) {
-            return { .error = read.error };
-        }
-        return parseKits(read.text);
+        const auto read = files::readShippedList(KITS_LIST, file);
+        return read.error.empty() ? parseKits(read.text) : KitsRead{ .error = read.error };
     }
 }

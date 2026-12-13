@@ -4,10 +4,7 @@
 
 #include <toml++/toml.hpp>
 
-#include "Resources.h"
-#include "core/common/CommonUtils.h"
-#include "files/ModFiles.h"
-#include "files/Toml.h"
+#include "files/ShippedList.h"
 
 namespace cheats_tools::areas::developer::console
 {
@@ -18,37 +15,23 @@ namespace cheats_tools::areas::developer::console
     ShortcutsRead parseShortcuts(const std::string_view text)
     {
         ShortcutsRead read;
-        auto fileTable = files::parseToml(text);
-        if (const auto error = std::get_if<std::string>(&fileTable)) {
-            read.error = *error;
-            return read;
-        }
-        auto& table = std::get<toml::table>(fileTable);
-        const auto* entries = table["shortcut"].as_array();
-        if (!entries) {
-            return read;
-        }
-        for (const auto& entry : *entries) {
-            const auto* shortcut = entry.as_table();
-            Shortcut parsed;
-            if (shortcut) {
-                parsed.name = (*shortcut)["name"].value_or(std::string());
-                if (const auto* commands = (*shortcut)["commands"].as_array()) {
-                    for (const auto& command : *commands) {
-                        if (const auto value = command.value<std::string>(); value && !value->empty()) {
-                            parsed.commands.push_back(*value);
-                        }
+        read.error = files::forEachEntry(text, SHORTCUTS_LIST.key, read.skipped, [&read](const toml::table& shortcut) {
+            Shortcut parsed{ .name = shortcut["name"].value_or(std::string()) };
+            if (const auto* commands = shortcut["commands"].as_array()) {
+                for (const auto& command : *commands) {
+                    if (const auto value = command.value<std::string>(); value && !value->empty()) {
+                        parsed.commands.push_back(*value);
                     }
-                } else if (const auto command = (*shortcut)["commands"].value<std::string>(); command && !command->empty()) {
-                    parsed.commands.push_back(*command);
                 }
+            } else if (const auto command = shortcut["commands"].value<std::string>(); command && !command->empty()) {
+                parsed.commands.push_back(*command);
             }
             if (parsed.name.empty() || parsed.commands.empty()) {
-                ++read.skipped;
-                continue;
+                return false;
             }
             read.shortcuts.push_back(std::move(parsed));
-        }
+            return true;
+        });
         return read;
     }
 
@@ -57,13 +40,7 @@ namespace cheats_tools::areas::developer::console
      */
     ShortcutsRead readShortcuts(const std::filesystem::path& file)
     {
-        const auto read = files::readModFile(file, f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_SHORTCUTS));
-        if (read.wroteDefaults) {
-            logger::info("Wrote the default console shortcuts to '{}'", file.string());
-        }
-        if (!read.error.empty()) {
-            return { .error = read.error };
-        }
-        return parseShortcuts(read.text);
+        const auto read = files::readShippedList(SHORTCUTS_LIST, file);
+        return read.error.empty() ? parseShortcuts(read.text) : ShortcutsRead{ .error = read.error };
     }
 }

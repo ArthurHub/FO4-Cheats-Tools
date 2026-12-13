@@ -5,10 +5,14 @@
 #include <string_view>
 #include <vector>
 
+#include "Resources.h"
+#include "files/ShippedListDef.h"
+
 namespace cheats_tools::areas::developer::console
 {
     // the console shortcuts' file, in the mod's folder
     inline constexpr auto SHORTCUTS_FILE = "ConsoleShortcuts.toml";
+    inline constexpr files::ShippedListDef SHORTCUTS_LIST{ .file = SHORTCUTS_FILE, .resource = IDR_SHORTCUTS, .key = "shortcut" };
 
     /**
      * A console shortcut: an entry of the Console page's list that runs its commands in order.

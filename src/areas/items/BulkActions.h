@@ -2,6 +2,7 @@
 
 #include <filesystem>
 
+#include "ItemKits.h"
 #include "actions/ActionRegistry.h"
 
 namespace cheats_tools::areas::items
@@ -14,9 +15,6 @@ namespace cheats_tools::areas::items
     inline constexpr auto ADD_BOBBLEHEADS = "items.addBobbleheads";
     inline constexpr auto ADD_AMMO = "items.addAmmo";
     inline constexpr auto ADD_KIT = "items.addKit";
-
-    // the kits file, in the mod's folder
-    inline constexpr auto KITS_FILE = "ItemKits.toml";
 
     // items.addAmmo's weapons: the one in hand, or every one carried
     inline constexpr auto AMMO_HELD = "held";

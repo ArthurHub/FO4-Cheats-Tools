@@ -2,10 +2,7 @@
 
 #include <toml++/toml.hpp>
 
-#include "Resources.h"
-#include "core/common/CommonUtils.h"
-#include "files/ModFiles.h"
-#include "files/Toml.h"
+#include "files/ShippedList.h"
 
 namespace cheats_tools::areas::player
 {
@@ -17,33 +14,18 @@ namespace cheats_tools::areas::player
     ReputationRead parseReputation(const std::string_view text)
     {
         ReputationRead read;
-        auto fileTable = files::parseToml(text);
-        if (const auto error = std::get_if<std::string>(&fileTable)) {
-            read.error = *error;
-            return read;
-        }
-        auto& table = std::get<toml::table>(fileTable);
-        const auto* entries = table["faction"].as_array();
-        if (!entries) {
-            return read;
-        }
-        for (const auto& entry : *entries) {
-            const auto* fields = entry.as_table();
-            ReputationFaction faction;
-            std::optional<std::int64_t> form;
-            if (fields) {
-                faction.name = (*fields)["name"].value_or(std::string());
-                faction.section = (*fields)["section"].value_or(std::string());
-                faction.plugin = (*fields)["plugin"].value_or(std::string());
-                form = (*fields)["form"].value<std::int64_t>();
+        read.error = files::forEachEntry(text, REPUTATION_LIST.key, read.skipped, [&read](const toml::table& fields) {
+            ReputationFaction faction{ .name = fields["name"].value_or(std::string()),
+                .section = fields["section"].value_or(std::string()),
+                .plugin = fields["plugin"].value_or(std::string()) };
+            const auto form = files::localIdOf(fields);
+            if (faction.name.empty() || faction.section.empty() || faction.plugin.empty() || !form) {
+                return false;
             }
-            if (faction.name.empty() || faction.section.empty() || faction.plugin.empty() || !form || *form <= 0 || *form > 0xFFFFFF) {
-                ++read.skipped;
-                continue;
-            }
-            faction.localId = static_cast<std::uint32_t>(*form);
+            faction.localId = *form;
             read.factions.push_back(std::move(faction));
-        }
+            return true;
+        });
         return read;
     }
 
@@ -52,13 +34,7 @@ namespace cheats_tools::areas::player
      */
     ReputationRead readReputation(const std::filesystem::path& file)
     {
-        const auto read = files::readModFile(file, f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_REPUTATION));
-        if (read.wroteDefaults) {
-            logger::info("Wrote the default factions to '{}'", file.string());
-        }
-        if (!read.error.empty()) {
-            return { .error = read.error };
-        }
-        return parseReputation(read.text);
+        const auto read = files::readShippedList(REPUTATION_LIST, file);
+        return read.error.empty() ? parseReputation(read.text) : ReputationRead{ .error = read.error };
     }
 }

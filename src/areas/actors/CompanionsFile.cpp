@@ -2,10 +2,7 @@
 
 #include <toml++/toml.hpp>
 
-#include "Resources.h"
-#include "core/common/CommonUtils.h"
-#include "files/ModFiles.h"
-#include "files/Toml.h"
+#include "files/ShippedList.h"
 
 namespace cheats_tools::areas::actors
 {
@@ -17,32 +14,16 @@ namespace cheats_tools::areas::actors
     CompanionsRead parseCompanions(const std::string_view text)
     {
         CompanionsRead read;
-        auto fileTable = files::parseToml(text);
-        if (const auto error = std::get_if<std::string>(&fileTable)) {
-            read.error = *error;
-            return read;
-        }
-        auto& table = std::get<toml::table>(fileTable);
-        const auto* entries = table["companion"].as_array();
-        if (!entries) {
-            return read;
-        }
-        for (const auto& entry : *entries) {
-            const auto* fields = entry.as_table();
-            CompanionEntry companion;
-            std::optional<std::int64_t> form;
-            if (fields) {
-                companion.name = (*fields)["name"].value_or(std::string());
-                companion.plugin = (*fields)["plugin"].value_or(std::string());
-                form = (*fields)["form"].value<std::int64_t>();
+        read.error = files::forEachEntry(text, COMPANIONS_LIST.key, read.skipped, [&read](const toml::table& fields) {
+            CompanionEntry companion{ .name = fields["name"].value_or(std::string()), .plugin = fields["plugin"].value_or(std::string()) };
+            const auto form = files::localIdOf(fields);
+            if (companion.name.empty() || companion.plugin.empty() || !form) {
+                return false;
             }
-            if (companion.name.empty() || companion.plugin.empty() || !form || *form <= 0 || *form > 0xFFFFFF) {
-                ++read.skipped;
-                continue;
-            }
-            companion.localId = static_cast<std::uint32_t>(*form);
+            companion.localId = *form;
             read.companions.push_back(std::move(companion));
-        }
+            return true;
+        });
         return read;
     }
 
@@ -51,13 +32,7 @@ namespace cheats_tools::areas::actors
      */
     CompanionsRead readCompanions(const std::filesystem::path& file)
     {
-        const auto read = files::readModFile(file, f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_COMPANIONS));
-        if (read.wroteDefaults) {
-            logger::info("Wrote the default companions to '{}'", file.string());
-        }
-        if (!read.error.empty()) {
-            return { .error = read.error };
-        }
-        return parseCompanions(read.text);
+        const auto read = files::readShippedList(COMPANIONS_LIST, file);
+        return read.error.empty() ? parseCompanions(read.text) : CompanionsRead{ .error = read.error };
     }
 }

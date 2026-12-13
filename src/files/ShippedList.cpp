@@ -4,9 +4,23 @@
 #include <variant>
 
 #include "Toml.h"
+#include "core/common/CommonUtils.h"
+#include "core/common/Texts.h"
 
 namespace
 {
+    std::string joined(const std::vector<std::string>& parts, const std::string_view separator)
+    {
+        std::string text;
+        for (const auto& part : parts) {
+            if (!text.empty()) {
+                text.append(separator);
+            }
+            text.append(part);
+        }
+        return text;
+    }
+
     std::string_view trimmed(std::string_view line)
     {
         const auto first = line.find_first_not_of(" \t");
@@ -184,5 +198,137 @@ namespace cheats_tools::files
     bool sameListText(const std::string_view first, const std::string_view second)
     {
         return withUnixLineEnds(first) == withUnixLineEnds(second);
+    }
+
+    /**
+     * A list's defaults as the DLL embeds them, empty where it has none.
+     */
+    std::string shippedText(const ShippedListDef& list)
+    {
+        return f4cf::common::getEmbeddedResourceAsStringIfExists(static_cast<WORD>(list.resource)).value_or(std::string());
+    }
+
+    /**
+     * Reads a list's file, writing the embedded defaults to it first where it is missing, as on the first run.
+     */
+    FileRead readShippedList(const ShippedListDef& list, const std::filesystem::path& file)
+    {
+        auto read = readModFile(file, f4cf::common::getEmbeddedResourceAsStringIfExists(static_cast<WORD>(list.resource)));
+        if (read.wroteDefaults) {
+            logger::info("Wrote the shipped '{}'", file.string());
+        }
+        return read;
+    }
+
+    /**
+     * What the lists' buttons have to do in a folder, read from the files as they are now. A file that cannot be read
+     * counts for neither.
+     */
+    ListsStatus listsStatus(const std::filesystem::path& folder, const std::span<const ShippedListDef> lists)
+    {
+        ListsStatus status;
+        for (const auto& list : lists) {
+            const auto file = folder / list.file;
+            std::error_code error;
+            if (!std::filesystem::exists(file, error)) {
+                status.missing = status.changed = true;
+                continue;
+            }
+            const auto read = readModFile(file);
+            if (!read.error.empty()) {
+                continue;
+            }
+            const auto shipped = shippedText(list);
+            const auto merge = mergeMissingEntries(read.text, shipped, list.key);
+            status.missing = status.missing || !merge.added.empty();
+            status.changed = status.changed || !sameListText(read.text, shipped);
+        }
+        return status;
+    }
+
+    /**
+     * Adds to each list file the shipped entries it has no name of, at its end, keeping the player's entries and comments;
+     * a missing file is written as shipped. A file not TOML is left as it is. The message tells each file's outcome.
+     */
+    ListsOutcome addMissingEntries(const std::filesystem::path& folder, const std::span<const ShippedListDef> lists)
+    {
+        std::vector<std::string> messages;
+        bool failed = false;
+        for (const auto& list : lists) {
+            const auto file = folder / list.file;
+            const auto shipped = shippedText(list);
+            const auto read = readModFile(file, shipped);
+            if (!read.error.empty()) {
+                messages.push_back(read.error);
+                failed = true;
+                continue;
+            }
+            if (read.wroteDefaults) {
+                logger::info("Wrote the shipped '{}'", file.string());
+                messages.push_back(f4cf::common::formatText("lists.written", list.file));
+                continue;
+            }
+            const auto merge = mergeMissingEntries(read.text, shipped, list.key);
+            if (!merge.error.empty()) {
+                messages.push_back(f4cf::common::formatText("lists.notToml", list.file, merge.error));
+                failed = true;
+                continue;
+            }
+            if (merge.added.empty()) {
+                continue;
+            }
+            if (const auto error = writeModFile(file, merge.text); !error.empty()) {
+                messages.push_back(error);
+                failed = true;
+                continue;
+            }
+            logger::info("Added the shipped entries {} to '{}'", joined(merge.added, ", "), file.string());
+            messages.push_back(f4cf::common::formatText("lists.added", list.file, joined(merge.added, ", ")));
+        }
+        if (messages.empty()) {
+            messages.push_back(f4cf::common::text("lists.nothingMissing"));
+        }
+        return { .done = !failed, .message = joined(messages, " ") };
+    }
+
+    /**
+     * Writes each list file that differs from the shipped one as shipped, the player's file kept beside it as `.bak`
+     * first (replacing an older one); a file that cannot be kept is not replaced. The message tells each file's outcome.
+     */
+    ListsOutcome restoreLists(const std::filesystem::path& folder, const std::span<const ShippedListDef> lists)
+    {
+        std::vector<std::string> messages;
+        bool failed = false;
+        for (const auto& list : lists) {
+            const auto file = folder / list.file;
+            const auto shipped = shippedText(list);
+            std::error_code error;
+            const bool exists = std::filesystem::exists(file, error);
+            auto backup = file;
+            backup += ".bak";
+            if (exists) {
+                const auto read = readModFile(file);
+                if (read.error.empty() && sameListText(read.text, shipped)) {
+                    continue;
+                }
+                std::filesystem::copy_file(file, backup, std::filesystem::copy_options::overwrite_existing, error);
+                if (error) {
+                    messages.push_back(f4cf::common::formatText("lists.notKept", list.file, backup.filename().string()));
+                    failed = true;
+                    continue;
+                }
+            }
+            if (const auto writeError = writeModFile(file, shipped); !writeError.empty()) {
+                messages.push_back(writeError);
+                failed = true;
+                continue;
+            }
+            logger::info("Restored the shipped '{}'", file.string());
+            messages.push_back(exists ? f4cf::common::formatText("lists.restored", list.file, backup.filename().string()) : f4cf::common::formatText("lists.written", list.file));
+        }
+        if (messages.empty()) {
+            messages.push_back(f4cf::common::text("lists.nothingChanged"));
+        }
+        return { .done = !failed, .message = joined(messages, " ") };
     }
 }

@@ -6,8 +6,15 @@
 #include <string_view>
 #include <vector>
 
+#include "Resources.h"
+#include "files/ShippedListDef.h"
+
 namespace cheats_tools::areas::items
 {
+    // the kits file, in the mod's folder
+    inline constexpr auto KITS_FILE = "ItemKits.toml";
+    inline constexpr files::ShippedListDef KITS_LIST{ .file = KITS_FILE, .resource = IDR_KITS, .key = "kit" };
+
     // the most copies of an item with mods a kit adds, each one its own stack and writes
     inline constexpr int MAX_KIT_COPIES_WITH_MODS = 100;
 

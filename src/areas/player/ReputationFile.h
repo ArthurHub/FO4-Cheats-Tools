@@ -6,10 +6,14 @@
 #include <string_view>
 #include <vector>
 
+#include "Resources.h"
+#include "files/ShippedListDef.h"
+
 namespace cheats_tools::areas::player
 {
     // the factions' file, in the mod's folder
     inline constexpr auto REPUTATION_FILE = "Reputation.toml";
+    inline constexpr files::ShippedListDef REPUTATION_LIST{ .file = REPUTATION_FILE, .resource = IDR_REPUTATION, .key = "faction" };
 
     /**
      * A faction of the Reputation file: its name, its section (a shipped section's id, or a section of its own as
