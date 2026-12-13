@@ -22,8 +22,6 @@ namespace cheats_tools::areas::player
         void onPanelOpened() override;
         void onSessionLoaded() override;
         void onFrameUpdate() override;
-        void onGameSaving() override;
-        void onGameSaved() override;
 
     private:
         // Perks' view, which keeps its folds while the panel is closed

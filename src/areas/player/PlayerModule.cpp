@@ -20,7 +20,7 @@ namespace cheats_tools::areas::player
         : AreaModule(context)
     {
         registerPlayerActions(context.registry, context.tracker.settings());
-        registerWeaponActions(context.registry, context.tracker.settings());
+        registerWeaponActions(context.registry, context.tracker.settings(), context.tracker.holds());
         registerPowerArmorCheats(context.registry, context.tracker.holds());
         registerGameplayCheats(context.registry, context.tracker.holds());
         registerPerkActions(context.registry);
@@ -228,40 +228,24 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Every cheat is off, as a load starts without them, and a weapon a cheat changed is put back.
+     * Every cheat is off, as a load starts without them. Those with a hold went off with it, which the session tracker
+     * ended.
      */
     void PlayerModule::onSessionLoaded()
     {
         player::onSessionLoaded();
-        onWeaponSessionLoaded();
         onPowerArmorSessionLoaded();
         onGameplaySessionLoaded();
     }
 
     /**
-     * The cheats refilled each frame, the worn power armor's charge too, and the weapon in hand changed as it is equipped.
+     * The cheats refilled each frame, the worn power armor's charge too.
      */
     void PlayerModule::onFrameUpdate()
     {
         player::onFrameUpdate();
-        onWeaponFrameUpdate();
         onPowerArmorFrameUpdate();
         onGameplayFrameUpdate();
     }
 
-    /**
-     * The weapon in hand put back before a save is written.
-     */
-    void PlayerModule::onGameSaving()
-    {
-        onWeaponGameSaving();
-    }
-
-    /**
-     * The weapon in hand changed again after the save.
-     */
-    void PlayerModule::onGameSaved()
-    {
-        onWeaponGameSaved();
-    }
 }

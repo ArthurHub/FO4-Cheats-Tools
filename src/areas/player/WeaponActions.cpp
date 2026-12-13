@@ -55,12 +55,13 @@ namespace
         WeaponCheatsOn applied;
     };
 
+    // the one hold the weapon cheats share, on while any of them is: no key of a text
+    constexpr auto WEAPON_HOLD = "weaponInHand";
+
     HeldSettings* g_settings = nullptr;
+    CheatHolds* g_holds = nullptr;
     WeaponCheatsOn g_on;
     std::optional<Changed> g_changed;
-    // between F4SE's pre-save and post-save messages: the weapon is as the game has it, so the save keeps nothing of the
-    // cheats
-    bool g_saving = false;
 
     RE::PlayerCharacter* loadedPlayer()
     {
@@ -158,13 +159,10 @@ namespace
 
     /**
      * Brings the held weapon in line with the cheats that are on: a weapon changed for other cheats, or no longer in
-     * hand, is put back, and the one in hand changed. Nothing while a save is being written.
+     * hand, is put back, and the one in hand changed.
      */
     void syncHeldWeapon()
     {
-        if (g_saving) {
-            return;
-        }
         const auto player = loadedPlayer();
         const auto held = player ? heldWeapon(*player) : std::nullopt;
         if (g_changed && (!held || !held->sameAs(g_changed->held) || g_changed->applied != g_on)) {
@@ -183,14 +181,45 @@ namespace
     }
 
     /**
+     * The steps of the weapon cheats' hold: the weapon in hand changed, followed each frame as another is equipped,
+     * and put back; a load puts it back, as its record stays changed in memory, with every weapon cheat off.
+     */
+    HoldSteps weaponSteps()
+    {
+        return { .apply =
+                     [] {
+                         syncHeldWeapon();
+                         return true;
+                     },
+            .putBack =
+                [] {
+                    putBackChanged();
+                },
+            .afterLoad =
+                [] {
+                    g_on = {};
+                    putBackChanged();
+                },
+            .keep =
+                [] {
+                    syncHeldWeapon();
+                } };
+    }
+
+    /**
      * A cheat that changes the weapon in hand, and the next one equipped, while on (`flag`, one of g_on's); off, the
-     * weapon is as it was.
+     * weapon is as it was. The hold is given again as a cheat goes on or off, so the weapon is changed for the cheats
+     * that are on now, and released with the last one, so no save keeps the change.
      */
     Action weaponCheat(const char* id, bool WeaponCheatsOn::* flag)
     {
         auto turn = [=](const bool on) {
             g_on.*flag = on;
-            syncHeldWeapon();
+            if (g_on.any()) {
+                g_holds->hold(WEAPON_HOLD, weaponSteps());
+            } else {
+                g_holds->release(WEAPON_HOLD);
+            }
             logger::info("Player: {} {}", id, on ? "on" : "off");
             return switched(id, on);
         };
@@ -258,9 +287,10 @@ namespace cheats_tools::areas::player
      * Registers the cheats that change the weapon in hand: Rapid fire and Automatic, and No recoil, which in VR holds
      * the game's own recoil settings off and on flat sets the equipped aim model's recoil to nothing.
      */
-    void registerWeaponActions(ActionRegistry& registry, HeldSettings& settings)
+    void registerWeaponActions(ActionRegistry& registry, HeldSettings& settings, CheatHolds& holds)
     {
         g_settings = &settings;
+        g_holds = &holds;
 #ifdef ENABLE_FALLOUT_VR
         registry.add(vrNoRecoil());
 #else
@@ -268,46 +298,6 @@ namespace cheats_tools::areas::player
 #endif
         registry.add(weaponCheat(RAPID_FIRE, &WeaponCheatsOn::rapidFire));
         registry.add(weaponCheat(AUTOMATIC, &WeaponCheatsOn::automatic));
-    }
-
-    /**
-     * Each frame: the weapon in hand changed as it is equipped while a cheat is on, the one before put back.
-     */
-    void onWeaponFrameUpdate()
-    {
-        if (g_on.any() || g_changed) {
-            syncHeldWeapon();
-        }
-    }
-
-    /**
-     * On a new game and each save load: the cheats off, a weapon they changed put back, as its record stays changed in
-     * memory across a load.
-     */
-    void onWeaponSessionLoaded()
-    {
-        g_on = {};
-        g_saving = false;
-        putBackChanged();
-    }
-
-    /**
-     * F4SE's pre-save message, on the thread that saves, before the save is written: the weapon put back, so the save
-     * keeps nothing of the cheats.
-     */
-    void onWeaponGameSaving()
-    {
-        g_saving = true;
-        putBackChanged();
-    }
-
-    /**
-     * After the save is written, on the next frame: the weapon changed again while a cheat is on.
-     */
-    void onWeaponGameSaved()
-    {
-        g_saving = false;
-        syncHeldWeapon();
     }
 
     /**
