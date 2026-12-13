@@ -14,10 +14,8 @@ namespace
     // on an actor before it damages the power armor worn (PowerArmorPreventArmorDamageKeyword, 0x1EDF43)
     constexpr std::uint32_t PREVENT_ARMOR_DAMAGE_DEFAULT_OBJECT = 0x001EDF42;
 
+    CheatHolds* g_holds = nullptr;
     bool g_infiniteFusionCore = false;
-    bool g_neverBreaks = false;
-    // the keyword is on the player: never breaks is on, and no save is being written
-    bool g_keywordOn = false;
 
     RE::PlayerCharacter* loadedPlayer()
     {
@@ -35,19 +33,28 @@ namespace
     }
 
     /**
-     * Puts the keyword on the player or takes it off, where it is not so already.
+     * The steps of never breaks' hold: the keyword put on the player, where the player is loaded, and taken off.
      */
-    void setKeyword(RE::PlayerCharacter& player, RE::BGSKeyword& keyword, const bool on)
+    HoldSteps keywordSteps()
     {
-        if (on == g_keywordOn) {
-            return;
-        }
-        if (on) {
-            player.AddKeyword(&keyword);
-        } else {
-            player.RemoveKeyword(&keyword);
-        }
-        g_keywordOn = on;
+        return { .apply =
+                     [] {
+                         const auto player = loadedPlayer();
+                         const auto keyword = preventDamageKeyword();
+                         if (!player || !keyword) {
+                             return false;
+                         }
+                         player->AddKeyword(keyword);
+                         return true;
+                     },
+            .putBack =
+                [] {
+                    const auto player = loadedPlayer();
+                    const auto keyword = preventDamageKeyword();
+                    if (player && keyword) {
+                        player->RemoveKeyword(keyword);
+                    }
+                } };
     }
 
     ActionResult switched(const std::string& id, const bool on)
@@ -86,19 +93,19 @@ namespace
     }
 
     /**
-     * Power armor never breaks: the keyword that keeps the worn power armor from damage on the player while on.
+     * Power armor never breaks: the keyword that keeps the worn power armor from damage held on the player while on,
+     * so no save keeps it.
      */
     Action neverBreaks()
     {
         auto turn = [](const bool on) {
-            const auto player = loadedPlayer();
-            const auto keyword = preventDamageKeyword();
-            if (player && keyword) {
-                setKeyword(*player, *keyword, on);
-            } else if (on) {
+            if (!on) {
+                g_holds->release(POWER_ARMOR_NEVER_BREAKS);
+            } else if (loadedPlayer() && preventDamageKeyword()) {
+                g_holds->hold(POWER_ARMOR_NEVER_BREAKS, keywordSteps());
+            } else {
                 return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", PREVENT_ARMOR_DAMAGE_DEFAULT_OBJECT)));
             }
-            g_neverBreaks = on;
             logger::info("Player: {} {}", POWER_ARMOR_NEVER_BREAKS, on ? "on" : "off");
             return switched(POWER_ARMOR_NEVER_BREAKS, on);
         };
@@ -112,7 +119,7 @@ namespace
                 },
             .isOn =
                 [] {
-                    return g_neverBreaks;
+                    return g_holds->isOn(POWER_ARMOR_NEVER_BREAKS);
                 },
             .turnOff =
                 [=] {
@@ -126,8 +133,9 @@ namespace cheats_tools::areas::player
     /**
      * Registers the power armor cheats: Infinite fusion core and Power armor never breaks.
      */
-    void registerPowerArmorCheats(ActionRegistry& registry)
+    void registerPowerArmorCheats(ActionRegistry& registry, CheatHolds& holds)
     {
+        g_holds = &holds;
         registry.add(infiniteFusionCore());
         registry.add(neverBreaks());
     }
@@ -153,44 +161,12 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * On a new game and each save load: the cheats off, the keyword taken off the player where the mod put it on, as the
-     * player's reference stays in memory across a load.
+     * On a new game and each save load: Infinite fusion core off. Never breaks went off with its hold, which the session
+     * tracker ended: the keyword is taken off the player, whose reference stays in memory across a load.
      */
     void onPowerArmorSessionLoaded()
     {
         g_infiniteFusionCore = false;
-        g_neverBreaks = false;
-        const auto player = loadedPlayer();
-        const auto keyword = preventDamageKeyword();
-        if (player && keyword) {
-            setKeyword(*player, *keyword, false);
-        }
-        g_keywordOn = false;
-    }
-
-    /**
-     * F4SE's pre-save message, before the save is written: the keyword taken off the player, so the save keeps nothing of
-     * the cheat.
-     */
-    void onPowerArmorGameSaving()
-    {
-        const auto player = loadedPlayer();
-        const auto keyword = preventDamageKeyword();
-        if (player && keyword) {
-            setKeyword(*player, *keyword, false);
-        }
-    }
-
-    /**
-     * After the save is written, on the next frame: the keyword put back on the player while never breaks is on.
-     */
-    void onPowerArmorGameSaved()
-    {
-        const auto player = loadedPlayer();
-        const auto keyword = preventDamageKeyword();
-        if (player && keyword && g_neverBreaks) {
-            setKeyword(*player, *keyword, true);
-        }
     }
 
     /**
@@ -199,7 +175,7 @@ namespace cheats_tools::areas::player
     void addPowerArmorCheats(json& cheats)
     {
         cheats["infiniteFusionCore"] = g_infiniteFusionCore;
-        cheats["powerArmorNeverBreaks"] = g_neverBreaks;
+        cheats["powerArmorNeverBreaks"] = g_holds->isOn(POWER_ARMOR_NEVER_BREAKS);
     }
 
     /**
@@ -228,6 +204,6 @@ namespace cheats_tools::areas::player
             { "charge", player->GetActorValue(battery) },
             { "chargeMax", player->GetPermanentActorValue(battery) },
             { "condition", condition },
-            { "keywordOn", g_keywordOn } };
+            { "keywordOn", g_holds->isApplied(POWER_ARMOR_NEVER_BREAKS) } };
     }
 }

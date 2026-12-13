@@ -71,20 +71,20 @@ namespace
     };
 
     /**
-     * The globals one cheat holds while it is on: each one's value from before kept the first time, put back when the
-     * cheat goes off and before a save, held again after it.
+     * The globals one cheat changes, as the steps of its hold: set while the cheat's change is made, each one's value
+     * from before kept until it is put back.
      */
-    class GlobalsHold
+    class CheatGlobals
     {
     public:
-        explicit GlobalsHold(std::span<const CheatGlobal> globals)
+        explicit CheatGlobals(std::span<const CheatGlobal> globals)
             : _globals(globals)
         {}
 
         /**
-         * Holds the globals at the cheat's values, keeping each one's value from before the first time.
+         * Sets the globals to the cheat's values, keeping each one's value from before.
          */
-        void hold()
+        void set()
         {
             if (_held.empty()) {
                 for (const auto& [formId, value] : _globals) {
@@ -99,21 +99,13 @@ namespace
         }
 
         /**
-         * Puts each held global back to its value from before, still kept for the next hold.
+         * Puts each global back to its value from before and forgets them, as the cheat goes off or a save starts.
          */
-        void putBack() const
+        void putBack()
         {
             for (const auto& held : _held) {
                 held.global->value = held.original;
             }
-        }
-
-        /**
-         * Puts the globals back and forgets them, as the cheat goes off.
-         */
-        void release()
-        {
-            putBack();
             _held.clear();
         }
 
@@ -121,7 +113,7 @@ namespace
          * After a load: a global still at the value the cheat held it at is put back, as one the load gave no value of
          * its own keeps the one in memory; then forgotten.
          */
-        void releaseAfterLoad()
+        void putBackAfterLoad()
         {
             for (const auto& held : _held) {
                 if (common::fEqual(held.global->value, held.held)) {
@@ -132,7 +124,7 @@ namespace
         }
 
         /**
-         * For devbench: each global's form ID, editor ID and value now, with its value from before while held.
+         * For devbench: each global's form ID, editor ID and value now, with its value from before while set.
          */
         [[nodiscard]] json read() const
         {
@@ -166,12 +158,11 @@ namespace
         std::uint32_t formId = 0;
     };
 
+    CheatHolds* g_holds = nullptr;
     bool g_infiniteItems = false;
-    bool g_alwaysLegendary = false;
     bool g_instantTerminals = false;
-    bool g_noSurvivalNeeds = false;
-    GlobalsHold g_legendaryHold{ LEGENDARY_GLOBALS };
-    GlobalsHold g_survivalNeedsHold{ SURVIVAL_NEEDS_GLOBALS };
+    CheatGlobals g_legendaryGlobals{ LEGENDARY_GLOBALS };
+    CheatGlobals g_survivalNeedsGlobals{ SURVIVAL_NEEDS_GLOBALS };
     int g_itemsGiven = 0;
     std::optional<UnlockedTerminal> g_lastTerminal;
 
@@ -298,6 +289,61 @@ namespace
     }
 
     /**
+     * The steps of a hold on a cheat's globals: set, put back, and after a load put back only where still as set.
+     */
+    HoldSteps stepsOf(CheatGlobals& globals)
+    {
+        return { .apply =
+                     [&globals] {
+                         globals.set();
+                         return true;
+                     },
+            .putBack =
+                [&globals] {
+                    globals.putBack();
+                },
+            .afterLoad =
+                [&globals] {
+                    globals.putBackAfterLoad();
+                } };
+    }
+
+    /**
+     * A cheat that is on while its hold on some globals is, with what turning it on does besides.
+     */
+    Action globalsCheat(const char* id, CheatGlobals& globals, std::function<void()> onTurnedOn = {})
+    {
+        auto turn = [=, &globals](const bool on) {
+            if (on) {
+                g_holds->hold(id, stepsOf(globals));
+                if (onTurnedOn) {
+                    onTurnedOn();
+                }
+            } else {
+                g_holds->release(id);
+            }
+            logger::info("Player: {} {}", id, on ? "on" : "off");
+            return switched(id, on);
+        };
+        return { .id = id,
+            .actionClass = ActionClass::Temporary,
+            .params = { { .name = "on", .type = ParamType::Bool } },
+            .run =
+                [=](const Params& params) {
+                    const bool on = params.getBool("on");
+                    return loadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
+                },
+            .isOn =
+                [=] {
+                    return g_holds->isOn(id);
+                },
+            .turnOff =
+                [=] {
+                    return turn(false);
+                } };
+    }
+
+    /**
      * Gives back the aid items the player used since the last frame, one for each use.
      */
     void giveBackUsedItems(RE::PlayerCharacter& player)
@@ -322,28 +368,19 @@ namespace cheats_tools::areas::player
     /**
      * Registers Infinite items, Always legendary drops, Instant terminals and No survival needs, the last refused
      * outside a Survival save, where the game has no needs (turning it off always runs), and curing the needs the
-     * player has as it turns on.
+     * player has as it turns on. Always legendary drops and No survival needs hold their globals in `holds`, so no
+     * save keeps them.
      */
-    void registerGameplayCheats(ActionRegistry& registry)
+    void registerGameplayCheats(ActionRegistry& registry, CheatHolds& holds)
     {
+        g_holds = &holds;
         registry.add(flagCheat(INFINITE_ITEMS, &g_infiniteItems));
-        registry.add(flagCheat(ALWAYS_LEGENDARY, &g_alwaysLegendary, [](const bool on) {
-            if (on) {
-                g_legendaryHold.hold();
-            } else {
-                g_legendaryHold.release();
-            }
-        }));
+        registry.add(globalsCheat(ALWAYS_LEGENDARY, g_legendaryGlobals));
         registry.add(flagCheat(INSTANT_TERMINALS, &g_instantTerminals));
 
-        auto noNeeds = flagCheat(NO_SURVIVAL_NEEDS, &g_noSurvivalNeeds, [](const bool on) {
-            if (on) {
-                g_survivalNeedsHold.hold();
-                if (const auto player = loadedPlayer()) {
-                    cureSurvivalNeeds(*player);
-                }
-            } else {
-                g_survivalNeedsHold.release();
+        auto noNeeds = globalsCheat(NO_SURVIVAL_NEEDS, g_survivalNeedsGlobals, [] {
+            if (const auto player = loadedPlayer()) {
+                cureSurvivalNeeds(*player);
             }
         });
         const auto run = noNeeds.run;
@@ -354,7 +391,7 @@ namespace cheats_tools::areas::player
             return run(params);
         };
         noNeeds.check = [](const Params&) {
-            return g_noSurvivalNeeds || !loadedPlayer() || developer::isSurvival() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
+            return g_holds->isOn(NO_SURVIVAL_NEEDS) || !loadedPlayer() || developer::isSurvival() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
         };
         registry.add(std::move(noNeeds));
     }
@@ -381,41 +418,15 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * On a new game and each save load: the cheats off. A global still at the value the cheat held it at is put back,
-     * as one the load gave no value of its own keeps the one in memory.
+     * On a new game and each save load: the cheats off. The two that hold globals went off with their holds, which the
+     * session tracker ended.
      */
     void onGameplaySessionLoaded()
     {
-        g_legendaryHold.releaseAfterLoad();
-        g_survivalNeedsHold.releaseAfterLoad();
         g_infiniteItems = false;
-        g_alwaysLegendary = false;
         g_instantTerminals = false;
-        g_noSurvivalNeeds = false;
         std::scoped_lock lock(g_eventsLock);
         g_usedItems.clear();
-    }
-
-    /**
-     * F4SE's pre-save message, before the save is written: the globals put back, so the save keeps nothing of the cheat.
-     */
-    void onGameplayGameSaving()
-    {
-        g_legendaryHold.putBack();
-        g_survivalNeedsHold.putBack();
-    }
-
-    /**
-     * After the save is written, on the next frame: the globals held again while the cheat is on.
-     */
-    void onGameplayGameSaved()
-    {
-        if (g_alwaysLegendary) {
-            g_legendaryHold.hold();
-        }
-        if (g_noSurvivalNeeds) {
-            g_survivalNeedsHold.hold();
-        }
     }
 
     /**
@@ -424,9 +435,9 @@ namespace cheats_tools::areas::player
     void addGameplayCheats(json& cheats)
     {
         cheats["infiniteItems"] = g_infiniteItems;
-        cheats["alwaysLegendary"] = g_alwaysLegendary;
+        cheats["alwaysLegendary"] = g_holds->isOn(ALWAYS_LEGENDARY);
         cheats["instantTerminals"] = g_instantTerminals;
-        cheats["noSurvivalNeeds"] = g_noSurvivalNeeds;
+        cheats["noSurvivalNeeds"] = g_holds->isOn(NO_SURVIVAL_NEEDS);
     }
 
     /**
@@ -440,8 +451,8 @@ namespace cheats_tools::areas::player
             terminal = { { "name", g_lastTerminal->name }, { "formId", std::format("{:08X}", g_lastTerminal->formId) } };
         }
         return { { "itemsGiven", g_itemsGiven },
-            { "legendaryGlobals", g_legendaryHold.read() },
-            { "survivalNeedsGlobals", g_survivalNeedsHold.read() },
+            { "legendaryGlobals", g_legendaryGlobals.read() },
+            { "survivalNeedsGlobals", g_survivalNeedsGlobals.read() },
             { "lastTerminal", terminal } };
     }
 }

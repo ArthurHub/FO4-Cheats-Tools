@@ -21,8 +21,8 @@ namespace cheats_tools::areas::player
     {
         registerPlayerActions(context.registry, context.tracker.settings());
         registerWeaponActions(context.registry, context.tracker.settings());
-        registerPowerArmorCheats(context.registry);
-        registerGameplayCheats(context.registry);
+        registerPowerArmorCheats(context.registry, context.tracker.holds());
+        registerGameplayCheats(context.registry, context.tracker.holds());
         registerPerkActions(context.registry);
         registerReputationActions(context.registry);
         _perksView = std::make_shared<PerksView>(PerksHost{ .chart =
@@ -228,8 +228,7 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Every cheat is off, as a load starts without them, a weapon a cheat changed is put back and the power armor
-     * keyword taken off.
+     * Every cheat is off, as a load starts without them, and a weapon a cheat changed is put back.
      */
     void PlayerModule::onSessionLoaded()
     {
@@ -251,22 +250,18 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * The weapon in hand put back and the power armor keyword taken off before a save is written.
+     * The weapon in hand put back before a save is written.
      */
     void PlayerModule::onGameSaving()
     {
         onWeaponGameSaving();
-        onPowerArmorGameSaving();
-        onGameplayGameSaving();
     }
 
     /**
-     * The weapon in hand changed again and the power armor keyword put back after the save.
+     * The weapon in hand changed again after the save.
      */
     void PlayerModule::onGameSaved()
     {
         onWeaponGameSaved();
-        onPowerArmorGameSaved();
-        onGameplayGameSaved();
     }
 }
