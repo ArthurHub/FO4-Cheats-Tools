@@ -36,7 +36,7 @@ cmake --build --preset flat-debug                         # or flat-release / fl
 
 ### Unit tests
 
-Catch2, in two executables set up in [tests/CMakeLists.txt](tests/CMakeLists.txt), where a new test file and the sources it covers are listed ([the framework's guide](external/FO4-CommonFramework/docs/mod-tests.md)).
+Catch2, in two executables set up in [tests/CMakeLists.txt](tests/CMakeLists.txt) ([the framework's guide](external/FO4-CommonFramework/docs/mod-tests.md)). A plain-std test file and the sources it covers are listed there; the linked tests take every `tests/linked/**/*Tests.cpp` and every source of the mod, so a new one needs no line.
 
 - `tests/<area>/*Tests.cpp`: **plain std** logic, compiled with the sources it covers and no PCH, F4SE or CommonLibF4. The first choice: keep game-independent logic in a plain-std file of its own and test it here.
 - `tests/linked/<area>/*Tests.cpp`: code that needs the framework and CommonLibF4, with no game in the process (`REL::NO_GAME`): a test that calls the game crashes, so nodes, forms, the player and OpenVR stay out of reach. Page views are tested against a test host. The panel's tests draw it in ImGui frames (`tests/linked/ui/TestPanel.h`); the render tests (`[.render]`, which `ctest` skips) save `.bmp` files in the build's `tests/render/` (`TestRender.h`).
