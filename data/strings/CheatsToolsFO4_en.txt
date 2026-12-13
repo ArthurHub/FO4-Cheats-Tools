@@ -1091,13 +1091,15 @@ $questPage.stop.notRunning	It is not running.
 $questPage.completeReset	Complete or reset
 $questPage.complete.already	It is completed already.
 $questPage.objectives	Objectives
-$questPage.objectives.none	It shows no objective yet.
+$questPage.objectives.none	It has no objective.
 $questPage.objective.help	Fail and Complete act at once, with no question: they set its state and run no stage. Reset does not take it back.
 $questPage.objective.done	It is completed or failed already.
+$questPage.objective.hidden.help	Not shown yet: the Pip-Boy does not list it. Show shows it at once, with no question, as the console's setobjectivedisplayed; no stage runs. Reset does not take it back.
 $questPage.objective.notRunning	The quest is not running, and the game changes none of its objectives.
 $questPage.tag.shown	Shown
 $questPage.tag.completed	Completed
 $questPage.tag.failed	Failed
+$questPage.tag.hidden	Hidden
 $questPage.tag.done	Done
 $questPage.tag.now	Now
 $questPage.stages	Stages
@@ -1203,6 +1205,9 @@ $action.quest.completeObjective.help	Completes the objective at once; no stage r
 $action.quest.failObjective	Fail objective
 $action.quest.failObjective.button	Fail
 $action.quest.failObjective.help	Fails the objective at once; no stage runs. Reset does not take it back.
+$action.quest.showObjective	Show objective
+$action.quest.showObjective.button	Show
+$action.quest.showObjective.help	Shows an objective the quest has not shown yet, at once, as the console's setobjectivedisplayed; no stage runs. Reset does not take it back.
 $action.quest.goToTarget	Quest target
 $action.quest.goToTarget.button	Go
 $action.quest.goToTarget.help	Moves you to where the compass points for this quest, as the console's movetoqt, and minimizes the panel.
@@ -1230,6 +1235,8 @@ $quest.objective.none	Not changed: {} has no objective {}.
 $quest.objective.already	Not changed: objective {} of {} is completed or failed already.
 $quest.objective.completed	Objective completed: {} ({}).
 $quest.objective.failed	Objective failed: {} ({}).
+$quest.objective.shown	Objective shown: {} ({}).
+$quest.objective.shownAlready	Not changed: objective {} of {} is shown already.
 $quest.goToTarget.none	Not moved: the compass points nowhere for {}.
 $quest.goToTarget.failed	Not moved: where the compass points for {} has no place.
 $quest.goToTarget.done	Going to where the compass points for {}.

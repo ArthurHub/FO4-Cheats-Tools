@@ -249,6 +249,41 @@ namespace
     }
 
     /**
+     * Shows an objective of a running quest that it has not shown yet, as the console's setobjectivedisplayed does
+     * (BGSQuestObjective::SetState), at once; no stage runs. Refused on a quest that does not run, where the game changes
+     * no objective, for an objective it does not have, and for one it has shown already (shown, completed or failed).
+     */
+    ActionResult showObjective(const Params& params)
+    {
+        const auto& ref = params.getForm("quest");
+        const auto quest = questOf(ref);
+        if (!quest) {
+            return notFound(ref);
+        }
+        const auto name = cheats_tools::areas::world::questName(*quest);
+        if (!isRunning(*quest)) {
+            return ActionResult::refused(common::formatText("quest.objective.notRunning", name));
+        }
+        const auto index = params.getInt("objective");
+        const auto objective = index < 0 ? nullptr : quest->GetObjective(static_cast<std::uint32_t>(index));
+        if (!objective) {
+            return ActionResult::refused(common::formatText("quest.objective.none", name, index));
+        }
+        if (static_cast<RE::QUEST_OBJECTIVE_STATE>(objective->state) != RE::QUEST_OBJECTIVE_STATE::kDormant) {
+            return ActionResult::refused(common::formatText("quest.objective.shownAlready", index, name));
+        }
+        objective->SetState(RE::QUEST_OBJECTIVE_STATE::kDisplayed);
+        const auto progress = cheats_tools::areas::world::readQuestProgress(quest->GetFormID());
+        std::string text;
+        if (progress) {
+            const auto shown = std::ranges::find(progress->objectives, static_cast<std::uint32_t>(index), &cheats_tools::world::QuestObjective::index);
+            text = shown == progress->objectives.end() ? std::string() : shown->text;
+        }
+        logger::info("Quests: objective {} of {} ({:08X}) shown", index, name, quest->GetFormID());
+        return ActionResult::done(common::formatText("quest.objective.shown", text.empty() ? std::to_string(index) : text, name));
+    }
+
+    /**
      * Moves the player to where the compass points for the quest, its first target, as the console's movetoqt does.
      * Refused where a move cannot be made now, and where the game keeps no target for the quest.
      */
@@ -365,6 +400,7 @@ namespace cheats_tools::areas::world
                 },
             .favorite = false,
             .rerun = false });
+        registry.add({ .id = SHOW_OBJECTIVE, .actionClass = ActionClass::Persistent, .params = { quest, objective }, .run = showObjective, .favorite = false, .rerun = false });
         registry.add({ .id = GO_TO_QUEST_TARGET, .actionClass = ActionClass::Persistent, .params = { quest }, .run = goToTarget, .favorite = false, .rerun = false });
     }
 

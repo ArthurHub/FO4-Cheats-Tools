@@ -1150,7 +1150,7 @@ TEST_CASE("Panel render: a page under a page, a stand-in under World » Quests o
 namespace
 {
     /**
-     * A quest's page as the design's preview has it: The Molecular Level, running at stage 30, two objectives, five
+     * A quest's page as the design's preview has it: The Molecular Level, running at stage 30, three objectives (one not shown yet), five
      * stages, four of them with a log entry and listed by Logged stages only, a target in the Mass Fusion building; under
      * World » Quests.
      */
@@ -1172,7 +1172,8 @@ namespace
                         return std::optional(cheats_tools::world::QuestProgress{ .state = { .running = true, .shown = true, .stage = 30 },
                             .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 }, { .index = 100 } },
                             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
-                                { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" } } });
+                                { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" },
+                                { .index = 30, .state = ObjectiveState::Hidden, .text = "Build the signal interceptor" } } });
                     },
                 .logs =
                     [](std::uint32_t) {

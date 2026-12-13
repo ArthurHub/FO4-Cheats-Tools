@@ -20,6 +20,9 @@ namespace cheats_tools::areas::world
     // an objective of a running quest completed or failed, persistent, at once: `quest` and `objective`, its index
     inline constexpr auto COMPLETE_OBJECTIVE = "quest.completeObjective";
     inline constexpr auto FAIL_OBJECTIVE = "quest.failObjective";
+    // an objective of a running quest not shown yet shown, persistent, at once, as the console's setobjectivedisplayed:
+    // `quest` and `objective`
+    inline constexpr auto SHOW_OBJECTIVE = "quest.showObjective";
     // the player moved to where the compass points for `quest`, persistent, as the console's movetoqt; a move, which
     // minimizes the panel
     inline constexpr auto GO_TO_QUEST_TARGET = "quest.goToTarget";

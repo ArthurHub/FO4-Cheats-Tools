@@ -94,7 +94,7 @@ namespace cheats_tools::areas::world
 
         /**
          * A quest as its page reads it (readQuestProgress, readStageLogs): its status, its stages with done and the first
-         * log entry, and the objectives it shows with their state and text.
+         * log entry, and the objectives it lists, shown and not shown yet, with their state and text.
          */
         json progressJson(const std::uint32_t formId)
         {

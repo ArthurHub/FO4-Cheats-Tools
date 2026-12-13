@@ -50,7 +50,7 @@ namespace cheats_tools::areas::world
 
     /**
      * A quest's page, as the design system's QuestPage, a page under World » Quests: the quest's table, Quest target
-     * with Go, Start or stop and Complete or reset, its objectives with Fail and Complete, and its stages with Set,
+     * with Go, Start or stop and Complete or reset, its objectives with Fail and Complete or Show, and its stages with Set,
      * those two under folding headings with their counts, kept folded or open for the session. It reads the quest as
      * it draws, so a change shows at once, and the stages' log entries once as it is shown.
      */

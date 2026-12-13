@@ -310,9 +310,10 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The objectives the quest shows, in its order, under a folding heading with their count: the text with its aliases
-     * filled in, its state as a tag, and Fail then Complete, at once with no question; both buttons disabled, the row
-     * still read in full, on one completed or failed, and while the quest does not run, where the game changes none.
+     * The quest's objectives under a folding heading with their count: those it shows in its order, then those it has
+     * not shown yet. Each the text with its aliases filled in and its state as a tag; a shown one with Fail then
+     * Complete, a hidden one with Show, all at once with no question. The buttons are disabled, the row still read in
+     * full, on one completed or failed, and while the quest does not run, where the game changes none.
      */
     std::optional<ui::PointedRow> QuestPageView::drawObjectives(const QuestProgress& progress, const float width)
     {
@@ -327,26 +328,30 @@ namespace cheats_tools::areas::world
         }
         const auto complete = buttonOf(COMPLETE_OBJECTIVE);
         const auto fail = buttonOf(FAIL_OBJECTIVE);
+        const auto show = buttonOf(SHOW_OBJECTIVE);
         for (const auto& objective : progress.objectives) {
             const auto key = std::format("objective:{}", objective.index);
+            const bool hidden = objective.state == ObjectiveState::Hidden;
             const auto tagKey = objective.state == ObjectiveState::Completed ? "questPage.tag.completed"
                                 : objective.state == ObjectiveState::Failed  ? "questPage.tag.failed"
+                                : hidden                                     ? "questPage.tag.hidden"
                                                                              : "questPage.tag.shown";
             const auto tag = common::text(tagKey);
-            const bool open = objective.state == ObjectiveState::Shown;
+            const bool open = objective.state == ObjectiveState::Shown || hidden;
             const bool settable = open && progress.state.running;
             const auto text = objective.text.empty() ? std::format("{}", objective.index) : objective.text;
+            const auto& mainText = hidden ? show : complete;
             std::size_t stop = 0;
             const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
                 { .key = key,
                     .label = text,
                     .buttonText =
-                        [&complete](int) {
-                            return complete;
+                        [&mainText](int) {
+                            return mainText;
                         },
                     .mark = _results.mark(key),
                     .tag = tag,
-                    .secondText = fail,
+                    .secondText = hidden ? std::string_view() : std::string_view(fail),
                     .mainDisabled = !settable,
                     .secondDisabled = !settable,
                     .wholeRow = false },
@@ -354,12 +359,12 @@ namespace cheats_tools::areas::world
             auto params = questParams();
             params["objective"] = static_cast<int>(objective.index);
             if (drawn.pressed) {
-                run(key, COMPLETE_OBJECTIVE, params);
+                run(key, hidden ? SHOW_OBJECTIVE : COMPLETE_OBJECTIVE, params);
             }
             if (drawn.second) {
                 run(key, FAIL_OBJECTIVE, params);
             }
-            auto help = common::text("questPage.objective.help");
+            auto help = common::text(hidden ? "questPage.objective.hidden.help" : "questPage.objective.help");
             if (!open) {
                 help = joined(help, common::text("questPage.objective.done"));
             } else if (!progress.state.running) {

@@ -202,8 +202,9 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * A quest as its page reads it as it draws: its state, its stages by index with whether each is done, and the
-     * objectives it shows in its order, their text filled in. None for no quest. Game thread only.
+     * A quest as its page reads it as it draws: its state, its stages by index with whether each is done, and its
+     * objectives, their text filled in: those it shows in its order, then the dormant ones, which it has not shown yet,
+     * as hidden. One completed or failed and taken off the list is left out. None for no quest. Game thread only.
      */
     std::optional<QuestProgress> readQuestProgress(const std::uint32_t formId)
     {
@@ -218,14 +219,19 @@ namespace cheats_tools::areas::world
             }
         }
         std::ranges::stable_sort(progress.stages, {}, &QuestStage::index);
+        std::vector<QuestObjective> hidden;
         for (const auto objective : quest->objectives) {
             if (!objective) {
                 continue;
             }
-            if (const auto state = shownState(static_cast<RE::QUEST_OBJECTIVE_STATE>(objective->state))) {
-                progress.objectives.push_back({ .index = objective->index, .state = *state, .text = objectiveText(*quest, *objective) });
+            const auto state = static_cast<RE::QUEST_OBJECTIVE_STATE>(objective->state);
+            if (const auto shown = shownState(state)) {
+                progress.objectives.push_back({ .index = objective->index, .state = *shown, .text = objectiveText(*quest, *objective) });
+            } else if (state == RE::QUEST_OBJECTIVE_STATE::kDormant) {
+                hidden.push_back({ .index = objective->index, .state = ObjectiveState::Hidden, .text = objectiveText(*quest, *objective) });
             }
         }
+        progress.objectives.insert(progress.objectives.end(), std::make_move_iterator(hidden.begin()), std::make_move_iterator(hidden.end()));
         return progress;
     }
 

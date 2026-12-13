@@ -84,17 +84,19 @@ namespace cheats_tools::world
     };
 
     /**
-     * The state of an objective the quest shows: shown, or completed or failed and still listed.
+     * The state of an objective as the quest's page lists it: shown, completed or failed and still listed, or hidden:
+     * one the quest has not shown yet (dormant).
      */
     enum class ObjectiveState : std::uint8_t
     {
         Shown,
         Completed,
         Failed,
+        Hidden,
     };
 
     /**
-     * An objective the quest shows: its index, its state and its text with its aliases filled in.
+     * An objective the quest's page lists: its index, its state and its text with its aliases filled in.
      */
     struct QuestObjective
     {
@@ -104,8 +106,8 @@ namespace cheats_tools::world
     };
 
     /**
-     * A quest as its page reads it each frame: its state, its stages by index and the objectives it shows, in its
-     * order.
+     * A quest as its page reads it each frame: its state, its stages by index, and its objectives: those it shows in its
+     * order, then those it has not shown yet in its order.
      */
     struct QuestProgress
     {

@@ -35,7 +35,7 @@ namespace
 
     /**
      * The panel with World » Quests, a stand-in list, and the page of The Molecular Level open under it: running at
-     * stage 30 with stages 10 and 20 done, a log entry on 10 and 30, an objective shown and one completed, and a target
+     * stage 30 with stages 10 and 20 done, a log entry on 10 and 30, an objective shown, one completed and one not shown yet, and a target
      * in the Mass Fusion building; the test changes its progress and Logged stages only, and the page's runs are recorded, not
      * run.
      */
@@ -48,7 +48,8 @@ namespace
         QuestProgress progress{ .state = { .running = true, .shown = true, .stage = 30 },
             .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 } },
             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
-                { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" } } };
+                { .index = 20, .state = ObjectiveState::Completed, .text = "Talk to Sturges" },
+                { .index = 30, .state = ObjectiveState::Hidden, .text = "Build the signal interceptor" } } };
         std::optional<std::string> target = "Mass Fusion building";
         // Logged stages only, off at first so the tests see every stage
         bool loggedOnly = false;
@@ -227,6 +228,26 @@ TEST_CASE("QuestPageView: an objective shown completes or fails while the quest 
     setup.progress.state.running = false;
     drawFrames(setup.panel, 1);
     setup.pressMain("objective:10");
+    CHECK(setup.runs.empty());
+}
+
+TEST_CASE("QuestPageView: an objective not shown yet is listed after the shown ones and shown while the quest runs, with no Fail or Complete")
+{
+    TestSetup setup;
+    setup.scrollToBottom();
+    CHECK(setup.rowOf("objective:20").Min.y < setup.rowOf("objective:30").Min.y);
+    CHECK_FALSE(test_panel::targetAt("button", std::format("objective:30/{}", buttonText(areas::world::FAIL_OBJECTIVE))));
+    test_panel::pointAt(setup.panel, ROW, "objective:30");
+    CHECK(setup.panel.helpLine().text().find(common::text("questPage.objective.hidden.help")) != std::string::npos);
+
+    setup.pressMain("objective:30");
+    CHECK(setup.ran() == areas::world::SHOW_OBJECTIVE);
+    CHECK(std::get<int>(setup.runs.back().params.at("objective")) == 30);
+
+    setup.runs.clear();
+    setup.progress.state.running = false;
+    drawFrames(setup.panel, 1);
+    setup.pressMain("objective:30");
     CHECK(setup.runs.empty());
 }
 
