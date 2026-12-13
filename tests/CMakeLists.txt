@@ -29,6 +29,7 @@ add_executable(${PROJECT_NAME}_tests
   items/ItemPartsTests.cpp
   items/GameTextTests.cpp
   items/ItemIndexTests.cpp
+  items/ItemRulesTests.cpp
   items/KeepRuleTests.cpp
   items/ModIndexTests.cpp
   items/PowerArmorSetsTests.cpp
@@ -65,6 +66,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/items/ItemParts.cpp
   ${SOURCE_DIR}/items/GameText.cpp
   ${SOURCE_DIR}/items/ItemIndex.cpp
+  ${SOURCE_DIR}/items/ItemRules.cpp
   ${SOURCE_DIR}/items/KeepRule.cpp
   ${SOURCE_DIR}/items/ModIndex.cpp
   ${SOURCE_DIR}/items/PowerArmorSets.cpp

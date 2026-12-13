@@ -7,6 +7,7 @@
 #include "core/common/CommonUtils.h"
 #include "items/GameText.h"
 #include "items/ItemParts.h"
+#include "items/ItemRules.h"
 
 using namespace cheats_tools::items;
 
@@ -30,302 +31,139 @@ namespace
     // the player's base actor (Fallout4.esm "Player", NPC_ 0x7), whose race the player's apparel is made for
     constexpr std::uint32_t PLAYER_BASE = 0x7;
 
-    // the keyword of armor only creatures wear, as a super mutant's harness
-    constexpr std::string_view PLAYER_CANNOT_EQUIP = "playerCannotEquip";
-
-    // the group of misc items that are mods' data records and quest items, which the config hides
-    constexpr auto DATA_GROUP = "misc.data";
-
-    /**
-     * Whether a model is an editor marker (markerx.nif, a helper-marker.nif), which draws nothing in the game: a mod's
-     * data record, not an item.
-     */
-    bool isMarkerModel(const std::string_view path)
-    {
-        const auto file = path.substr(path.find_last_of("\\/") + 1);
-        return std::ranges::search(file, std::string_view("marker"), [](const char a, const char b) {
-            return std::tolower(static_cast<unsigned char>(a)) == b;
-        }).begin() != file.end();
-    }
+    // the rules' weapon kinds are the game's own values
+    static_assert(std::to_underlying(WeaponKind::HandToHand) == std::to_underlying(RE::WEAPON_TYPE::kHandToHand));
+    static_assert(std::to_underlying(WeaponKind::OneHandSword) == std::to_underlying(RE::WEAPON_TYPE::kOneHandSword));
+    static_assert(std::to_underlying(WeaponKind::OneHandMace) == std::to_underlying(RE::WEAPON_TYPE::kOneHandMace));
+    static_assert(std::to_underlying(WeaponKind::TwoHandSword) == std::to_underlying(RE::WEAPON_TYPE::kTwoHandSword));
+    static_assert(std::to_underlying(WeaponKind::TwoHandAxe) == std::to_underlying(RE::WEAPON_TYPE::kTwoHandAxe));
+    static_assert(std::to_underlying(WeaponKind::Gun) == std::to_underlying(RE::WEAPON_TYPE::kGun));
+    static_assert(std::to_underlying(WeaponKind::Grenade) == std::to_underlying(RE::WEAPON_TYPE::kGrenade));
+    static_assert(std::to_underlying(WeaponKind::Mine) == std::to_underlying(RE::WEAPON_TYPE::kMine));
+    static_assert(std::to_underlying(WeaponKind::None) == std::to_underlying(RE::WEAPON_TYPE::kNone));
 
     /**
-     * The groups under each type, in the order the Type list shows them. A group is found by its keywords' editor IDs
-     * (any of `keywords`, or one that starts with one of `prefixes`), so a mod's items that carry the vanilla keywords
-     * join it; a group with neither is found by its own rule in groupsByRule. Checked against the game's items with
-     * devbench's items and its keywords.
+     * What a keyword gives the items that carry it, by the rules: the groups it puts them in and its weapon traits.
      */
-    struct GroupRule
+    struct KeywordFacts
     {
-        const char* id;
-        ItemType type;
-        std::vector<std::string_view> keywords;
-        std::vector<std::string_view> prefixes;
+        std::uint64_t groups = 0;
+        std::uint32_t traits = 0;
     };
 
-    const std::vector<GroupRule>& groupRules()
+    /**
+     * What the scan reads of the load order once, for every item's facts: what each keyword gives (those that give
+     * nothing left out), the keyword of armor only creatures wear, the skins of the races and NPCs (their WNAM, only
+     * compared, never read), the player's race, and the components' scrap items.
+     */
+    struct LoadOrderFacts
     {
-        static const std::vector<GroupRule> rules{
-            { .id = "weapons.ballistic", .type = ItemType::Weapon, .keywords = { "WeaponTypeBallistic" } },
-            { .id = "weapons.energy",
-                .type = ItemType::Weapon,
-                .keywords = { "WeaponTypeLaser",
-                    "WeaponTypePlasma",
-                    "WeaponTypeGatlingLaser",
-                    "WeaponTypeAlienBlaster",
-                    "WeaponTypeCryolater",
-                    "WeaponTypeGammaGun",
-                    "dn_weap_EnergyGun" } },
-            { .id = "weapons.explosives", .type = ItemType::Weapon },
-            { .id = "weapons.heavy", .type = ItemType::Weapon, .keywords = { "WeaponTypeHeavyGun" } },
-            { .id = "weapons.melee", .type = ItemType::Weapon },
-            { .id = "weapons.unarmed", .type = ItemType::Weapon, .keywords = { "WeaponTypeUnarmed" } },
-            { .id = "armor.apparel", .type = ItemType::Armor },
-            { .id = "armor.combat", .type = ItemType::Armor, .prefixes = { "ma_armor_Combat" } },
-            { .id = "armor.leather", .type = ItemType::Armor, .prefixes = { "ma_armor_Leather" } },
-            { .id = "armor.metal", .type = ItemType::Armor, .prefixes = { "ma_armor_Metal" } },
-            { .id = "armor.raider", .type = ItemType::Armor, .prefixes = { "ma_armor_Raider" } },
-            { .id = "armor.synth", .type = ItemType::Armor, .prefixes = { "ma_armor_Synth" } },
-            { .id = "armor.marine", .type = ItemType::Armor, .prefixes = { "DLC03_ma_armor_Marine" } },
-            { .id = "armor.trapper", .type = ItemType::Armor, .prefixes = { "DLC03_ma_armor_Trapper" } },
-            { .id = "armor.disciples", .type = ItemType::Armor, .prefixes = { "DLC04_ma_armor_Disciples" } },
-            { .id = "armor.operators", .type = ItemType::Armor, .prefixes = { "DLC04_ma_armor_Operators" } },
-            { .id = "armor.pack", .type = ItemType::Armor, .prefixes = { "DLC04_ma_armor_Pack" } },
-            { .id = "armor.power", .type = ItemType::Armor, .keywords = { "ArmorTypePower" } },
-            { .id = "aid.chems", .type = ItemType::Aid, .keywords = { "ObjectTypeChem", "ObjectTypeStimpak" } },
-            { .id = "aid.food", .type = ItemType::Aid, .keywords = { "ObjectTypeFood" } },
-            { .id = "aid.drinks", .type = ItemType::Aid, .keywords = { "ObjectTypeDrink", "ObjectTypeWater", "ObjectTypeAlcohol", "ObjectTypeNukaCola", "ObjectTypeCaffeinated" } },
-            { .id = "books.magazines", .type = ItemType::Book },
-            { .id = "misc.components", .type = ItemType::Misc },
-            { .id = "misc.bobbleheads", .type = ItemType::Misc, .keywords = { "BobbleheadKeyword" } },
-            // Sim Settlements 2's and Workshop Framework's data records carry their tag keywords; quest items by rule
-            { .id = DATA_GROUP, .type = ItemType::Misc, .prefixes = { "SS2_Tag_", "SS2C2_Tag_", "SS2C3_Tag_", "SS2C2_C3_Tag_", "WSFW_Tag_" } },
-        };
-        return rules;
-    }
-
-    std::uint64_t groupBit(const std::string_view id)
-    {
-        const auto& rules = groupRules();
-        for (std::size_t i = 0; i < rules.size(); ++i) {
-            if (rules[i].id == id) {
-                return 1ull << i;
-            }
-        }
-        return 0;
-    }
+        std::unordered_map<const RE::BGSKeyword*, KeywordFacts> keywords;
+        const RE::BGSKeyword* creatureOnly = nullptr;
+        std::unordered_set<const RE::TESForm*> skins;
+        const RE::TESRace* playerRace = nullptr;
+        std::unordered_set<const RE::TESForm*> scrapItems;
+    };
 
     /**
-     * The groups of a type, as bits, so an item keeps only the groups of its own type: a misc item with a food keyword
-     * is in no aid group.
+     * Reads the load order's facts. Keywords keep their editor IDs in the game (BGSKeyword::formEditorID), which the
+     * rules find a keyword's groups and traits by.
      */
-    std::uint64_t groupsOfType(const ItemType type)
+    LoadOrderFacts loadOrderFacts(RE::TESDataHandler& dataHandler)
     {
-        const auto& rules = groupRules();
-        std::uint64_t bits = 0;
-        for (std::size_t i = 0; i < rules.size(); ++i) {
-            if (rules[i].type == type) {
-                bits |= 1ull << i;
-            }
-        }
-        return bits;
-    }
-
-    bool sameText(const std::string_view a, const std::string_view b)
-    {
-        return a.size() == b.size() && _strnicmp(a.data(), b.data(), a.size()) == 0;
-    }
-
-    bool startsWith(const std::string_view text, const std::string_view prefix)
-    {
-        return !prefix.empty() && text.size() >= prefix.size() && sameText(text.substr(0, prefix.size()), prefix);
-    }
-
-    /**
-     * The groups each keyword of the load order puts an item in, by the rules' editor IDs. Keywords keep their editor IDs
-     * in the game (BGSKeyword::formEditorID).
-     */
-    std::unordered_map<const RE::BGSKeyword*, std::uint64_t> keywordGroups(RE::TESDataHandler& dataHandler)
-    {
-        std::unordered_map<const RE::BGSKeyword*, std::uint64_t> groups;
-        const auto& rules = groupRules();
+        LoadOrderFacts facts;
         for (const auto keyword : dataHandler.GetFormArray<RE::BGSKeyword>()) {
             if (!keyword) {
                 continue;
             }
             const std::string_view editorId = keyword->formEditorID.c_str();
-            std::uint64_t bits = 0;
-            for (std::size_t i = 0; i < rules.size(); ++i) {
-                const auto matches = [&](const std::string_view id) {
-                    return sameText(editorId, id);
-                };
-                const auto starts = [&](const std::string_view prefix) {
-                    return startsWith(editorId, prefix);
-                };
-                if (std::ranges::any_of(rules[i].keywords, matches) || std::ranges::any_of(rules[i].prefixes, starts)) {
-                    bits |= 1ull << i;
-                }
+            if (const KeywordFacts gives{ .groups = groupsOfKeyword(editorId), .traits = traitsOfKeyword(editorId) }; gives.groups || gives.traits) {
+                facts.keywords.emplace(keyword, gives);
             }
-            if (bits) {
-                groups.emplace(keyword, bits);
+            if (!facts.creatureOnly && isCreatureOnlyKeyword(editorId)) {
+                facts.creatureOnly = keyword;
             }
         }
-        return groups;
+        const auto playerBase = RE::TESForm::GetFormByID<RE::TESNPC>(PLAYER_BASE);
+        facts.playerRace = playerBase ? playerBase->formRace : nullptr;
+        for (const auto race : dataHandler.GetFormArray<RE::TESRace>()) {
+            if (race && race->formSkin) {
+                facts.skins.insert(race->formSkin);
+            }
+        }
+        for (const auto npc : dataHandler.GetFormArray<RE::TESNPC>()) {
+            if (npc && npc->formSkin) {
+                facts.skins.insert(npc->formSkin);
+            }
+        }
+        for (const auto component : dataHandler.GetFormArray<RE::BGSComponent>()) {
+            if (component && component->scrapItem) {
+                facts.scrapItems.insert(component->scrapItem);
+            }
+        }
+        return facts;
     }
 
     /**
-     * The groups of the rules that are not keywords alone: a melee weapon and an explosive by its animation type (a
-     * keyword misses mods' dummies), apparel as armor with no rating that is in no armor family, a medicine with the
-     * chems, a magazine as a book that adds a perk, a component as the scrap item of a component record, and a data
-     * item as a misc item with no keyword, no value and no weight (Sim Settlements 2's city plans, and quest items).
+     * An item record's facts, as the rules take them (items/ItemRules.h): read from the record, with no rule applied
+     * here.
      */
-    std::uint64_t groupsByRule(const RE::TESForm& form, const std::uint64_t byKeyword, const std::unordered_set<const RE::TESForm*>& scrapItems)
+    ItemFacts factsOf(const RE::TESForm& form, const ItemType type, const std::string_view name, const LoadOrderFacts& loadOrder)
     {
-        static const auto explosives = groupBit("weapons.explosives");
-        static const auto melee = groupBit("weapons.melee");
-        static const auto apparel = groupBit("armor.apparel");
-        static const auto families = groupsOfType(ItemType::Armor) & ~apparel;
-        static const auto chems = groupBit("aid.chems");
-        static const auto magazines = groupBit("books.magazines");
-        static const auto components = groupBit("misc.components");
-        static const auto dataItems = groupBit(DATA_GROUP);
-
-        using WeaponType = RE::WEAPON_TYPE;
-        switch (form.GetFormType()) {
-        case RE::ENUM_FORM_ID::kWEAP: {
-            const auto type = static_cast<const RE::TESObjectWEAP&>(form).weaponData.type.get();
-            if (type == WeaponType::kGrenade || type == WeaponType::kMine) {
-                return explosives;
-            }
-            return type >= WeaponType::kOneHandSword && type <= WeaponType::kTwoHandAxe ? melee : 0;
-        }
-        case RE::ENUM_FORM_ID::kARMO:
-            return (byKeyword & families) == 0 && static_cast<const RE::TESObjectARMO&>(form).armorData.rating == 0 ? apparel : 0;
-        case RE::ENUM_FORM_ID::kALCH:
-            return (static_cast<const RE::AlchemyItem&>(form).data.flags & AID_MEDICINE) != 0 ? chems : 0;
-        case RE::ENUM_FORM_ID::kBOOK: {
-            const auto& data = static_cast<const RE::TESObjectBOOK&>(form).data;
-            return (data.flags & BOOK_ADDS_PERK) != 0 && data.teaches.perk ? magazines : 0;
-        }
-        case RE::ENUM_FORM_ID::kMISC: {
-            const auto keywords = form.As<RE::BGSKeywordForm>();
-            const auto value = form.As<RE::TESValueForm>();
-            const auto weight = form.As<RE::TESWeightForm>();
-            const bool isData = (!keywords || keywords->GetNumKeywords() == 0) && value && value->GetFormValue() == 0 && weight && common::fEqual(weight->GetFormWeight(), 0.0f);
-            return (scrapItems.contains(&form) ? components : 0) | (isData ? dataItems : 0);
-        }
-        default:
-            return 0;
-        }
-    }
-
-    /**
-     * Whether an item can be picked up and kept: not flagged non-playable where its record has the flag, with a model
-     * that is not an editor marker where its record has one (Survival's effects, as Hungry, are aid records with a name
-     * and none; armor has its models per body, not this one), armor with an armor addon to wear, not only for
-     * creatures and not a creature's body: a race's or an NPC's skin made for a race other than the player's, as the
-     * Mirelurk King's, which has a name and no flag (an NPC's skin can be a human outfit, as Army Fatigues, which stays;
-     * the race's Playable flag lets the hermit crab hatchling's RadRoach skin through, so it is not used), not a weapon
-     * flagged as a mod's data record, and with a name that has a letter or a digit after its sorting tag.
-     */
-    bool isPlayable(const RE::TESForm& form, const std::string_view name, const RE::BGSKeyword* playerCannotEquip, const std::unordered_set<const RE::TESForm*>& skins,
-        const RE::TESRace* playerRace)
-    {
-        if (cheats_tools::areas::items::flaggedNotPlayable(form)) {
-            return false;
-        }
-        switch (form.GetFormType()) {
-        case RE::ENUM_FORM_ID::kWEAP: {
-            // a mod's data record, as Sim Settlements 2's building plans, skins and leader cards, is a weapon that cannot
-            // be dropped, is not used in combat and is not hostile, which no weapon is together
-            using enum RE::WEAPON_FLAGS;
-            if (static_cast<const RE::TESObjectWEAP&>(form).weaponData.flags.all(kCantDrop, kNotUsedInNormalCombat, kNonHostile)) {
-                return false;
-            }
-            break;
-        }
-        case RE::ENUM_FORM_ID::kARMO:
-            if (static_cast<const RE::TESObjectARMO&>(form).modelArray.empty()) {
-                return false;
-            }
-            if (const auto race = static_cast<const RE::TESObjectARMO&>(form).formRace; skins.contains(&form) && race != playerRace) {
-                return false;
-            }
-            if (const auto keywords = form.As<RE::BGSKeywordForm>(); playerCannotEquip && keywords && keywords->HasKeyword(playerCannotEquip)) {
-                return false;
-            }
-            break;
-        default:
-            break;
-        }
-        if (const auto model = form.As<RE::TESModel>(); model && (!model->GetModel() || model->GetModel()[0] == '\0' || isMarkerModel(model->GetModel()))) {
-            return false;
-        }
-        return std::ranges::any_of(withoutTag(name), [](const char c) {
-            return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || static_cast<unsigned char>(c) >= 0x80;
-        });
-    }
-
-    /**
-     * The weapon traits each keyword of the load order gives, by its editor ID: a pistol by its type or its pistol grip
-     * (the game's 10mm has the type, a mod's pistol often the grip only), a shotgun, a rifle by any of the rifle types.
-     * Checked against the game's weapons with devbench's items and its keywords.
-     */
-    std::unordered_map<const RE::BGSKeyword*, std::uint32_t> keywordTraits(RE::TESDataHandler& dataHandler)
-    {
-        using namespace cheats_tools::items;
-        static const std::array<std::pair<std::string_view, std::uint32_t>, 7> traitKeywords{ { { "WeaponTypePistol", weapon_traits::PISTOL },
-            { "AnimsGripPistol", weapon_traits::PISTOL },
-            { "WeaponTypeShotgun", weapon_traits::SHOTGUN },
-            { "WeaponTypeRifle", weapon_traits::RIFLE },
-            { "WeaponTypeAssaultRifle", weapon_traits::RIFLE },
-            { "WeaponTypeSniper", weapon_traits::RIFLE },
-            { "WeaponTypeGaussRifle", weapon_traits::RIFLE } } };
-        std::unordered_map<const RE::BGSKeyword*, std::uint32_t> traits;
-        for (const auto keyword : dataHandler.GetFormArray<RE::BGSKeyword>()) {
-            if (!keyword) {
-                continue;
-            }
-            const std::string_view editorId = keyword->formEditorID.c_str();
-            for (const auto& [id, bit] : traitKeywords) {
-                if (sameText(editorId, id)) {
-                    traits[keyword] |= bit;
-                }
-            }
-        }
-        return traits;
-    }
-
-    /**
-     * A weapon's traits: those of its keywords, and by its weapon type the hands of a melee weapon and whether it is a
-     * grenade or a mine, as the melee and explosives groups go by the type too. None for a form that is not a weapon.
-     */
-    std::uint32_t weaponTraits(const RE::TESForm& form, const std::unordered_map<const RE::BGSKeyword*, std::uint32_t>& byKeyword)
-    {
-        using namespace cheats_tools::items;
-        if (form.GetFormType() != RE::ENUM_FORM_ID::kWEAP) {
-            return 0;
-        }
-        std::uint32_t traits = 0;
+        ItemFacts facts{ .type = type, .name = name, .flaggedNotPlayable = cheats_tools::areas::items::flaggedNotPlayable(form) };
         if (const auto keywords = form.As<RE::BGSKeywordForm>()) {
+            facts.keywords = keywords->GetNumKeywords();
             keywords->ForEachKeyword([&](RE::BGSKeyword* keyword) {
-                if (const auto it = byKeyword.find(keyword); it != byKeyword.end()) {
-                    traits |= it->second;
+                if (const auto it = loadOrder.keywords.find(keyword); it != loadOrder.keywords.end()) {
+                    facts.keywordGroups |= it->second.groups;
+                    facts.keywordTraits |= it->second.traits;
                 }
+                facts.creatureOnly = facts.creatureOnly || (keyword && keyword == loadOrder.creatureOnly);
                 return RE::BSContainer::ForEachResult::kContinue;
             });
         }
-        using WeaponType = RE::WEAPON_TYPE;
-        const auto type = static_cast<const RE::TESObjectWEAP&>(form).weaponData.type.get();
-        if (type >= WeaponType::kOneHandSword && type <= WeaponType::kOneHandMace) {
-            traits |= weapon_traits::ONE_HANDED;
-        } else if (type == WeaponType::kTwoHandSword || type == WeaponType::kTwoHandAxe) {
-            traits |= weapon_traits::TWO_HANDED;
-        } else if (type == WeaponType::kGrenade) {
-            traits |= weapon_traits::GRENADE;
-        } else if (type == WeaponType::kMine) {
-            traits |= weapon_traits::MINE;
+        if (const auto model = form.As<RE::TESModel>()) {
+            const auto path = model->GetModel();
+            facts.model = path ? std::string_view(path) : std::string_view();
         }
-        return traits;
+        switch (form.GetFormType()) {
+        case RE::ENUM_FORM_ID::kWEAP: {
+            using enum RE::WEAPON_FLAGS;
+            const auto& data = static_cast<const RE::TESObjectWEAP&>(form).weaponData;
+            facts.weaponKind = static_cast<WeaponKind>(std::to_underlying(data.type.get()));
+            facts.cantDrop = data.flags.any(kCantDrop);
+            facts.notUsedInCombat = data.flags.any(kNotUsedInNormalCombat);
+            facts.nonHostile = data.flags.any(kNonHostile);
+            break;
+        }
+        case RE::ENUM_FORM_ID::kARMO: {
+            const auto& armor = static_cast<const RE::TESObjectARMO&>(form);
+            facts.armorRating = armor.armorData.rating;
+            facts.hasArmorAddon = !armor.modelArray.empty();
+            facts.skin = loadOrder.skins.contains(&form);
+            facts.forPlayerRace = armor.formRace == loadOrder.playerRace;
+            break;
+        }
+        case RE::ENUM_FORM_ID::kALCH:
+            facts.medicine = (static_cast<const RE::AlchemyItem&>(form).data.flags & AID_MEDICINE) != 0;
+            break;
+        case RE::ENUM_FORM_ID::kBOOK: {
+            const auto& data = static_cast<const RE::TESObjectBOOK&>(form).data;
+            facts.addsPerkFlag = (data.flags & BOOK_ADDS_PERK) != 0;
+            facts.teachesPerk = data.teaches.perk != nullptr;
+            break;
+        }
+        case RE::ENUM_FORM_ID::kMISC: {
+            const auto& misc = static_cast<const RE::TESObjectMISC&>(form);
+            facts.scrapOfComponent = loadOrder.scrapItems.contains(&form);
+            facts.value = misc.GetFormValue();
+            facts.weight = misc.GetFormWeight();
+            break;
+        }
+        default:
+            break;
+        }
+        return facts;
     }
 
     /**
@@ -427,7 +265,8 @@ namespace cheats_tools::areas::items
     /**
      * Reads every item of the load order into an index, on the game thread, once the game's data is loaded, as RPS UI
      * Framework's Spawner does on VR: the data handler's form arrays of the item types, leaving out runtime forms, forms
-     * with no name or no file, and non-playable ones. A form's plugin is its form ID's (the high byte, or FE and the
+     * with no file, and those the rules do not take as an item (items/ItemRules.h), which each record's facts are
+     * read for. A form's plugin is its form ID's (the high byte, or FE and the
      * light plugin's index), named by the file that defines it and ranked by the data handler's own file list, as
      * FO4-CommonLib's compiled collection does not read Daytripper's.
      */
@@ -469,36 +308,8 @@ namespace cheats_tools::areas::items
             rankByName.insert_or_assign(active->filename, rankByName.size());
         }
 
-        const auto byKeyword = keywordGroups(*dataHandler);
-        const auto byKeywordTraits = keywordTraits(*dataHandler);
+        const auto loadOrder = loadOrderFacts(*dataHandler);
         const auto obtainable = obtainableItems(*dataHandler);
-        const RE::BGSKeyword* playerCannotEquip = nullptr;
-        for (const auto keyword : dataHandler->GetFormArray<RE::BGSKeyword>()) {
-            if (keyword && sameText(keyword->formEditorID.c_str(), PLAYER_CANNOT_EQUIP)) {
-                playerCannotEquip = keyword;
-                break;
-            }
-        }
-        // the skins of the races and NPCs (their WNAM), only compared, never read
-        const auto playerBase = RE::TESForm::GetFormByID<RE::TESNPC>(PLAYER_BASE);
-        const RE::TESRace* playerRace = playerBase ? playerBase->formRace : nullptr;
-        std::unordered_set<const RE::TESForm*> skins;
-        for (const auto race : dataHandler->GetFormArray<RE::TESRace>()) {
-            if (race && race->formSkin) {
-                skins.insert(race->formSkin);
-            }
-        }
-        for (const auto npc : dataHandler->GetFormArray<RE::TESNPC>()) {
-            if (npc && npc->formSkin) {
-                skins.insert(npc->formSkin);
-            }
-        }
-        std::unordered_set<const RE::TESForm*> scrapItems;
-        for (const auto component : dataHandler->GetFormArray<RE::BGSComponent>()) {
-            if (component && component->scrapItem) {
-                scrapItems.insert(component->scrapItem);
-            }
-        }
 
         struct PluginSlot
         {
@@ -506,7 +317,6 @@ namespace cheats_tools::areas::items
             std::size_t rank = 0;
         };
 
-        const auto dataBit = groupBit(DATA_GROUP);
         std::unordered_map<std::uint32_t, std::size_t> slotByKey;
         std::vector<PluginSlot> slots;
         std::vector<ItemEntry> entries;
@@ -518,7 +328,11 @@ namespace cheats_tools::areas::items
                 }
                 const auto name = RE::TESFullName::GetFullName(*form, false);
                 const auto owner = form->GetFile(0);
-                if (name.empty() || !owner || owner->filename[0] == '\0' || !isPlayable(*form, name, playerCannotEquip, skins, playerRace)) {
+                if (!owner || owner->filename[0] == '\0') {
+                    continue;
+                }
+                const auto item = classify(factsOf(*form, scanned.type, name, loadOrder));
+                if (!item) {
                     continue;
                 }
                 const bool light = (form->formID & 0xFF000000) == LIGHT_PREFIX;
@@ -533,25 +347,14 @@ namespace cheats_tools::areas::items
                         .rank = rank == rankByName.end() ? rankByName.size() + slots.size() : rank->second });
                 }
 
-                std::uint64_t groups = 0;
-                if (const auto keywords = form->As<RE::BGSKeywordForm>()) {
-                    keywords->ForEachKeyword([&](RE::BGSKeyword* keyword) {
-                        if (const auto it = byKeyword.find(keyword); it != byKeyword.end()) {
-                            groups |= it->second;
-                        }
-                        return RE::BSContainer::ForEachResult::kContinue;
-                    });
-                }
-                groups |= groupsByRule(*form, groups, scrapItems);
-                groups &= groupsOfType(scanned.type);
                 entries.push_back({ .formId = form->formID,
                     .plugin = slot->second,
                     .type = scanned.type,
-                    .groups = groups,
+                    .groups = item->groups,
                     .name = gameTextToUtf8(name),
-                    .data = (groups & dataBit) != 0,
+                    .data = item->data,
                     .slots = slotMask(*form),
-                    .traits = weaponTraits(*form, byKeywordTraits),
+                    .traits = item->traits,
                     .unobtainable = !obtainable.contains(form) });
             }
         }
@@ -572,10 +375,7 @@ namespace cheats_tools::areas::items
             entry.plugin = placeOfSlot[entry.plugin];
         }
 
-        std::vector<ItemGroupDef> groups;
-        for (const auto& rule : groupRules()) {
-            groups.push_back({ .id = rule.id, .type = rule.type });
-        }
+        auto groups = itemGroups();
         const auto itemCount = entries.size();
         ItemIndex index(std::move(plugins), std::move(groups), std::move(entries));
         const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
