@@ -5,4 +5,3 @@ Navigation » Bookmarks: named places, kept across saves in the mod's own file, 
 - **Go** minimizes the panel and moves you there, as a map marker's Go.
 - A bookmark whose plugin is not loaded, or whose plugin no longer has its place, is disabled, and the help line says which plugin; Remove still works.
 - A Bookmarks.toml that is not TOML is not written over: the list says what is wrong, and Bookmark here and Remove refuse until it is fixed.
-- Sharing bookmarks as a file is backlog.

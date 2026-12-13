@@ -11,7 +11,7 @@ Cheats and Tools FO4 VR (code name `CheatsToolsFO4VR`) is a C++23 F4SE plugin fo
 
 Rules that shape the code:
 
-- **One action model** ([ADR 0001](docs/adr/0001-one-action-model.md)). Every operation is a registered action with an id, parameters, a class and a result. The panel's rows, favorites, Rerun, devbench and other mods' tools all run the same action.
+- **One action model** ([ADR 0001](docs/adr/0001-one-action-model.md)). Every operation is a registered action with an id, parameters, a class and a result. The panel's rows, favorites, Rerun and devbench all run the same action.
 - **Tracked, nothing in the save** ([ADR 0002](docs/adr/0002-operation-classes.md)). Nothing changes until the player acts, and the mod writes nothing of its own to the save. It tracks what it spawned and changed in the session, Reset puts it back, and cheats do not come back after a load unless the player asks. A named save is the full rollback.
 - **From the load order.** Lists come from the game data, so DLC and mods show. A curated list ships as data only where the data lacks it.
 - **DLL only** ([ADR 0003](docs/adr/0003-cheats-without-a-plugin.md)). A cheat is not a perk: it is built the way the game allows without a plugin, and one that needs a hook gets its VR address verified in the game first.

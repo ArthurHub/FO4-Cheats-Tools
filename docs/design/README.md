@@ -10,9 +10,9 @@ It grows in steps, each a reason to use it:
 
 1. **Cheat Terminal for VR** (phase 1, built): cheats, equipment, spawning, teleporting, the game's settings. It brings players.
 2. **A sandbox** (phases 2, built, and 3): checkpoints, debug views, then a thing in the world picked, inspected and changed. It makes the mod interesting on its own.
-3. **A developer toolkit** (the backlog): inspectors, load-order browsers, settings editors, other mods' test tools. It makes the mod infrastructure for Fallout 4 VR modding.
+3. **A developer toolkit** (the backlog): inspectors, settings editors, diagnostics. It makes the mod infrastructure for Fallout 4 VR modding.
 
-What sets it apart from another cheat menu: pointing at the world, tracked changes that clean up, tests repeated from a named save, and other mods plugging in.
+What sets it apart from another cheat menu: pointing at the world, tracked changes that clean up, and tests repeated from a named save.
 
 ## Documents
 
@@ -35,7 +35,6 @@ What sets it apart from another cheat menu: pointing at the world, tracked chang
 | Tracked and reversible | The mod writes nothing of its own to the save, tracks what it spawned and changed in the session, and Reset puts it back ([ADR 0002](../adr/0002-operation-classes.md)) |
 | One action model | Every operation is a registered action that every way in runs ([ADR 0001](../adr/0001-one-action-model.md)) |
 | DLL only | No plugin, and no cheat is a perk ([ADR 0003](../adr/0003-cheats-without-a-plugin.md)) |
-| Extensible | Other mods add their own test tools |
 
 ## Mods Config FO4 VR
 
