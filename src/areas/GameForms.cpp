@@ -68,8 +68,8 @@ namespace cheats_tools::areas
     /**
      * A form by its plugin and local form ID, as the load order numbers it now: the plugin found by fileOf, and its form
      * ID from the plugin's compile index (a light plugin's FE and its own index). Null where the plugin is not loaded.
-     * FO4-CommonLib's LookupForm is not used, as on VR it reads the data handler's runtime data at an offset not
-     * checked.
+     * FO4-CommonLib's LookupForm is not used: on VR without FalloutVRESL it finds the plugin in a list of the loaded
+     * plugins it builds once, at the first GetSingleton call.
      */
     RE::TESForm* formOf(const actions::FormRef& ref)
     {
