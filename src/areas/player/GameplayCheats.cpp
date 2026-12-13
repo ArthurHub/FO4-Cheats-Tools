@@ -34,7 +34,10 @@ namespace
 
     // Fallout4.esm's globals Cheat Terminal's always legendary perk fragment sets (PRKF_CheatTerminal_AlwaysLeg):
     // ChanceLegendary, LL_EpicChance_Standard, LL_EpicChance_VendorBase and LL_EpicChance_Armor_Boss to 100, and
-    // LL_ChanceNone_PowerArmorMod to 0
+    // LL_ChanceNone_PowerArmorMod to 0.
+    // ChanceLegendary (0 in Fallout4.esm) is the legendary chance (LTPC) of the leveled NPCs with a legendary template
+    // (LTPT, as LvlRaiderMixed). At 100 about one spawn in six turns legendary (4 of 25 checked in game, 0 of 10 at 0),
+    // not every one, and none below level 14, where the templates (LCharRaiderLegendary) still give plain NPCs.
     constexpr std::array<CheatGlobal, 5> LEGENDARY_GLOBALS{
         { { 0x0016556E, 100.0f }, { 0x0003F1E4, 100.0f }, { 0x00240102, 100.0f }, { 0x00247555, 100.0f }, { 0x00154ACF, 0.0f } }
     };

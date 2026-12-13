@@ -695,7 +695,7 @@ $player.times	×{}
 $action.player.infiniteItems	Infinite items
 $action.player.infiniteItems.help	An aid item you use comes back: stimpaks, chems, food and drinks. Reset turns it off; a load starts with it off.
 $action.player.alwaysLegendary	Always legendary drops
-$action.player.alwaysLegendary.help	A legendary enemy always drops a legendary item, the game's leveled enemies spawned from now on are legendary where they can be, and power armor mods come up every time the game's lists give one. Reset turns it off; a load starts with it off.
+$action.player.alwaysLegendary.help	A legendary enemy always drops a legendary item, from level 14 about one in six of the game's leveled enemies spawned from now on is legendary, and power armor mods come up every time the game's lists give one. Reset turns it off; a load starts with it off.
 $action.player.instantTerminals	Instant terminals
 $action.player.instantTerminals.help	A locked terminal you activate is unlocked, as a hacked one is, and opens to its menu without the hacking game, whatever your hacking skill. It stays unlocked when the cheat is off. Reset turns it off; a load starts with it off.
 $action.player.automatic.help	The gun in your hand fires as long as you hold the trigger, and the next one you equip. A weapon with no data of its own shares its record's with every copy, so while it is in your hand the copies change too. Reset turns it off; a load starts with it off.
