@@ -263,9 +263,10 @@ namespace cheats_tools::items
      * The places of the items of a source and a filter that a query finds, in name order: every word of the query
      * starts a word of the name, or the whole query is a form ID (search::formIdQuery) that is the item's form ID or its
      * form ID within its plugin. An empty query matches every item, as the browser with no search shows them all. With
-     * collapsed names, only the first of each name among them, by load order and then form ID.
+     * a slot (its bit, 0 for slot 30), only the items worn in it. With collapsed names, only the first of each name
+     * among them, by load order and then form ID.
      */
-    std::vector<std::size_t> ItemIndex::find(const std::size_t source, const std::size_t filter, const search::SearchQuery& query) const
+    std::vector<std::size_t> ItemIndex::find(const std::size_t source, const std::size_t filter, const search::SearchQuery& query, const std::optional<std::size_t> slot) const
     {
         std::vector<std::size_t> found;
         const auto formId = query.empty() ? std::nullopt : search::formIdQuery(query.text());
@@ -274,12 +275,40 @@ namespace cheats_tools::items
                 continue;
             }
             const auto& entry = _entries[place];
+            if (slot && (*slot >= BIPED_SLOTS || (entry.slots >> *slot & 1) == 0)) {
+                continue;
+            }
             if (isIn(entry, source, filter) && (query.empty() || search::matches(query, _options.hideTags ? _bareNames[place] : _names[place]) ||
                                                    (formId && (*formId == entry.formId || *formId == localId(entry))))) {
                 found.push_back(place);
             }
         }
         return found;
+    }
+
+    /**
+     * How many items of a source and a filter each biped slot has, as find lists them with that slot: an item worn in
+     * several slots counts in each, and with collapsed names only the first of its name in a slot does.
+     */
+    std::array<std::size_t, BIPED_SLOTS> ItemIndex::slotCounts(const std::size_t source, const std::size_t filter) const
+    {
+        std::array<std::size_t, BIPED_SLOTS> counts{};
+        // the name counted last in each slot, plus one, so 0 is none
+        std::array<std::uint32_t, BIPED_SLOTS> lastName{};
+        for (std::size_t place = 0; place < _entries.size(); ++place) {
+            const auto& entry = _entries[place];
+            if (entry.slots == 0 || !isIn(entry, source, filter)) {
+                continue;
+            }
+            for (std::size_t slot = 0; slot < BIPED_SLOTS; ++slot) {
+                if ((entry.slots >> slot & 1) == 0 || (_options.collapseSameNames && lastName[slot] == _nameIds[place] + 1)) {
+                    continue;
+                }
+                lastName[slot] = _nameIds[place] + 1;
+                ++counts[slot];
+            }
+        }
+        return counts;
     }
 
     /**

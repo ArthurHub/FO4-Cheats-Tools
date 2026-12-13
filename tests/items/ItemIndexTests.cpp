@@ -96,6 +96,35 @@ TEST_CASE("Items: the From list has All plugins first, then the plugins in load 
     CHECK(index.sourceById("Zeta.esp") == 1u);
 }
 
+TEST_CASE("Items: a slot keeps the items worn in it, and each slot counts its items, one of each name when collapsed")
+{
+    // a hat in slot 30, an outfit in 33 and 36, two copies of a pair of glasses in 47
+    ItemIndex index({ { .name = "Fallout4.esm", .index = 0 } },
+        {},
+        { { .formId = 0x00000801, .plugin = 0, .type = ItemType::Armor, .name = "Hat", .slots = 1u << 0 },
+            { .formId = 0x00000802, .plugin = 0, .type = ItemType::Armor, .name = "Outfit", .slots = 1u << 3 | 1u << 6 },
+            { .formId = 0x00000803, .plugin = 0, .type = ItemType::Armor, .name = "Glasses", .slots = 1u << 17 },
+            { .formId = 0x00000804, .plugin = 0, .type = ItemType::Armor, .name = "Glasses", .slots = 1u << 17 } });
+    const auto armor = filterOf(index, ItemType::Armor);
+
+    CHECK(names(index, index.find(0, armor, SearchQuery(""), 3)) == std::vector<std::string>{ "Outfit" });
+    CHECK(names(index, index.find(0, armor, SearchQuery(""), 6)) == std::vector<std::string>{ "Outfit" });
+    CHECK(index.find(0, armor, SearchQuery(""), 1).empty());
+    CHECK(index.find(0, armor, SearchQuery(""), BIPED_SLOTS).empty());
+
+    auto counts = index.slotCounts(0, armor);
+    CHECK(counts[0] == 1);
+    CHECK(counts[3] == 1);
+    CHECK(counts[6] == 1);
+    CHECK(counts[17] == 2);
+    CHECK(counts[1] == 0);
+
+    index.setOptions({ .collapseSameNames = true });
+    counts = index.slotCounts(0, armor);
+    CHECK(counts[17] == 1);
+    CHECK(index.find(0, armor, SearchQuery(""), 17).size() == 1);
+}
+
 TEST_CASE("Items: the Type list is All, then each type followed by its groups")
 {
     const ItemIndex index(plugins(), groups(), entries());

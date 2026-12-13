@@ -76,6 +76,7 @@ namespace cheats_tools::areas::items
 
         void setSource(std::size_t source);
         void setFilter(std::size_t filter);
+        void setSlot(std::size_t slot);
 
         [[nodiscard]] std::size_t source() const
         {
@@ -85,6 +86,12 @@ namespace cheats_tools::areas::items
         [[nodiscard]] std::size_t filter() const
         {
             return _filter;
+        }
+
+        // the Slot list's choice: 0 for All slots, else 1 and the slot's bit (1 for slot 30)
+        [[nodiscard]] std::size_t slot() const
+        {
+            return _slot;
         }
 
         // the places of the items the list shows, as it last drew them
@@ -116,6 +123,9 @@ namespace cheats_tools::areas::items
         };
 
         void refresh(const cheats_tools::items::ItemIndex& index);
+        void listSlots(const cheats_tools::items::ItemIndex& index);
+        [[nodiscard]] bool armorChosen(const cheats_tools::items::ItemIndex& index) const;
+        [[nodiscard]] std::optional<std::size_t> slotBit() const;
         void buildSections(const cheats_tools::items::ItemIndex& index);
         void addSection(int depth, std::string key, std::string name, std::vector<std::size_t> items);
         void addSplit(const cheats_tools::items::ItemIndex& index, std::string key, std::string name, std::vector<std::size_t> items,
@@ -128,6 +138,7 @@ namespace cheats_tools::areas::items
         ItemBrowserHost _host;
         std::size_t _source = 0;
         std::size_t _filter = 0;
+        std::size_t _slot = 0;
 
         // the items of the source and the type that match the query, in name order, and the From and Type lists' texts,
         // taken again as one of those or the index changes
@@ -141,6 +152,11 @@ namespace cheats_tools::areas::items
         std::vector<std::string> _filterLeads;
         // the places of the types and groups the Type list shows: those the source has items of, and the chosen one
         std::vector<std::size_t> _filterPlaces;
+        // the Slot list's texts, All slots then each slot, and the places it shows: those with items, and the chosen one
+        std::vector<std::string> _slotNames;
+        std::vector<std::string> _slotCounts;
+        std::vector<std::string> _slotLeads;
+        std::vector<std::size_t> _slotPlaces;
 
         // each row's amount, by its place among the stops, kept for the session; a row not moved is at the first
         std::map<std::size_t, std::size_t> _amounts;

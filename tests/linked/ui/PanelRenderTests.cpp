@@ -184,6 +184,44 @@ TEST_CASE("Panel render: Items » Browser, the From list open", "[.render]")
     WARN("Saved " << test_render::saveRender("items-browser-from-list"));
 }
 
+namespace
+{
+    /**
+     * Fallout4.esm's armor for the Slot list: hats in 30 and 46, glasses in 47, outfits in 33 and the under-armor
+     * slots, a chest piece in 41, and a ring in 51.
+     */
+    items::ItemIndex slotIndex()
+    {
+        constexpr auto bit = [](const int slot) {
+            return 1u << (slot - items::FIRST_BIPED_SLOT);
+        };
+        const std::uint32_t outfit = bit(33) | bit(36) | bit(37) | bit(38) | bit(39) | bit(40);
+        return { { { .name = "Fallout4.esm", .index = 0 } },
+            {},
+            { { .formId = 0x00144F04, .plugin = 0, .type = items::ItemType::Armor, .name = "Baseball Cap", .slots = bit(30) | bit(46) },
+                { .formId = 0x0010DCD2, .plugin = 0, .type = items::ItemType::Armor, .name = "Fedora", .slots = bit(30) | bit(46) },
+                { .formId = 0x00183EBA, .plugin = 0, .type = items::ItemType::Armor, .name = "Eyeglasses", .slots = bit(47) },
+                { .formId = 0x0011D2EF, .plugin = 0, .type = items::ItemType::Armor, .name = "Sunglasses", .slots = bit(47) },
+                { .formId = 0x001410EC, .plugin = 0, .type = items::ItemType::Armor, .name = "Casual Outfit", .slots = outfit },
+                { .formId = 0x0011F28A, .plugin = 0, .type = items::ItemType::Armor, .name = "Vault 111 Jumpsuit", .slots = outfit },
+                { .formId = 0x0013D836, .plugin = 0, .type = items::ItemType::Armor, .name = "Combat Armor Chest Piece", .slots = bit(41) },
+                { .formId = 0x0003F2F5, .plugin = 0, .type = items::ItemType::Armor, .name = "Wedding Ring", .slots = bit(51) } } };
+    }
+}
+
+TEST_CASE("Panel render: Items » Browser, Armor in slot 47 Eyes, the Slot list open", "[.render]")
+{
+    BrowserSetup setup;
+    setup.index = slotIndex();
+    setup.view->setFilter(*setup.index.filterById("armor"));
+    setup.view->setSlot(47 - items::FIRST_BIPED_SLOT + 1);
+    test_panel::drawFrames(setup.panel, 2);
+    WARN("Saved " << test_render::saveRender("items-browser-slot"));
+    test_panel::pressTarget(setup.panel, "row", "items.slot");
+    test_panel::drawFrames(setup.panel, 2);
+    WARN("Saved " << test_render::saveRender("items-browser-slot-list"));
+}
+
 TEST_CASE("Panel render: Items » Browser, plugins by name, the From list open", "[.render]")
 {
     BrowserSetup setup;

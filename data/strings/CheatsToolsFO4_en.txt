@@ -41,6 +41,7 @@ $favorites.describe.spawn	{}, {}
 $favorites.describe.each	Each of {} from {}
 $favorites.describe.eachAll	Each item from {}
 $favorites.describe.query	{}, “{}”
+$favorites.describe.slot	{}, {}
 $favorites.describe.weatherBlended	{}, blended in
 $favorites.describe.perkRank	{} {} / {}
 $area.favorites	Favorites
@@ -301,6 +302,42 @@ $items.from.help.other	Where the items come from: every plugin, or one plugin. T
 $items.type	Type
 $items.type.help.one	The type of the items, or a group of a type. {} item here.
 $items.type.help.other	The type of the items, or a group of a type. {} items here.
+$items.slot	Slot
+$items.slot.help.one	The biped slot an armor is worn in, 30 to 61; one worn in several slots is under each. {} item here.
+$items.slot.help.other	The biped slot an armor is worn in, 30 to 61; one worn in several slots is under each. {} items here.
+$items.slot.all	All slots
+$items.slot.30	30 Hair top
+$items.slot.31	31 Hair long
+$items.slot.32	32 Face
+$items.slot.33	33 Body
+$items.slot.34	34 Left hand
+$items.slot.35	35 Right hand
+$items.slot.36	36 Torso, under
+$items.slot.37	37 Left arm, under
+$items.slot.38	38 Right arm, under
+$items.slot.39	39 Left leg, under
+$items.slot.40	40 Right leg, under
+$items.slot.41	41 Torso, armor
+$items.slot.42	42 Left arm, armor
+$items.slot.43	43 Right arm, armor
+$items.slot.44	44 Left leg, armor
+$items.slot.45	45 Right leg, armor
+$items.slot.46	46 Headband
+$items.slot.47	47 Eyes
+$items.slot.48	48 Beard
+$items.slot.49	49 Mouth
+$items.slot.50	50 Neck
+$items.slot.51	51 Ring
+$items.slot.52	52 Scalp
+$items.slot.53	53 Decapitation
+$items.slot.54	54 Unnamed
+$items.slot.55	55 Unnamed
+$items.slot.56	56 Unnamed
+$items.slot.57	57 Unnamed
+$items.slot.58	58 Unnamed
+$items.slot.59	59 Shield
+$items.slot.60	60 Pip-Boy
+$items.slot.61	61 FX
 $items.source.all	All plugins
 $items.type.all	All
 $items.type.weapons	Weapons
@@ -448,6 +485,7 @@ $items.each.done.other	Added {} each of {} items.
 $items.each.none	Not added: nothing is listed.
 $items.each.tooMany	Not added: {} items are listed, more than {} at once.
 $items.each.unknown	Not added: there is no source {} or no type {}.
+$items.each.badSlot	Not added: {} is not a slot from 30 to 61.
 $items.filters.help	From, Type, Each of the listed and Options. A press folds them, so more of the list fits.
 $items.filters.helpFolded	From, Type, Each of the listed and Options, folded. A press opens them.
 $items.options	Options

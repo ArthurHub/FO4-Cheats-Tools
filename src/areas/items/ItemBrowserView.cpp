@@ -38,6 +38,7 @@ namespace
     // the keys of the filters' rows: their texts, and their targets
     constexpr auto FROM_KEY = "items.from";
     constexpr auto TYPE_KEY = "items.type";
+    constexpr auto SLOT_KEY = "items.slot";
     constexpr auto EACH_KEY = "items.each";
 
     /**
@@ -165,6 +166,7 @@ namespace cheats_tools::areas::items
         if (searching) {
             _source = 0;
             _filter = 0;
+            _slot = 0;
         }
         _browser.markStale();
     }
@@ -181,6 +183,28 @@ namespace cheats_tools::areas::items
         _browser.markStale();
     }
 
+    void ItemBrowserView::setSlot(const std::size_t slot)
+    {
+        _slot = slot;
+        _browser.markStale();
+    }
+
+    /**
+     * Whether the Type list's choice is Armor or a group of it, so the Slot list shows.
+     */
+    bool ItemBrowserView::armorChosen(const ItemIndex& index) const
+    {
+        return _filter < index.filters().size() && index.filters()[_filter].type == cheats_tools::items::ItemType::Armor;
+    }
+
+    /**
+     * The chosen slot's bit, as the index finds by it; none for All slots.
+     */
+    std::optional<std::size_t> ItemBrowserView::slotBit() const
+    {
+        return _slot == 0 ? std::nullopt : std::optional(_slot - 1);
+    }
+
     /**
      * Takes the list's items again, and the From and Type lists' texts: each source with how many items it has of the
      * type and a plugin's load-order index, in the order the index gives (load order or by name), each type and group
@@ -195,7 +219,10 @@ namespace cheats_tools::areas::items
         if (_filter >= index.filters().size()) {
             _filter = 0;
         }
-        _shown = index.find(_source, _filter, _browser.query());
+        if (!armorChosen(index) || _slot > cheats_tools::items::BIPED_SLOTS) {
+            _slot = 0;
+        }
+        _shown = index.find(_source, _filter, _browser.query(), slotBit());
         buildSections(index);
         // one section has its name over its items, and does not fold
         std::vector<ui::ListSection> sections;
@@ -245,18 +272,50 @@ namespace cheats_tools::areas::items
                 _filterPlaces.push_back(place);
             }
         }
+        listSlots(index);
     }
 
     /**
-     * What stands above the items: the heading, what the filters choose, "Fallout4.esm · Weapons"; From and Type, each
-     * the options of its places with their counts; Each of the n listed; and the Options' switches, on as the index
-     * lists, each set for the session through the host, never saved.
+     * The Slot list's texts while armor is chosen: All slots with how many the source has of the type, then each biped
+     * slot ("47 Eyes") with how many of them are worn in it. It shows All slots, the chosen one and those with items.
+     */
+    void ItemBrowserView::listSlots(const ItemIndex& index)
+    {
+        _slotNames.clear();
+        _slotCounts.clear();
+        _slotPlaces.clear();
+        if (!armorChosen(index)) {
+            return;
+        }
+        // no lead, so the chosen slot shows no check, as the Type list's
+        const auto counts = index.slotCounts(_source, _filter);
+        _slotNames.push_back(common::text("items.slot.all"));
+        _slotCounts.push_back(std::to_string(index.count(_source, _filter)));
+        _slotPlaces.push_back(0);
+        _slotLeads.assign(counts.size() + 1, std::string());
+        for (std::size_t bit = 0; bit < counts.size(); ++bit) {
+            _slotNames.push_back(common::text("items.slot." + std::to_string(cheats_tools::items::FIRST_BIPED_SLOT + static_cast<int>(bit))));
+            _slotCounts.push_back(std::to_string(counts[bit]));
+            if (counts[bit] > 0 || bit + 1 == _slot) {
+                _slotPlaces.push_back(bit + 1);
+            }
+        }
+    }
+
+    /**
+     * What stands above the items: the heading, what the filters choose, "Fallout4.esm · Armor · 47 Eyes"; From and
+     * Type, and Slot while armor is chosen, each the options of its places with their counts; Each of the n listed; and
+     * the Options' switches, on as the index lists, each set for the session through the host, never saved.
      */
     ui::FilterLead ItemBrowserView::lead(const ItemIndex& index)
     {
         std::string typeName = _filter < _filterNames.size() ? _filterNames[_filter] : std::string();
         typeName.erase(0, typeName.find_first_not_of(' '));
-        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _source < _sourceNames.size() ? _sourceNames[_source] : std::string(), typeName), .listed = _shown.size() };
+        auto heading = std::format("{} \xC2\xB7 {}", _source < _sourceNames.size() ? _sourceNames[_source] : std::string(), typeName);
+        if (_slot != 0 && _slot < _slotNames.size()) {
+            heading += std::format(" \xC2\xB7 {}", _slotNames[_slot]);
+        }
+        ui::FilterLead lead{ .heading = std::move(heading), .listed = _shown.size() };
         const auto fromCount = index.count(_source, 0);
         lead.choices.push_back(ui::placedChoice(FROM_KEY,
             _source,
@@ -273,6 +332,16 @@ namespace cheats_tools::areas::items
             [this](const std::size_t place) {
                 _filter = place;
             }));
+        if (!_slotPlaces.empty()) {
+            const auto slotCount = _slot < _slotCounts.size() ? std::stoull(_slotCounts[_slot]) : 0ull;
+            lead.choices.push_back(ui::placedChoice(SLOT_KEY,
+                _slot,
+                { .places = _slotPlaces, .names = _slotNames, .counts = _slotCounts, .leads = _slotLeads, .ruleAfter = 0 },
+                common::pluralText("items.slot.help", slotCount, slotCount),
+                [this](const std::size_t place) {
+                    _slot = place;
+                }));
+        }
         lead.ownRow = [this, &index](const ImVec2& pos) {
             return drawEach(index, pos);
         };
@@ -303,6 +372,7 @@ namespace cheats_tools::areas::items
             .params = { { "source", sourceId },
                 { "type", index.filterId(_filter) },
                 { "query", _browser.query().text() },
+                { "slot", _slot == 0 ? 0 : cheats_tools::items::FIRST_BIPED_SLOT + static_cast<int>(_slot) - 1 },
                 { actions::COUNT_PARAM, EACH_STOPS[(std::min)(_eachStop, EACH_STOPS.size() - 1)] } } };
         const auto drawn = ui::drawActionRow(pos,
             { .key = EACH_KEY,

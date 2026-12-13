@@ -38,6 +38,10 @@ namespace cheats_tools::items
         return ITEM_TYPE_IDS[static_cast<std::size_t>(type)];
     }
 
+    // an armor's biped slots, 30 to 61, as the bits of ItemEntry::slots, bit 0 the first
+    inline constexpr std::size_t BIPED_SLOTS = 32;
+    inline constexpr int FIRST_BIPED_SLOT = 30;
+
     /**
      * A plugin of the load order: its file name, whether it is a light plugin, and its index in the load order, the
      * high byte of its forms' IDs, or the light plugin's own index for one.
@@ -180,7 +184,8 @@ namespace cheats_tools::items
         [[nodiscard]] std::uint32_t localId(const ItemEntry& entry) const;
         [[nodiscard]] bool isIn(const ItemEntry& entry, std::size_t source, std::size_t filter) const;
         [[nodiscard]] std::size_t count(std::size_t source, std::size_t filter) const;
-        [[nodiscard]] std::vector<std::size_t> find(std::size_t source, std::size_t filter, const search::SearchQuery& query) const;
+        [[nodiscard]] std::vector<std::size_t> find(std::size_t source, std::size_t filter, const search::SearchQuery& query, std::optional<std::size_t> slot = std::nullopt) const;
+        [[nodiscard]] std::array<std::size_t, BIPED_SLOTS> slotCounts(std::size_t source, std::size_t filter) const;
         [[nodiscard]] std::vector<std::size_t> everyItem(std::size_t filter) const;
         [[nodiscard]] std::size_t sameNameCount(std::size_t place, std::size_t source, std::size_t filter) const;
         [[nodiscard]] std::optional<std::size_t> findForm(std::string_view plugin, std::uint32_t localId) const;

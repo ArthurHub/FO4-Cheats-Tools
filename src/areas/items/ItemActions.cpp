@@ -79,7 +79,8 @@ namespace
     }
 
     /**
-     * What Add each adds, by its type or group, its source and its query: "Each of Weapons from Fallout4.esm, “pipe”".
+     * What Add each adds, by its type or group, its source, its slot and its query: "Each of Armor from Fallout4.esm,
+     * 47 Eyes, “glasses”".
      */
     std::string describeEach(const Params& params)
     {
@@ -89,13 +90,17 @@ namespace
         const auto typeKey = (typeId.find('.') != std::string::npos ? "items.group." : "items.type.") + typeId;
         auto text = typeId == "all" ? common::formatText("favorites.describe.eachAll", source)
                                     : common::formatText("favorites.describe.each", common::Texts::get().has(typeKey) ? common::text(typeKey) : typeId, source);
+        if (const auto slot = params.getInt("slot"); slot != 0) {
+            text = common::formatText("favorites.describe.slot", text, common::text("items.slot." + std::to_string(slot)));
+        }
         const auto& query = params.getString("query");
         return query.empty() ? text : common::formatText("favorites.describe.query", text, query);
     }
 
     /**
-     * Adds an amount of every item the item browser lists for a source, a type and a query, as its Each of the n listed
-     * row does, a weapon with its ammo as Add gives it. Refused for nothing listed and for more than MAX_ADD_EACH.
+     * Adds an amount of every item the item browser lists for a source, a type, a slot (0 for any, else 30 to 61) and a
+     * query, as its Each of the n listed row does, a weapon with its ammo as Add gives it. Refused for nothing listed
+     * and for more than MAX_ADD_EACH.
      */
     ActionResult addEach(const Params& params)
     {
@@ -114,7 +119,13 @@ namespace
         if (!source || !filter) {
             return ActionResult::refused(common::formatText("items.each.unknown", params.getString("source"), params.getString("type")));
         }
-        const auto listed = index->find(*source, *filter, cheats_tools::search::SearchQuery(params.getString("query")));
+        const int slot = params.getInt("slot");
+        const auto firstSlot = cheats_tools::items::FIRST_BIPED_SLOT;
+        if (slot != 0 && (slot < firstSlot || slot >= firstSlot + static_cast<int>(cheats_tools::items::BIPED_SLOTS))) {
+            return ActionResult::refused(common::formatText("items.each.badSlot", slot));
+        }
+        const auto slotBit = slot == 0 ? std::nullopt : std::optional(static_cast<std::size_t>(slot - firstSlot));
+        const auto listed = index->find(*source, *filter, cheats_tools::search::SearchQuery(params.getString("query")), slotBit);
         if (listed.empty()) {
             return ActionResult::refused(common::text("items.each.none"));
         }
@@ -152,6 +163,7 @@ namespace cheats_tools::areas::items
             .params = { { .name = "source", .type = ParamType::String, .defaultValue = std::string("all") },
                 { .name = "type", .type = ParamType::String, .defaultValue = std::string("all") },
                 { .name = "query", .type = ParamType::String, .defaultValue = std::string() },
+                { .name = "slot", .type = ParamType::Int, .defaultValue = 0 },
                 { .name = "count", .type = ParamType::Int, .defaultValue = 1 } },
             .run = addEach,
             .describe = describeEach });

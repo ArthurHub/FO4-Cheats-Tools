@@ -70,7 +70,7 @@ namespace
                         }
                         CHECK(actionId == areas::items::ADD_EACH);
                         addedEach.push_back(std::get<std::string>(params.at("source")) + "|" + std::get<std::string>(params.at("type")) + "|" +
-                                            std::get<std::string>(params.at("query")) + "|" + std::to_string(count));
+                                            std::get<std::string>(params.at("query")) + "|" + std::to_string(std::get<int>(params.at("slot"))) + "|" + std::to_string(count));
                         onResult(actions::ActionResult::done("Added each."));
                     },
                 .setOption =
@@ -291,7 +291,36 @@ TEST_CASE("ItemBrowserView: Each of the n listed adds the amount of every listed
         drawFrame(setup.panel, at, pressed);
     }
 
-    CHECK(setup.addedEach == std::vector<std::string>{ "all|weapons|rifle|1" });
+    CHECK(setup.addedEach == std::vector<std::string>{ "all|weapons|rifle|0|1" });
+}
+
+TEST_CASE("ItemBrowserView: the Slot list shows while armor is chosen, keeps the armor worn in the slot, and Add each takes it")
+{
+    TestSetup setup(armorIndex());
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+    CHECK_FALSE(test_panel::targetAt(ROW, "items.slot"));
+
+    setup.view->setFilter(*setup.index.filterById("armor"));
+    drawFrames(setup.panel, 2);
+    REQUIRE(test_panel::targetAt(ROW, "items.slot"));
+
+    // slot 30, the hat's
+    setup.view->setSlot(1);
+    drawFrames(setup.panel, 2);
+    CHECK(setup.shownNames() == std::vector<std::string>{ "Baseball Cap" });
+
+    const auto at = addButtonOf("items.each");
+    for (const bool pressed : { false, false, true, false, false }) {
+        drawFrame(setup.panel, at, pressed);
+    }
+    CHECK(setup.addedEach == std::vector<std::string>{ "all|armor||30|1" });
+
+    // a type that is not armor has no slot
+    setup.view->setFilter(*setup.index.filterById("weapons"));
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->slot() == 0);
+    CHECK_FALSE(test_panel::targetAt(ROW, "items.slot"));
 }
 
 TEST_CASE("ItemBrowserView: a press on a row's favorite star adds nothing")
@@ -347,6 +376,9 @@ TEST_CASE("ItemBrowserView: with a type chosen, an armor group has a section of 
     TestSetup setup(armorIndex());
     setup.panel.openPage(0, 0);
     setup.view->setFilter(*setup.index.filterById("armor"));
+    drawFrames(setup.panel, 2);
+    // the filters folded, as the Slot row under Type takes the room the sections need
+    test_panel::pressTarget(setup.panel, ROW, "items.filters");
     drawFrames(setup.panel, 2);
 
     CHECK(test_panel::targetAt(ROW, "section:armor.apparel"));
