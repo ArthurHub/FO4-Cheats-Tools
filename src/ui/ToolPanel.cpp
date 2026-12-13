@@ -644,12 +644,10 @@ namespace cheats_tools::ui
                     [&](const ActionRowDrawn&) {
                         return whyNot.empty() ? optionalText(key + ".help") : whyNot;
                     });
-                // the help line tells nothing of a row that is disabled, but its star's
-                const bool toldOf = row.onStar || ImGui::IsItemHovered();
                 if (row.pressed && whyNot.empty()) {
                     runRow(action->id, hasAmount ? actions::ParamValues{ { actions::COUNT_PARAM, *row.pressed } } : actions::ParamValues{});
                 }
-                if (row.pointed && toldOf) {
+                if (row.pointed) {
                     drawn.pointed = row.pointed;
                 }
             }

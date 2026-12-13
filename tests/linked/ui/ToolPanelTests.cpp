@@ -203,6 +203,30 @@ TEST_CASE("ToolPanel: a search shows the rows it found in a folded section, and 
     CHECK_FALSE(targetAt(ROW, "test.ping"));
 }
 
+TEST_CASE("ToolPanel: an action row its check refuses is disabled, a press does not run it, and the help line says why")
+{
+    TestSetup setup;
+    setup.registry.add({ .id = "test.blockedRun",
+        .actionClass = actions::ActionClass::Persistent,
+        .run =
+            [](const actions::Params&) {
+                FAIL("a disabled row ran");
+                return actions::ActionResult::done("Done.");
+            },
+        .check =
+            [](const actions::Params&) {
+                return std::string("Not now: no game is loaded.");
+            } });
+    setup.panel.setAreas({ { .id = "testing", .pages = { { .id = "blocked", .rows = { { .actionId = "test.blockedRun" } } }, { .id = "other" } } } });
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+
+    pressTarget(setup.panel, ROW, "test.blockedRun");
+    pointAt(setup.panel, ROW, "test.blockedRun");
+
+    CHECK(setup.panel.helpLine().text().find("Not now: no game is loaded.") != std::string::npos);
+}
+
 TEST_CASE("ToolPanel: a switch its check refuses is disabled, a press does not run it, and the help line says why")
 {
     TestSetup setup;
