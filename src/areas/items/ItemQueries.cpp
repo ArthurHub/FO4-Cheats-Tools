@@ -45,6 +45,7 @@ namespace cheats_tools::areas::items
         const auto limit = tool::limitArg(args, MAX_ITEMS);
         const bool withKeywords = tool::flagArg(args, "keywords");
         const bool withSlots = tool::flagArg(args, "slots");
+        const bool withStats = tool::flagArg(args, "stats");
 
         const auto found = index->find(*source, *filter, search::SearchQuery(tool::textArg(args, "query", "")));
         auto list = json::array();
@@ -69,6 +70,9 @@ namespace cheats_tools::areas::items
                 const auto armor = host.armor(entry.formId);
                 item["slots"] = armor.slots;
                 item["race"] = armor.race;
+            }
+            if (withStats && host.stats) {
+                item["stats"] = host.stats(entry.formId);
             }
             list.push_back(std::move(item));
         }

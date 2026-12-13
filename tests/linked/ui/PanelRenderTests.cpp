@@ -97,6 +97,25 @@ namespace
                     [](std::uint32_t) {
                         return 0;
                     },
+                // the Combat Rifle's and the Laser Musket's, as the game reads their records
+                .stats = [](const std::uint32_t formId) -> std::optional<items::ItemStats> {
+                    if (formId == 0x000DF42E) {
+                        return items::ItemStats{ .damage = 33,
+                            .ammo = ".45 Round",
+                            .weight = 7.0f,
+                            .value = 75,
+                            .mods = { "Standard Receiver", "Short Stock", "Short Barrel", "Standard Magazine", "Standard Sights", "No Muzzle" } };
+                    }
+                    if (formId == 0x0001DACF) {
+                        return items::ItemStats{ .damage = 0,
+                            .damages = { { .type = "energy", .amount = 30 } },
+                            .ammo = "Fusion Cell",
+                            .weight = 8.0f,
+                            .value = 40,
+                            .mods = { "Range offset for Shotguns", "Standard Capacitor", "Short Stock", "Extended Short Barrel", "Standard Sights", "No Muzzle" } };
+                    }
+                    return std::nullopt;
+                },
                 .run =
                     [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler& onResult) {
                         onResult(actions::ActionResult::done("Added 1 10mm Pistol, with 60 10mm Round. You have 1."));
@@ -119,6 +138,15 @@ TEST_CASE("Panel render: Items » Browser, the ray on a row", "[.render]")
         test_panel::drawFrame(setup.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("items-browser"));
+}
+
+TEST_CASE("Panel render: Items » Browser, the ray on an energy weapon whose stats fill the help line", "[.render]")
+{
+    BrowserSetup setup;
+    setup.view->setFilter(*setup.index.filterById("weapons.energy"));
+    test_panel::drawFrames(setup.panel, 3);
+    test_panel::pointAt(setup.panel, "row", "Fallout4.esm:0x1DACF");
+    WARN("Saved " << test_render::saveRender("items-browser-stats"));
 }
 
 TEST_CASE("Panel render: the title bar with Settings, the ray on it", "[.render]")

@@ -1,5 +1,7 @@
 #include "ItemsModule.h"
 
+#include <format>
+
 #include "BulkActions.h"
 #include "Config.h"
 #include "ItemActions.h"
@@ -13,8 +15,40 @@
 #include "PowerArmorQueries.h"
 #include "PowerArmorView.h"
 #include "RemoveAll.h"
+#include "StatsReader.h"
 #include "areas/GameForms.h"
 #include "tool/DevBenchTool.h"
+
+namespace
+{
+    /**
+     * An item's stats as the items query answers them: what the help line says of it, and its damage types raw.
+     */
+    nlohmann::json statsJson(const RE::TESForm& form)
+    {
+        const auto stats = cheats_tools::areas::items::readItemStats(form);
+        auto typed = [](const std::vector<cheats_tools::items::TypedAmount>& amounts) {
+            auto list = nlohmann::json::array();
+            for (const auto& [type, amount] : amounts) {
+                list.push_back({ { "type", type }, { "amount", amount } });
+            }
+            return list;
+        };
+        auto raw = nlohmann::json::array();
+        for (const auto& fact : cheats_tools::areas::items::damageTypeFacts(form)) {
+            raw.push_back({ { "formId", std::format("{:08X}", fact.formId) }, { "resistance", fact.resistance }, { "id", fact.id }, { "amount", fact.amount } });
+        }
+        return { { "damage", stats.damage ? nlohmann::json(*stats.damage) : nlohmann::json(nullptr) },
+            { "damages", typed(stats.damages) },
+            { "ammo", stats.ammo },
+            { "armorRating", stats.armorRating ? nlohmann::json(*stats.armorRating) : nlohmann::json(nullptr) },
+            { "resistances", typed(stats.resistances) },
+            { "weight", stats.weight },
+            { "value", stats.value },
+            { "mods", stats.mods },
+            { "damageTypes", std::move(raw) } };
+    }
+}
 
 namespace cheats_tools::areas::items
 {
@@ -38,6 +72,10 @@ namespace cheats_tools::areas::items
                 [](const std::uint32_t formId) {
                     return inventoryCount(formId);
                 },
+            .stats = [](const std::uint32_t formId) -> std::optional<cheats_tools::items::ItemStats> {
+                const auto form = RE::TESForm::GetFormByID(formId);
+                return form ? std::optional(readItemStats(*form)) : std::nullopt;
+            },
             .run =
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
@@ -144,6 +182,11 @@ namespace cheats_tools::areas::items
                     const auto form = RE::TESForm::GetFormByID(formId);
                     return form ? ArmorFacts{ .slots = bipedSlots(*form), .race = armorRace(*form) } : ArmorFacts();
                 },
+            .stats =
+                [](const std::uint32_t formId) {
+                    const auto form = RE::TESForm::GetFormByID(formId);
+                    return form ? statsJson(*form) : nlohmann::json();
+                },
             .inventory =
                 [] {
                     return playerStacks();
@@ -152,7 +195,7 @@ namespace cheats_tools::areas::items
             .summary = "items finds the load order's items, to add one with run items.add",
             .description = "the load order's items, as the item browser lists them (read on the first call): those of a source and a type that a "
                            "query finds, in name order. Answers total (how many match) and items, each its name, plugin and localId (the form "
-                           "items.add takes), type, groups, and have (how many the player has)",
+                           "items.add takes), type, groups, and have (how many the player has); with stats, each its stats as the browser's help line has them",
             .arguments = { { "query",
                                { { "type", "string" },
                                    { "description",
@@ -164,7 +207,12 @@ namespace cheats_tools::areas::items
                         { "description", "items: all (the default), a type (weapons, armor, ammo, aid, books, misc, keys) or a group (weapons.energy, aid.chems, ...)" } } },
                 { "limit", { { "type", "integer" }, { "description", "items: the most to list, 50 by default, up to 500" } } },
                 { "keywords", { { "type", "boolean" }, { "description", "items: true adds each item's keywords' editor IDs" } } },
-                { "slots", { { "type", "boolean" }, { "description", "items: true adds each armor's biped slots (30 to 61) and race (its name and form ID)" } } } },
+                { "slots", { { "type", "boolean" }, { "description", "items: true adds each armor's biped slots (30 to 61) and race (its name and form ID)" } } },
+                { "stats",
+                    { { "type", "boolean" },
+                        { "description",
+                            "items: true adds each item's stats as the browser's help line has them, from its record: damage, damages, ammo, armorRating, "
+                            "resistances, weight, value and mods (its default template's), and damageTypes (each its formId, resistance, id and amount)" } } } },
             .handler = [host](const nlohmann::json& args) {
                 return itemsQuery(host, args);
             } });

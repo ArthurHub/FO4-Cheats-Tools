@@ -23,7 +23,6 @@ Not planned yet: a ticket gets its "done when" when it is picked up.
 | Ticket | Holds | Blocked by |
 | --- | --- | --- |
 | [player-extras](player-extras/spec.md) | Status effects |  |
-| [item-browser-extras](item-browser-extras/spec.md) | Browser filters, item preview |  |
 | [weapon-armor-inspectors](weapon-armor-inspectors/spec.md) | The held weapon and a chosen armor, edited live; condition |  |
 | [world-extras](world-extras/spec.md) | Reset a cell |  |
 | [settings-editors](settings-editors/spec.md) | Globals, game settings, INI settings |  |

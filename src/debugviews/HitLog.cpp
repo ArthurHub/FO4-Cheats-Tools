@@ -63,7 +63,7 @@ namespace cheats_tools::debugviews
     }
 
     /**
-     * A damage type's id, as its text's key ends (`debug.damageType.energy`): its editor ID without the "dt" the game's
+     * A damage type's id, as its text's key ends (`damageType.energy`): its editor ID without the "dt" the game's
      * own start with, its first letter lower case ("dtRadiationExposure" is "radiationExposure").
      */
     std::string damageTypeId(const std::string_view editorId)

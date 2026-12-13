@@ -201,8 +201,8 @@ $debug.hit.physical	{} physical
 $debug.hit.typed	{} {}
 $debug.hit.typedNone	typed
 $debug.hit.and	and {}
-$debug.damageType.energy	energy
-$debug.damageType.radiationExposure	radiation
+$damageType.energy	energy
+$damageType.radiationExposure	radiation
 $debug.hit.limbDamage	limb {}
 $debug.hit.criticalMult	crit ×{}
 $debug.hit.sneakMult	sneak ×{}
@@ -378,6 +378,14 @@ $items.row.none	None in the inventory
 $items.row.have	{} in the inventory
 $items.row.sameName.one	{} more item shares this name (disable in config).
 $items.row.sameName.other	{} more items share this name (disable in config).
+$items.stats.damage	Damage {}.
+$items.stats.armor	Armor rating {}.
+$items.stats.typed	{} {}
+$items.stats.physical	{} physical
+$items.stats.list	{}, {}
+$items.stats.ammo	Ammo: {}.
+$items.stats.weightValue	Weight {}, value {}.
+$items.stats.mods	Comes with {}.
 $items.notReadYet	The items are read once a game is loaded.
 $items.nothingHere	This plugin has no items of this type.
 $items.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.

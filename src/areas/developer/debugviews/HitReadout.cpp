@@ -375,7 +375,7 @@ namespace cheats_tools::areas::developer::debugviews
         }
         std::string types;
         for (const auto& type : hit.damageTypes) {
-            const auto key = "debug.damageType." + damageTypeId(type);
+            const auto key = "damageType." + damageTypeId(type);
             const auto name = common::Texts::get().has(key) ? common::text(key) : type;
             types += types.empty() ? name : " " + common::formatText("debug.hit.and", name);
         }

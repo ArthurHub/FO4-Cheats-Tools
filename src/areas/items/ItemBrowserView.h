@@ -13,6 +13,7 @@
 #include "actions/Action.h"
 #include "items/ItemIndex.h"
 #include "items/ItemParts.h"
+#include "items/ItemStats.h"
 #include "ui/ActionRows.h"
 #include "ui/FilteredList.h"
 #include "ui/PageView.h"
@@ -40,6 +41,8 @@ namespace cheats_tools::areas::items
         std::function<const cheats_tools::items::ItemIndex*()> index;
         // how many of an item, by its form ID, the player has
         std::function<int(std::uint32_t formId)> inventoryCount;
+        // what the help line says of an item, from its record, by its form ID; none for a form the game lacks
+        std::function<std::optional<cheats_tools::items::ItemStats>(std::uint32_t formId)> stats;
         // runs a row's action with its params as a press does (the panel's runRow), giving the row its result
         ui::RowRunner run;
         // sets an option for the session, over the config's and never saved; the index lists by it from its next ask

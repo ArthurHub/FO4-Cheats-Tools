@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -60,6 +61,20 @@ namespace
                     [](std::uint32_t) {
                         return 2;
                     },
+                .stats = [](const std::uint32_t formId) -> std::optional<items::ItemStats> {
+                    if (formId == 0x0004F46A) {
+                        return items::ItemStats{ .damage = 33, .damages = { { .type = "energy", .amount = 10 } }, .ammo = ".308 Round", .weight = 9.6f, .value = 55 };
+                    }
+                    if (formId == 0x01000800) {
+                        return items::ItemStats{ .damage = 0,
+                            .damages = { { .type = "cryo", .amount = 30 } },
+                            .ammo = "Fusion Cell",
+                            .weight = 8.0f,
+                            .value = 40,
+                            .mods = { "Long Barrel", "Standard Sights" } };
+                    }
+                    return std::nullopt;
+                },
                 .run =
                     [this](const std::string& actionId, const actions::ParamValues& params, const ui::RowResultHandler& onResult) {
                         const auto count = std::get<int>(params.at("count"));
@@ -244,6 +259,20 @@ TEST_CASE("ItemBrowserView: a press on Add adds the slider's amount of the item"
     REQUIRE(setup.added.size() == 1);
     CHECK(setup.added[0].first == actions::FormRef{ .plugin = "MyMod.esp", .localId = 0x800 });
     CHECK(setup.added[0].second == 1);
+}
+
+TEST_CASE("ItemBrowserView: the help line says the item's stats, then its count and plugin, then the mods it comes with, if any")
+{
+    TestSetup setup;
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+
+    test_panel::pointAt(setup.panel, ROW, "Fallout4.esm:0x4F46A");
+    CHECK(setup.panel.helpLine().text().find("Damage 33 physical, 10 energy. Ammo: .308 Round. Weight 9.6, value 55. 2 in the inventory. From Fallout4.esm.") != std::string::npos);
+    CHECK(setup.panel.helpLine().text().find(common::text("items.stats.mods").substr(0, 10)) == std::string::npos);
+    test_panel::pointAt(setup.panel, ROW, "MyMod.esp:0x800");
+    CHECK(setup.panel.helpLine().text().find("Damage 30 cryo. Ammo: Fusion Cell. Weight 8, value 40. 2 in the inventory. From MyMod.esp. Comes with Long Barrel, "
+                                             "Standard Sights.") != std::string::npos);
 }
 
 TEST_CASE("ItemBrowserView: a long press on Add types an exact amount, and adds nothing as it is let go")

@@ -34,6 +34,8 @@ namespace cheats_tools::areas::items
         std::function<std::vector<std::string>(std::uint32_t)> keywords;
         // an armor's biped slots and race, by its form ID
         std::function<ArmorFacts(std::uint32_t)> armor;
+        // what the help line says of an item, from its record, and its damage types as the game has them, by its form ID
+        std::function<nlohmann::json(std::uint32_t)> stats;
         // every stack of the player's inventory, with why Remove every item keeps it
         std::function<std::vector<cheats_tools::items::ListedStack>()> inventory;
     };
