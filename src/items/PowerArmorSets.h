@@ -60,6 +60,7 @@ namespace cheats_tools::items
     };
 
     std::string_view powerArmorSlotId(PowerArmorSlot slot);
+    std::optional<PowerArmorSlot> powerArmorSlotOfKeyword(std::string_view keyword);
     std::string powerArmorFamilyName(std::string_view id);
 
     /**

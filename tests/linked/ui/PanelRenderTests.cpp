@@ -945,6 +945,62 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
     WARN("Saved " << test_render::saveRender("world-difficulty"));
 }
 
+TEST_CASE("Panel render: Player » Character's condition, Repair power armor out of power armor, the ray on it", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto addValue = [&](const char* id, actions::ValueSpec spec) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Persistent,
+            .params = { { .name = "value", .type = actions::ParamType::Float } },
+            .run =
+                [](const actions::Params&) {
+                    return actions::ActionResult::done("Set.");
+                },
+            .readValue =
+                [spec] {
+                    return std::optional(spec);
+                } });
+    };
+    addValue("player.health", { .value = 185.0f, .min = 1.0f, .max = 245.0f, .detail = "185 of 245" });
+    addValue("player.ap", { .value = 110.0f, .max = 130.0f, .detail = "110 of 130" });
+    addValue("player.radiation", { .value = 62.0f, .max = 1000.0f });
+    const auto addAction = [&](const char* id, std::string why) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Persistent,
+            .run =
+                [](const actions::Params&) {
+                    return actions::ActionResult::done("Done.");
+                },
+            .check =
+                [why](const actions::Params&) {
+                    return why;
+                } });
+    };
+    addAction("player.restore", "");
+    addAction("player.repairPowerArmor", common::text("player.repairPowerArmor.notWorn"));
+    panel.setAreas({ { .id = "player",
+                         .pages = { { .id = "cheats" },
+                             { .id = "character",
+                                 .rows = { { .actionId = "player.health", .section = "condition" },
+                                     { .actionId = "player.ap", .section = "condition" },
+                                     { .actionId = "player.radiation", .section = "condition" },
+                                     { .actionId = "player.restore", .section = "condition" },
+                                     { .actionId = "player.repairPowerArmor", .section = "condition" } } } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 1);
+    test_panel::drawFrames(panel, 3);
+    const auto at = test_panel::targetAt("row", "player.repairPowerArmor");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("player-character-repair"));
+}
+
 TEST_CASE("Panel render: World » Time, the game at 25% speed, the ray on it, then the front page listing it", "[.render]")
 {
     test_panel::PanelContext context;

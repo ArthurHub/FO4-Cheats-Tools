@@ -723,6 +723,9 @@ $action.player.radiation.help	The rads you have taken. Rads lower your maximum h
 $action.player.restore	Health, AP and radiation
 $action.player.restore.button	Restore
 $action.player.restore.help	Takes radiation to 0, then fills health and action points and heals every crippled limb, as the console's resethealth.
+$action.player.repairPowerArmor	Power armor
+$action.player.repairPowerArmor.button	Repair
+$action.player.repairPowerArmor.help	Brings every piece of the power armor you wear back to full condition, broken ones too, as a power armor station would. It stays in the save.
 $action.player.pacifyChance	Pacify chance
 $action.player.pacifyChance.help	The chance that an enemy you hold up gives in. The game saves it.
 $action.player.strangerChance	Mysterious Stranger chance
@@ -773,6 +776,10 @@ $player.hook.unavailable	Not available: the hook on perk entry points did not ho
 $player.value.set	{} set to {}.
 $player.value.range	Not changed: {} is {} to {}.
 $player.restore.done	Health, action points and radiation restored, and every limb healed.
+$player.repairPowerArmor.done.one	Repaired {} piece of your power armor.
+$player.repairPowerArmor.done.other	Repaired {} pieces of your power armor.
+$player.repairPowerArmor.full	Your power armor is already in full condition.
+$player.repairPowerArmor.notWorn	Not available: you are not in power armor.
 $player.special.capped	Up to 11 while SPECIAL up to 11 is on in the mod's settings.
 $player.special.uncapped	Up to 99: SPECIAL up to 11 is off in the mod's settings.
 $player.value.ofMax	{:.0f} of {:.0f}.

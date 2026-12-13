@@ -76,6 +76,7 @@ namespace cheats_tools::areas::player
             ui::PageRow{ .actionId = AP, .section = "condition" },
             ui::PageRow{ .actionId = RADIATION, .section = "condition" },
             { .actionId = RESTORE, .section = "condition" },
+            { .actionId = REPAIR_POWER_ARMOR, .section = "condition" },
             ui::PageRow{ .actionId = CARRY_WEIGHT_BONUS, .section = "movement" },
             ui::PageRow{ .actionId = SPEED, .section = "movement" },
             ui::PageRow{ .actionId = ANIMATION_SPEED, .section = "movement" },
@@ -140,7 +141,8 @@ namespace cheats_tools::areas::player
                            "base), carryWeight (total, bonus, baseSetting), speedMult and animationMult, jumpHeight and fallHeight (their game settings), chances "
                            "(pacify and stranger: their globals' raw values, pacify a percent, stranger a fraction), "
                            "special (each stat), level, xp, perkPoints, survival, magnitudes (the hook cheats'), heldSettings (each setting the mod "
-                           "holds and its value from before), powerArmor (worn, charge and chargeMax: the PowerArmorBattery actor value, keywordOn: the "
+                           "holds and its value from before), powerArmor (worn, charge and chargeMax: the PowerArmorBattery actor value, condition: each piece's condition value, "
+                           "current, permanent and base, and whether a piece is worn in its slot, keywordOn: the "
                            "never-breaks keyword the mod put on the player), gameplay (itemsGiven: the aid items infinite items gave back, "
                            "legendaryGlobals: each global always legendary holds, its value and original, survivalNeedsGlobals: the Survival rules no "
                            "survival needs holds, the same way, lastTerminal: the last terminal instant "

@@ -79,6 +79,16 @@ namespace cheats_tools::items
     }
 
     /**
+     * The slot a keyword names (dn_PowerArmor_LeftArm is the left arm), none for a family's keyword (dn_PowerArmor_T45)
+     * or a keyword of another kind.
+     */
+    std::optional<PowerArmorSlot> powerArmorSlotOfKeyword(const std::string_view keyword)
+    {
+        const auto token = tokenOf(keyword);
+        return token.empty() ? std::nullopt : slotOf(token);
+    }
+
+    /**
      * A family's name from its id, a hyphen between a letter and the digit after it: T45 is "T-45", X01 "X-01",
      * Raider "Raider".
      */
