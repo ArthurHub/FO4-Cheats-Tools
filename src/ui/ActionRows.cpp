@@ -147,6 +147,118 @@ namespace cheats_tools::ui
     }
 
     /**
+     * Keeps a row's new result, unread. A list that keeps the last result only drops the other rows'.
+     */
+    void RowResults::set(const std::string_view key, actions::ActionResult result)
+    {
+        if (_keeps == Keeps::Last) {
+            std::erase_if(_results, [&](const auto& kept) {
+                return kept.first != key;
+            });
+        }
+        const auto found = _results.find(key);
+        (found == _results.end() ? _results.emplace(std::string(key), RowResult{}).first : found)->second.set(std::move(result));
+    }
+
+    /**
+     * What a run gives its results to, for the row of the key: each is kept as `set` keeps it. The list must outlive
+     * the run, as a pending run's last result comes later.
+     */
+    RowResultHandler RowResults::keeper(std::string key)
+    {
+        return [this, key = std::move(key)](const actions::ActionResult& result) {
+            set(key, result);
+        };
+    }
+
+    /**
+     * The mark after a row's name: its result's, None where it has none or its info mark is read.
+     */
+    controls::Mark RowResults::mark(const std::string_view key) const
+    {
+        const auto found = _results.find(key);
+        return found == _results.end() ? controls::Mark::None : found->second.mark();
+    }
+
+    /**
+     * The result a row keeps; null where it has none.
+     */
+    const actions::ActionResult* RowResults::result(const std::string_view key) const
+    {
+        const auto found = _results.find(key);
+        return found == _results.end() || !found->second.result ? nullptr : &*found->second.result;
+    }
+
+    /**
+     * Follows the ray over a row in a frame, so its info mark is read as the ray leaves it.
+     */
+    void RowResults::follow(const std::string_view key, const bool hovered)
+    {
+        if (const auto found = _results.find(key); found != _results.end()) {
+            found->second.follow(hovered);
+        }
+    }
+
+    /**
+     * Puts a row's result, where it has one, in what the help line tells of it.
+     */
+    void RowResults::tell(const std::string_view key, PointedRow& row) const
+    {
+        if (const auto found = _results.find(key); found != _results.end()) {
+            found->second.tell(row);
+        }
+    }
+
+    /**
+     * Drops a row's result, as a value row's once its change is done and the row shows it.
+     */
+    void RowResults::drop(const std::string_view key)
+    {
+        if (const auto found = _results.find(key); found != _results.end()) {
+            _results.erase(found);
+        }
+    }
+
+    /**
+     * An action row with its list's results: the row's mark is its result's, read as the ray leaves the row, and what
+     * the help line tells is returned with what was drawn: the star's line while the ray is on its star, else the
+     * row's name, its help, asked only then, and its result. The caller runs the press, and gives the run the
+     * results' `keeper` of the row's key.
+     */
+    KeptRowDrawn drawActionRow(const ImVec2& pos, ActionRowSpec spec, std::size_t& stop, RowResults& results, const RowHelp& help)
+    {
+        spec.mark = results.mark(spec.key);
+        KeptRowDrawn drawn{ drawActionRow(pos, spec, stop) };
+        results.follow(spec.key, drawn.hovered);
+        if (drawn.onStar) {
+            drawn.pointed = favoritePointed();
+        } else if (drawn.hovered) {
+            PointedRow pointed{ .text = std::string(spec.label), .help = help ? help(drawn) : std::string() };
+            results.tell(spec.key, pointed);
+            drawn.pointed = std::move(pointed);
+        }
+        return drawn;
+    }
+
+    /**
+     * A switch row with its list's results, as the action row with them: its mark, and what the help line tells of it.
+     */
+    KeptSwitchDrawn drawSwitchRow(SwitchRow row, RowResults& results, const SwitchHelp& help)
+    {
+        row.mark = results.mark(row.key);
+        KeptSwitchDrawn drawn{ drawSwitchRow(row) };
+        results.follow(row.key, drawn.hovered);
+        if (drawn.onStar) {
+            drawn.pointed = favoritePointed();
+        } else if (drawn.hovered) {
+            PointedRow pointed{ .text = std::string(row.name), .help = help ? help() : std::string() };
+            results.tell(row.key, pointed);
+            drawn.pointed = std::move(pointed);
+        }
+        return drawn;
+    }
+
+    /**
      * An action row at a place, as the design system's ActionRow: the framework's `labelledAction` (the amount control
      * or a plain button in the value box's place, a long press typing an exact amount where asked, the amber dot while
      * changed, a tag after its name, a second button) with the favorite star in its slot, which keeps what the row runs

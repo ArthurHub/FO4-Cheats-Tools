@@ -51,6 +51,6 @@ namespace cheats_tools::areas::developer::debugviews
 
     private:
         DamageHost _host;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

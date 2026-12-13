@@ -38,13 +38,6 @@ namespace cheats_tools::ui
         std::function<void(float width)> areaListResized;
     };
 
-    // what a row does with a result of its action: the run's, the confirmed run's, and a pending run's last
-    using RowResultHandler = std::function<void(const actions::ActionResult&)>;
-
-    // how a view runs a row's action: by id with its params, as the panel's runRow or runValue does, the result given
-    // to the handler
-    using RowRunner = std::function<void(const std::string& actionId, const actions::ParamValues& params, RowResultHandler onResult)>;
-
     /**
      * The confirmation the panel asks before a destructive action: the action, the params a row runs it with, and what
      * its row does with the result.
@@ -200,7 +193,6 @@ namespace cheats_tools::ui
         void runNow(const std::string& actionId, const actions::ParamValues& params, const RowResultHandler& onResult);
         void updateSearch();
         [[nodiscard]] const search::PageFound* shownPageFound() const;
-        PointedRow pointedRow(const std::string& name, const std::string& help, const std::string& resultKey) const;
         void keepResult(const std::string& key, const std::string& name, actions::ActionResult result);
         void rememberResult(const std::string& key, const std::string& name, actions::ActionResult result);
         std::size_t onCount(const Page& page) const;
@@ -222,7 +214,7 @@ namespace cheats_tools::ui
 
         // the result of each row's action by the row's key, until the row runs again or the page is left, and the last
         // result of the session, which the help line tells while the ray is off the rows
-        std::map<std::string, RowResult> _rowResults;
+        RowResults _rowResults{ RowResults::Keeps::Each };
 
         // the amount each action row with stops has picked, by its action's id
         std::map<std::string, std::size_t> _rowStops;

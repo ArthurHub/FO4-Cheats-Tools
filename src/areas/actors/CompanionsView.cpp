@@ -123,15 +123,14 @@ namespace cheats_tools::areas::actors
             const auto name = common::text("action." + actionId);
             const bool on = companion && _host.cheatOn && _host.cheatOn(actionId, actor);
             const ui::RowFavorite favorite{ .action = actionId };
-            const auto row = ui::drawSwitchRow(
-                { .name = name, .on = on, .mark = _resultKey == actionId ? _result.mark() : controls::Mark::None, .disabled = !companion, .key = actionId, .favorite = &favorite });
+            const auto row = ui::drawSwitchRow({ .name = name, .on = on, .disabled = !companion, .key = actionId, .favorite = &favorite }, _results, [&] {
+                return companion ? helpOf(actionId) : common::text("companions.none");
+            });
             if (row.pressed && companion) {
-                run(actionId, actionId, { { "on", !on }, { "actor", actor } });
+                run(actionId, actionId, { { actions::ON_PARAM, !on }, { "actor", actor } });
             }
-            if (row.onStar) {
-                pointed = ui::favoritePointed();
-            } else {
-                follow(actionId, row.hovered, pointed, { .text = name, .help = companion ? helpOf(actionId) : common::text("companions.none") });
+            if (row.pointed) {
+                pointed = row.pointed;
             }
         }
         const auto label = common::text(std::string("action.") + COMPANION_NEXT_AFFINITY);
@@ -146,18 +145,18 @@ namespace cheats_tools::areas::actors
                         return button;
                     },
                 .enabled = companion && companion->canUnlock,
-                .mark = _resultKey == NEXT_AFFINITY_KEY ? _result.mark() : controls::Mark::None,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return companion ? helpOf(COMPANION_NEXT_AFFINITY) + " " + companion->affinity : common::text("companions.none");
+            });
         if (drawn.pressed && companion) {
             run(NEXT_AFFINITY_KEY, COMPANION_NEXT_AFFINITY, { { "actor", actor } });
         }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else {
-            const auto help = companion ? helpOf(COMPANION_NEXT_AFFINITY) + " " + companion->affinity : common::text("companions.none");
-            follow(NEXT_AFFINITY_KEY, drawn.hovered, pointed, { .text = label, .help = help });
+        if (drawn.pointed) {
+            pointed = drawn.pointed;
         }
         if (auto row = drawMakeFriendly(companion)) {
             pointed = std::move(row);
@@ -193,20 +192,20 @@ namespace cheats_tools::areas::actors
                         return button;
                     },
                 .enabled = hostile,
-                .mark = _resultKey == MAKE_FRIENDLY_KEY ? _result.mark() : controls::Mark::None,
                 .tag = hostile ? std::string_view(hostileTag) : std::string_view(),
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return !companion ? common::text("companions.none")
+                       : hostile  ? helpOf(COMPANION_MAKE_FRIENDLY) + crimeFactionHelp(companion->crimeFaction)
+                                  : common::formatText("companions.friendly.notHostile", companion->name);
+            });
         if (drawn.pressed && hostile) {
             run(MAKE_FRIENDLY_KEY, COMPANION_MAKE_FRIENDLY, { { "actor", companion->actor } });
         }
-        std::optional<ui::PointedRow> pointed;
-        const auto help = !companion ? common::text("companions.none")
-                          : hostile  ? helpOf(COMPANION_MAKE_FRIENDLY) + crimeFactionHelp(companion->crimeFaction)
-                                     : common::formatText("companions.friendly.notHostile", companion->name);
-        follow(MAKE_FRIENDLY_KEY, drawn.hovered, pointed, { .text = label, .help = help });
-        return pointed;
+        return drawn.pointed;
     }
 
     /**
@@ -249,14 +248,19 @@ namespace cheats_tools::areas::actors
                             return go;
                         },
                     .enabled = line.why.empty(),
-                    .mark = _resultKey == key ? _result.mark() : controls::Mark::None,
                     .tag = line.hostile   ? std::string_view(hostileTag)
                            : line.withYou ? std::string_view(withYouTag)
                                           : std::string_view(),
                     .secondText = line.hostile ? calmText : bringText,
                     .wholeRow = false,
                     .favorite = &favorite },
-                stop);
+                stop,
+                _results,
+                [&](const ui::ActionRowDrawn&) {
+                    return !line.why.empty() ? line.why
+                           : line.hostile    ? common::formatText("companions.row.hostileHelp", line.actor.plugin) + crimeFactionHelp(line.crimeFaction)
+                                             : common::formatText("companions.row.help", line.actor.plugin);
+                });
             ImGui::PopID();
             if (drawn.pressed) {
                 run(key, ACTOR_GO_TO, params);
@@ -264,14 +268,9 @@ namespace cheats_tools::areas::actors
             if (drawn.second) {
                 run(key, line.hostile ? COMPANION_MAKE_FRIENDLY : ACTOR_BRING, params);
             }
-            if (drawn.onStar) {
-                pointed = ui::favoritePointed();
-                continue;
+            if (drawn.pointed) {
+                pointed = drawn.pointed;
             }
-            const auto help = !line.why.empty() ? line.why
-                              : line.hostile    ? common::formatText("companions.row.hostileHelp", line.actor.plugin) + crimeFactionHelp(line.crimeFaction)
-                                                : common::formatText("companions.row.help", line.actor.plugin);
-            follow(key, drawn.hovered, pointed, { .text = line.name, .help = help });
         }
         return pointed;
     }
@@ -284,26 +283,6 @@ namespace cheats_tools::areas::actors
         if (!_host.run) {
             return;
         }
-        _host.run(actionId, params, [this, key](const actions::ActionResult& result) {
-            _resultKey = key;
-            _result.set(result);
-        });
-    }
-
-    /**
-     * What a drawn row tells the help line: its row, its result where it has the last one.
-     */
-    void CompanionsView::follow(const std::string& key, const bool hovered, std::optional<ui::PointedRow>& pointed, ui::PointedRow row)
-    {
-        if (_resultKey == key) {
-            _result.follow(hovered);
-        }
-        if (!hovered) {
-            return;
-        }
-        if (_resultKey == key) {
-            _result.tell(row);
-        }
-        pointed = std::move(row);
+        _host.run(actionId, params, _results.keeper(key));
     }
 }

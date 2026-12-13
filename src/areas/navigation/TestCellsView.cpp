@@ -116,7 +116,6 @@ namespace cheats_tools::areas::navigation
      */
     std::optional<ui::PointedRow> TestCellsView::drawCell(const std::size_t place)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto& cell = TEST_CELLS[place];
         const std::string editorId(cell.editorId);
         const auto found = search::matchIdentifierRanges(_list.query(), editorId);
@@ -133,29 +132,17 @@ namespace cheats_tools::areas::navigation
                     [](int) {
                         return common::text(std::string("action.") + GO_TEST_CELL);
                     },
-                .mark = _resultCell == place ? _result.mark() : controls::Mark::None,
                 .found = ranges,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
-        if (drawn.pressed) {
-            _host.run(GO_TEST_CELL, favorite.params, [this, place](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultCell = place;
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return common::text(std::format("testCell.{}.help", editorId)) + " " + common::text("testCells.row.help");
             });
+        if (drawn.pressed) {
+            _host.run(GO_TEST_CELL, favorite.params, _results.keeper(editorId));
         }
-        if (_resultCell == place) {
-            _result.follow(drawn.hovered);
-        }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            ui::PointedRow pointedRow{ .text = editorId, .help = common::text(std::format("testCell.{}.help", editorId)) + " " + common::text("testCells.row.help") };
-            if (_resultCell == place) {
-                _result.tell(pointedRow);
-            }
-            pointed = std::move(pointedRow);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 }

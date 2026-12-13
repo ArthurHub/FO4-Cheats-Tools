@@ -17,6 +17,10 @@ namespace cheats_tools::actions
 {
     // the parameter the registry adds to every destructive action, which runs only with it
     inline constexpr auto CONFIRM_PARAM = "confirm";
+    // the parameters a row gives its action: a switch's state, an action row's amount, and a value row's value
+    inline constexpr auto ON_PARAM = "on";
+    inline constexpr auto COUNT_PARAM = "count";
+    inline constexpr auto VALUE_PARAM = "value";
 
     // how long a pending run waits for its save before it fails
     inline constexpr std::chrono::seconds SAVE_TIMEOUT{ 20 };
@@ -43,6 +47,7 @@ namespace cheats_tools::actions
 
     bool canFavorite(const Action& action);
     bool canRerun(const Action& action);
+    std::string whyNotAsRow(const Action& action);
     ParamValues withoutTargets(const Action& action, ParamValues values);
 
     /**

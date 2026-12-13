@@ -24,7 +24,7 @@ namespace
     std::function<cheats_tools::actions::ParamValues(int)> countParam()
     {
         return [](const int amount) {
-            return cheats_tools::actions::ParamValues{ { "count", amount } };
+            return cheats_tools::actions::ParamValues{ { cheats_tools::actions::COUNT_PARAM, amount } };
         };
     }
 
@@ -166,7 +166,6 @@ namespace cheats_tools::areas::items
      */
     std::optional<ui::PointedRow> BulkAddsView::drawRow(const Row& row)
     {
-        auto& result = _results[row.key];
         const auto found = ui::foundIn(_query, row.label);
         auto& stop = _stops[row.key];
         const ui::RowFavorite favorite{ .action = row.actionId, .params = row.params(row.stops.empty() ? 0 : row.stops[(std::min)(stop, row.stops.size() - 1)]) };
@@ -180,24 +179,16 @@ namespace cheats_tools::areas::items
                     },
                 .tone = row.tone,
                 .enabled = row.enabled,
-                .mark = result.mark(),
                 .found = found,
                 .favorite = row.tone == controls::Tone::Error ? nullptr : ui::starOf(favorite) },
-            stop);
-        if (drawn.pressed) {
-            _host.run(row.actionId, row.params(*drawn.pressed), [this, key = row.key](const actions::ActionResult& given) {
-                _results[key].set(given);
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return row.help;
             });
+        if (drawn.pressed) {
+            _host.run(row.actionId, row.params(*drawn.pressed), _results.keeper(row.key));
         }
-        result.follow(drawn.hovered);
-        if (drawn.onStar) {
-            return ui::favoritePointed();
-        }
-        if (drawn.hovered) {
-            ui::PointedRow pointed{ .text = row.label, .help = row.help };
-            result.tell(pointed);
-            return pointed;
-        }
-        return std::nullopt;
+        return drawn.pointed;
     }
 }

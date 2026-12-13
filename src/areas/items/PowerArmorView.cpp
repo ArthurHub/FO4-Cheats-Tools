@@ -149,7 +149,6 @@ namespace cheats_tools::areas::items
      */
     std::optional<ui::PointedRow> PowerArmorView::drawSet(const SetRow& set)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto found = search::matchRanges(_list.query(), set.name);
         std::vector<controls::TextRange> ranges;
         for (const auto& range : found) {
@@ -157,7 +156,6 @@ namespace cheats_tools::areas::items
         }
         std::size_t stop = 0;
         const ui::RowFavorite favorite{ .action = PLACE_POWER_ARMOR, .params = { { "set", set.id } } };
-        const bool resultHere = _resultSet == set.id;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = set.id,
                 .label = set.name,
@@ -165,29 +163,17 @@ namespace cheats_tools::areas::items
                     [](int) {
                         return common::text(std::string("action.") + PLACE_POWER_ARMOR + ".button");
                     },
-                .mark = resultHere ? _result.mark() : controls::Mark::None,
                 .found = ranges,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
-        if (drawn.pressed) {
-            _host.run(PLACE_POWER_ARMOR, favorite.params, [this, id = set.id](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultSet = id;
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return common::formatText("items.powerArmor.row.help", set.family, set.plugins);
             });
+        if (drawn.pressed) {
+            _host.run(PLACE_POWER_ARMOR, favorite.params, _results.keeper(set.id));
         }
-        if (resultHere) {
-            _result.follow(drawn.hovered);
-        }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            ui::PointedRow pointedRow{ .text = set.name, .help = common::formatText("items.powerArmor.row.help", set.family, set.plugins) };
-            if (resultHere) {
-                _result.tell(pointedRow);
-            }
-            pointed = std::move(pointedRow);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 }

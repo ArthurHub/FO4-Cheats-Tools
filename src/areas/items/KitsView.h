@@ -79,7 +79,6 @@ namespace cheats_tools::areas::items
         std::vector<Section> _sections;
 
         // the last Add's kit and result, its mark on the row until it is read
-        std::optional<std::string> _resultKit;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

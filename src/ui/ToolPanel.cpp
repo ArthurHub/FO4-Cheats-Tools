@@ -465,19 +465,19 @@ namespace cheats_tools::ui
                             return on.isOverride ? releaseText : turnOffText;
                         },
                     .tone = controls::Tone::Warning,
-                    .dot = true,
-                    .mark = _rowResults[on.id].mark() },
-                noStop);
-            _rowResults[on.id].follow(row.hovered);
+                    .dot = true },
+                noStop,
+                _rowResults,
+                [&](const ActionRowDrawn&) {
+                    const auto what = common::text(on.isOverride ? "frontPage.releaseHelp" : "frontPage.turnOffHelp");
+                    const auto where = pageOf(on.id);
+                    return where ? common::formatText("frontPage.onHelp", common::text(areaKey(*where->first)), common::text(pageKey(*where->first, *where->second)), what) : what;
+                });
             if (row.pressed) {
                 keepResult(on.id, on.name, _tracker.turnOff(on.id));
             }
-            if (row.hovered) {
-                const auto what = common::text(on.isOverride ? "frontPage.releaseHelp" : "frontPage.turnOffHelp");
-                const auto where = pageOf(on.id);
-                const auto help =
-                    where ? common::formatText("frontPage.onHelp", common::text(areaKey(*where->first)), common::text(pageKey(*where->first, *where->second)), what) : what;
-                drawn.pointed = pointedRow(on.name, help, on.id);
+            if (row.pointed) {
+                drawn.pointed = row.pointed;
             }
         }
 
@@ -575,15 +575,17 @@ namespace cheats_tools::ui
                     .buttonText =
                         [&removeText](int) {
                             return removeText;
-                        },
-                    .mark = _rowResults[key].mark() },
-                noStop);
-            _rowResults[key].follow(row.hovered);
+                        } },
+                noStop,
+                _rowResults,
+                [&](const ActionRowDrawn&) {
+                    return spawnHelp(spawn);
+                });
             if (row.pressed) {
                 removeSpawn = spawn.number;
             }
-            if (row.hovered) {
-                drawn.pointed = pointedRow(label, spawnHelp(spawn), key);
+            if (row.pointed) {
+                drawn.pointed = row.pointed;
             }
         }
 
@@ -681,18 +683,17 @@ namespace cheats_tools::ui
             const auto kind = rowKindOf(*action);
             if (kind == RowKind::Switch) {
                 const bool on = action->isOn && action->isOn();
-                const auto whyNot = action->check ? action->check(actions::Params{}) : std::string();
+                const auto whyNot = actions::whyNotAsRow(*action);
                 const RowFavorite favorite{ .action = action->id };
-                const auto row = drawSwitchRow(
-                    { .name = name, .on = on, .mark = _rowResults[action->id].mark(), .disabled = !whyNot.empty(), .found = nameFound, .key = action->id, .favorite = &favorite });
-                _rowResults[action->id].follow(row.hovered);
+                const auto row =
+                    drawSwitchRow({ .name = name, .on = on, .disabled = !whyNot.empty(), .found = nameFound, .key = action->id, .favorite = &favorite }, _rowResults, [&] {
+                        return whyNot.empty() ? optionalText(key + ".help") : whyNot;
+                    });
                 if (row.pressed && whyNot.empty()) {
-                    runRow(action->id, { { "on", !on } });
+                    runRow(action->id, { { actions::ON_PARAM, !on } });
                 }
-                if (row.onStar) {
-                    drawn.pointed = favoritePointed();
-                } else if (row.hovered) {
-                    drawn.pointed = pointedRow(name, whyNot.empty() ? optionalText(key + ".help") : whyNot, action->id);
+                if (row.pointed) {
+                    drawn.pointed = row.pointed;
                 }
             } else if (kind == RowKind::Value) {
                 const auto under = pageRow.under.empty() ? nullptr : _registry.find(pageRow.under);
@@ -703,20 +704,19 @@ namespace cheats_tools::ui
                     if (!detail.empty()) {
                         help += help.empty() ? detail : " " + detail;
                     }
-                    drawn.pointed = pointedRow(name, help, action->id);
+                    PointedRow pointed{ .text = name, .help = help };
+                    _rowResults.tell(action->id, pointed);
+                    drawn.pointed = std::move(pointed);
                 }
             } else {
                 const auto buttonKey = key + ".button";
                 const auto buttonText = common::Texts::get().has(buttonKey) ? common::text(buttonKey) : runText;
                 const bool hasAmount = !pageRow.stops.empty();
-                // an action of no parameters but an amount (and a destructive one's confirm) says why it cannot run now, as a switch does: the row is disabled with it
-                const bool noParams = std::ranges::all_of(action->params, [](const actions::ParamDef& param) {
-                    return param.name == "confirm" || param.name == "count";
-                });
-                const auto whyNot = action->check && noParams ? action->check(actions::Params{}) : std::string();
+                // the row is disabled while its action says it cannot run now, as a switch is
+                const auto whyNot = actions::whyNotAsRow(*action);
                 auto& stop = _rowStops[action->id];
                 const RowFavorite favorite{ .action = action->id,
-                    .params = hasAmount ? actions::ParamValues{ { "count", pageRow.stops[(std::min)(stop, pageRow.stops.size() - 1)] } } : actions::ParamValues{} };
+                    .params = hasAmount ? actions::ParamValues{ { actions::COUNT_PARAM, pageRow.stops[(std::min)(stop, pageRow.stops.size() - 1)] } } : actions::ParamValues{} };
                 const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
                     { .key = action->id,
                         .label = name,
@@ -728,18 +728,20 @@ namespace cheats_tools::ui
                         .tone = action->actionClass == actions::ActionClass::Destructive ? controls::Tone::Error : controls::Tone::Normal,
                         .enabled = whyNot.empty(),
                         .exactAmount = hasAmount,
-                        .mark = _rowResults[action->id].mark(),
                         .found = nameFound,
                         .favorite = actions::canFavorite(*action) ? &favorite : nullptr },
-                    stop);
-                _rowResults[action->id].follow(row.hovered);
+                    stop,
+                    _rowResults,
+                    [&](const ActionRowDrawn&) {
+                        return whyNot.empty() ? optionalText(key + ".help") : whyNot;
+                    });
+                // the help line tells nothing of a row that is disabled, but its star's
+                const bool toldOf = row.onStar || ImGui::IsItemHovered();
                 if (row.pressed && whyNot.empty()) {
-                    runRow(action->id, hasAmount ? actions::ParamValues{ { "count", *row.pressed } } : actions::ParamValues{});
+                    runRow(action->id, hasAmount ? actions::ParamValues{ { actions::COUNT_PARAM, *row.pressed } } : actions::ParamValues{});
                 }
-                if (row.onStar) {
-                    drawn.pointed = favoritePointed();
-                } else if (ImGui::IsItemHovered()) {
-                    drawn.pointed = pointedRow(name, whyNot.empty() ? optionalText(key + ".help") : whyNot, action->id);
+                if (row.pointed && toldOf) {
+                    drawn.pointed = row.pointed;
                 }
             }
             if (pageRow.note) {
@@ -765,7 +767,7 @@ namespace cheats_tools::ui
     std::string ToolPanel::drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, const bool amber)
     {
         const auto spec = action.readValue ? action.readValue() : std::nullopt;
-        const controls::Labelled row{ .mark = _rowResults[action.id].mark(),
+        const controls::Labelled row{ .mark = _rowResults.mark(action.id),
             .tone = amber ? controls::Tone::Warning : controls::Tone::Normal,
             .disabled = !spec || !spec->enabled,
             .found = found,
@@ -794,12 +796,12 @@ namespace cheats_tools::ui
                 picked = value;
             }
         }
-        _rowResults[action.id].follow(ImGui::IsItemHovered());
+        _rowResults.follow(action.id, ImGui::IsItemHovered());
         if (picked && spec) {
             const float value = *picked;
-            const auto param = std::ranges::find(action.params, std::string("value"), &actions::ParamDef::name);
+            const auto param = std::ranges::find(action.params, std::string(actions::VALUE_PARAM), &actions::ParamDef::name);
             const bool whole = param != action.params.end() && param->type == actions::ParamType::Int;
-            runValue(action.id, { { "value", whole ? actions::Value(static_cast<int>(std::lround(value))) : actions::Value(value) } });
+            runValue(action.id, { { actions::VALUE_PARAM, whole ? actions::Value(static_cast<int>(std::lround(value))) : actions::Value(value) } });
         }
         return spec ? spec->detail : std::string();
     }
@@ -853,18 +855,6 @@ namespace cheats_tools::ui
     }
 
     /**
-     * What the help line tells of a row the ray is on: its name, the result its row keeps, and its help.
-     */
-    PointedRow ToolPanel::pointedRow(const std::string& name, const std::string& help, const std::string& resultKey) const
-    {
-        PointedRow row{ .text = name, .help = help };
-        if (const auto found = _rowResults.find(resultKey); found != _rowResults.end()) {
-            found->second.tell(row);
-        }
-        return row;
-    }
-
-    /**
      * Keeps the result of a press's run with its row, and as the session's last result.
      */
     void ToolPanel::keepResult(const std::string& key, const std::string& name, actions::ActionResult result)
@@ -879,7 +869,7 @@ namespace cheats_tools::ui
     void ToolPanel::rememberResult(const std::string& key, const std::string& name, actions::ActionResult result)
     {
         _lastResult = ShownResult{ .name = name, .result = result };
-        _rowResults[key].set(std::move(result));
+        _rowResults.set(key, std::move(result));
     }
 
     /**
@@ -936,7 +926,7 @@ namespace cheats_tools::ui
             onResult(result);
         }
         if (result.isDone()) {
-            _rowResults.erase(actionId);
+            _rowResults.drop(actionId);
         } else {
             rememberResult(actionId, actionName(actionId), std::move(result));
         }

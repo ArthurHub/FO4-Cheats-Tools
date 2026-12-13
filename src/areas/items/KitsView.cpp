@@ -143,7 +143,6 @@ namespace cheats_tools::areas::items
      */
     std::optional<ui::PointedRow> KitsView::drawKit(const ItemKit& kit)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto found = search::matchRanges(_list.query(), kit.name);
         std::vector<controls::TextRange> ranges;
         for (const auto& range : found) {
@@ -152,7 +151,6 @@ namespace cheats_tools::areas::items
         std::size_t stop = 0;
         const auto key = rowKey(kit.name);
         const ui::RowFavorite favorite{ .action = ADD_KIT, .params = { { "kit", kit.name } } };
-        const bool resultHere = _resultKit == kit.name;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = key,
                 .label = kit.name,
@@ -160,29 +158,17 @@ namespace cheats_tools::areas::items
                     [](int) {
                         return common::text(std::string("action.") + ADD_KIT + ".button");
                     },
-                .mark = resultHere ? _result.mark() : controls::Mark::None,
                 .found = ranges,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
-        if (drawn.pressed) {
-            _host.run(ADD_KIT, favorite.params, [this, name = kit.name](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultKit = name;
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return common::pluralText("items.kits.row.help", kit.items.size(), kit.items.size());
             });
+        if (drawn.pressed) {
+            _host.run(ADD_KIT, favorite.params, _results.keeper(key));
         }
-        if (resultHere) {
-            _result.follow(drawn.hovered);
-        }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            ui::PointedRow pointedRow{ .text = kit.name, .help = common::pluralText("items.kits.row.help", kit.items.size(), kit.items.size()) };
-            if (resultHere) {
-                _result.tell(pointedRow);
-            }
-            pointed = std::move(pointedRow);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 }

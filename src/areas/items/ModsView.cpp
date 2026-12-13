@@ -197,11 +197,9 @@ namespace cheats_tools::areas::items
         _readAt = -1.0;
         _list.clear();
         _itemFolded = false;
-        _resultMod.reset();
         _running = false;
-        _result = {};
-        _equipResult = {};
-        _equipResultShown = false;
+        _results.clear();
+        _equipResults.clear();
     }
 
     /**
@@ -486,28 +484,20 @@ namespace cheats_tools::areas::items
                         return common::text("items.mods.equip.button");
                     },
                 .enabled = enabled,
-                .mark = _equipResultShown ? _equipResult.mark() : controls::Mark::None,
                 .wholeRow = false },
-            stop);
-        if (_equipResultShown) {
-            _equipResult.follow(drawn.hovered);
-        }
+            stop,
+            _equipResults,
+            [&](const ui::ActionRowDrawn&) {
+                return shown ? equipHelp(*shown) : common::text("items.mods.equip.none");
+            });
         if (drawn.pressed && enabled) {
             _running = true;
             _host.run(EQUIP, { { "item", *itemRef(*shown) }, { "stack", static_cast<int>(shown->stack) } }, [this](const actions::ActionResult& result) {
-                _equipResult.set(result);
-                _equipResultShown = true;
+                _equipResults.set(EQUIP_KEY, result);
                 ranOut(result);
             });
         }
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        ui::PointedRow pointed{ .text = label, .help = shown ? equipHelp(*shown) : common::text("items.mods.equip.none") };
-        if (_equipResultShown) {
-            _equipResult.tell(pointed);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 
     /**
@@ -547,7 +537,6 @@ namespace cheats_tools::areas::items
      */
     std::optional<ui::PointedRow> ModsView::drawMod(const ModIndex& index, const ModSlot& slot, const std::size_t place)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto* shown = item();
         const auto& entry = index.entries()[place];
         const auto key = modKey(index, place);
@@ -570,20 +559,19 @@ namespace cheats_tools::areas::items
                         return common::text("action.items.attachMod.button");
                     },
                 .enabled = shown != nullptr,
-                .mark = _resultMod == place ? _result.mark() : controls::Mark::None,
                 .found = found,
                 .tag = tag,
                 .secondText = secondText,
                 .mainDisabled = attached,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
-        if (_resultMod == place) {
-            _result.follow(drawn.hovered);
-        }
-        const auto onResult = [this, place](const actions::ActionResult& result) {
-            _result.set(result);
-            _resultMod = place;
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return modHelp(index, slot, place);
+            });
+        const auto onResult = [this, key](const actions::ActionResult& result) {
+            _results.set(key, result);
             ranOut(result);
         };
         // the stacks are held as they are until the run's result, which the handler may give at once
@@ -598,18 +586,9 @@ namespace cheats_tools::areas::items
         if (drawn.second && ref && removable) {
             run(REMOVE_LEGENDARY, { { "item", *ref }, { "stack", static_cast<int>(shown->stack) } });
         } else if (drawn.second && looseRef) {
-            run(ADD, { { "item", *looseRef }, { "count", 1 } });
+            run(ADD, { { "item", *looseRef }, { actions::COUNT_PARAM, 1 } });
         }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            ui::PointedRow row{ .text = entry.name, .help = modHelp(index, slot, place) };
-            if (_resultMod == place) {
-                _result.tell(row);
-            }
-            pointed = std::move(row);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 
     /**

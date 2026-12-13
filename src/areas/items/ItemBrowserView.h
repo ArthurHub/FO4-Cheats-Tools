@@ -160,10 +160,9 @@ namespace cheats_tools::areas::items
 
         // Each of the n listed's amount, by its place among its stops, and its last result, with its mark until read
         std::size_t _eachStop = 0;
-        ui::RowResult _eachResult;
+        ui::RowResults _eachResults;
 
         // the last Add's row and result, its mark on the row until it is read
-        std::optional<std::size_t> _resultItem;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

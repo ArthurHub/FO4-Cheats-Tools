@@ -26,25 +26,17 @@ namespace cheats_tools::areas::developer::debugviews
      */
     std::optional<ui::PointedRow> DamageView::draw(const float width, const float height)
     {
-        std::optional<ui::PointedRow> pointed;
         const float top = ImGui::GetCursorPosY();
         const auto name = common::text(std::string("action.") + DAMAGE);
         const bool on = _host.on();
         const ui::RowFavorite favorite{ .action = DAMAGE };
-        const auto row = ui::drawSwitchRow({ .name = name, .on = on, .mark = _result.mark(), .key = DAMAGE, .favorite = &favorite });
-        _result.follow(row.hovered);
+        const auto row = ui::drawSwitchRow({ .name = name, .on = on, .key = DAMAGE, .favorite = &favorite }, _results, [] {
+            return common::text(std::string("action.") + DAMAGE + ".help");
+        });
         if (row.pressed) {
-            _host.run(DAMAGE, { { "on", !on } }, [this](const actions::ActionResult& result) {
-                _result.set(result);
-            });
+            _host.run(DAMAGE, { { actions::ON_PARAM, !on } }, _results.keeper(DAMAGE));
         }
-        if (row.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (row.hovered) {
-            ui::PointedRow help{ .text = name, .help = common::text(std::string("action.") + DAMAGE + ".help") };
-            _result.tell(help);
-            pointed = std::move(help);
-        }
+        std::optional<ui::PointedRow> pointed = row.pointed;
 
         const auto heading = common::text(LAST_HITS_KEY);
         controls::sectionHeading(heading, ImGui::GetCursorScreenPos().x + width);

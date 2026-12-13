@@ -77,6 +77,6 @@ namespace cheats_tools::areas::items
 
         // each row's amount, by its place among its stops, and its last result, by its key, kept for the session
         std::map<std::string, std::size_t> _stops;
-        std::map<std::string, ui::RowResult> _results;
+        ui::RowResults _results{ ui::RowResults::Keeps::Each };
     };
 }

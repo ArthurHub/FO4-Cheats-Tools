@@ -133,9 +133,7 @@ namespace cheats_tools::areas::items
         bool _itemFolded = false;
 
         // the last result of a mod's row, by the mod's place, and of Equip, each marked on its row until read
-        std::optional<std::size_t> _resultMod;
-        ui::RowResult _result;
-        ui::RowResult _equipResult;
-        bool _equipResultShown = false;
+        ui::RowResults _results;
+        ui::RowResults _equipResults;
     };
 }

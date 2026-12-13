@@ -99,7 +99,7 @@ namespace cheats_tools::areas::world
     {
         _facts = std::move(facts);
         _logs.clear();
-        _resultKey.clear();
+        _results.clear();
     }
 
     /**
@@ -212,7 +212,7 @@ namespace cheats_tools::areas::world
                         return button;
                     },
                 .enabled = place.has_value(),
-                .mark = _resultKey == TARGET_KEY ? _result.mark() : controls::Mark::None,
+                .mark = _results.mark(TARGET_KEY),
                 .wholeRow = false },
             stop);
         if (drawn.pressed) {
@@ -250,7 +250,7 @@ namespace cheats_tools::areas::world
                         },
                     .tone = controls::Tone::Error,
                     .enabled = canStart || canStop,
-                    .mark = _resultKey == START_STOP_KEY ? _result.mark() : controls::Mark::None,
+                    .mark = _results.mark(START_STOP_KEY),
                     .secondText = stopText,
                     .mainDisabled = !canStart && canStop,
                     .secondDisabled = !canStop && canStart,
@@ -290,7 +290,7 @@ namespace cheats_tools::areas::world
                             return complete;
                         },
                     .tone = controls::Tone::Error,
-                    .mark = _resultKey == COMPLETE_RESET_KEY ? _result.mark() : controls::Mark::None,
+                    .mark = _results.mark(COMPLETE_RESET_KEY),
                     .secondText = reset,
                     .mainDisabled = state.completed,
                     .wholeRow = false },
@@ -344,7 +344,7 @@ namespace cheats_tools::areas::world
                         [&complete](int) {
                             return complete;
                         },
-                    .mark = _resultKey == key ? _result.mark() : controls::Mark::None,
+                    .mark = _results.mark(key),
                     .tag = tag,
                     .secondText = fail,
                     .mainDisabled = !settable,
@@ -430,7 +430,7 @@ namespace cheats_tools::areas::world
                         },
                     .tone = controls::Tone::Error,
                     .enabled = settable,
-                    .mark = _resultKey == key ? _result.mark() : controls::Mark::None,
+                    .mark = _results.mark(key),
                     .tag = current      ? std::string_view(now)
                            : stage.done ? std::string_view(done)
                                         : std::string_view(),
@@ -477,10 +477,7 @@ namespace cheats_tools::areas::world
      */
     void QuestPageView::run(const std::string& key, const std::string& actionId, actions::ParamValues params)
     {
-        _host.run(actionId, params, [this, key](const actions::ActionResult& result) {
-            _resultKey = key;
-            _result.set(result);
-        });
+        _host.run(actionId, params, _results.keeper(key));
     }
 
     /**
@@ -488,15 +485,11 @@ namespace cheats_tools::areas::world
      */
     void QuestPageView::follow(const std::string& key, const ui::ActionRowDrawn& drawn, std::optional<ui::PointedRow>& pointed, ui::PointedRow row)
     {
-        if (_resultKey == key) {
-            _result.follow(drawn.hovered);
-        }
+        _results.follow(key, drawn.hovered);
         if (!drawn.hovered) {
             return;
         }
-        if (_resultKey == key) {
-            _result.tell(row);
-        }
+        _results.tell(key, row);
         pointed = std::move(row);
     }
 }

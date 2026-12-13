@@ -313,7 +313,6 @@ namespace cheats_tools::areas::actors
      */
     std::optional<ui::PointedRow> NpcSpawnView::drawNpc(const NpcIndex& index, const std::size_t npc)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto& entry = index.entries()[npc];
         const auto key = npcKey(index, entry);
         const auto found = ui::foundIn(_browser.query(), entry.name);
@@ -321,7 +320,7 @@ namespace cheats_tools::areas::actors
         auto& stop = _amounts[npc];
         const ui::RowFavorite favorite{ .action = SPAWN,
             .params = { { "npc", actions::FormRef{ .plugin = index.plugins()[entry.plugin], .localId = entry.localId } },
-                { "count", SPAWN_STOPS[(std::min)(stop, SPAWN_STOPS.size() - 1)] },
+                { actions::COUNT_PARAM, SPAWN_STOPS[(std::min)(stop, SPAWN_STOPS.size() - 1)] },
                 { "as", std::string(cheats_tools::actors::dispositionId(_disposition)) } } };
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = key,
@@ -331,49 +330,37 @@ namespace cheats_tools::areas::actors
                     [](const int amount) {
                         return common::formatText("actors.spawn.button", amount);
                     },
-                .mark = _resultNpc == npc ? _result.mark() : controls::Mark::None,
                 .found = found,
                 .tag = tag,
                 .favorite = &favorite },
-            stop);
-        if (_resultNpc == npc) {
-            _result.follow(drawn.hovered);
-        }
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                std::vector<std::string> parts;
+                if (entry.unique) {
+                    parts.push_back(common::text("actors.row.unique"));
+                } else if (entry.leveled) {
+                    parts.push_back(common::text("actors.row.leveled"));
+                }
+                if (index.options().oneOfEachName) {
+                    if (const auto same = index.sameNameCount(npc); same > 1) {
+                        parts.push_back(common::pluralText("actors.row.sameName", same - 1, same - 1));
+                    }
+                }
+                const auto as = common::text("actors.as." + std::string(cheats_tools::actors::dispositionId(_disposition)));
+                parts.push_back(entry.unique ? common::formatText("actors.row.fromUnique", index.plugins()[entry.plugin])
+                                             : common::formatText("actors.row.from", as, index.plugins()[entry.plugin]));
+                std::string help;
+                for (const auto& part : parts) {
+                    help += (help.empty() ? "" : " ") + part;
+                }
+                return help;
+            });
         if (drawn.pressed) {
             auto params = favorite.params;
-            params["count"] = *drawn.pressed;
-            _host.run(SPAWN, params, [this, npc](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultNpc = npc;
-            });
+            params[actions::COUNT_PARAM] = *drawn.pressed;
+            _host.run(SPAWN, params, _results.keeper(key));
         }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            std::vector<std::string> parts;
-            if (entry.unique) {
-                parts.push_back(common::text("actors.row.unique"));
-            } else if (entry.leveled) {
-                parts.push_back(common::text("actors.row.leveled"));
-            }
-            if (index.options().oneOfEachName) {
-                if (const auto same = index.sameNameCount(npc); same > 1) {
-                    parts.push_back(common::pluralText("actors.row.sameName", same - 1, same - 1));
-                }
-            }
-            const auto as = common::text("actors.as." + std::string(cheats_tools::actors::dispositionId(_disposition)));
-            parts.push_back(entry.unique ? common::formatText("actors.row.fromUnique", index.plugins()[entry.plugin])
-                                         : common::formatText("actors.row.from", as, index.plugins()[entry.plugin]));
-            std::string help;
-            for (const auto& part : parts) {
-                help += (help.empty() ? "" : " ") + part;
-            }
-            ui::PointedRow pointedRow{ .text = entry.name, .help = std::move(help) };
-            if (_resultNpc == npc) {
-                _result.tell(pointedRow);
-            }
-            pointed = std::move(pointedRow);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 }

@@ -183,54 +183,39 @@ namespace cheats_tools::areas::navigation
                         return common::text(std::string("action.") + GO_BOOKMARK);
                     },
                 .enabled = available == BookmarkPlace::Available,
-                .mark = _resultName == bookmark.name ? _result.mark() : controls::Mark::None,
                 .found = found,
                 .secondText = removeText,
                 .secondWhileDisabled = true,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
-        const auto keep = [this, name = bookmark.name](const bool changesFile) {
-            return [this, name, changesFile](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultName = name;
-                if (changesFile && result.isDone()) {
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn& row) {
+                if (row.onSecond) {
+                    return common::text(std::string("action.") + REMOVE_BOOKMARK + ".help");
+                }
+                auto help = placeHelp(bookmark);
+                if (available == BookmarkPlace::PluginMissing) {
+                    help = common::formatText("bookmarks.row.pluginMissing", bookmark.plugin) + " " + help;
+                } else if (available == BookmarkPlace::PlaceMissing) {
+                    help = common::formatText("bookmarks.row.placeMissing", bookmark.plugin) + " " + help;
+                } else {
+                    help += " " + common::text("bookmarks.row.go");
+                }
+                return help;
+            });
+        if (drawn.pressed && _host.run) {
+            _host.run(GO_BOOKMARK, { { "name", bookmark.name } }, _results.keeper(key));
+        } else if (drawn.second && _host.run) {
+            // a bookmark removed changes the file, which is read again
+            _host.run(REMOVE_BOOKMARK, { { "name", bookmark.name } }, [this, key](const actions::ActionResult& result) {
+                _results.set(key, result);
+                if (result.isDone()) {
                     _stale = true;
                 }
-            };
-        };
-        if (drawn.pressed && _host.run) {
-            _host.run(GO_BOOKMARK, { { "name", bookmark.name } }, keep(false));
-        } else if (drawn.second && _host.run) {
-            _host.run(REMOVE_BOOKMARK, { { "name", bookmark.name } }, keep(true));
+            });
         }
-        if (_resultName == bookmark.name) {
-            _result.follow(drawn.hovered);
-        }
-        if (drawn.onStar) {
-            return ui::favoritePointed();
-        }
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        std::string help;
-        if (drawn.onSecond) {
-            help = common::text(std::string("action.") + REMOVE_BOOKMARK + ".help");
-        } else {
-            help = placeHelp(bookmark);
-            if (available == BookmarkPlace::PluginMissing) {
-                help = common::formatText("bookmarks.row.pluginMissing", bookmark.plugin) + " " + help;
-            } else if (available == BookmarkPlace::PlaceMissing) {
-                help = common::formatText("bookmarks.row.placeMissing", bookmark.plugin) + " " + help;
-            } else {
-                help += " " + common::text("bookmarks.row.go");
-            }
-        }
-        ui::PointedRow pointed{ .text = bookmark.name, .help = std::move(help) };
-        if (_resultName == bookmark.name) {
-            _result.tell(pointed);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 
     /**

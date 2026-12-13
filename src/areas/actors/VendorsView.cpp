@@ -114,13 +114,22 @@ namespace cheats_tools::areas::actors
                         return go;
                     },
                 .enabled = canGo || canBring,
-                .mark = _resultKey == key ? _result.mark() : controls::Mark::None,
                 .secondText = bring,
                 .mainDisabled = !canGo,
                 .secondDisabled = !canBring,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                auto help = common::formatText("vendors.row.help", line.sells.empty() ? common::text("vendors.sells.none") : line.sells, line.section);
+                if (!line.why.empty()) {
+                    help += " " + line.why;
+                } else if (!line.inMemory) {
+                    help += " " + common::text(line.hasPlace ? "vendors.row.far" : "vendors.row.farNoPlace");
+                }
+                return help;
+            });
         ImGui::PopID();
         if (drawn.pressed && canGo) {
             run(key, ACTOR_GO_TO, params);
@@ -128,26 +137,7 @@ namespace cheats_tools::areas::actors
         if (drawn.second && canBring) {
             run(key, ACTOR_BRING, params);
         }
-        if (_resultKey == key) {
-            _result.follow(drawn.hovered);
-        }
-        if (drawn.onStar) {
-            return ui::favoritePointed();
-        }
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        auto help = common::formatText("vendors.row.help", line.sells.empty() ? common::text("vendors.sells.none") : line.sells, line.section);
-        if (!line.why.empty()) {
-            help += " " + line.why;
-        } else if (!line.inMemory) {
-            help += " " + common::text(line.hasPlace ? "vendors.row.far" : "vendors.row.farNoPlace");
-        }
-        ui::PointedRow row{ .text = line.name, .help = help };
-        if (_resultKey == key) {
-            _result.tell(row);
-        }
-        return row;
+        return drawn.pointed;
     }
 
     /**
@@ -158,9 +148,6 @@ namespace cheats_tools::areas::actors
         if (!_host.run) {
             return;
         }
-        _host.run(actionId, params, [this, key](const actions::ActionResult& result) {
-            _resultKey = key;
-            _result.set(result);
-        });
+        _host.run(actionId, params, _results.keeper(key));
     }
 }

@@ -222,7 +222,6 @@ namespace cheats_tools::areas::navigation
      */
     std::optional<ui::PointedRow> MapMarkersView::drawMarker(const MarkerList& list, const std::size_t place)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto& marker = list.markers()[place];
         const auto& record = marker.record;
         const auto key = markerKey(record);
@@ -240,48 +239,35 @@ namespace cheats_tools::areas::navigation
                     [](int) {
                         return common::text(std::string("action.") + GO_MARKER);
                     },
-                .mark = _resultMarker == place ? _result.mark() : controls::Mark::None,
                 .found = found,
                 .tag = tag,
                 .secondText = buttonText,
                 .wholeRow = false,
                 .favorite = &favorite },
-            stop);
-        const auto keep = [this, place](const actions::ActionResult& result) {
-            _result.set(result);
-            _resultMarker = place;
-        };
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn& row) {
+                std::string help;
+                if (row.onSecond && button) {
+                    help = common::text(std::string("action.") + button + ".help");
+                } else {
+                    help = common::formatText("markers.row.help", list.worldspaces()[marker.worldspace].name);
+                    if (!record.shown || !record.fastTravel) {
+                        help = common::text(!record.shown ? "markers.row.helpNotDiscovered" : "markers.row.helpNotVisited") + " " + help;
+                    }
+                }
+                if (record.disabled) {
+                    help += " " + common::text("markers.row.helpDisabled");
+                }
+                return help;
+            });
         if (drawn.pressed) {
-            _host.run(GO_MARKER, favorite.params, keep);
+            _host.run(GO_MARKER, favorite.params, _results.keeper(key));
         } else if (drawn.second && button) {
-            _host.run(button, favorite.params, keep);
+            _host.run(button, favorite.params, _results.keeper(key));
             // a flag set can take the marker out of the filter
             _browser.markStale();
         }
-        if (_resultMarker == place) {
-            _result.follow(drawn.hovered);
-        }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            std::string help;
-            if (drawn.onSecond && button) {
-                help = common::text(std::string("action.") + button + ".help");
-            } else {
-                help = common::formatText("markers.row.help", list.worldspaces()[marker.worldspace].name);
-                if (!record.shown || !record.fastTravel) {
-                    help = common::text(!record.shown ? "markers.row.helpNotDiscovered" : "markers.row.helpNotVisited") + " " + help;
-                }
-            }
-            if (record.disabled) {
-                help += " " + common::text("markers.row.helpDisabled");
-            }
-            ui::PointedRow pointedRow{ .text = record.name, .help = std::move(help) };
-            if (_resultMarker == place) {
-                _result.tell(pointedRow);
-            }
-            pointed = std::move(pointedRow);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 }

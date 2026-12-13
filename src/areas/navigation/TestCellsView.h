@@ -80,7 +80,6 @@ namespace cheats_tools::areas::navigation
         std::vector<Section> _sections;
 
         // the last Go's cell and result, its mark on the row until it is read
-        std::optional<std::size_t> _resultCell;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

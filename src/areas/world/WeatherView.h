@@ -94,10 +94,7 @@ namespace cheats_tools::areas::world
         std::vector<std::size_t> _shown;
         const cheats_tools::world::WeatherList* _shownList = nullptr;
 
-        // the last result of a row, its mark on the row until it is read: a weather's Set, by its place, or Hold the
-        // weather's
-        std::optional<std::size_t> _resultWeather;
-        bool _resultHold = false;
-        ui::RowResult _result;
+        // the last result of a row, its mark on the row until it is read: a weather's Set or Hold the weather's
+        ui::RowResults _results;
     };
 }

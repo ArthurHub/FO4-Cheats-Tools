@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -12,6 +13,7 @@
 
 #include "FavoriteStars.h"
 #include "HelpLine.h"
+#include "Rows.h"
 #include "actions/Action.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/imgui/controls/Marks.h"
@@ -53,6 +55,50 @@ namespace cheats_tools::ui
 
     private:
         controls::ResultMark _mark;
+    };
+
+    // what a row does with a result of its action: the run's, the confirmed run's, and a pending run's last
+    using RowResultHandler = std::function<void(const actions::ActionResult&)>;
+
+    // how a view runs a row's action: by id with its params, as the panel's runRow or runValue does, the result given
+    // to the handler
+    using RowRunner = std::function<void(const std::string& actionId, const actions::ParamValues& params, RowResultHandler onResult)>;
+
+    /**
+     * The results of a list's rows, by each row's key, for the rows drawn with them (drawActionRow, drawSwitchRow):
+     * the row's mark, read as the ray leaves it, and its result's text in the help line. A list keeps the result of
+     * the row that ran last only, as a page's view does, or of each row until it is dropped, as the panel's own pages
+     * and Favorites do.
+     */
+    class RowResults
+    {
+    public:
+        enum class Keeps : std::uint8_t
+        {
+            Last,
+            Each,
+        };
+
+        explicit RowResults(const Keeps keeps = Keeps::Last)
+            : _keeps(keeps)
+        {}
+
+        void set(std::string_view key, actions::ActionResult result);
+        [[nodiscard]] RowResultHandler keeper(std::string key);
+        [[nodiscard]] controls::Mark mark(std::string_view key) const;
+        [[nodiscard]] const actions::ActionResult* result(std::string_view key) const;
+        void follow(std::string_view key, bool hovered);
+        void tell(std::string_view key, PointedRow& row) const;
+        void drop(std::string_view key);
+
+        void clear()
+        {
+            _results.clear();
+        }
+
+    private:
+        Keeps _keeps;
+        std::map<std::string, RowResult, std::less<>> _results;
     };
 
     /**
@@ -102,5 +148,29 @@ namespace cheats_tools::ui
         const RowFavorite* favorite = nullptr;
     };
 
+    /**
+     * What a row drawn with its list's results drew, and what the help line tells of it: its star's line while the ray
+     * is on the star, else its name, its help and its result; none while the ray is off it.
+     */
+    struct KeptRowDrawn : ActionRowDrawn
+    {
+        std::optional<PointedRow> pointed;
+    };
+
+    /**
+     * A switch row drawn with its list's results: a press on the switch, and what the help line tells of it.
+     */
+    struct KeptSwitchDrawn : SwitchDrawn
+    {
+        std::optional<PointedRow> pointed;
+    };
+
+    // what the help line says of a row, asked only while the ray is on it; an action row's by what the ray is on (its
+    // second button)
+    using RowHelp = std::function<std::string(const ActionRowDrawn& drawn)>;
+    using SwitchHelp = std::function<std::string()>;
+
     ActionRowDrawn drawActionRow(const ImVec2& pos, const ActionRowSpec& spec, std::size_t& stop);
+    KeptRowDrawn drawActionRow(const ImVec2& pos, ActionRowSpec spec, std::size_t& stop, RowResults& results, const RowHelp& help);
+    KeptSwitchDrawn drawSwitchRow(SwitchRow row, RowResults& results, const SwitchHelp& help);
 }

@@ -35,7 +35,7 @@ namespace
      */
     std::optional<int> countOf(const cheats_tools::actions::ParamValues& params)
     {
-        const auto found = params.find("count");
+        const auto found = params.find(cheats_tools::actions::COUNT_PARAM);
         if (found == params.end()) {
             return std::nullopt;
         }
@@ -133,54 +133,39 @@ namespace cheats_tools::areas::favorites
         const auto name = !favorite.name.empty() ? favorite.name : ui::actionName(favorite.action);
         const bool canRun = _whyNot[place].empty();
         const ui::RowFavorite star{ .action = favorite.action, .params = favorite.params, .name = favorite.name, .kept = favorite.kept };
-        auto& result = _results[place];
-        const auto onResult = [this, place](const actions::ActionResult& runResult) {
-            _results[place].set(runResult);
+        const auto help = [&] {
+            const auto stars = ui::favoriteStars();
+            return rowHelp(place, stars && stars->isKept(star));
         };
-
-        bool hovered = false;
-        bool onStar = false;
-        if (action && action->actionClass == actions::ActionClass::Temporary && action->isOn) {
+        if (action && ui::rowKindOf(*action) == ui::RowKind::Switch) {
             const bool on = action->isOn();
-            const auto row = ui::drawSwitchRow({ .name = name, .on = on, .mark = result.mark(), .disabled = !canRun, .key = key, .favorite = &star });
-            hovered = row.hovered;
-            onStar = row.onStar;
+            const auto row = ui::drawSwitchRow({ .name = name, .on = on, .disabled = !canRun, .key = key, .favorite = &star }, _results, help);
             if (row.pressed && canRun) {
-                _host.run(favorite.action, { { "on", !on } }, onResult);
+                _host.run(favorite.action, { { actions::ON_PARAM, !on } }, _results.keeper(key));
             }
-        } else {
-            std::size_t stop = 0;
-            const auto verbText = verb(favorite);
-            const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
-                { .key = key,
-                    .label = name,
-                    .buttonText =
-                        [&verbText](int) {
-                            return verbText;
-                        },
-                    .enabled = canRun,
-                    .mark = result.mark(),
-                    .wholeRow = false,
-                    .favorite = &star },
-                stop);
-            hovered = drawn.hovered;
-            onStar = drawn.onStar;
-            if (drawn.pressed && canRun) {
-                _host.run(favorite.action, favorite.params, onResult);
-            }
+            return row.pointed;
         }
-        result.follow(hovered);
-
-        if (onStar) {
-            return ui::favoritePointed();
+        std::size_t stop = 0;
+        const auto verbText = verb(favorite);
+        const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
+            { .key = key,
+                .label = name,
+                .buttonText =
+                    [&verbText](int) {
+                        return verbText;
+                    },
+                .enabled = canRun,
+                .wholeRow = false,
+                .favorite = &star },
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return help();
+            });
+        if (drawn.pressed && canRun) {
+            _host.run(favorite.action, favorite.params, _results.keeper(key));
         }
-        if (!hovered) {
-            return std::nullopt;
-        }
-        const auto stars = ui::favoriteStars();
-        ui::PointedRow pointed{ .text = name, .help = rowHelp(place, stars && stars->isKept(star)) };
-        result.tell(pointed);
-        return pointed;
+        return drawn.pointed;
     }
 
     /**

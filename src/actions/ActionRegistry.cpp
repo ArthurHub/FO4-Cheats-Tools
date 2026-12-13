@@ -108,6 +108,23 @@ namespace cheats_tools::actions
     }
 
     /**
+     * Why a row of the action cannot run now, by the action's own check with no parameters given: asked of a switch,
+     * and of an action a row runs with nothing of its own but an amount and a destructive one's confirmation, as the
+     * check of any other needs what its row picks. Empty where it can run, or is not asked.
+     */
+    std::string whyNotAsRow(const Action& action)
+    {
+        if (!action.check) {
+            return {};
+        }
+        const bool isSwitch = action.actionClass == ActionClass::Temporary && action.isOn;
+        const bool rowGivesAll = std::ranges::all_of(action.params, [](const ParamDef& param) {
+            return param.name == CONFIRM_PARAM || param.name == COUNT_PARAM;
+        });
+        return isSwitch || rowGivesAll ? action.check(Params{}) : std::string();
+    }
+
+    /**
      * The parameters given without the action's targets, as a favorite and the last action keep them.
      */
     ParamValues withoutTargets(const Action& action, ParamValues values)
@@ -199,7 +216,7 @@ namespace cheats_tools::actions
         const auto action = find(id);
         const bool isSwitch = action && action->actionClass == ActionClass::Temporary;
         if (isSwitch) {
-            given.insert_or_assign("on", Value(true));
+            given.insert_or_assign(ON_PARAM, Value(true));
         }
         auto checked = paramsFor(id, given);
         if (const auto why = std::get_if<std::string>(&checked)) {
@@ -207,7 +224,7 @@ namespace cheats_tools::actions
         }
         auto values = std::get<Params>(checked).values();
         if (isSwitch) {
-            values.erase("on");
+            values.erase(ON_PARAM);
         }
         return action ? withoutTargets(*action, std::move(values)) : values;
     }
@@ -223,7 +240,7 @@ namespace cheats_tools::actions
         const auto found = find(id);
         auto withOn = given;
         if (found && found->actionClass == ActionClass::Temporary) {
-            withOn.try_emplace("on", Value(true));
+            withOn.try_emplace(ON_PARAM, Value(true));
         }
         auto checked = paramsFor(id, withOn);
         if (const auto why = std::get_if<std::string>(&checked)) {

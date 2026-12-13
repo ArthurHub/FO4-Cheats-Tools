@@ -49,7 +49,6 @@ namespace cheats_tools::areas::actors
         // the first two
         std::map<std::string, bool, std::less<>> _folded;
         // the row of the last result, by its key, and the result
-        std::string _resultKey;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

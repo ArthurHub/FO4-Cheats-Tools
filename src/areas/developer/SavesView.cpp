@@ -90,22 +90,17 @@ namespace cheats_tools::areas::developer
                         return common::text(std::string("action.") + LOAD + ".button");
                     },
                 .tone = controls::Tone::Error,
-                .mark = _loadResult.mark(),
                 .wholeRow = false,
                 .detail = detail },
-            stop);
-        if (drawn.pressed && _host.run) {
-            _host.run(LOAD, { { "save", save } }, [this](const actions::ActionResult& result) {
-                _loadResult.set(result);
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return checkpointHelp(checkpoint);
             });
+        if (drawn.pressed && _host.run) {
+            _host.run(LOAD, { { "save", save } }, _results.keeper(key));
         }
-        _loadResult.follow(drawn.hovered);
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        ui::PointedRow pointed{ .text = checkpoint.name, .help = checkpointHelp(checkpoint) };
-        _loadResult.tell(pointed);
-        return pointed;
+        return drawn.pointed;
     }
 
     /**

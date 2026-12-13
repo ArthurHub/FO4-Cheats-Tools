@@ -117,7 +117,7 @@ namespace cheats_tools::actions
     {
         std::vector<ResetEntry> entries;
         for (const auto& id : ids) {
-            entries.push_back({ .id = id, .result = _registry.run(id, { { "on", Value(true) } }) });
+            entries.push_back({ .id = id, .result = _registry.run(id, { { ON_PARAM, Value(true) } }) });
         }
         return entries;
     }

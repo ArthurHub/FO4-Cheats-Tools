@@ -77,7 +77,6 @@ namespace cheats_tools::areas::navigation
         ui::RowResult _hereResult;
 
         // the last Go's or Remove's bookmark and result, its mark on the row until it is read
-        std::string _resultName;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

@@ -78,7 +78,6 @@ namespace cheats_tools::areas::items
         std::vector<std::size_t> _shown;
 
         // the last Place's set and result, its mark on the row until it is read
-        std::optional<std::string> _resultSet;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

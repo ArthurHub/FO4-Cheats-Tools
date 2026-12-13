@@ -127,36 +127,26 @@ namespace cheats_tools::areas::developer
                         return common::text(std::string("action.") + LOAD + ".button");
                     },
                 .tone = controls::Tone::Error,
-                .mark = _resultSave == save ? _result.mark() : controls::Mark::None,
                 .found = found,
                 .secondText = deleteText,
                 .wholeRow = false,
                 .detail = detail },
-            stop);
-        if (drawn.pressed && _host.run) {
-            _host.run(LOAD, { { "save", save } }, [this, save](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultSave = save;
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn& row) {
+                return row.onSecond ? common::text(std::string("action.") + DELETE_CHECKPOINT + ".help") : checkpointHelp(checkpoint);
             });
+        if (drawn.pressed && _host.run) {
+            _host.run(LOAD, { { "save", save } }, _results.keeper(key));
         } else if (drawn.second && _host.run) {
-            _host.run(DELETE_CHECKPOINT, { { "save", save } }, [this, save](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultSave = save;
+            // a checkpoint deleted changes the list, which is read again
+            _host.run(DELETE_CHECKPOINT, { { "save", save } }, [this, key](const actions::ActionResult& result) {
+                _results.set(key, result);
                 if (result.isDone()) {
                     _stale = true;
                 }
             });
         }
-        if (_resultSave == save) {
-            _result.follow(drawn.hovered);
-        }
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        ui::PointedRow pointed{ .text = checkpoint.name, .help = drawn.onSecond ? common::text(std::string("action.") + DELETE_CHECKPOINT + ".help") : checkpointHelp(checkpoint) };
-        if (_resultSave == save) {
-            _result.tell(pointed);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 }

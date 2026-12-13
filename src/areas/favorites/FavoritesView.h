@@ -74,7 +74,7 @@ namespace cheats_tools::areas::favorites
         // look here
         ui::SectionedList _list;
 
-        // each row's last result by its place, until the page is shown again
-        std::map<std::size_t, ui::RowResult> _results;
+        // each row's last result, until the page is shown again
+        ui::RowResults _results{ ui::RowResults::Keeps::Each };
     };
 }

@@ -52,7 +52,6 @@ namespace cheats_tools::areas::actors
         std::optional<ui::PointedRow> drawMakeFriendly(const std::optional<YourCompanion>& companion);
         std::optional<ui::PointedRow> drawCompanions(float width);
         void run(const std::string& key, const std::string& actionId, actions::ParamValues params);
-        void follow(const std::string& key, bool hovered, std::optional<ui::PointedRow>& pointed, ui::PointedRow row);
 
         CompanionsHost _host;
         // the folds, set as the page is first shown: Your companion open and the list folded while a companion is with
@@ -61,7 +60,6 @@ namespace cheats_tools::areas::actors
         bool _yourFolded = false;
         bool _listFolded = true;
         // the row of the last result, by its key, and the result
-        std::string _resultKey;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

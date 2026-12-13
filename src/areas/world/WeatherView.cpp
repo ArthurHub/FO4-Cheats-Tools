@@ -212,33 +212,21 @@ namespace cheats_tools::areas::world
         const auto holdPos = ImGui::GetCursorScreenPos();
         const bool holdPressed = controls::labelledSwitcher(holdName,
             hold,
-            { .mark = _resultHold ? _result.mark() : controls::Mark::None,
-                .tone = held ? controls::Tone::Warning : controls::Tone::Normal,
-                .dot = held,
-                .slot = ui::slotWidth(),
-                .key = HOLD_WEATHER },
+            { .mark = _results.mark(HOLD_WEATHER), .tone = held ? controls::Tone::Warning : controls::Tone::Normal, .dot = held, .slot = ui::slotWidth(), .key = HOLD_WEATHER },
             offText.c_str(),
             onText.c_str());
         const bool holdHovered = ImGui::IsItemHovered();
         const ui::RowFavorite holdFavorite{ .action = HOLD_WEATHER };
         const bool onStar = ui::drawFavoriteStar(ui::slotBox(holdPos.x + rowWidth, holdPos.y), holdHovered, holdFavorite, HOLD_WEATHER);
-        if (_resultHold) {
-            _result.follow(holdHovered);
-        }
+        _results.follow(HOLD_WEATHER, holdHovered);
         if (holdPressed) {
-            _host.run(HOLD_WEATHER, { { "on", !held } }, [this](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultHold = true;
-                _resultWeather.reset();
-            });
+            _host.run(HOLD_WEATHER, { { actions::ON_PARAM, !held } }, _results.keeper(HOLD_WEATHER));
         }
         if (onStar) {
             pointed = ui::favoritePointed();
         } else if (holdHovered) {
             ui::PointedRow row{ .text = holdName, .help = common::text(std::string("action.") + HOLD_WEATHER + ".help") };
-            if (_resultHold) {
-                _result.tell(row);
-            }
+            _results.tell(HOLD_WEATHER, row);
             pointed = std::move(row);
         }
 
@@ -258,7 +246,6 @@ namespace cheats_tools::areas::world
      */
     std::optional<ui::PointedRow> WeatherView::drawWeather(const WeatherList& list, const std::size_t place, const std::optional<WeatherNow>& now)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto& weather = list.weathers()[place];
         const auto key = std::format("{}:0x{:X}", weather.record.plugin, weather.record.localId);
         const auto found = foundRanges(_list.query(), weather.name);
@@ -275,31 +262,17 @@ namespace cheats_tools::areas::world
                         return common::text("weather.set");
                     },
                 .enabled = now.has_value(),
-                .mark = _resultWeather == place ? _result.mark() : controls::Mark::None,
                 .found = found,
                 .tag = showing ? std::string_view(nowTag) : std::string_view(),
                 .favorite = &favorite },
-            stop);
-        if (drawn.pressed) {
-            _host.run(SET_WEATHER, favorite.params, [this, place](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultWeather = place;
-                _resultHold = false;
+            stop,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                return common::formatText("weather.row.help", weather.record.plugin, common::text("weather.kind." + kindId(weather.kind) + ".a"));
             });
+        if (drawn.pressed) {
+            _host.run(SET_WEATHER, favorite.params, _results.keeper(key));
         }
-        if (_resultWeather == place) {
-            _result.follow(drawn.hovered);
-        }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            ui::PointedRow row{ .text = weather.name,
-                .help = common::formatText("weather.row.help", weather.record.plugin, common::text("weather.kind." + kindId(weather.kind) + ".a")) };
-            if (_resultWeather == place) {
-                _result.tell(row);
-            }
-            pointed = std::move(row);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 }

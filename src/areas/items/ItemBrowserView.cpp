@@ -275,7 +275,6 @@ namespace cheats_tools::areas::items
      */
     std::optional<ui::PointedRow> ItemBrowserView::drawEach(const ItemIndex& index, const ImVec2& pos)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto listed = _shown.size();
         const bool enabled = listed > 0 && listed <= MAX_ADD_EACH;
         const auto label = common::formatText("items.each.name", listed);
@@ -284,7 +283,7 @@ namespace cheats_tools::areas::items
             .params = { { "source", sourceId },
                 { "type", index.filterId(_filter) },
                 { "query", _browser.query().text() },
-                { "count", EACH_STOPS[(std::min)(_eachStop, EACH_STOPS.size() - 1)] } } };
+                { actions::COUNT_PARAM, EACH_STOPS[(std::min)(_eachStop, EACH_STOPS.size() - 1)] } } };
         const auto drawn = ui::drawActionRow(pos,
             { .key = EACH_KEY,
                 .label = label,
@@ -294,37 +293,28 @@ namespace cheats_tools::areas::items
                         return common::formatText("items.each.button", amount);
                     },
                 .enabled = enabled,
-                .mark = _eachResult.mark(),
                 .favorite = &favorite },
-            _eachStop);
-        if (drawn.pressed) {
-            auto params = favorite.params;
-            params["count"] = *drawn.pressed;
-            _host.run(ADD_EACH, params, [this](const actions::ActionResult& result) {
-                _eachResult.set(result);
-            });
-        }
-        _eachResult.follow(drawn.hovered);
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            std::string help;
-            if (listed == 0) {
-                help = common::text("items.each.helpNone");
-            } else if (listed > MAX_ADD_EACH) {
-                help = common::formatText("items.each.helpTooMany", listed, MAX_ADD_EACH);
-            } else {
+            _eachStop,
+            _eachResults,
+            [&](const ui::ActionRowDrawn&) {
+                if (listed == 0) {
+                    return common::text("items.each.helpNone");
+                }
+                if (listed > MAX_ADD_EACH) {
+                    return common::formatText("items.each.helpTooMany", listed, MAX_ADD_EACH);
+                }
                 std::string typeName = _filter < _filterNames.size() ? _filterNames[_filter] : std::string();
                 typeName.erase(0, typeName.find_first_not_of(' '));
                 typeName = _filter == 0 ? common::text("items.each.items") : lowerFirst(typeName);
-                help = _source == 0 ? common::formatText("items.each.helpAll", typeName, MAX_ADD_EACH)
+                return _source == 0 ? common::formatText("items.each.helpAll", typeName, MAX_ADD_EACH)
                                     : common::formatText("items.each.help", _sourceNames[_source], typeName, MAX_ADD_EACH);
-            }
-            ui::PointedRow pointedRow{ .text = label, .help = help };
-            _eachResult.tell(pointedRow);
-            pointed = std::move(pointedRow);
+            });
+        if (drawn.pressed) {
+            auto params = favorite.params;
+            params[actions::COUNT_PARAM] = *drawn.pressed;
+            _host.run(ADD_EACH, params, _eachResults.keeper(EACH_KEY));
         }
-        return pointed;
+        return drawn.pointed;
     }
 
     /**
@@ -450,14 +440,13 @@ namespace cheats_tools::areas::items
      */
     std::optional<ui::PointedRow> ItemBrowserView::drawItem(const ItemIndex& index, const std::size_t section, const std::size_t item)
     {
-        std::optional<ui::PointedRow> pointed;
         const auto& entry = index.entries()[item];
         const auto key = itemKey(index, entry);
         const auto found = ui::foundIn(_browser.query(), index.name(item));
         auto& amount = _amounts[item];
         const ui::RowFavorite favorite{ .action = ADD,
             .params = { { "item", actions::FormRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) } },
-                { "count", AMOUNT_STOPS[(std::min)(amount, AMOUNT_STOPS.size() - 1)] } } };
+                { actions::COUNT_PARAM, AMOUNT_STOPS[(std::min)(amount, AMOUNT_STOPS.size() - 1)] } } };
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = key,
                 .label = index.name(item),
@@ -467,10 +456,21 @@ namespace cheats_tools::areas::items
                         return common::formatText("items.add.button", amount);
                     },
                 .exactAmount = true,
-                .mark = _resultItem == item ? _result.mark() : controls::Mark::None,
                 .found = found,
                 .favorite = &favorite },
-            amount);
+            amount,
+            _results,
+            [&](const ui::ActionRowDrawn&) {
+                const int have = _host.inventoryCount(entry.formId);
+                const auto haveText = have > 0 ? common::formatText("items.row.have", have) : common::text("items.row.none");
+                auto help = common::formatText("items.row.help", haveText, index.plugins()[entry.plugin].name);
+                if (index.options().collapseSameNames) {
+                    if (const auto same = index.sameNameCount(item, _source, _filter); same > 1) {
+                        help += " " + common::pluralText("items.row.sameName", same - 1, same - 1);
+                    }
+                }
+                return help;
+            });
         if (drawn.typing) {
             _typedSection = section;
             _typedItem = item;
@@ -478,30 +478,10 @@ namespace cheats_tools::areas::items
             _typedSection.reset();
             _typedItem.reset();
         }
-        if (_resultItem == item) {
-            _result.follow(drawn.hovered);
-        }
         if (drawn.pressed) {
             add(index, item, *drawn.pressed);
         }
-        if (drawn.onStar) {
-            pointed = ui::favoritePointed();
-        } else if (drawn.hovered) {
-            const int have = _host.inventoryCount(entry.formId);
-            const auto haveText = have > 0 ? common::formatText("items.row.have", have) : common::text("items.row.none");
-            auto help = common::formatText("items.row.help", haveText, index.plugins()[entry.plugin].name);
-            if (index.options().collapseSameNames) {
-                if (const auto same = index.sameNameCount(item, _source, _filter); same > 1) {
-                    help += " " + common::pluralText("items.row.sameName", same - 1, same - 1);
-                }
-            }
-            ui::PointedRow pointedRow{ .text = std::string(index.name(item)), .help = std::move(help) };
-            if (_resultItem == item) {
-                _result.tell(pointedRow);
-            }
-            pointed = std::move(pointedRow);
-        }
-        return pointed;
+        return drawn.pointed;
     }
 
     /**
@@ -511,10 +491,7 @@ namespace cheats_tools::areas::items
     {
         const auto& entry = index.entries()[item];
         _host.run(ADD,
-            { { "item", actions::FormRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) } }, { "count", count } },
-            [this, item](const actions::ActionResult& result) {
-                _result.set(result);
-                _resultItem = item;
-            });
+            { { "item", actions::FormRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) } }, { actions::COUNT_PARAM, count } },
+            _results.keeper(itemKey(index, entry)));
     }
 }

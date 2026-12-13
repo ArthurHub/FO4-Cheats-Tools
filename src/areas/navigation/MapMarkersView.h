@@ -117,7 +117,6 @@ namespace cheats_tools::areas::navigation
         std::vector<std::string> _filterCounts;
 
         // the last press's marker (Go, Discover or Visit) and its result, its mark on the row until it is read
-        std::optional<std::size_t> _resultMarker;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

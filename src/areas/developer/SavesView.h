@@ -44,6 +44,6 @@ namespace cheats_tools::areas::developer
 
         // Save here, with its name and last result, and the last Load's result
         SaveHereRow _here;
-        ui::RowResult _loadResult;
+        ui::RowResults _results;
     };
 }

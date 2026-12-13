@@ -91,7 +91,6 @@ namespace cheats_tools::areas::world
         bool _stagesFolded = false;
 
         // the last run's row, by its key, and its result, its mark on the row until it is read
-        std::string _resultKey;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

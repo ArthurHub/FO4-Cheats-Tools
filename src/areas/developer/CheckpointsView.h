@@ -55,7 +55,6 @@ namespace cheats_tools::areas::developer
         SaveHereRow _here;
 
         // the last Load's or Delete's save and result, its mark on the row until it is read
-        std::string _resultSave;
-        ui::RowResult _result;
+        ui::RowResults _results;
     };
 }

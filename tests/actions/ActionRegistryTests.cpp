@@ -563,3 +563,35 @@ TEST_CASE("ActionRegistry: a favorite leaves out a target, which a run fills wit
     CHECK(registry.run("test.attach", kept).message == "On the held weapon.");
     CHECK(registry.whyNot("test.attach", { { "mod", barrel }, { "item", FormRef{ .plugin = "DLCCoast.esm", .localId = 0x1 } } }) == "DLCCoast.esm is not loaded.");
 }
+
+TEST_CASE("ActionRegistry: a row asks why its action cannot run now only of a switch, and of an action it gives every parameter of")
+{
+    const auto refusing = [](const Params&) {
+        return std::string("Not now.");
+    };
+    const auto run = [](const Params&) {
+        return ActionResult::done("Done.");
+    };
+    bool on = false;
+    const Action aSwitch{ .id = "test.switch",
+        .actionClass = ActionClass::Temporary,
+        .params = { { .name = "on", .type = ParamType::Bool }, { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}) } },
+        .run = run,
+        .check = refusing,
+        .isOn = [&on] {
+            return on;
+        } };
+    const Action amount{ .id = "test.amount",
+        .actionClass = ActionClass::Destructive,
+        .params = { { .name = "count", .type = ParamType::Int, .defaultValue = Value(1) }, { .name = "confirm", .type = ParamType::Bool, .defaultValue = Value(false) } },
+        .run = run,
+        .check = refusing };
+    const Action picks{ .id = "test.go", .actionClass = ActionClass::Persistent, .params = { { .name = "name", .type = ParamType::String } }, .run = run, .check = refusing };
+    const Action unchecked{ .id = "test.free", .actionClass = ActionClass::Persistent, .run = run };
+
+    CHECK(whyNotAsRow(aSwitch) == "Not now.");
+    CHECK(whyNotAsRow(amount) == "Not now.");
+    // its check needs the name its row picks, so it is not asked with none
+    CHECK(whyNotAsRow(picks).empty());
+    CHECK(whyNotAsRow(unchecked).empty());
+}
