@@ -212,7 +212,9 @@ namespace cheats_tools
      * thread's and the message comes on the thread that saved. Its data is the name, dataLen long, not null-terminated.
      * A load's start, whose data is the save it loads, marks whether it is a checkpoint the mod asked for. A save's
      * start, which comes on the thread that saves, has the cheats' holds take back what the save must not keep, at
-     * once, as the save is written after it.
+     * once, as the save is written after it. On Fallout 4 VR that thread is the game's main one, the frame update's,
+     * for a console save, a quicksave, an autosave and a save a script asks for, so the holds change the game's data
+     * from its own thread.
      */
     void CheatsToolsFO4::onF4SEMessage(const F4SE::MessagingInterface::Message& msg)
     {
