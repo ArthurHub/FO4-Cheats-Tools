@@ -89,7 +89,7 @@ namespace
             view = std::make_shared<SavesView>(host, [this] {
                 panel.openPageById("developer", "checkpoints");
             });
-            panel.setSavesView(view);
+            panel.addFrontPageView(view);
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console" }, { .id = "checkpoints", .view = std::make_shared<areas::developer::CheckpointsView>(host) } } } });
             panel.openFrontPage();
             drawFrames(panel, 2);

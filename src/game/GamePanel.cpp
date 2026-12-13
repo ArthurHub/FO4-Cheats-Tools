@@ -103,7 +103,6 @@ namespace cheats_tools
                 _settingsRequested = true;
             })
                                      : nullptr,
-            .spawnStates = areas::actors::spawnStates,
 #ifndef ENABLE_FALLOUT_VR
             // on flat the mouse drags the gap beside the area list, and the width it leaves is kept
             .areaListResized =

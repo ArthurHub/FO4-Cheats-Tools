@@ -438,9 +438,9 @@ namespace cheats_tools::ui
 
     /**
      * The front page: On now, each cheat on with its own Turn off and each override held, named by what it holds, with
-     * Release; then the last action (drawLastAction); then what the mod spawned this session (drawSpawned); then the
-     * Saves, the view the Developer area gives (setSavesView). A section with nothing in it says so. Reset all is
-     * devbench's `reset`, with no row.
+     * Release; then the last action (drawLastAction); then the sections the areas give, in the order given
+     * (addFrontPageView): what the mod spawned this session, the Actors area's, and the Saves, the Developer area's.
+     * A section with nothing in it says so. Reset all is devbench's `reset`, with no row.
      */
     ToolPanel::Drawn ToolPanel::drawFrontPage()
     {
@@ -482,9 +482,8 @@ namespace cheats_tools::ui
         }
 
         drawLastAction(drawn);
-        drawSpawned(drawn);
-        if (_savesView) {
-            if (auto pointed = _savesView->draw(controls::rowWidth(), ImGui::GetContentRegionAvail().y)) {
+        for (const auto& view : _frontPageViews) {
+            if (auto pointed = view->draw(controls::rowWidth(), ImGui::GetContentRegionAvail().y)) {
                 drawn.pointed = std::move(pointed);
             }
         }
@@ -541,96 +540,6 @@ namespace cheats_tools::ui
             _lastActionResult.tell(pointed);
             drawn.pointed = std::move(pointed);
         }
-    }
-
-    /**
-     * The front page's Spawned this session, the session tracker's spawn registry: a row per spawn, its name, how many
-     * are left of how many and as what ("Raider · 3 of 5 · as foes"), a power armor frame its set's name alone, with
-     * Remove. A press removes from the list being drawn, so it runs after the rows.
-     */
-    void ToolPanel::drawSpawned(Drawn& drawn)
-    {
-        controls::sectionHeading(common::text("frontPage.spawned"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
-        const auto& spawns = _tracker.spawns().spawns();
-        if (spawns.empty()) {
-            ui::drawText(common::text("frontPage.nothingSpawned"), controls::rowWidth());
-        }
-        const auto removeText = common::text("frontPage.remove");
-        std::size_t noStop = 0;
-        std::optional<int> removeSpawn;
-        for (const auto& spawn : spawns) {
-            const auto key = std::format("frontPage.spawn.{}", spawn.number);
-            const auto left = static_cast<int>(spawn.references.size());
-            const auto counted = left == spawn.count ? std::to_string(left) : common::formatText("frontPage.spawnLeft", left, spawn.count);
-            const auto label = spawn.kind == actors::SpawnKind::PowerArmor || spawn.kind == actors::SpawnKind::Workbench ? spawn.name
-                               : spawn.kind == actors::SpawnKind::Settler
-                                   ? common::formatText("frontPage.settlerRow", spawn.name, counted)
-                                   : common::formatText("frontPage.spawnRow",
-                                         spawn.name,
-                                         left == spawn.count ? std::to_string(left) : common::formatText("frontPage.spawnLeft", left, spawn.count),
-                                         common::pluralText(std::format("frontPage.spawnAs.{}", actors::dispositionId(spawn.disposition)), spawn.references.size()));
-            const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
-                { .key = key,
-                    .label = label,
-                    .buttonText =
-                        [&removeText](int) {
-                            return removeText;
-                        } },
-                noStop,
-                _rowResults,
-                [&](const ActionRowDrawn&) {
-                    return spawnHelp(spawn);
-                });
-            if (row.pressed) {
-                removeSpawn = spawn.number;
-            }
-            if (row.pointed) {
-                drawn.pointed = row.pointed;
-            }
-        }
-
-        if (removeSpawn) {
-            runRow(actors::REMOVE_SPAWN_ACTION, { { "spawn", *removeSpawn } });
-        }
-    }
-
-    /**
-     * A spawn's help line: when and where it was spawned, how many of its actors are dead and in combat and how far the
-     * nearest is (the host's, as the game has them now), and what Remove does. A power armor frame's: when and where it
-     * was placed, that the player is in it or how far it is, and what Remove does.
-     */
-    std::string ToolPanel::spawnHelp(const actors::Spawn& spawn) const
-    {
-        if (spawn.kind == actors::SpawnKind::PowerArmor || spawn.kind == actors::SpawnKind::Workbench) {
-            auto help = spawn.where.empty() ? common::formatText("frontPage.placedWhen", spawn.when) : common::formatText("frontPage.placedWhenWhere", spawn.when, spawn.where);
-            if (_actions.spawnStates) {
-                const auto states = _actions.spawnStates(spawn);
-                if (states.worn) {
-                    help += " " + common::text("frontPage.spawnWorn");
-                } else if (states.nearestMeters) {
-                    help += " " + common::formatText("frontPage.spawnDistance", static_cast<int>(*states.nearestMeters + 0.5f));
-                }
-            }
-            return help + " " + common::text(spawn.kind == actors::SpawnKind::Workbench ? "frontPage.benchRemoveHelp" : "frontPage.frameRemoveHelp");
-        }
-        auto help = spawn.where.empty() ? common::formatText("frontPage.spawnWhen", spawn.when) : common::formatText("frontPage.spawnWhenWhere", spawn.when, spawn.where);
-        if (_actions.spawnStates) {
-            const auto states = _actions.spawnStates(spawn);
-            std::vector<std::string> parts;
-            if (states.dead > 0) {
-                parts.push_back(common::formatText("frontPage.spawnDead", states.dead));
-            }
-            if (states.inCombat > 0) {
-                parts.push_back(common::formatText("frontPage.spawnInCombat", states.inCombat));
-            }
-            if (!parts.empty()) {
-                help += " " + common::formatText("frontPage.spawnStates", parts.size() == 1 ? parts[0] : parts[0] + ", " + parts[1]);
-            }
-            if (states.nearestMeters) {
-                help += " " + common::formatText("frontPage.spawnNearest", static_cast<int>(*states.nearestMeters + 0.5f));
-            }
-        }
-        return help + " " + common::text(spawn.kind == actors::SpawnKind::Settler ? "frontPage.settlerRemoveHelp" : "frontPage.spawnRemoveHelp");
     }
 
     /**
@@ -1226,8 +1135,8 @@ namespace cheats_tools::ui
         }
         const auto& selection = _navigation.selection();
         if (selection.isFrontPage()) {
-            if (_savesView) {
-                _savesView->shown(!search::SearchQuery(_query).empty());
+            for (const auto& view : _frontPageViews) {
+                view->shown(!search::SearchQuery(_query).empty());
             }
         } else if (*selection.area < _areas.size() && selection.page < _areas[*selection.area].pages.size()) {
             if (const auto& view = _areas[*selection.area].pages[selection.page].view) {
@@ -1254,8 +1163,8 @@ namespace cheats_tools::ui
                 }
             }
         }
-        if (_savesView) {
-            _savesView->textsChanged();
+        for (const auto& view : _frontPageViews) {
+            view->textsChanged();
         }
         if (_child) {
             _child->view->textsChanged();

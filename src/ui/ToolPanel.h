@@ -23,8 +23,7 @@
 namespace cheats_tools::ui
 {
     /**
-     * What the title bar's Settings, Minimize and Close do, which the host does, and what the front page tells of the
-     * game: the panel does not know the game.
+     * What the title bar's Settings, Minimize and Close do, which the host does: the panel does not know the game.
      */
     struct PanelActions
     {
@@ -32,8 +31,6 @@ namespace cheats_tools::ui
         std::function<void()> close;
         // the mod's page in Mods Config; none leaves the title bar's Settings out
         std::function<void()> openSettings;
-        // a spawn's actors as the game has them now, for the front page's help line; none tells nothing of them
-        std::function<actors::SpawnStates(const actors::Spawn&)> spawnStates;
         // the area list's width, in the panel's pixels, as a drag of the gap beside it left it; none keeps the gap still
         std::function<void(float width)> areaListResized;
     };
@@ -65,7 +62,8 @@ namespace cheats_tools::ui
      * The content of the panel, drawn with ImGui as the design system's ToolPanel: the title bar with its breadcrumbs,
      * Settings, Minimize and Close; the area list beside the content pane, which shows the front page or a page of an area; and
      * the help line at the foot. Each row runs its action through the registry, and the front page lists what the
-     * session tracker has on, with Reset all. It knows nothing of the game, so a test draws it too.
+     * session tracker has on and its last action, then the sections the areas give it. It knows nothing of the game,
+     * so a test draws it too.
      */
     class ToolPanel
     {
@@ -91,10 +89,13 @@ namespace cheats_tools::ui
             _actions = std::move(actions);
         }
 
-        // the front page's Saves, its last section, which the Developer area draws: none leaves it out
-        void setSavesView(std::shared_ptr<PageView> view)
+        /**
+         * Adds a section to the front page, under the panel's own On now and Last action, in the order added: the area
+         * that owns it draws it, heading and all, as a page's view (Spawned this session, Saves).
+         */
+        void addFrontPageView(std::shared_ptr<PageView> view)
         {
-            _savesView = std::move(view);
+            _frontPageViews.push_back(std::move(view));
         }
 
         // the area list's width, in the panel's pixels, `theme::NAV_WIDTH` until told another
@@ -183,8 +184,6 @@ namespace cheats_tools::ui
         Drawn drawContent(float height);
         Drawn drawFrontPage();
         void drawLastAction(Drawn& drawn);
-        void drawSpawned(Drawn& drawn);
-        std::string spawnHelp(const actors::Spawn& spawn) const;
         Drawn drawPage(const Area& area, const Page& page);
         std::string drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, bool amber = false);
         bool drawFoldingSection(const Area& area, const Page& page, const std::string& section, bool searching, Drawn& drawn);
@@ -204,7 +203,7 @@ namespace cheats_tools::ui
         actions::ActionRegistry& _registry;
         actions::SessionTracker& _tracker;
         std::vector<Area> _areas;
-        std::shared_ptr<PageView> _savesView;
+        std::vector<std::shared_ptr<PageView>> _frontPageViews;
         PanelActions _actions;
         float _areaListWidth = theme::NAV_WIDTH;
         Navigation _navigation;

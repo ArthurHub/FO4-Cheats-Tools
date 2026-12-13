@@ -11,7 +11,8 @@
 namespace cheats_tools::areas::actors
 {
     /**
-     * Registers the area's actions, and makes Spawn's view over the game.
+     * Registers the area's actions, makes its pages' views over the game, and gives the front page its Spawned this
+     * session.
      */
     ActorsModule::ActorsModule(const ModuleContext& context)
         : AreaModule(context)
@@ -55,6 +56,15 @@ namespace cheats_tools::areas::actors
                 [] {
                     reloadCommonNpcs();
                 } });
+        _spawnedView = std::make_shared<SpawnedView>(SpawnedHost{ .spawns = [&spawns = context.tracker.spawns()]() -> const std::vector<cheats_tools::actors::Spawn>& {
+                                                                     return spawns.spawns();
+                                                                 },
+            .states = spawnStates,
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runRow(actionId, params, std::move(onResult));
+                } });
+        context.panel.addFrontPageView(_spawnedView);
     }
 
     /**

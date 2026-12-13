@@ -50,7 +50,7 @@ namespace cheats_tools::areas::developer
         _savesView = std::make_shared<SavesView>(checkpoints, [this] {
             _context.panel.openPageById("developer", "checkpoints");
         });
-        context.panel.setSavesView(_savesView);
+        context.panel.addFrontPageView(_savesView);
         _damageView = std::make_shared<debugviews::DamageView>(debugviews::DamageHost{ .on =
                                                                                            [&registry = context.registry] {
                                                                                                const auto action = registry.find(debugviews::DAMAGE);

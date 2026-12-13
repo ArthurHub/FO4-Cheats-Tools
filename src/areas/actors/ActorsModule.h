@@ -4,6 +4,7 @@
 
 #include "CompanionsView.h"
 #include "NpcSpawnView.h"
+#include "SpawnedView.h"
 #include "VendorsView.h"
 #include "areas/AreaModule.h"
 
@@ -31,5 +32,7 @@ namespace cheats_tools::areas::actors
         std::shared_ptr<CompanionsView> _companionsView;
         // Vendors' view, which keeps its folds while the game runs
         std::shared_ptr<VendorsView> _vendorsView;
+        // the front page's Spawned this session
+        std::shared_ptr<SpawnedView> _spawnedView;
     };
 }

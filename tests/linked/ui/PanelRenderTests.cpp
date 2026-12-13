@@ -21,6 +21,7 @@
 #include "areas/actors/CompanionsFile.h"
 #include "areas/actors/CompanionsView.h"
 #include "areas/actors/NpcSpawnView.h"
+#include "areas/actors/SpawnedView.h"
 #include "areas/actors/VendorsFile.h"
 #include "areas/actors/VendorsView.h"
 #include "areas/developer/CheckpointsView.h"
@@ -290,6 +291,16 @@ namespace
             { .id = "world", .pages = { { .id = "time" }, { .id = "difficulty" } } },
             { .id = "developer", .pages = { { .id = "console" } } } };
     }
+
+    /**
+     * The front page's Spawned this session over the tracker's spawns, as the Actors area gives it to the panel.
+     */
+    void addSpawned(ui::ToolPanel& panel, actions::SessionTracker& tracker)
+    {
+        panel.addFrontPageView(std::make_shared<areas::actors::SpawnedView>(areas::actors::SpawnedHost{ .spawns = [&tracker]() -> const std::vector<actors::Spawn>& {
+            return tracker.spawns().spawns();
+        } }));
+    }
 }
 
 TEST_CASE("Panel render: the front page, god mode on and the weather held, the ray on Release", "[.render]")
@@ -327,6 +338,7 @@ TEST_CASE("Panel render: the front page, god mode on and the weather held, the r
     };
     hold.isOverride = true;
     registry.add(std::move(hold));
+    addSpawned(panel, tracker);
     panel.setAreas(frontPageAreas());
     registry.run("player.godMode", { { "on", true } });
     registry.run("world.holdWeather", { { "on", true } });
@@ -357,6 +369,7 @@ TEST_CASE("Panel render: the front page, a spawn as the last action, the ray on 
             [](const actions::Params&) {
                 return std::string("Raider Waster, as foes");
             } });
+    addSpawned(panel, tracker);
     panel.setAreas(frontPageAreas());
     registry.run("actors.spawn", { { "count", 5 } });
     test_panel::drawFrames(panel, 2);
@@ -398,7 +411,8 @@ TEST_CASE("Panel render: the front page's Saves, the newest checkpoint with Load
             [] {
                 return std::vector<std::string>{ "Combat test (_8B197FC5)", "Lighting test (_8B197FC5)" };
             } };
-    panel.setSavesView(std::make_shared<areas::developer::SavesView>(host, nullptr));
+    addSpawned(panel, tracker);
+    panel.addFrontPageView(std::make_shared<areas::developer::SavesView>(host, nullptr));
     panel.setAreas(frontPageAreas());
     test_panel::drawFrames(panel, 2);
     const auto at = test_panel::targetAt("row", "checkpoint:Combat test (_8B197FC5)");
@@ -1100,6 +1114,8 @@ TEST_CASE("Panel render: a page under a page, a stand-in under World » Quests o
         }
     };
 
+    // the front page, drawn first, has the Actors area's section, as in the game
+    addSpawned(panel, tracker);
     panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather" }, { .id = "difficulty" }, { .id = "quests", .view = std::make_shared<ListStandIn>() } } },
         { .id = "developer", .pages = { { .id = "console" } } } });
     panel.setSearchQuery("molecular");
@@ -1680,6 +1696,7 @@ TEST_CASE("Panel render: the confirmation, Cancel and the verb, the ray on Cance
     registry.add({ .id = "quests.setStage", .actionClass = actions::ActionClass::Destructive, .run = [](const actions::Params&) {
                       return actions::ActionResult::done("Done.");
                   } });
+    addSpawned(panel, tracker);
     panel.setAreas(frontPageAreas());
     panel.ask("quests.setStage", {});
     test_panel::drawFrames(panel, 3);
