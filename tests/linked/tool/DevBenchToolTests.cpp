@@ -199,7 +199,7 @@ TEST_CASE("DevBenchTool: panel does not open before a game is loaded")
     CHECK_FALSE(setup.open);
 }
 
-TEST_CASE("DevBenchTool: console starts the capture and gives the lines after a number")
+TEST_CASE("DevBenchTool: console starts the capture and gives the lines after a number, the game's error lines marked")
 {
     TestSetup setup;
     setup.consoleLines.add("GetPos: X >> 2048.00\nGetPos: Y >> 512.00\n");
@@ -208,13 +208,14 @@ TEST_CASE("DevBenchTool: console starts the capture and gives the lines after a 
     CHECK(setup.capturing);
     CHECK(all["capturing"] == true);
     REQUIRE(all["lines"].size() == 2);
-    CHECK(all["lines"][0] == json{ { "n", 1 }, { "text", "GetPos: X >> 2048.00" } });
+    CHECK(all["lines"][0] == json{ { "n", 1 }, { "text", "GetPos: X >> 2048.00" }, { "error", false } });
     CHECK(all["last"] == 2);
 
-    setup.consoleLines.add("third\n");
+    setup.consoleLines.add("Missing parameter ObjectID.\n");
     const auto after = setup.tool.console({ { "since", all["last"] } });
     REQUIRE(after["lines"].size() == 1);
-    CHECK(after["lines"][0]["text"] == "third");
+    CHECK(after["lines"][0]["text"] == "Missing parameter ObjectID.");
+    CHECK(after["lines"][0]["error"] == true);
     CHECK_THROWS_AS(setup.tool.console({ { "since", -1 } }), std::invalid_argument);
 }
 

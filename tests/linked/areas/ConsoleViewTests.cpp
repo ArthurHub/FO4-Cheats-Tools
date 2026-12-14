@@ -72,7 +72,8 @@ namespace
                             return;
                         }
                         ran.push_back(command);
-                        lines.add(command + "\n");
+                        // its echo and its restatement, as Fallout 4 VR prints them
+                        lines.add(command + "\nCommand: " + command + "\n");
                         onResult(actions::ActionResult::done("Ran " + command + "."));
                     },
                 .lines = &lines,
@@ -273,4 +274,23 @@ TEST_CASE("ConsoleView: a parameter typed shows its command's usage over the out
         test_panel::drawFrame(setup.panel, output, pressed);
     }
     CHECK_FALSE(setup.view->commandLineEdited());
+}
+
+TEST_CASE("ConsoleView: the game's error lines are in the error color under their command, its echo and restatement never are")
+{
+    TestSetup setup;
+    setup.view->setCommandLine("player.setav invalid 1");
+    setup.view->runCommandLine();
+    setup.lines.add("Item 'invalid' not found for parameter Actor Value.\nCompiled script not saved!\nGod Mode ON\n");
+    drawFrames(setup.panel, 1);
+
+    const auto& output = setup.view->output();
+    REQUIRE(output.size() == 5);
+    CHECK(output[0].echo);
+    CHECK_FALSE(output[0].error);
+    CHECK(output[1].text == "Command: player.setav invalid 1");
+    CHECK_FALSE(output[1].error);
+    CHECK(output[2].error);
+    CHECK(output[3].error);
+    CHECK_FALSE(output[4].error);
 }

@@ -48,6 +48,9 @@ namespace
     // the offers' list, by its id in the content pane
     constexpr auto OFFERS_ID = "ConsoleOffers";
 
+    // how Fallout 4 VR restates a command it runs, on the line after its echo: `Command: tgm`
+    constexpr std::string_view RESTATED = "Command: ";
+
     /**
      * The usage line's height: a row's and a gap, for the command and its parameters over the game's help.
      */
@@ -372,7 +375,8 @@ namespace cheats_tools::areas::developer::console
 
     /**
      * Runs a command, a line or several, through the console action. The lines the game echoed of it as it was given
-     * are marked, and a refusal is a line of its own, in the error color. The output follows again.
+     * are marked; they and its restatement (`Command: tgm`) are never in the error color whatever the command holds. A
+     * refusal is a line of its own, in the error color. The output follows again.
      */
     void ConsoleView::runCommand(const std::string& command)
     {
@@ -381,8 +385,14 @@ namespace cheats_tools::areas::developer::console
             takeNewLines();
             const auto commands = commandLines(command);
             for (auto& line : _lines) {
-                if (line.number > before && std::ranges::find(commands, line.text) != commands.end()) {
+                if (line.number <= before) {
+                    continue;
+                }
+                if (std::ranges::find(commands, line.text) != commands.end()) {
                     line.echo = true;
+                    line.error = false;
+                } else if (line.text.starts_with(RESTATED) && std::ranges::find(commands, line.text.substr(RESTATED.size())) != commands.end()) {
+                    line.error = false;
                 }
             }
             if (result.status != actions::ResultStatus::Done) {
@@ -394,14 +404,15 @@ namespace cheats_tools::areas::developer::console
     }
 
     /**
-     * Takes the lines the console printed since the last frame, the oldest dropped past what the ring keeps, and counts
-     * them while the output does not follow.
+     * Takes the lines the console printed since the last frame, the game's error lines marked (isErrorLine), the oldest
+     * dropped past what the ring keeps, and counts them while the output does not follow.
      */
     void ConsoleView::takeNewLines()
     {
         for (auto& line : _host.lines->since(_lastTaken)) {
             _lastTaken = line.number;
-            _lines.push_back({ .number = line.number, .text = std::move(line.text) });
+            const bool error = isErrorLine(line.text);
+            _lines.push_back({ .number = line.number, .text = std::move(line.text), .error = error });
             if (!_follow) {
                 ++_unseen;
             }
@@ -413,7 +424,7 @@ namespace cheats_tools::areas::developer::console
 
     /**
      * Everything the console printed, on the track with its position bar: a command echoed after `>`, its output muted,
-     * a refusal in the error color. It follows new lines, and stops as it is scrolled up, then a secondary button at its
+     * the game's error lines under the command that printed them and a refusal in the error color. It follows new lines, and stops as it is scrolled up, then a secondary button at its
      * foot, beside the position bar, says how many came and goes down to them.
      */
     std::optional<ui::PointedRow> ConsoleView::drawOutput(const ImVec2& pos, const float width, const float height)

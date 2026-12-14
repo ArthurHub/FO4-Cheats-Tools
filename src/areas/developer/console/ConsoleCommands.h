@@ -9,4 +9,5 @@
 namespace cheats_tools::areas::developer::console
 {
     std::vector<std::string> commandLines(std::string_view command);
+    bool isErrorLine(std::string_view line);
 }

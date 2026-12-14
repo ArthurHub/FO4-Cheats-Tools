@@ -334,7 +334,8 @@ namespace
                      "Loading area...",
                      "Raider Waster (FF001B2F) selected",
                      "Raider Waster killed",
-                     "Script command \"setav\" failed: unknown actor value \"healht\"",
+                     "Item 'healht' not found for parameter Actor Value.",
+                     "Compiled script not saved!",
                      "Collision -> Off" }) {
                 lines.add(std::string(line) + "\n");
             }

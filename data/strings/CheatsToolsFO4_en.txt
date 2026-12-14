@@ -257,7 +257,7 @@ $developer.console.ran	Ran {} commands.
 $developer.console.empty	Not run: there is no command.
 $page.developer.console	Console
 $console.output.name	Output
-$console.output.help	Everything the console prints. Your commands show after >. Scroll up to stop following new lines.
+$console.output.help	Everything the console prints. Your commands show after >, the game's errors in red. Scroll up to stop following new lines.
 $console.latest	Latest
 $console.latest.new.one	{} new line
 $console.latest.new.other	{} new lines

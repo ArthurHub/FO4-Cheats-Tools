@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "ActionJson.h"
+#include "areas/developer/console/ConsoleCommands.h"
 #include "core/common/Texts.h"
 #include "core/devbench/DevBench.h"
 #include "ui/Pages.h"
@@ -70,7 +71,9 @@ namespace cheats_tools::tool
             } });
         devbench::addAction({ .name = "console",
             .description = "what the game console printed, from when the capture started (the first call starts it, with what the console's buffer still "
-                           "held): lines, each its number n and text, after since, and last, the latest line's number to pass as since next time",
+                           "held): lines, each its number n, text and error (it holds one of the game's error phrases: the Console page draws it in red, "
+                           "unless it is a command's echo or restatement), after since, "
+                           "and last, the latest line's number to pass as since next time",
             .arguments = { { "since",
                 { { "type", "integer" }, { "description", "console: the lines after this line number, as last answered; 0 or none for every line kept" } } } },
             .handler = [this](const json& args) {
@@ -225,7 +228,8 @@ namespace cheats_tools::tool
 
     /**
      * The lines the game console printed after a number, starting the capture on the first call. Answers whether it
-     * captures, the lines, and the latest line's number for the next call.
+     * captures, the lines, each with whether it is an error line of the game's, and the latest line's number for the
+     * next call.
      */
     json DevBenchTool::console(const json& args)
     {
@@ -236,7 +240,7 @@ namespace cheats_tools::tool
         const bool capturing = _console.startCapture();
         auto lines = json::array();
         for (const auto& line : _console.lines->since(since.is_null() ? 0 : since.get<std::uint64_t>())) {
-            lines.push_back({ { "n", line.number }, { "text", line.text } });
+            lines.push_back({ { "n", line.number }, { "text", line.text }, { "error", areas::developer::console::isErrorLine(line.text) } });
         }
         return { { "capturing", capturing }, { "lines", std::move(lines) }, { "last", _console.lines->lastNumber() } };
     }
