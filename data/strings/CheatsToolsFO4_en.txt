@@ -255,6 +255,14 @@ $action.developer.console.help	Gives a command to the game, as typed into its co
 $developer.console.ranOne	Ran {}.
 $developer.console.ran	Ran {} commands.
 $developer.console.empty	Not run: there is no command.
+$action.developer.console.keep	Keep as shortcut
+$action.developer.console.keep.help	Keeps a console command as a shortcut at the end of ConsoleShortcuts.toml, named by its text; a better name is set in the file.
+$developer.console.keep.nothing	Not kept: there is no command.
+$developer.console.keep.oneLine	Not kept: a shortcut kept here runs one command; write one of several in ConsoleShortcuts.toml.
+$developer.console.keep.notRead	Not kept: ConsoleShortcuts.toml could not be read: {}
+$developer.console.keep.notWritten	Not kept: ConsoleShortcuts.toml could not be written: {}
+$developer.console.keep.already	A shortcut runs {} already: {}. Nothing added.
+$developer.console.keep.done	Kept {} as a shortcut, at the end of ConsoleShortcuts.toml. Give it a better name there.
 $page.developer.console	Console
 $console.output.name	Output
 $console.output.help	Everything the console prints. Your commands show after >, the game's errors in red. Scroll up to stop following new lines.
@@ -272,6 +280,9 @@ $console.later	Later
 $console.later.help	Puts the command after this one back on the line; past the newest, the line is empty.
 $console.run	Run
 $console.run.help	Runs the command. What it prints shows above a moment later.
+$console.keep	Keep
+$console.keep.help	Keeps {} as a shortcut at the end of ConsoleShortcuts.toml, named by its text; give it a better name there.
+$console.keep.helpNone	Nothing to keep: type a command, or run one, and Keep keeps it as a shortcut.
 $console.noSelection	No selection
 $console.selected	Selected reference
 $console.selected.help	{}: the console's selected reference, which a command without a reference acts on, as kill or unlock. Select another with prid and its form ID.

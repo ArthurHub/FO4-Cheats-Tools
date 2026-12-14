@@ -49,6 +49,7 @@ namespace
         ui::ToolPanel panel{ registry, tracker };
         f4cf::game::ConsoleLines lines;
         std::vector<std::string> ran;
+        std::vector<std::string> kept;
         CommandTable commands = testCommands();
         std::shared_ptr<ConsoleView> view;
 
@@ -65,8 +66,13 @@ namespace
                     },
                 .run =
                     [this](const std::string& actionId, const actions::ParamValues& params, const ui::RowResultHandler& onResult) {
-                        CHECK(actionId == areas::developer::console::RUN_COMMAND);
                         const auto command = std::get<std::string>(params.at("command"));
+                        if (actionId == areas::developer::console::KEEP_SHORTCUT) {
+                            kept.push_back(command);
+                            onResult(actions::ActionResult::done("Kept " + command + "."));
+                            return;
+                        }
+                        CHECK(actionId == areas::developer::console::RUN_COMMAND);
                         if (command == "bad") {
                             onResult(actions::ActionResult::refused("Not run: refused."));
                             return;
@@ -293,4 +299,27 @@ TEST_CASE("ConsoleView: the game's error lines are in the error color under thei
     CHECK(output[2].error);
     CHECK(output[3].error);
     CHECK_FALSE(output[4].error);
+}
+
+TEST_CASE("ConsoleView: Keep keeps the line, or on an empty line the last command run, and is disabled with neither")
+{
+    TestSetup setup;
+    const auto keep = common::text("console.keep");
+    REQUIRE(targetAt(BUTTON, keep));
+    pressTarget(setup.panel, BUTTON, keep);
+    CHECK(setup.kept.empty());
+    CHECK(setup.view->keepTarget().empty());
+
+    setup.view->setCommandLine("  player.additem f 1000 ");
+    drawFrames(setup.panel, 1);
+    pressTarget(setup.panel, BUTTON, keep);
+    CHECK(setup.kept == std::vector<std::string>{ "player.additem f 1000" });
+
+    setup.view->setCommandLine("tgm");
+    setup.view->runCommandLine();
+    drawFrames(setup.panel, 1);
+    CHECK(setup.view->commandLine().empty());
+    CHECK(setup.view->keepTarget() == "tgm");
+    pressTarget(setup.panel, BUTTON, keep);
+    CHECK(setup.kept == std::vector<std::string>{ "player.additem f 1000", "tgm" });
 }

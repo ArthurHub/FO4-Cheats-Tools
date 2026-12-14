@@ -374,6 +374,30 @@ namespace cheats_tools::areas::developer::console
     }
 
     /**
+     * What Keep keeps: the command line, trimmed, or where it is empty the last command run from it, the history's
+     * newest; empty with neither.
+     */
+    std::string ConsoleView::keepTarget() const
+    {
+        const auto first = _commandLine.find_first_not_of(" \t");
+        if (first != std::string::npos) {
+            return _commandLine.substr(first, _commandLine.find_last_not_of(" \t") - first + 1);
+        }
+        return _history.commands().empty() ? std::string() : _history.commands().back();
+    }
+
+    /**
+     * Keeps a command as a shortcut through the Keep action, as a press on Keep does; the help line tells its result,
+     * and the shortcuts are read again, so their list and count have it.
+     */
+    void ConsoleView::keepCommand(const std::string& command)
+    {
+        _host.run(KEEP_SHORTCUT, { { "command", command } }, [this](const actions::ActionResult&) {
+            readShortcutsFile();
+        });
+    }
+
+    /**
      * Runs a command, a line or several, through the console action. The lines the game echoed of it as it was given
      * are marked; they and its restatement (`Command: tgm`) are never in the error color whatever the command holds. A
      * refusal is a line of its own, in the error color. The output follows again.
@@ -514,8 +538,9 @@ namespace cheats_tools::areas::developer::console
 
     /**
      * The command line on the framework's keyboard, with the console's selected reference inside its field at the right,
-     * after a rule, which stays in view while typing; then Earlier and Later, up and down, which recall the history, and
-     * Run. The keyboard's Enter runs it too.
+     * after a rule, which stays in view while typing; then Earlier and Later, up and down, which recall the history,
+     * Keep, the bookmark, which keeps the line (or with an empty line the last command run) as a shortcut and is disabled
+     * only with nothing to keep, and Run. The keyboard's Enter runs it too.
      */
     std::optional<ui::PointedRow> ConsoleView::drawCommandLine(const ImVec2& pos, const float width)
     {
@@ -524,12 +549,14 @@ namespace cheats_tools::areas::developer::console
         const auto earlierText = common::text("console.earlier");
         const auto laterText = common::text("console.later");
         const auto runText = common::text("console.run");
+        const auto keepText = common::text("console.keep");
 
         // the buttons from the right
         auto runBox = buttonBox(0.0f, pos.y, runText);
         runBox.TranslateX(pos.x + width - runBox.Max.x);
         const float arrowSize = look().controlHeight;
-        const ImRect laterBox(ImVec2(runBox.Min.x - gap - arrowSize, pos.y), ImVec2(runBox.Min.x - gap, pos.y + arrowSize));
+        const ImRect keepBox(ImVec2(runBox.Min.x - gap - arrowSize, pos.y), ImVec2(runBox.Min.x - gap, pos.y + arrowSize));
+        const ImRect laterBox(ImVec2(keepBox.Min.x - gap - arrowSize, pos.y), ImVec2(keepBox.Min.x - gap, pos.y + arrowSize));
         const ImRect earlierBox(ImVec2(laterBox.Min.x - gap - arrowSize, pos.y), ImVec2(laterBox.Min.x - gap, pos.y + arrowSize));
         const ImRect fieldBox(pos, ImVec2(earlierBox.Min.x - gap, pos.y + look().controlHeight));
 
@@ -616,6 +643,24 @@ namespace cheats_tools::areas::developer::console
         }
         if (hovered) {
             pointed = ui::PointedRow{ .text = laterText, .help = common::text("console.later.help") };
+        }
+
+        // Keep: the bookmark in a step button's frame, as Earlier and Later
+        const auto keep = keepTarget();
+        ImGui::SetCursorScreenPos(keepBox.Min);
+        ImGui::BeginDisabled(keep.empty());
+        const bool keepPressed = ImGui::InvisibleButton("##keep", keepBox.GetSize());
+        ImGui::EndDisabled();
+        const bool keepHovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
+        controls::drawButtonFrame(keepBox, keepHovered && !keep.empty(), ImGui::IsItemActive());
+        controls::drawIcon(controls::Icon::Bookmark, keepBox.GetCenter(), keep.empty() ? colors().muted : colors().accent);
+        controls::targets().add(controls::target::BUTTON, keepText, keepBox);
+        if (keepPressed) {
+            controls::get().pulse();
+            keepCommand(keep);
+        }
+        if (keepHovered) {
+            pointed = ui::PointedRow{ .text = keepText, .help = keep.empty() ? common::text("console.keep.helpNone") : common::formatText("console.keep.help", keep) };
         }
         ImGui::BeginDisabled(_commandLine.empty() && !edited);
         const bool run = controls::button(runText.c_str(), runBox, controls::ButtonLook::Primary);

@@ -43,7 +43,7 @@ namespace cheats_tools::areas::developer::console
     /**
      * Developer » Console, as the design system's ConsolePage, top to bottom: everything the console prints, the
      * shortcuts folding under a heading, each a row with Run and the favorite star, and the command line with the
-     * console's selected reference inside it, Earlier, Later and Run. The output follows new lines until it is scrolled
+     * console's selected reference inside it, Earlier, Later, Keep and Run. The output follows new lines until it is scrolled
      * up, then counts them on a button at its foot that goes down to the latest. A command run from here is echoed after
      * `>`, and the game's error lines and a refusal are in the error color. While the command line is edited, the usage line is pinned at the
      * output's top, and the line's offers take the output's place where it has some.
@@ -70,6 +70,8 @@ namespace cheats_tools::areas::developer::console
         void setCommandLine(std::string text);
         void editCommandLine(std::string text);
         void runCommandLine();
+        [[nodiscard]] std::string keepTarget() const;
+        void keepCommand(const std::string& command);
 
         [[nodiscard]] bool commandLineEdited() const;
 

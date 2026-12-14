@@ -4,7 +4,9 @@
 
 #include <toml++/toml.hpp>
 
+#include "favorites/Favorites.h"
 #include "files/ShippedList.h"
+#include "files/Toml.h"
 
 namespace cheats_tools::areas::developer::console
 {
@@ -42,5 +44,36 @@ namespace cheats_tools::areas::developer::console
     {
         const auto read = files::readShippedList(SHORTCUTS_LIST, file);
         return read.error.empty() ? parseShortcuts(read.text) : ShortcutsRead{ .error = read.error };
+    }
+
+    /**
+     * Appends a command to a shortcut file's text as a `[[shortcut]]` of its own, named by the command and running it,
+     * after the file's last line, so its comments, order and line ends stay as they are. Nothing is appended where a
+     * shortcut runs exactly that command already, alone; a file that is not TOML gives its error, as does one the entry
+     * would not leave TOML (a file ending inside a multi-line value).
+     */
+    ShortcutKeep keepShortcut(const std::string_view fileText, const std::string_view command)
+    {
+        ShortcutKeep keep;
+        const auto read = parseShortcuts(fileText);
+        if (!read.error.empty()) {
+            keep.error = read.error;
+            return keep;
+        }
+        for (const auto& shortcut : read.shortcuts) {
+            if (shortcut.commands.size() == 1 && shortcut.commands.front() == command) {
+                keep.already = shortcut.name;
+                return keep;
+            }
+        }
+        const std::string_view lineEnd = fileText.contains("\r\n") ? "\r\n" : "\n";
+        const auto last = fileText.find_last_not_of(" \t\r\n");
+        keep.text = last == std::string_view::npos ? std::string() : std::string(fileText.substr(0, last + 1)) + std::string(lineEnd) + std::string(lineEnd);
+        const auto quoted = favorites::tomlString(command);
+        keep.text += "[[shortcut]]" + std::string(lineEnd) + "name = " + quoted + std::string(lineEnd) + "commands = [" + quoted + "]" + std::string(lineEnd);
+        if (const auto check = files::parseToml(keep.text); std::holds_alternative<std::string>(check)) {
+            keep = { .error = std::get<std::string>(check) };
+        }
+        return keep;
     }
 }

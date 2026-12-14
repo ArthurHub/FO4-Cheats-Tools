@@ -28,7 +28,7 @@ namespace cheats_tools::areas::developer
         : AreaModule(context)
     {
         registerSessionActions(context.registry, context.tracker, modFolder() / session::CHECKPOINTS_FILE);
-        console::registerConsoleActions(context.registry);
+        console::registerConsoleActions(context.registry, modFolder() / console::SHORTCUTS_FILE);
         debugviews::registerDebugViewsActions(context.registry);
         debugviews::registerHitReadout(context.registry);
         _consoleView = std::make_shared<console::ConsoleView>(console::ConsoleViewHost{ .startCapture =
@@ -102,7 +102,8 @@ namespace cheats_tools::areas::developer
             .summary = "commandLine reads the Console page's command line, its usage line and offers, and types into it",
             .description = "the Console page's command line as the page has it: text, edited (its text input is edited), keyboardOpen (VR: the "
                            "framework's keyboard is shown), usage (the command the usage line shows, the name typed where the game has none, empty "
-                           "for its hint), pointed (the text of the offer the ray is on, null for none), total (how many offers) and offers (at "
+                           "for its hint), pointed (the text of the offer the ray is on, null for none), keeps (what Keep keeps: the line, or with "
+                           "an empty line the last command run; empty for nothing), total (how many offers) and offers (at "
                            "most limit, each its kind, recent or command, and text, which is "
                            "its row's target, offer:<text>). text puts it on the line and edits it, as if typed, the edit starting as the Console "
                            "page is next drawn (the panel open on it), so the frame after offers for it",
@@ -137,6 +138,7 @@ namespace cheats_tools::areas::developer
             { "edited", _consoleView->commandLineEdited() },
             { "keyboardOpen", keyboardOpen },
             { "usage", _consoleView->usageShown() },
+            { "keeps", _consoleView->keepTarget() },
             { "pointed", _consoleView->offerPointed() ? nlohmann::json(all[*_consoleView->offerPointed()].text) : nlohmann::json(nullptr) },
             { "total", all.size() },
             { "offers", std::move(offers) } };

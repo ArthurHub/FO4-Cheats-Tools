@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,6 +35,18 @@ namespace cheats_tools::areas::developer::console
         std::string error;
     };
 
+    /**
+     * What keeping a command as a shortcut gives: the file's text with it appended, or the name of the shortcut that runs
+     * that command already and no text, or what was wrong where the file is not TOML.
+     */
+    struct ShortcutKeep
+    {
+        std::string text;
+        std::optional<std::string> already;
+        std::string error;
+    };
+
     ShortcutsRead parseShortcuts(std::string_view text);
     ShortcutsRead readShortcuts(const std::filesystem::path& file);
+    ShortcutKeep keepShortcut(std::string_view fileText, std::string_view command);
 }

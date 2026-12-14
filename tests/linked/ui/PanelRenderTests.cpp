@@ -439,6 +439,20 @@ TEST_CASE("Panel render: Developer » Console, a name the game lacks: the usage 
     WARN("Saved " << test_render::saveRender("console-usage-unknown"));
 }
 
+TEST_CASE("Panel render: Developer » Console, Keep under the ray with the line empty: it keeps the last command run", "[.render]")
+{
+    ConsoleSetup setup;
+    setup.view->setCommandLine("tcl");
+    setup.view->runCommandLine();
+    test_panel::drawFrames(setup.panel, 2);
+    const auto at = test_panel::targetAt("button", common::text("console.keep"));
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("console-keep"));
+}
+
 namespace
 {
     /**
