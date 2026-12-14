@@ -22,7 +22,8 @@ namespace cheats_tools::actions
      * What the mod changed in this session: the temporary actions the mod turned on, which the front page lists and
      * Reset puts back, the game settings it holds, which their cheat or a load puts back, the cheats' holds on what the
      * game saves, which a load ends, and what it spawned, which Remove spawned takes away. Scoped to the mod's own runs, and emptied when the session ends (a save load or a new
-     * game), but for a checkpoint the mod loaded, which keeps what was on, the settings and the last action.
+     * game), but for a checkpoint the mod loaded, which keeps what was on, the settings and the last action. It also
+     * knows whether the mod is in use in the session (inUse), which the mod's work each frame waits for.
      */
     class SessionTracker
     {
@@ -62,6 +63,13 @@ namespace cheats_tools::actions
         std::vector<std::string> keepForOwnLoad();
         std::vector<ResetEntry> turnBackOn(const std::vector<std::string>& ids);
 
+        void markUsed()
+        {
+            _used = true;
+        }
+
+        [[nodiscard]] bool inUse() const;
+
         [[nodiscard]] const std::optional<LastAction>& lastAction() const
         {
             return _lastAction;
@@ -93,5 +101,7 @@ namespace cheats_tools::actions
         actors::SpawnRegistry _spawns;
         std::optional<LastAction> _lastAction;
         std::uint64_t _lastSerial = 0;
+        // whether the panel opened or an action ran in this session, which the mod's frame work waits for
+        bool _used = false;
     };
 }

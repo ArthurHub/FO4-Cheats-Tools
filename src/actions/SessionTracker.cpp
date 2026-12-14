@@ -80,10 +80,12 @@ namespace cheats_tools::actions
 
     /**
      * Forgets what was tracked, as the session ends: a load starts with the mod's cheats off and no last action,
-     * every setting the mod held is put back, as the game does not save settings, and every hold of a cheat ends.
+     * every setting the mod held is put back, as the game does not save settings, and every hold of a cheat ends. With
+     * nothing left on, the mod is no longer in use until the panel opens or an action runs again.
      */
     void SessionTracker::clear()
     {
+        _used = false;
         _turnedOn.clear();
         _settings.putBackAll();
         _holds.sessionLoaded();
@@ -126,12 +128,24 @@ namespace cheats_tools::actions
     }
 
     /**
+     * Whether the mod is in use in this session, so its work each frame runs: from the panel's first open (markUsed)
+     * or the first run that reached a handler, from the panel, a favorite or devbench, and while a run is pending; until
+     * a load the mod did not start clears the session. A checkpoint the mod loaded keeps it in use.
+     */
+    bool SessionTracker::inUse() const
+    {
+        return _used || _registry.pending().has_value();
+    }
+
+    /**
      * Keeps a run as the last action where `canRerun` allows it, refused or failed too, so Rerun tries it again, its
      * targets left out as a favorite leaves them, so Rerun acts on their default. Records
-     * a temporary action a run left on, keeping its place if it was on already, and drops one a run left off.
+     * a temporary action a run left on, keeping its place if it was on already, and drops one a run left off. Any run
+     * puts the mod in use.
      */
     void SessionTracker::onRun(const Action& action, const Params& params, const ActionResult& result)
     {
+        _used = true;
         if (canRerun(action)) {
             _lastAction = LastAction{ .action = action.id,
                 .params = withoutTargets(action, params.values()),

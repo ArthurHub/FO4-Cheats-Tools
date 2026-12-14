@@ -66,6 +66,8 @@ namespace cheats_tools::tool
         // the language the texts are loaded in
         std::string language;
         std::vector<std::string> on;
+        // whether the mod is in use in the session, so its work each frame runs
+        bool inUse = false;
         std::optional<std::string> lastName;
         std::string lastStatus;
         std::string lastMessage;

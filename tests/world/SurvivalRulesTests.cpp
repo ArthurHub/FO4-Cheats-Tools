@@ -34,6 +34,21 @@ TEST_CASE("SurvivalRules: each rule's default is how Survival plays it, every gl
     }
 }
 
+TEST_CASE("SurvivalRules: the config sets a rule only where it differs from how Survival plays it")
+{
+    std::array<bool, SURVIVAL_RULES.size()> config{};
+    for (std::size_t place = 0; place < SURVIVAL_RULES.size(); ++place) {
+        config[place] = SURVIVAL_RULES[place].survivalDefault;
+    }
+    CHECK_FALSE(anyRuleSet(config));
+
+    for (std::size_t place = 0; place < SURVIVAL_RULES.size(); ++place) {
+        auto one = config;
+        one[place] = !one[place];
+        CHECK(anyRuleSet(one));
+    }
+}
+
 TEST_CASE("SurvivalRules: the respawn days are the game's hours times the multiplier, and back")
 {
     CHECK(respawnDays(168, 1.0f) == Catch::Approx(7.0f));

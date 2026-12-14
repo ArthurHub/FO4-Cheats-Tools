@@ -329,3 +329,56 @@ TEST_CASE("SessionTracker: the last action leaves out its targets, so Rerun acts
     CHECK(tracker.lastAction()->params.size() == 1);
     CHECK(std::get<int>(tracker.lastAction()->params.at("mod")) == 7);
 }
+
+TEST_CASE("SessionTracker: the mod is in use from the panel's open or the first run, until a load the mod did not start")
+{
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    registry.add({ .id = "developer.whereAmI", .actionClass = ActionClass::ReadOnly, .run = [](const Params&) {
+                      return ActionResult::refused("No game.");
+                  } });
+    CHECK_FALSE(tracker.inUse());
+
+    // a run that reached its handler, whatever its class and result
+    registry.run("developer.whereAmI", {});
+    CHECK(tracker.inUse());
+    tracker.clear();
+    CHECK_FALSE(tracker.inUse());
+
+    // a run the registry refused before its handler is no use
+    registry.run("developer.nothing", {});
+    CHECK_FALSE(tracker.inUse());
+
+    tracker.markUsed();
+    CHECK(tracker.inUse());
+
+    // a checkpoint the mod loaded keeps it in use
+    tracker.keepForOwnLoad();
+    CHECK(tracker.inUse());
+    tracker.clear();
+    CHECK_FALSE(tracker.inUse());
+}
+
+TEST_CASE("SessionTracker: the mod is in use while a run is pending")
+{
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    registry.add({ .id = "developer.save",
+        .actionClass = ActionClass::Persistent,
+        .run =
+            [](const Params&) {
+                return ActionResult::pending("Saving.", "Mine", [] {
+                    return ActionResult::done("Saved.");
+                });
+            },
+        .pends = true });
+
+    registry.run("developer.save", {});
+    tracker.clear();
+    CHECK(tracker.inUse());
+
+    registry.onGameSaved("Mine");
+    REQUIRE_FALSE(registry.pending());
+    tracker.clear();
+    CHECK_FALSE(tracker.inUse());
+}

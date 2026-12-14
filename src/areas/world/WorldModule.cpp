@@ -302,13 +302,19 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The frozen time written back, the held weather forced back where the climate changed it, and the Survival rules
-     * the config sets written again where a load put the game's back.
+     * While the mod is in use: the frozen time written back and the held weather forced back where the climate changed it.
      */
     void WorldModule::onFrameUpdate()
     {
         world::onFrameUpdate();
-        onSurvivalFrameUpdate();
         onWeatherFrameUpdate();
+    }
+
+    /**
+     * The mod in use or not: the Survival rules the config sets written again where a load put the game's back.
+     */
+    void WorldModule::onEveryFrameUpdate()
+    {
+        onSurvivalFrameUpdate();
     }
 }

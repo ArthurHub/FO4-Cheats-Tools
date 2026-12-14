@@ -24,6 +24,7 @@ namespace cheats_tools::areas::world
         void onPanelOpened() override;
         void onSessionLoaded() override;
         void onFrameUpdate() override;
+        void onEveryFrameUpdate() override;
 
     private:
         bool openQuest(std::uint32_t formId);

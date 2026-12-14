@@ -22,6 +22,7 @@ namespace cheats_tools::areas::developer
         void addQueries(tool::DevBenchTool& tool) override;
         void onSessionLoaded() override;
         void onFrameUpdate() override;
+        void onEveryFrameUpdate() override;
 
     private:
         // the Console page's view, which keeps its output and history while the panel is closed

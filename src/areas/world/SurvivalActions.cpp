@@ -251,10 +251,14 @@ namespace cheats_tools::areas::world
 
     /**
      * Every second in a Survival save: each rule the config sets other than Survival's own written to its global where
-     * it differs, as a load sets the game's own again and the config may change.
+     * it differs, as a load sets the game's own again and the config may change. Called every frame whether the mod is
+     * in use or not, as a rule the config sets counts as using it; with every rule at Survival's own it reads no game.
      */
     void onSurvivalFrameUpdate()
     {
+        if (!cheats_tools::world::anyRuleSet(g_config.survivalRules)) {
+            return;
+        }
         static auto last = std::chrono::steady_clock::time_point{};
         const auto now = std::chrono::steady_clock::now();
         if (now - last < RULES_CHECK_INTERVAL) {

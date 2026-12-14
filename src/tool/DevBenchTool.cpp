@@ -81,7 +81,8 @@ namespace cheats_tools::tool
         }
         devbench::setStateProvider<ToolState>(
             "panel: open, minimized, page (<area>.<page>, with /<its name> for a page under it, or front), query, language (the texts' language, lower case); on: the ids of the "
-            "temporary actions that are on; "
+            "temporary actions that are on; inUse: whether the mod is in use in the session (the panel opened or an action run since a load "
+            "the mod did not start), which its work each frame waits for; "
             "lastResult: the name, "
             "status and message of the result the help line tells last, null before any; lastAction: the front page's last action, which "
             "session.rerun runs again (action, params, name: what its describe names, empty for the action's own, result), null before any; pending: the run waiting for a save "
@@ -307,6 +308,7 @@ namespace cheats_tools::tool
         for (const auto action : _tracker.onActions()) {
             state.on.push_back(action->id);
         }
+        state.inUse = _tracker.inUse();
         if (const auto& last = _panel.lastResult()) {
             state.lastName = last->name;
             state.lastStatus = statusName(last->result.status);
@@ -351,6 +353,7 @@ namespace cheats_tools::tool
         }
         return { { "panel", { { "open", state.open }, { "minimized", state.minimized }, { "page", state.page }, { "query", state.query }, { "language", state.language } } },
             { "on", state.on },
+            { "inUse", state.inUse },
             { "lastResult", std::move(last) },
             { "lastAction", state.lastAction },
             { "pending", std::move(pending) },

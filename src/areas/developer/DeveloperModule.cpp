@@ -102,13 +102,20 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Each frame: the debug views.
+     * Each frame while the mod is in use: the debug views.
      */
     void DeveloperModule::onFrameUpdate()
     {
-        debugviews::onDebugViewsFrameUpdate();
         debugviews::onReferenceViewsFrameUpdate();
         debugviews::onHitReadoutFrameUpdate();
+    }
+
+    /**
+     * Each frame, the mod in use or not: devbench's hit watch, which a query starts without the panel.
+     */
+    void DeveloperModule::onEveryFrameUpdate()
+    {
+        debugviews::onDebugViewsFrameUpdate();
     }
 
     /**

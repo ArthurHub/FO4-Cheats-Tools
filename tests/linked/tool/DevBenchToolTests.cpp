@@ -144,11 +144,16 @@ TEST_CASE("DevBenchTool: a refused run is a result, and a run without an id thro
 TEST_CASE("DevBenchTool: reset turns off what is on, and the state follows")
 {
     TestSetup setup;
+    tool::ToolState unused;
+    setup.tool.captureState(unused);
+    CHECK_FALSE(unused.inUse);
     setup.tool.run({ { "id", "test.switch" }, { "params", { { "on", true } } } });
 
     tool::ToolState state;
     setup.tool.captureState(state);
     CHECK(state.on == std::vector<std::string>{ "test.switch" });
+    CHECK(state.inUse);
+    CHECK(tool::DevBenchTool::stateToJson(state)["inUse"] == true);
 
     const auto answer = setup.tool.reset();
     CHECK(answer["status"] == "done");

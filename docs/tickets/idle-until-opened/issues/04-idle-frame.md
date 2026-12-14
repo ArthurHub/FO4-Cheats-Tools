@@ -1,7 +1,7 @@
 # Nothing each frame until the panel is used
 
 Type: task
-Status: ready-for-agent
+Status: done
 
 `CheatsToolsFO4::onFrameUpdate` runs every area module's `onFrameUpdate`, the holds' `keep` and the held settings' check every frame, panel opened or not. Each is a flag test or an empty loop, but together they are a dozen player lookups, a mutex (Debug views' hit watch, `onDebugViewsFrameUpdate`), a check every 500 ms, and Survival's check every second, which reads the difficulty in any save (`onSurvivalFrameUpdate`). devbench's perf in the VR test set: 0.03 ms a frame for the mod's frame, the framework's own in it. At the main menu and loading screens it also logs "no player data - noop" at `info` every 3 s.
 

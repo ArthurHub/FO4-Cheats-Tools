@@ -45,6 +45,20 @@ namespace cheats_tools::world
         return rule.onAtZero ? !globalOn : globalOn;
     }
 
+    /**
+     * Whether any rule the config sets, by its place in SURVIVAL_RULES, differs from how Survival plays it: only then
+     * has the mod a rule to write in a Survival save, and the config's rules count as using the mod.
+     */
+    [[nodiscard]] constexpr bool anyRuleSet(const std::array<bool, SURVIVAL_RULES.size()>& config)
+    {
+        for (std::size_t place = 0; place < SURVIVAL_RULES.size(); ++place) {
+            if (config[place] != SURVIVAL_RULES[place].survivalDefault) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // the respawn rows' stops, in days, which hold both modes' defaults (7 and 20, 35 and 80 in Survival)
     inline constexpr std::array<int, 11> RESPAWN_DAY_STOPS{ 1, 2, 3, 5, 7, 10, 14, 20, 35, 60, 80 };
 

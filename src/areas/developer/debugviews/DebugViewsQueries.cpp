@@ -70,6 +70,8 @@ namespace
     std::mutex g_watchLock;
     // set on the game thread, read by the sink on the threads the game raises hits on
     std::atomic_bool g_watching = false;
+    // whether the hit watch's sink is registered, from the first watch on: the frame counter runs only from then
+    std::atomic_bool g_watchRegistered = false;
     std::deque<WatchedHit> g_hits;
     std::uint64_t g_frame = 0;
 
@@ -340,10 +342,14 @@ namespace cheats_tools::areas::developer::debugviews
     }
 
     /**
-     * Each frame: the target's health read on the frame after each hit recorded.
+     * Each frame once a watch has started: the target's health read on the frame after each hit recorded. Before, no
+     * hit is recorded, and the lock is not taken.
      */
     void onDebugViewsFrameUpdate()
     {
+        if (!g_watchRegistered.load(std::memory_order_relaxed)) {
+            return;
+        }
         std::scoped_lock lock(g_watchLock);
         ++g_frame;
         for (auto& hit : g_hits) {
@@ -370,11 +376,10 @@ namespace cheats_tools::areas::developer::debugviews
     {
         json answer{ { "views", readReferenceViews() }, { "readout", readHitReadout() } };
         if (const auto watch = args.find("watch"); watch != args.end() && watch->is_boolean()) {
-            static bool registered = false;
-            if (watch->get<bool>() && !registered) {
+            if (watch->get<bool>() && !g_watchRegistered) {
                 // registered the first time a watch starts, so the game's hits call nothing of it before
                 RE::TESHitEvent::GetEventSource()->RegisterSink(&g_hitWatchSink);
-                registered = true;
+                g_watchRegistered = true;
             }
             std::scoped_lock lock(g_watchLock);
             g_watching = watch->get<bool>();

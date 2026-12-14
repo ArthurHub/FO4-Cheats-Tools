@@ -8,6 +8,7 @@
 #include "areas/world/QuestActions.h"
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
+#include "core/perf/Perf.h"
 #include "game/GameSettings.h"
 #include "game/ShippedLists.h"
 #include "session/Checkpoints.h"
@@ -51,8 +52,10 @@ namespace cheats_tools
                 _gamePanel.minimizeForMove();
             }
         });
-        // what the search finds is read as the panel opens, so its search finds it from the first open on
+        // the panel's open puts the mod in use, and what the search finds is read as it opens, so its search finds it
+        // from the first open on
         _gamePanel.setOpenListener([this] {
+            _sessionTracker.markUsed();
             for (const auto& module : _modules) {
                 module->onPanelOpened();
             }
@@ -160,7 +163,9 @@ namespace cheats_tools
     /**
      * Every frame, from the game's main loop: the saves the game wrote end the run waiting for one of them, and the
      * cheats' holds make again the changes they took back for them; a run that waited too long fails, before the player
-     * is checked, as a save can come while the player is not loaded.
+     * is checked, as a save can come while the player is not loaded. The areas' frame work, the holds and the held
+     * settings wait until the mod is in use in the session; before, only what opens the panel runs, and what the config
+     * or devbench asks for without it.
      */
     void CheatsToolsFO4::onFrameUpdate()
     {
@@ -179,14 +184,20 @@ namespace cheats_tools
 
         const auto player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->loadedData) {
-            logger::sampleInfo(3000, "no player data - noop");
+            logger::sampleTrace(3000, "no player data - noop");
             return;
         }
         for (const auto& module : _modules) {
-            module->onFrameUpdate();
+            module->onEveryFrameUpdate();
         }
-        _sessionTracker.holds().keep();
-        keepHeldSettings();
+        if (_sessionTracker.inUse()) {
+            F4CF_PERF_SCOPE("inUse");
+            for (const auto& module : _modules) {
+                module->onFrameUpdate();
+            }
+            _sessionTracker.holds().keep();
+            keepHeldSettings();
+        }
         _gamePanel.onFrameUpdate();
     }
 

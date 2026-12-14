@@ -63,8 +63,13 @@ namespace cheats_tools::areas
         virtual void onSessionLoaded()
         {}
 
-        // every frame while the player is loaded
+        // every frame while the player is loaded and the mod is in use in the session (SessionTracker::inUse)
         virtual void onFrameUpdate()
+        {}
+
+        // every frame while the player is loaded, the mod in use or not: only what the config or devbench asks for
+        // without the panel, a flag test while they ask nothing
+        virtual void onEveryFrameUpdate()
         {}
 
     protected:
