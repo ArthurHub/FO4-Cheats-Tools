@@ -1,7 +1,7 @@
 # A load takes back only what the mod changed
 
 Type: task
-Status: ready-for-agent
+Status: done
 
 At every load, `areas/player/PlayerActions.cpp` `onSessionLoaded` turns off god mode and immortality and turns collision back on, "whoever set them", and `areas/world/WorldActions.cpp` `onSessionLoaded` sets the game speed back to 1 where it is not. With the panel never opened, a load undoes the console's `tgm`, `tim` and `tcl`, which the game keeps across a load, and the speed another mod or the console set. That is the mod changing the game without being used.
 

@@ -299,11 +299,13 @@ namespace cheats_tools::areas::developer::debugviews
 
     /**
      * On a new game and each save load: the readout off and Last hits empty, a checkpoint the panel loaded too, which
-     * turns the readout on again.
+     * turns the readout on again. A readout that is off is left alone, so a load logs nothing for it.
      */
     void onHitReadoutSessionLoaded()
     {
-        turn(false);
+        if (g_on) {
+            turn(false);
+        }
         g_log.clear();
     }
 

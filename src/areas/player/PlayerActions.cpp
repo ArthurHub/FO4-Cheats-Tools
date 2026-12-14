@@ -134,10 +134,22 @@ namespace
     // how long a re-equipped weapon is asked to draw again before it is left to the trigger
     constexpr std::chrono::seconds REDRAW_TIMEOUT{ 3 };
 
+    /**
+     * The flags the console sets too that the mod turned on, set by a switch's on and cleared by its off, so a load
+     * takes back only the mod's own. The module keeps them, as the session tracker forgets what was on before a load.
+     */
+    struct OwnFlags
+    {
+        bool godMode = false;
+        bool immortal = false;
+        bool noClip = false;
+    };
+
     // the session tracker's held settings, given at registration
     HeldSettings* g_settings = nullptr;
     Refills g_refills;
     std::optional<Redraw> g_redraw;
+    OwnFlags g_ownFlags;
 
     // the SPECIAL stats by name, in the order of SPECIAL_IDS
     constexpr std::array<const char*, 7> SPECIAL_STATS{ "strength", "perception", "endurance", "charisma", "intelligence", "agility", "luck" };
@@ -257,12 +269,13 @@ namespace
      * A flag cheat the console has too: god mode or immortality. The engine ignores the flag in a Survival save
      * (PlayerCharacter::IsGodMode and IsImmortal check the difficulty), so there the mod also holds the VR setting
      * that forces it. F4SEPlugins' survivalunlock patches that check out, and then the flag alone holds. Flat has no
-     * such setting (`forceSetting` null): there the flag alone is set.
+     * such setting (`forceSetting` null): there the flag alone is set. `own` keeps whether the mod turned it on.
      */
-    Action flagCheat(const char* id, void (*setFlag)(bool), bool (*isSet)(RE::PlayerCharacter&), const char* forceSetting)
+    Action flagCheat(const char* id, void (*setFlag)(bool), bool (*isSet)(RE::PlayerCharacter&), const char* forceSetting, bool* own)
     {
         auto turn = [=](const bool on) {
             setFlag(on);
+            *own = on;
             if (forceSetting && on && cheats_tools::areas::developer::isSurvival()) {
                 holdSetting(forceSetting, true);
             } else if (forceSetting && !on) {
@@ -297,6 +310,7 @@ namespace
         if (RE::TES::IsCollisionDisabled() != on) {
             RE::TES::GetSingleton()->ToggleCollision();
         }
+        g_ownFlags.noClip = on;
         logger::info("Player: no clip {}", on ? "on" : "off");
         return switched(NO_CLIP, on);
     }
@@ -821,14 +835,16 @@ namespace cheats_tools::areas::player
             [](RE::PlayerCharacter& p) {
                 return p.IsGodMode();
             },
-            FORCE_GOD_MODE_SETTING));
+            FORCE_GOD_MODE_SETTING,
+            &g_ownFlags.godMode));
         registry.add(flagCheat(
             IMMORTAL,
             &RE::PlayerCharacter::SetImmortal,
             [](RE::PlayerCharacter& p) {
                 return p.IsImmortal();
             },
-            FORCE_IMMORTAL_SETTING));
+            FORCE_IMMORTAL_SETTING,
+            &g_ownFlags.immortal));
         registry.add({ .id = NO_CLIP,
             .actionClass = ActionClass::Temporary,
             .params = { { .name = "on", .type = ParamType::Bool } },
@@ -1101,15 +1117,23 @@ namespace cheats_tools::areas::player
 
     /**
      * On a new game and each save load: every cheat off, as a load starts without them; the session tracker has put the
-     * settings back. God mode, immortality and no clip are cleared whoever set them, as the game keeps them across a load;
-     * a stored criticals' count a hook cheat raised is read again from the perks.
+     * settings back. God mode, immortality and no clip are turned off only where the mod turned them on: the game keeps
+     * them across a load, so the console's tgm, tim and tcl stay. A stored criticals' count a hook cheat raised is read
+     * again from the perks.
      */
     void onSessionLoaded()
     {
-        RE::PlayerCharacter::SetGodMode(false);
-        RE::PlayerCharacter::SetImmortal(false);
-        if (RE::TES::IsCollisionDisabled()) {
+        if (std::exchange(g_ownFlags.godMode, false)) {
+            RE::PlayerCharacter::SetGodMode(false);
+            logger::info("Player: {} off at a load", GOD_MODE);
+        }
+        if (std::exchange(g_ownFlags.immortal, false)) {
+            RE::PlayerCharacter::SetImmortal(false);
+            logger::info("Player: {} off at a load", IMMORTAL);
+        }
+        if (std::exchange(g_ownFlags.noClip, false) && RE::TES::IsCollisionDisabled()) {
             RE::TES::GetSingleton()->ToggleCollision();
+            logger::info("Player: {} off at a load", NO_CLIP);
         }
         g_refills = {};
         g_redraw.reset();

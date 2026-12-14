@@ -42,6 +42,10 @@ namespace
     constexpr float MAX_SPEED = 2.0f;
     const std::vector<float> GAME_SPEED_STOPS{ 0.0f, 0.01f, 0.05f, 0.1f, 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f };
 
+    // whether the game speed is one the mod set, so a load puts back only the mod's, not the console's sgtm or
+    // another mod's
+    bool g_ownSpeed = false;
+
     // the year row's last, unless the calendar is later
     constexpr int YEAR_ROW_MAX = 2300;
 
@@ -273,6 +277,7 @@ namespace
                     if (!setGameSpeed(value)) {
                         return noGame();
                     }
+                    g_ownSpeed = !common::fEqual(value, NORMAL_SPEED);
                     logger::info("World: game speed set to {}", value);
                     return changed(common::formatText("world.gameSpeed.done", speedText(value)), value);
                 },
@@ -287,6 +292,7 @@ namespace
                     if (!setGameSpeed(NORMAL_SPEED)) {
                         return noGame();
                     }
+                    g_ownSpeed = false;
                     logger::info("World: game speed back to the game's own");
                     return ActionResult::done(common::text("world.gameSpeed.off"));
                 },
@@ -441,13 +447,14 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * On a new game and each save load: the time of day runs again, as a load starts with Freeze off, and the game runs
-     * at its own speed, which the game does not save.
+     * On a new game and each save load: the time of day runs again, as a load starts with Freeze off, and a game speed
+     * the mod set goes back to the game's own, which the game neither saves nor puts back; one the console or another
+     * mod set stays.
      */
     void onSessionLoaded()
     {
         g_frozen = {};
-        if (!common::fEqual(gameSpeed(), NORMAL_SPEED)) {
+        if (std::exchange(g_ownSpeed, false) && !common::fEqual(gameSpeed(), NORMAL_SPEED)) {
             setGameSpeed(NORMAL_SPEED);
             logger::info("World: game speed put back at a load");
         }
