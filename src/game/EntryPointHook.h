@@ -10,8 +10,10 @@ namespace cheats_tools::game::entry_points
     using cheats_tools::player::ResultCondition;
     using cheats_tools::player::ResultMode;
 
+    void onGameDataLoaded();
     bool install();
     bool installed();
+    std::string whyNotInstall();
     std::string failure();
 
     void setPlayerResult(EntryPoint entryPoint, float value, ResultMode mode = ResultMode::Set, ResultCondition condition = ResultCondition::Always);

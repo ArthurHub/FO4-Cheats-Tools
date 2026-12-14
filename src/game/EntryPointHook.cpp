@@ -9,7 +9,10 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <sstream>
+
+#include "hooks/HotPatch.h"
 
 using json = nlohmann::json;
 
@@ -28,16 +31,24 @@ namespace
 
     // HandleEntryPoint's start, which the detour goes over: the 4 instructions FO4-CommonLib's hook site has, the same in
     // VR 1.2.72 (0x14054B7E0) and flat 1.10.163 (0x140560D00), 1.10.984 (0x1405C4B70) and 1.11.240 (0x140618860), none
-    // with a RIP-relative operand, so the thunk runs them as they are copied. Checked in the decrypted exes of
-    // D:\Modding\ with capstone, and in the VR game with devbench's memory.
+    // with a RIP-relative operand, so the thunk runs them as they are copied, and each 16-byte aligned. The site's
+    // padding, 5 int3 bytes before the start, is there in VR (16, at 0x14054B7D0) and 1.10.163 (16), not in 1.10.984
+    // and 1.11.240 (1). Checked in the decrypted exes of D:\Modding\ with capstone, and in the VR game with devbench's
+    // memory.
 #ifdef ENABLE_FALLOUT_VR
     constexpr auto& HOOK_SITE = RE::VRHookSites::HandleEntryPointStart;
 #else
     constexpr auto& HOOK_SITE = RE::FlatHookSites::HandleEntryPointStart;
 #endif
 
-    // jmp qword ptr [rip+0], then the absolute address: the thunk's way back into the function, and F4SE's branch
-    constexpr std::size_t ABSOLUTE_JUMP_SIZE = 14;
+    using cheats_tools::hooks::ABSOLUTE_JUMP_SIZE;
+    using cheats_tools::hooks::HOT_PATCH_PADDING;
+    using cheats_tools::hooks::LONG_JUMP_SIZE;
+    using cheats_tools::hooks::SHORT_JUMP_SIZE;
+
+    // the instruction the hot patch's short jump goes over, mov rax, rsp, which its thunk copies
+    constexpr std::size_t HOT_PATCH_COPIED = 3;
+    // F4SE's 5-byte branch of the install at load
     constexpr std::size_t BRANCH_SIZE = 5;
 
     // a row of the engine's entry point table (FO4-CommonLib's BGSEntryPoint::EntryPointData; VR 0x3739860, flat 1.10.163
@@ -55,12 +66,16 @@ namespace
 
     HandleEntryPoint g_original = nullptr;
     std::uintptr_t g_function = 0;
-    // the engine's tables, kept once the install's checks found them as expected
+    // the engine's tables, kept once the install's checks found them as expected, before the install, so never written
+    // while the detour reads them
     const EntryPointRow* g_rows = nullptr;
     const std::uint32_t* g_resultCounts = nullptr;
-    bool g_installed = false;
+    std::atomic<bool> g_installed{ false };
+    // the install's tries, on the game thread: at game load, and at a hook cheat's first turn on
+    std::mutex g_installMutex;
     std::string g_failure;
-    std::once_flag g_installOnce;
+    // the hook goes in at first use as a hot patch, chosen at game load where the function has room for it
+    bool g_hotPatch = false;
 
     // a result set for the player or a watch on: the one flag the detour reads while neither is
     std::atomic<bool> g_active{ false };
@@ -321,10 +336,20 @@ namespace
     }
 
     /**
-     * Why the hook cannot go in, empty where it can: the function's start as the four exes have it (another plugin's
-     * detour changes it), the engine's tables with a row's name checked, and room in the trampoline.
+     * Whether this game's HandleEntryPoint has room for the hot patch: the 5 int3 bytes before it, and a start where
+     * the short jump's 2 bytes are one atomic store.
      */
-    std::string checkBeforeInstall()
+    bool hasRoomForHotPatch()
+    {
+        return g_function && HOOK_SITE.HasPadding() && cheats_tools::hooks::isAtomicStore(g_function, SHORT_JUMP_SIZE);
+    }
+
+    /**
+     * Why the hook cannot go in now, empty where it can, checked without writing to the game: the function's start as
+     * the four exes have it (another plugin's detour changes it), for the hot patch its padding and an aligned start,
+     * the engine's tables with a row's name checked, and room in the trampoline.
+     */
+    std::string checkBeforeInstall(const bool hotPatch)
     {
         if (!g_function) {
             return "HandleEntryPoint has no address on this game";
@@ -333,38 +358,119 @@ namespace
             return std::format("HandleEntryPoint does not start as expected (another plugin may hook it): {}",
                 hexBytes(reinterpret_cast<const std::uint8_t*>(g_function), HOOK_SITE.expected.size()));
         }
-        const auto rows = RE::BGSEntryPoint::GetEntryPoints();
-        const auto& coneOfFire = rows[std::to_underlying(EntryPoint::kModConeOfFireMult)];
-        if (!coneOfFire.name || std::strcmp(coneOfFire.name, "Mod Cone-of-fire Mult") != 0 || coneOfFire.argumentCount == 0) {
-            return "the engine's entry point table is not where it is expected";
+        if (hotPatch && !HOOK_SITE.HasPadding()) {
+            return std::format("the {} bytes before HandleEntryPoint are not int3 padding (another plugin may use them): {}",
+                HOT_PATCH_PADDING,
+                hexBytes(reinterpret_cast<const std::uint8_t*>(g_function - HOT_PATCH_PADDING), HOT_PATCH_PADDING));
         }
-        g_rows = rows.data();
-        g_resultCounts = RE::BGSEntryPoint::GetResultCounts().data();
-        auto& trampoline = F4SE::GetTrampoline();
-        if (trampoline.free_size() < HOOK_SITE.expected.size() + 2 * ABSOLUTE_JUMP_SIZE) {
-            return std::format("{} bytes of trampoline are free", trampoline.free_size());
+        if (hotPatch && !cheats_tools::hooks::isAtomicStore(g_function, SHORT_JUMP_SIZE)) {
+            return std::format("HandleEntryPoint at {:X} is not 2-byte aligned, so its short jump is not one atomic store", g_function);
+        }
+        if (!g_rows) {
+            const auto rows = RE::BGSEntryPoint::GetEntryPoints();
+            const auto& coneOfFire = rows[std::to_underlying(EntryPoint::kModConeOfFireMult)];
+            if (!coneOfFire.name || std::strcmp(coneOfFire.name, "Mod Cone-of-fire Mult") != 0 || coneOfFire.argumentCount == 0) {
+                return "the engine's entry point table is not where it is expected";
+            }
+            g_rows = rows.data();
+            g_resultCounts = RE::BGSEntryPoint::GetResultCounts().data();
+        }
+        // the thunk and its jump back, and a jump on to the detour
+        const auto copied = hotPatch ? HOT_PATCH_COPIED : HOOK_SITE.expected.size();
+        if (const auto free = F4SE::GetTrampoline().free_size(); free < copied + 2 * ABSOLUTE_JUMP_SIZE) {
+            return std::format("{} bytes of trampoline are free", free);
         }
         return {};
     }
 
     /**
-     * Writes the detour: a thunk in the trampoline runs the 4 copied instructions and jumps on into the function past
-     * them, which is the original the detour calls; then the function's first 5 bytes branch to the detour.
+     * Puts a thunk in the trampoline that runs the copied instructions and jumps on into the function past them: the
+     * original the detour calls.
      */
-    void writeDetour()
+    void writeThunk(const std::span<const std::uint8_t> copied)
+    {
+        const auto bytes = cheats_tools::hooks::thunk(copied, g_function + copied.size());
+        auto* thunk = F4SE::GetTrampoline().allocate(bytes.size());
+        std::memcpy(thunk, bytes.data(), bytes.size());
+        g_original = reinterpret_cast<HandleEntryPoint>(thunk);
+    }
+
+    /**
+     * The detour at game load, where no thread runs the function: the thunk copies the 4 instructions, then the
+     * function's first 5 bytes branch to the detour, written in one go.
+     */
+    void writeDetourAtLoad()
+    {
+        writeThunk(HOOK_SITE.expected);
+        F4SE::GetTrampoline().write_branch<BRANCH_SIZE>(g_function, &detour);
+    }
+
+    /**
+     * Stores the short jump over the function's first 2 bytes as one locked write, the page made writable around it:
+     * a thread fetching the start sees `mov rax, rsp` or the short jump, never half of each.
+     */
+    bool storeShortJump()
+    {
+        auto* at = reinterpret_cast<std::uint16_t*>(g_function);
+        std::uint32_t protection = 0;
+        if (!REX::W32::VirtualProtect(at, SHORT_JUMP_SIZE, REX::W32::PAGE_EXECUTE_READWRITE, &protection)) {
+            return false;
+        }
+        const auto bytes = cheats_tools::hooks::shortJumpBack();
+        std::uint16_t value = 0;
+        std::memcpy(&value, bytes.data(), sizeof(value));
+        std::atomic_ref(*at).store(value);
+        REX::W32::VirtualProtect(at, SHORT_JUMP_SIZE, protection, &protection);
+        return true;
+    }
+
+    /**
+     * The detour during play, as a hot patch: the long jump to the detour goes into the int3 padding before the
+     * function, which no thread runs, then the function's first 2 bytes become a short jump to it in one atomic store.
+     * The bytes from the third on never change, so a thread past `mov rax, rsp` is not touched. Empty, or why not.
+     */
+    std::string writeHotPatch()
     {
         auto& trampoline = F4SE::GetTrampoline();
-        const auto copied = HOOK_SITE.expected;
-        auto* thunk = static_cast<std::uint8_t*>(trampoline.allocate(copied.size() + ABSOLUTE_JUMP_SIZE));
-        std::memcpy(thunk, copied.data(), copied.size());
-        auto* jump = thunk + copied.size();
-        jump[0] = 0xFF;
-        jump[1] = 0x25;
-        std::memset(jump + 2, 0, 4);
-        const std::uintptr_t back = g_function + copied.size();
-        std::memcpy(jump + 6, &back, sizeof(back));
-        g_original = reinterpret_cast<HandleEntryPoint>(thunk);
-        trampoline.write_branch<BRANCH_SIZE>(g_function, &detour);
+        const auto toDetour = cheats_tools::hooks::absoluteJump(reinterpret_cast<std::uintptr_t>(&detour));
+        auto* jump = trampoline.allocate(toDetour.size());
+        std::memcpy(jump, toDetour.data(), toDetour.size());
+        const auto padding = g_function - HOT_PATCH_PADDING;
+        const auto longJump = cheats_tools::hooks::longJump(padding, reinterpret_cast<std::uintptr_t>(jump));
+        if (!longJump) {
+            return "the trampoline is out of a long jump's reach of HandleEntryPoint";
+        }
+        // the thunk is the original before a thread can reach the detour: the short jump's locked store comes after
+        writeThunk(HOOK_SITE.expected.first(HOT_PATCH_COPIED));
+        REL::safe_write(padding, longJump->data(), LONG_JUMP_SIZE);
+        REX::W32::FlushInstructionCache(REX::W32::GetCurrentProcess(), reinterpret_cast<void*>(padding), LONG_JUMP_SIZE);
+        if (!storeShortJump()) {
+            return "HandleEntryPoint's start could not be made writable";
+        }
+        REX::W32::FlushInstructionCache(REX::W32::GetCurrentProcess(), reinterpret_cast<void*>(g_function), SHORT_JUMP_SIZE);
+        return {};
+    }
+
+    /**
+     * Installs the detour the given way, under the install's lock: true where it went in, the reason kept otherwise.
+     */
+    bool installLocked(const bool hotPatch)
+    {
+        g_failure = checkBeforeInstall(hotPatch);
+        if (g_failure.empty()) {
+            if (hotPatch) {
+                g_failure = writeHotPatch();
+            } else {
+                writeDetourAtLoad();
+            }
+        }
+        if (!g_failure.empty()) {
+            logger::error("Entry point hook not installed: {}", g_failure);
+            return false;
+        }
+        g_installed.store(true);
+        logger::info("Entry point hook installed on HandleEntryPoint at {:X}, {}", g_function, hotPatch ? "hot patched" : "at game load");
+        return true;
     }
 
     /**
@@ -437,29 +543,68 @@ namespace
 namespace cheats_tools::game::entry_points
 {
     /**
-     * Installs the detour on BGSEntryPoint::HandleEntryPoint once, at FO4-CommonLib's hook site (VR 0x14054B7E0; flat's
-     * function is ID 714336 on 1.10.163, 2206243 on NG and AE, the same code in each), after its checks; false, with the
-     * reason kept for `failure`, where it does not go in.
+     * At game load, finds BGSEntryPoint::HandleEntryPoint at FO4-CommonLib's hook site (VR 0x14054B7E0; flat's function
+     * is ID 714336 on 1.10.163, 2206243 on NG and AE, the same code in each) and picks how the detour goes in: where
+     * the function has room for the hot patch (VR, flat 1.10.163) it waits for the first use; where not (flat 1.10.984
+     * and 1.11.240) it goes in now, while no other thread runs the function, as a write during play could tear.
+     */
+    void onGameDataLoaded()
+    {
+        std::scoped_lock lock(g_installMutex);
+        if (g_installed.load() || g_function) {
+            return;
+        }
+        g_function = HOOK_SITE.address();
+        g_hotPatch = hasRoomForHotPatch();
+        if (g_hotPatch) {
+            logger::debug("Entry point hook: HandleEntryPoint at {:X} takes a hot patch at first use", g_function);
+            return;
+        }
+        installLocked(false);
+    }
+
+    /**
+     * Installs the detour at its first use, a hook cheat turned on or devbench's `cheats` setting a result or starting a
+     * watch, as the hot patch, after its checks; true where it is in, false with the reason kept for `failure`. Where
+     * the game took it at load, only that install's result: no other moment is safe for it.
      */
     bool install()
     {
-        std::call_once(g_installOnce, [] {
-            g_function = HOOK_SITE.address();
-            g_failure = checkBeforeInstall();
-            if (!g_failure.empty()) {
-                logger::error("Entry point hook not installed: {}", g_failure);
-                return;
+        if (g_installed.load()) {
+            return true;
+        }
+        std::scoped_lock lock(g_installMutex);
+        if (g_installed.load()) {
+            return true;
+        }
+        if (!g_hotPatch) {
+            if (g_failure.empty()) {
+                g_failure = "the game's data is not loaded yet";
             }
-            writeDetour();
-            g_installed = true;
-            logger::info("Entry point hook installed on HandleEntryPoint at {:X}", g_function);
-        });
-        return g_installed;
+            return false;
+        }
+        return installLocked(true);
     }
 
     bool installed()
     {
-        return g_installed;
+        return g_installed.load();
+    }
+
+    /**
+     * Why the hook cannot go in now, empty where it is in or can go in, checked without writing to the game: what the
+     * cheats' rows ask before a turn on installs it.
+     */
+    std::string whyNotInstall()
+    {
+        if (g_installed.load()) {
+            return {};
+        }
+        std::scoped_lock lock(g_installMutex);
+        if (!g_hotPatch) {
+            return g_failure.empty() ? "the game's data is not loaded yet" : g_failure;
+        }
+        return checkBeforeInstall(true);
     }
 
     /**
@@ -512,7 +657,8 @@ namespace cheats_tools::game::entry_points
      * calls, the player's, and the last call of the player and of another owner, each its owner, the result before,
      * after the original and as the detour leaves it, and the arguments past the owner. `table` lists every entry point.
      * `set` (entry point=value, comma-separated; an empty value clears it) sets the player's result as a cheat does, to
-     * try one in the game: no cheat owns it, so Reset leaves it, and it holds until cleared or the game quits.
+     * try one in the game: no cheat owns it, so Reset leaves it, and it holds until cleared or the game quits. A value
+     * set or a watch started installs the hook first, as a hook cheat's turn on does.
      */
     json readEntryPoints(const json& args)
     {
@@ -532,6 +678,10 @@ namespace cheats_tools::game::entry_points
                 const auto value = item.substr(equals + 1);
                 if (value.empty()) {
                     clearPlayerResult(static_cast<EntryPoint>(*entryPoint));
+                    continue;
+                }
+                if (!install()) {
+                    setError = std::format("the hook is not installed: {}", g_failure);
                     continue;
                 }
                 try {
@@ -558,6 +708,10 @@ namespace cheats_tools::game::entry_points
                     watchError = std::format("not an entry point: {}", item);
                 }
             }
+            if (!watches.empty() && !install()) {
+                watchError = std::format("the hook is not installed: {}", g_failure);
+                watches.clear();
+            }
             {
                 std::scoped_lock lock(g_watchMutex);
                 g_watches = std::move(watches);
@@ -566,7 +720,15 @@ namespace cheats_tools::game::entry_points
             updateActive();
         }
 
-        json result{ { "hook", { { "installed", g_installed }, { "failure", g_failure }, { "address", std::format("{:X}", g_function) }, { "active", g_active.load() } } } };
+        // checked first, as it finds the engine's tables the rows read
+        const auto whyNot = whyNotInstall();
+        json result{ { "hook",
+            { { "installed", g_installed.load() },
+                { "hotPatch", g_hotPatch },
+                { "whyNot", whyNot },
+                { "failure", g_failure },
+                { "address", std::format("{:X}", g_function) },
+                { "active", g_active.load() } } } };
         if (!watchError.empty()) {
             result["watchError"] = watchError;
         }

@@ -191,32 +191,35 @@ namespace cheats_tools::areas::player
         tool.addQuery({ .name = "cheats",
             .summary = "cheats reads the perk entry-point hook and watches its entry points",
             .description =
-                "the perk entry-point hook the cheats go through: hook (installed, failure: why not, address, active: a result set or a watch "
-                "on), and watched, the entry points watch records, each its id, name, arguments (the filter arguments, the perk owner first), "
+                "the perk entry-point hook the cheats go through: hook (installed, hotPatch: it goes in at first use rather than at game load, whyNot: why it "
+                "cannot go in now, failure: why the last install did not, address, active: a result set or a watch on), and watched, the entry points watch records, each its id, "
+                "name, arguments (the filter arguments, the perk owner first), "
                 "valueType, results, resultIndex (the first result's place among the arguments, the entry point 0), playerResult (set by a cheat), "
                 "calls, playerCalls, and lastPlayer and lastOther (owner, caller: the RVA the call returns to, the result before, after the original and final, and the arguments "
                 "past "
                 "the owner, and forms: each filter argument as a form, its form ID and type, a reference's base too); table: every entry point as the engine's table has it",
             .arguments = { { "watch",
-                               { { "type", "string" }, { "description", "cheats: the entry points to record from now on, comma-separated numbers (0x86,0x80); empty stops" } } },
+                               { { "type", "string" },
+                                   { "description", "cheats: the entry points to record from now on, comma-separated numbers (0x86,0x80), installing the hook; empty stops" } } },
                 { "table", { { "type", "boolean" }, { "description", "cheats: true lists every entry point of the engine's table" } } },
                 { "set",
                     { { "type", "string" },
                         { "description",
                             "cheats: the player's result of entry points, to try one in the game, comma-separated id=value (0x86=20); an empty value "
-                            "clears it (0x86=). Reset leaves it; it holds until cleared or the game quits" } } } },
+                            "clears it (0x86=). A value installs the hook. Reset leaves it; it holds until cleared or the game quits" } } } },
             .handler = [](const nlohmann::json& args) {
                 return game::entry_points::readEntryPoints(args);
             } });
     }
 
     /**
-     * The perk chart may be read from now on, and the cheats' entry-point hook goes in.
+     * The perk chart may be read from now on, and the cheats' entry-point hook finds its site: it goes in at the first
+     * hook cheat turned on, or now on a game with no room for the hot patch.
      */
     void PlayerModule::onGameDataLoaded()
     {
         setGameDataLoaded();
-        game::entry_points::install();
+        game::entry_points::onGameDataLoaded();
         onReputationGameDataLoaded();
     }
 

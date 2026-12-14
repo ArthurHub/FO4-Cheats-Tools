@@ -820,7 +820,7 @@ $player.noGame	Not changed: no game is loaded.
 $player.noSetting	Not changed: the game has no setting {}.
 $player.cheat.on	{} on.
 $player.cheat.off	{} off.
-$player.hook.unavailable	Not available: the hook on perk entry points did not hold.
+$player.hook.unavailable	Not available: the hook on perk entry points cannot go in.
 $player.value.set	{} set to {}.
 $player.value.range	Not changed: {} is {} to {}.
 $player.restore.done	Health, action points and radiation restored, and every limb healed.

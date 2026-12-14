@@ -1,7 +1,7 @@
 # The entry-point hook installed at first use
 
 Type: task
-Status: ready-for-agent
+Status: done
 
 `PlayerModule::onGameDataLoaded` installs the detour on `BGSEntryPoint::HandleEntryPoint` at game load (`game/EntryPointHook.cpp` `install`). Every perk entry point the game evaluates goes through it from then on, panel opened or not, and the function's first bytes are the mod's branch, so another plugin that checks them before it hooks refuses.
 
@@ -26,6 +26,25 @@ Installed the first time a hook cheat turns on, or devbench's `cheats` sets a re
 
 - The padding before `HandleEntryPoint` in flat 1.10.163, 1.10.984 and 1.11.240, in the decrypted exes of `D:\Modding\` with capstone, as the hook site's bytes were. A runtime without 7 bytes of `CC` there keeps the install at game load.
 - In the VR game: a hook cheat (No spread) turned on and off during a fight, the AI's threads calling the function, for a few minutes, no crash.
+
+## Found
+
+The hot patch needs 5 bytes of `CC` before the start, not 7: `EB F9` jumps from the start plus 2 back 7 bytes, to the start minus 5, where the 5-byte long jump ends at the start. The 16 bytes before `HandleEntryPoint` in each exe (capstone, the decrypted exes of `D:\Modding\`):
+
+| Exe | Start | 16 bytes before | 5 `CC` |
+| --- | --- | --- | --- |
+| VR 1.2.72 | `0x14054B7E0` | 16 × `CC` | yes |
+| Flat 1.10.163 | `0x140560D00` | 16 × `CC` | yes |
+| Flat 1.10.984 | `0x1405C4B70` | `01 48 8B C3 48 8B 5C 24 30 48 83 C4 20 5F C3 CC`: the previous function's `ret`, then 1 `CC` | no |
+| Flat 1.11.240 | `0x140618860` | the same as 1.10.984 | no |
+
+Each start is 16-byte aligned, so the 2-byte store never splits across a cache line, and each starts with the same 4 instructions. 1.10.984 and 1.11.240 have a 9-byte `CC` run at the start minus `0x69`, within a short jump's reach, which a hot patch could use instead; not done, the decision being the padding before the function.
+
+## Done
+
+Per runtime, by the bytes: where the site has its padding (VR, flat 1.10.163) the hook goes in as the hot patch at its first use; where it has not (flat 1.10.984 and 1.11.240) it goes in at game load as before, stated in [ADR 0003](../../../adr/0003-cheats-without-a-plugin.md). FO4-CommonLib's `PatchSite` has `padding` and `HasPadding()`; the jumps' bytes and the atomic store's alignment are plain std (`hooks/HotPatch`), unit tested. devbench's `cheats` answers `hotPatch` and `whyNot` beside `installed`.
+
+Tried in the VR game (`CT-idle-test`, qasmoke): after a fresh launch and load, no install line in the log, `cheats` `installed: false`, and `base+0x54B7D0` 16 × `CC` then `48 8B C4 48 89 50 10`. With god mode on and raiders and super mutants fighting each other and the player, the first turn on installed it: `E9` and its offset at the start minus 5, `EB F9 C4` at the start, Perfect stealth's result 1 on the player's Set Undetectable calls. Four fresh launches, each first install during such a fight (three from a cheat's row, one from devbench's `cheats` watch), and the hook cheats turned on and off for about 4 minutes in the first and a minute in each other: no crash. After a load the cheat is off and the hook passes the game's result through.
 
 ## Not done
 

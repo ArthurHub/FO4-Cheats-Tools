@@ -473,7 +473,8 @@ namespace
 
     /**
      * A cheat through the perk entry-point hook: while on, each of its entry points gives the player the result set
-     * here, whatever the perks give. Refused, saying why, where the hook did not go in; turning it off always works.
+     * here, whatever the perks give. The first turn on installs the hook; refused, saying why, where it cannot go in;
+     * turning it off always works.
      * An entry point the game reads as it equips a weapon and keeps (`atEquip`: the aim model's cone of fire) takes the
      * change only at the next equip, so turning the cheat on or off equips the held weapon again, drawn again by
      * `onFrameUpdate` where it was drawn; one it reads as the player's perk entries change (`atPerkUpdate`: the stored
@@ -507,14 +508,17 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    if (on && !entry_points::installed()) {
+                    if (on && !loadedPlayer()) {
+                        return noGame();
+                    }
+                    if (on && !entry_points::install()) {
                         return ActionResult::refused(common::text("player.hook.unavailable"));
                     }
-                    return loadedPlayer() || !on ? turn(on) : noGame();
+                    return turn(on);
                 },
             .check =
                 [](const Params&) {
-                    return entry_points::installed() ? std::string() : common::text("player.hook.unavailable");
+                    return entry_points::whyNotInstall().empty() ? std::string() : common::text("player.hook.unavailable");
                 },
             .isOn =
                 [&cheat] {
