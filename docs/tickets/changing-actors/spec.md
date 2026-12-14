@@ -13,8 +13,8 @@ A picked actor's AI is frozen, its faction changed, its equipment and actor valu
 
 | Feature | What it does | Source |
 | --- | --- | --- |
-| Inspect an actor | Actor values, factions, perks, inventory, equipment, AI package, combat target | New |
-| AI and combat | Enable, disable or freeze AI; start or stop combat; pacify | New |
+| Inspect an actor | Actor values, factions, perks, inventory, equipment, active effects, AI package and procedure, combat target | New, FT |
+| AI and combat | Enable, disable or freeze AI; start or stop combat; pacify; choose the package again, as the console's `evp` | New, FT |
 | State | Normal, frozen, passive, invulnerable | New |
 | Any faction | Relations and membership for any faction of the load order, beyond Player » Reputation's 22 | New, CT |
 | Equipment | Inspect, add, remove, equip | New |
@@ -22,9 +22,14 @@ A picked actor's AI is frozen, its faction changed, its equipment and actor valu
 | Scale | Size | CT, New |
 | Summon and go to | Bring any actor to the player, or the player to it | CT, New |
 | Companion | A spawned or pointed actor as a teammate or a companion, if the game allows it without a quest of the mod | CT |
-| Player » Actor values | Every actor value of the player, a slider each | New |
+| Player » Actor values | Every actor value of the player, a slider each | New, FT |
 | World » Toggles | AI, combat AI, detection, grass and the like, with their state shown | New |
 | Clear the area | Kill, pacify or resurrect every actor near the player, after a question | New |
+
+## Notes
+
+- **Fusion Tools** inspects an actor as this ticket does (its Target / Actor page and Actor Lab's AI tab: the package, the procedure, the targets, `evp`, stop combat), and shows each actor value's base, permanent and current value; a slider here sets the current one, the other two in the help line.
+- Why an actor does not run a package, or a perk does not fire: [conditions](../conditions/spec.md), on the same page once both are built.
 
 ## Open questions
 

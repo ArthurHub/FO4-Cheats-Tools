@@ -1,6 +1,6 @@
 # Reference mods are references, not targets
 
-Cheat Terminal, RobCo PALM and the other mods studied (November 2026) are a reference for what to build, not a list to match. A feature of theirs is carried when the mod's general features, built from the load order without a plugin, can carry it; a feature that is one of Cheat Terminal's scripts, rests on its own forms or content, or adds nothing in VR is not carried. Cheat Terminal runs in VR, so a player who wants what is not carried keeps it installed beside this mod.
+Cheat Terminal, RobCo PALM and the other mods studied (from November 2026) are a reference for what to build, not a list to match. A feature of theirs is carried when the mod's general features, built from the load order without a plugin, can carry it; a feature that is one of Cheat Terminal's scripts, rests on its own forms or content, or adds nothing in VR is not carried. Cheat Terminal runs in VR, so a player who wants what is not carried keeps it installed beside this mod.
 
 ## Considered options
 
@@ -56,3 +56,4 @@ Cheat Terminal, RobCo PALM and the other mods studied (November 2026) are a refe
 | [Proteus](https://www.nexusmods.com/skyrimspecialedition/mods/62934) (PR) | Skyrim SE | Outfits copied between actors; renaming an item; control of an actor; edits kept as files; character save and switch, its death system, spell edits |
 | Sandbox Room (SR) | Fallout 4, plugin | A cell of its own, which needs a plugin |
 | [ESP Explorer AE](https://www.nexusmods.com/fallout4/mods/102223) (EE) | Fallout 4 1.11, F4SE, Dear ImGui | Comparing two records; collections and saved views; a query syntax (`plugin:`, `type:`, `damage>`); the F4SE log viewer; the loaded archives list |
+| [Fusion Tools](https://github.com/Bryant-21/fusion-tools-fo4) (FT) | Fallout 4 1.10.163 and 1.11, F4SE, Fusion UI (Dear ImGui) | Engine Lab (streaming graphs, the terrain and material probe, memory stats); the camera FOV override; the logging probes of its Fallout 76 conversion; Actor Lab's animation graph watches, A/B snapshots and recipes; the notes and holotapes reader; form IDs copied to the clipboard; random encounters fired; batches of console commands |

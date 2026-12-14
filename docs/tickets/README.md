@@ -2,7 +2,7 @@
 
 The work still to build, one feature per folder: its `spec.md`, and its issues under `issues/` once it is broken down ([conventions](../agents/issue-tracker.md), [statuses](../agents/triage-labels.md)).
 
-A feature names its source: **CT** Cheat Terminal, **PALM** RobCo PALM (RPS UI Framework), **New** neither, or another mod studied: **FCM** [Fallout 4 Cheat Menu](https://www.nexusmods.com/fallout4/mods/110913), **F4S** [F4Settings](https://www.nexusmods.com/fallout4/mods/105617), **IDT** [In-Game Dev Tools](https://www.nexusmods.com/fallout4/mods/105619), **MX** [Modex](https://www.nexusmods.com/skyrimspecialedition/mods/137877), **PR** [Proteus](https://www.nexusmods.com/skyrimspecialedition/mods/62934), **GME** Give Me Everything, **EE** [ESP Explorer AE](https://www.nexusmods.com/fallout4/mods/102223). What of them is not carried is [ADR 0004](../adr/0004-reference-mods-not-targets.md).
+A feature names its source: **CT** Cheat Terminal, **PALM** RobCo PALM (RPS UI Framework), **New** neither, or another mod studied: **FCM** [Fallout 4 Cheat Menu](https://www.nexusmods.com/fallout4/mods/110913), **F4S** [F4Settings](https://www.nexusmods.com/fallout4/mods/105617), **IDT** [In-Game Dev Tools](https://www.nexusmods.com/fallout4/mods/105619), **MX** [Modex](https://www.nexusmods.com/skyrimspecialedition/mods/137877), **PR** [Proteus](https://www.nexusmods.com/skyrimspecialedition/mods/62934), **GME** Give Me Everything, **EE** [ESP Explorer AE](https://www.nexusmods.com/fallout4/mods/102223), **FT** [Fusion Tools](https://github.com/Bryant-21/fusion-tools-fo4). What of them is not carried is [ADR 0004](../adr/0004-reference-mods-not-targets.md).
 
 ## Fixes
 
@@ -33,7 +33,15 @@ Not planned yet: a ticket gets its "done when" when it is picked up.
 | [world-extras](world-extras/spec.md) | Reset a cell |  |
 | [settings-editors](settings-editors/spec.md) | Globals, game settings, INI settings |  |
 | [developer-diagnostics](developer-diagnostics/spec.md) | Snapshot, events |  |
-| [debug-views-extras](debug-views-extras/spec.md) | Collision view, markers, the views on flat |  |
+| [debug-views-extras](debug-views-extras/spec.md) | Collision view, markers, volumes and precombined, the views on flat |  |
+| [quest-internals](quest-internals/spec.md) | A quest's script variables, what starts it |  |
+| [cells](cells/spec.md) | Every interior and exterior cell, to go to |  |
+| [leveled-lists](leveled-lists/spec.md) | The leveled lists' entries now, script-added marked; what they give |  |
+| [console-commands](console-commands/spec.md) | The game's commands listed; completion |  |
+| [missing-models](missing-models/spec.md) | The nearby references whose model is missing |  |
+| [conditions](conditions/spec.md) | A form's conditions evaluated against an actor | target, for another actor |
+| [placing-objects](placing-objects/spec.md) | World objects placed at the pointed spot with a preview | pointing |
+| [cheats-after-load](cheats-after-load/spec.md) | God mode on again after each load |  |
 | [research](research/spec.md) | Engine questions no feature owns, one issue each |  |
 
 ## How the work is done
