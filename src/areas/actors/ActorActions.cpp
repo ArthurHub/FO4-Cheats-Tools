@@ -92,21 +92,16 @@ namespace
      */
     std::uint32_t wornFrameId()
     {
-        // ExtraPowerArmor, extra type 0xBB, which PowerArmor::ActorInPowerArmor looks for on the actor (VR 0x1409BF5D0);
-        // its handle at 0x18 the frame worn, read in the game on VR (the extra's vtable VR 0x142C8A610, ID 1056382).
-        // FO4-CommonLib declares no class of it
-        static_assert(std::to_underlying(RE::EXTRA_DATA_TYPE::kPowerArmor) == 0xBB);
-        constexpr std::size_t FRAME_HANDLE_OFFSET = 0x18;
+        // ExtraPowerArmor is what PowerArmor::ActorInPowerArmor looks for on the actor (VR 0x1409BF5D0)
         const auto player = loadedPlayer();
         if (!player || !player->extraList || !RE::PowerArmor::ActorInPowerArmor(*player)) {
             return 0;
         }
-        const auto extra = player->extraList->GetByType(RE::EXTRA_DATA_TYPE::kPowerArmor);
+        const auto extra = player->extraList->GetByType<RE::ExtraPowerArmor>();
         if (!extra) {
             return 0;
         }
-        const auto handle = *reinterpret_cast<const RE::ObjectRefHandle*>(reinterpret_cast<const std::byte*>(extra) + FRAME_HANDLE_OFFSET);
-        const auto frame = handle.get();
+        const auto frame = extra->frame.get();
         return frame ? frame->formID : 0;
     }
 
@@ -916,9 +911,7 @@ namespace cheats_tools::areas::actors
                 continue;
             }
             if (const auto actor = reference->As<RE::Actor>()) {
-                // the actor's life state, 1 dying and 2 dead, as devbench's spawned read them in the game; FO4-CommonLib
-                // only declares the enum
-                if (actor->lifeState == 1 || actor->lifeState == 2) {
+                if (const auto life = actor->GetLifeState(); life == RE::LIFE_STATE::kDying || life == RE::LIFE_STATE::kDead) {
                     ++states.dead;
                 } else if (actor->IsInActiveCombat()) {
                     ++states.inCombat;
@@ -968,7 +961,7 @@ namespace cheats_tools::areas::actors
                     actors.push_back(std::move(entry));
                     continue;
                 }
-                entry["lifeState"] = static_cast<int>(actor->lifeState);
+                entry["lifeState"] = std::to_underlying(actor->GetLifeState());
                 entry["hostileToPlayer"] = actor->GetHostileToActor(player);
                 entry["aggression"] = aggression ? actor->GetActorValue(*aggression) : -1.0f;
                 entry["inCombat"] = actor->IsInActiveCombat();

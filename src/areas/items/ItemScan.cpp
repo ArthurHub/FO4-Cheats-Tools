@@ -17,16 +17,16 @@ namespace
     constexpr std::uint32_t LIGHT_PREFIX = 0xFE000000;
     constexpr std::uint32_t RUNTIME_PREFIX = 0xFF000000;
 
-    // the non-playable flags (xEdit's record definitions): an armor's record flag, a weapon's data flag (CommonLibF4's
-    // WEAPON_FLAGS::kNotPlayable) and an ammo's data flag, which RPS UI Framework's Spawner reads on VR too
-    constexpr std::uint32_t ARMOR_NON_PLAYABLE = 0x4;
-    constexpr std::int8_t AMMO_NON_PLAYABLE = 0x2;
+    // the non-playable flags: an armor's record flag, a weapon's data flag (WEAPON_FLAGS::kNotPlayable) and an ammo's
+    // data flag, which RPS UI Framework's Spawner reads on VR too
+    constexpr std::uint32_t ARMOR_NON_PLAYABLE = RE::TESObjectARMO::RecordFlags::kNonPlayable;
+    constexpr auto AMMO_NON_PLAYABLE = std::to_underlying(RE::AMMO_DATA::Flag::kNonPlayable);
 
-    // a book's data flag that it gives a perk as it is read (xEdit: BOOK DNAM "Add Perk"): a magazine
-    constexpr std::int8_t BOOK_ADDS_PERK = 0x10;
+    // a book's data flag that it gives a perk as it is read: a magazine
+    constexpr auto BOOK_ADDS_PERK = std::to_underlying(RE::OBJ_BOOK::Flag::kAddPerk);
 
-    // an aid item's data flag that it is a medicine (xEdit: ALCH ENIT "Medicine"), as RadAway, which has no chem keyword
-    constexpr std::uint32_t AID_MEDICINE = 0x10000;
+    // an aid item's data flag that it is a medicine, as RadAway, which has no chem keyword
+    constexpr auto AID_MEDICINE = std::to_underlying(RE::AlchemyItem::AlchemyFlag::kMedicine);
 
     // the player's base actor (Fallout4.esm "Player", NPC_ 0x7), whose race the player's apparel is made for
     constexpr std::uint32_t PLAYER_BASE = 0x7;

@@ -36,8 +36,8 @@ namespace
     using Flag = RE::MapMarkerData::Flag;
 
     // the change flag that has the save keep a marker's flags, as the console's tmm and AddToMap set it after they
-    // change them (Fallout4VR.exe 0x500BF3, 0x4E3333)
-    constexpr std::uint32_t CHANGE_MAP_MARKER_FLAGS = 0x80000000;
+    // change them (Fallout4VR.exe 0x500BF3, 0x4E3333): the reference's game-only extra data, where its marker is
+    constexpr std::uint32_t CHANGE_MAP_MARKER_FLAGS = RE::CHANGE_TYPE::kRefrExtraGameOnly;
 
     // devbench's markers: how many it lists by default, and at most
     // the most markers one markers call lists

@@ -24,15 +24,6 @@ namespace
     using namespace cheats_tools::areas::world;
     namespace date = cheats_tools::world;
 
-    // Fallout4.esm's calendar globals by form ID: those the game's Calendar points to (its singleton at VR RVA 0x5932550,
-    // fo4_database.csv, which FO4-CommonLib's Calendar::GetSingleton has no VR address for), read through it in the game
-    constexpr std::uint32_t GAME_YEAR = 0x35;
-    constexpr std::uint32_t GAME_MONTH = 0x36;
-    constexpr std::uint32_t GAME_DAY = 0x37;
-    constexpr std::uint32_t GAME_HOUR = 0x38;
-    constexpr std::uint32_t GAME_DAYS_PASSED = 0x39;
-    constexpr std::uint32_t TIME_SCALE = 0x3A;
-
     // the timescale's limits and the game's own; 0 is left to Freeze the time of day
     constexpr float MIN_TIMESCALE = 1.0f;
     constexpr float MAX_TIMESCALE = 500.0f;
@@ -87,27 +78,23 @@ namespace
 
     Frozen g_frozen;
 
-    RE::TESGlobal* global(const std::uint32_t formId)
-    {
-        const auto form = RE::TESForm::GetFormByID(formId);
-        return form ? form->As<RE::TESGlobal>() : nullptr;
-    }
-
     /**
-     * The calendar while a game is loaded, empty with no player or where a global is missing.
+     * The calendar while a game is loaded, the globals the game's own Calendar points to (Fallout4.esm's GameYear to
+     * TimeScale, 0x35 to 0x3A); empty with no player or where a global is missing.
      */
     std::optional<Calendar> calendar()
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->loadedData) {
+        const auto game = RE::Calendar::GetSingleton();
+        if (!player || !player->loadedData || !game) {
             return std::nullopt;
         }
-        Calendar found{ .year = global(GAME_YEAR),
-            .month = global(GAME_MONTH),
-            .day = global(GAME_DAY),
-            .hour = global(GAME_HOUR),
-            .daysPassed = global(GAME_DAYS_PASSED),
-            .timeScale = global(TIME_SCALE) };
+        Calendar found{ .year = game->gameYear,
+            .month = game->gameMonth,
+            .day = game->gameDay,
+            .hour = game->gameHour,
+            .daysPassed = game->gameDaysPassed,
+            .timeScale = game->timeScale };
         if (!found.year || !found.month || !found.day || !found.hour || !found.daysPassed || !found.timeScale) {
             logger::warn("World: a calendar global is missing");
             return std::nullopt;

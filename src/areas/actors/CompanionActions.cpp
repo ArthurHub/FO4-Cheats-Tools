@@ -112,11 +112,12 @@ namespace
     }
 
     /**
-     * Whether an actor is dying or dead, by its life state, 1 dying and 2 dead, as the spawns read it.
+     * Whether an actor is dying or dead, by its life state, as the spawns read it.
      */
     bool isDead(const RE::Actor& actor)
     {
-        return actor.lifeState == 1 || actor.lifeState == 2;
+        const auto life = actor.GetLifeState();
+        return life == RE::LIFE_STATE::kDying || life == RE::LIFE_STATE::kDead;
     }
 
     /**
@@ -738,7 +739,7 @@ namespace cheats_tools::areas::actors
             json entry = { { "formId", std::format("{:08X}", actor->formID) },
                 { "name", nameOf(*actor) },
                 { "teammate", RE::IsPlayerTeammate(*actor) },
-                { "lifeState", static_cast<int>(actor->lifeState) },
+                { "lifeState", std::to_underlying(actor->GetLifeState()) },
                 { "disabled", actor->IsDisabled() },
                 { "hostileToPlayer", hostileToPlayer(*actor) },
                 { "inCombat", actor->IsInActiveCombat() } };

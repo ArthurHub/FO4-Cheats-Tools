@@ -41,12 +41,12 @@ namespace
     }
 
     /**
-     * Why Bring and Go cannot run on a vendor in memory, empty where they can: dying or dead (its life state 1 or 2), or
+     * Why Bring and Go cannot run on a vendor in memory, empty where they can: dying or dead (its life state), or
      * disabled.
      */
     std::string whyNot(RE::Actor& actor)
     {
-        if (actor.lifeState == 1 || actor.lifeState == 2) {
+        if (const auto life = actor.GetLifeState(); life == RE::LIFE_STATE::kDying || life == RE::LIFE_STATE::kDead) {
             return common::text("vendors.dead");
         }
         if (actor.IsDisabled() || actor.IsDeleted()) {

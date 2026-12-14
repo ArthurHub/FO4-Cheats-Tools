@@ -454,8 +454,7 @@ namespace
             logger::warn("Player: the perk entry handler is not as expected; the stored criticals change at the next perk change");
             return;
         }
-        std::array<std::byte, 0x40> unread{};
-        sink.ProcessEvent(*reinterpret_cast<const Event*>(unread.data()), nullptr);
+        sink.ProcessEvent(Event{}, nullptr);
     }
 
     /**
@@ -1193,9 +1192,8 @@ namespace cheats_tools::areas::player
 
     /**
      * The player's active effects, for devbench's `effects`, those whose spell's name has `query` (any case): each its
-     * spell and effect, its effect item's duration, and its elapsed seconds, duration and magnitude, read where VR has
-     * them, 4 bytes past FO4-CommonLib's ActiveEffect (found in the game: Jet's 10 s at 0x7C, the elapsed seconds at 0x78
-     * counting up); flat's as FO4-CommonLib has them, not checked.
+     * spell and effect, its effect item's duration, and its elapsed seconds, duration and magnitude (seen in the game on
+     * VR: Jet's 10 s duration, the elapsed seconds counting up).
      */
     json readActiveEffects(const json& args)
     {
@@ -1203,11 +1201,6 @@ namespace cheats_tools::areas::player
         if (!p) {
             return { { "loaded", false } };
         }
-#ifdef ENABLE_FALLOUT_VR
-        constexpr std::size_t ELAPSED_OFFSET = 0x78;
-#else
-        constexpr std::size_t ELAPSED_OFFSET = 0x74;
-#endif
         const auto query = cheats_tools::tool::textArg(args, "query", "");
         const auto lower = [](std::string text) {
             std::ranges::transform(text, text.begin(), [](const unsigned char c) {
@@ -1231,17 +1224,15 @@ namespace cheats_tools::areas::player
             if (!wanted.empty() && !lower(spellName).contains(wanted)) {
                 continue;
             }
-            std::array<float, 3> timing{};
-            std::memcpy(timing.data(), reinterpret_cast<const std::uint8_t*>(effect) + ELAPSED_OFFSET, sizeof(timing));
             const auto setting = effect->effect ? effect->effect->effectSetting : nullptr;
             effects.push_back({ { "spell", spell ? std::format("{:08X}", spell->GetFormID()) : "" },
                 { "spellName", spellName },
                 { "effect", setting ? std::format("{:08X}", setting->GetFormID()) : "" },
                 { "effectName", setting ? cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*setting, false)) : "" },
                 { "itemDuration", effect->effect ? effect->effect->data.duration : 0 },
-                { "elapsedSeconds", timing[0] },
-                { "duration", timing[1] },
-                { "magnitude", timing[2] } });
+                { "elapsedSeconds", effect->elapsedSeconds },
+                { "duration", effect->duration },
+                { "magnitude", effect->magnitude } });
         }
         return { { "loaded", true }, { "effects", effects } };
     }

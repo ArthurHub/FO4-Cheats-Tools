@@ -20,56 +20,34 @@ namespace
     using cheats_tools::player::ResultMode;
 
     // the entry points the engine has: HandleEntryPoint returns at once for one at or past it (cmp ebx, 0x9E)
-    constexpr std::uint32_t ENTRY_POINT_COUNT = 0x9E;
+    constexpr std::uint32_t ENTRY_POINT_COUNT = std::to_underlying(EntryPoint::kTotal);
 
     // the arguments the detour forwards: the entry point, the perk owner, then at most 3 more filter arguments and 3
     // results (the engine's table: 4 arguments at most, a value type of 3 results at most)
     constexpr std::size_t FORWARDED_ARGUMENTS = 8;
 
-    // HandleEntryPoint's first 4 instructions, the same in VR 1.2.72 (0x14054B7E0) and flat 1.10.163 (0x140560D00),
-    // 1.10.984 (0x1405C4B70) and 1.11.240 (0x140618860): mov rax, rsp, then rdx, r8 and r9 stored to the shadow space.
-    // No RIP-relative operand, so the thunk runs them as they are copied. Checked in the decrypted exes of
+    // HandleEntryPoint's start, which the detour goes over: the 4 instructions FO4-CommonLib's hook site has, the same in
+    // VR 1.2.72 (0x14054B7E0) and flat 1.10.163 (0x140560D00), 1.10.984 (0x1405C4B70) and 1.11.240 (0x140618860), none
+    // with a RIP-relative operand, so the thunk runs them as they are copied. Checked in the decrypted exes of
     // D:\Modding\ with capstone, and in the VR game with devbench's memory.
-    constexpr std::array<std::uint8_t, 15> PROLOGUE{ 0x48, 0x8B, 0xC4, 0x48, 0x89, 0x50, 0x10, 0x4C, 0x89, 0x40, 0x18, 0x4C, 0x89, 0x48, 0x20 };
-
-    // how far into HandleEntryPoint its table reads are looked for: at 0x89 to 0xA9 in each of the four exes
-    constexpr std::size_t TABLE_READS_SPAN = 0x100;
-
-    // HandleEntryPoint's reads of its tables, each a displacement from the image base (rcx) after these bytes:
-    // `movzx ebp, byte [rax+rcx+disp32]`, a row's argument count (row + 8); `movzx r14d, byte [rax+rcx+disp32]`, its
-    // value type (row + 0x18); `movzx esi|edi, byte [rcx+r14*4+disp32]`, the value type's result count (ModRM B4 or BC)
-    constexpr std::array<std::uint8_t, 4> READ_ARGUMENT_COUNT{ 0x0F, 0xB6, 0xAC, 0x08 };
-    constexpr std::array<std::uint8_t, 5> READ_VALUE_TYPE{ 0x44, 0x0F, 0xB6, 0xB4, 0x08 };
-    constexpr std::array<std::uint8_t, 3> READ_RESULT_COUNT{ 0x42, 0x0F, 0xB6 };
-    constexpr std::uint8_t RESULT_COUNT_SIB = 0xB1;
-    constexpr std::uint32_t ARGUMENT_COUNT_OFFSET = 0x8;
-    constexpr std::uint32_t VALUE_TYPE_OFFSET = 0x18;
+#ifdef ENABLE_FALLOUT_VR
+    constexpr auto& HOOK_SITE = RE::VRHookSites::HandleEntryPointStart;
+#else
+    constexpr auto& HOOK_SITE = RE::FlatHookSites::HandleEntryPointStart;
+#endif
 
     // jmp qword ptr [rip+0], then the absolute address: the thunk's way back into the function, and F4SE's branch
     constexpr std::size_t ABSOLUTE_JUMP_SIZE = 14;
     constexpr std::size_t BRANCH_SIZE = 5;
 
-    /**
-     * A row of the engine's entry point table, which HandleEntryPoint reads: its name (static), then the number of
-     * filter arguments the caller passes, the perk owner first, their types, and the value type, filled by a static
-     * initializer at startup (the file has zeros there). HandleEntryPoint reads the count at the row's +8 and the value
-     * type at +0x18, the row the entry point times 0x20 from the table (VR 0x3739860, flat 1.10.163 0x3711FC0, 1.10.984
-     * 0x2C95F70, 1.11.240 0x2F07200), which `findTables` reads from its code.
-     */
-    struct EntryPointRow
-    {
-        const char* name;
-        std::uint64_t argumentCount;
-        const void* argumentTypes;
-        std::uint64_t valueType;
-    };
+    // a row of the engine's entry point table (FO4-CommonLib's BGSEntryPoint::EntryPointData; VR 0x3739860, flat 1.10.163
+    // 0x3711FC0, 1.10.984 0x2C95F70, 1.11.240 0x2F07200): its name, the number of filter arguments the caller passes, the
+    // perk owner first, and the value type its results follow
+    using EntryPointRow = RE::BGSEntryPoint::EntryPointData;
 
-    static_assert(sizeof(EntryPointRow) == 0x20);
-
-    // the value type each entry point's results follow, 4 bytes a type, the result count the first (VR 0x373AE60, flat
-    // 1.10.163 0x37135A0, 1.10.984 0x2C974E0, 1.11.240 0x2F08770); type 0, a float, has 1
-    constexpr std::uint64_t FLOAT_VALUE_TYPE = 0;
-    constexpr std::uint32_t VALUE_TYPE_COUNT = 7;
+    // the value type of one float result; each type's result count is the engine's (VR 0x373AE60, flat 1.10.163
+    // 0x37135A0, 1.10.984 0x2C974E0, 1.11.240 0x2F08770)
+    constexpr std::uint32_t FLOAT_VALUE_TYPE = 0;
 
     // HandleEntryPoint as the detour calls it: variadic in the game, so the detour passes a fixed number of slots, more
     // than any entry point reads; on x64 the caller owns its stack, so the slots past the real arguments are harmless
@@ -77,7 +55,7 @@ namespace
 
     HandleEntryPoint g_original = nullptr;
     std::uintptr_t g_function = 0;
-    // the engine's tables, read from HandleEntryPoint's code at install (findTables)
+    // the engine's tables, kept once the install's checks found them as expected
     const EntryPointRow* g_rows = nullptr;
     const std::uint32_t* g_resultCounts = nullptr;
     bool g_installed = false;
@@ -138,57 +116,11 @@ namespace
     }
 
     /**
-     * How many results an entry point's value type has, from the engine's table (4 bytes a type, the count the first).
+     * How many results an entry point's value type has, from the engine's table.
      */
-    std::uint32_t resultCount(const std::uint64_t valueType)
+    std::uint32_t resultCount(const std::uint32_t valueType)
     {
-        return g_resultCounts && valueType < VALUE_TYPE_COUNT ? g_resultCounts[valueType] & 0xFF : 0;
-    }
-
-    /**
-     * The displacement after the first match of an instruction's leading bytes in HandleEntryPoint's first
-     * TABLE_READS_SPAN bytes, none where it has none; `sib`, where given, is the byte after the ModRM that follows them,
-     * the ModRM itself any.
-     */
-    template <std::size_t N>
-    std::optional<std::uint32_t> displacementAfter(const std::array<std::uint8_t, N>& bytes, const std::optional<std::uint8_t> sib = std::nullopt)
-    {
-        const auto code = reinterpret_cast<const std::uint8_t*>(g_function);
-        const std::size_t length = N + (sib ? 2 : 0);
-        for (std::size_t at = 0; at + length + sizeof(std::uint32_t) <= TABLE_READS_SPAN; ++at) {
-            if (std::memcmp(code + at, bytes.data(), N) != 0 || (sib && code[at + N + 1] != *sib)) {
-                continue;
-            }
-            std::uint32_t displacement = 0;
-            std::memcpy(&displacement, code + at + length, sizeof(displacement));
-            return displacement;
-        }
-        return std::nullopt;
-    }
-
-    /**
-     * Finds the engine's tables from HandleEntryPoint's own reads of them, so one build works on each game and version
-     * whose function has the same code: the rows from the argument count's read, checked against the value type's, and
-     * the result counts. Their displacements are from the image base, which the function loads into rcx. Why not, where
-     * a read is missing or the two reads disagree.
-     */
-    std::string findTables()
-    {
-        const auto argumentCount = displacementAfter(READ_ARGUMENT_COUNT);
-        const auto valueType = displacementAfter(READ_VALUE_TYPE);
-        // the result count's read: 42 0F B6, a ModRM for esi or edi (B4 or BC), then the SIB B1 (rcx + r14 * 4)
-        const auto resultCounts = displacementAfter(READ_RESULT_COUNT, RESULT_COUNT_SIB);
-        if (!argumentCount || !valueType || !resultCounts) {
-            return "HandleEntryPoint does not read its tables as expected";
-        }
-        if (*valueType - *argumentCount != VALUE_TYPE_OFFSET - ARGUMENT_COUNT_OFFSET) {
-            return std::format("HandleEntryPoint's table reads disagree: {:X} and {:X}", *argumentCount, *valueType);
-        }
-        const auto base = REL::Module::get().base();
-        g_rows = reinterpret_cast<const EntryPointRow*>(base + *argumentCount - ARGUMENT_COUNT_OFFSET);
-        g_resultCounts = reinterpret_cast<const std::uint32_t*>(base + *resultCounts);
-        logger::info("Entry point tables at RVA {:X} (rows) and {:X} (result counts)", *argumentCount - ARGUMENT_COUNT_OFFSET, *resultCounts);
-        return {};
+        return g_resultCounts && valueType < RE::BGSEntryPoint::RESULT_TYPE_COUNT ? g_resultCounts[valueType] : 0;
     }
 
     /**
@@ -202,15 +134,14 @@ namespace
             return -1;
         }
         const auto index = static_cast<std::size_t>(row[entryPoint].argumentCount) + 1;
-        const auto count = resultCount(row[entryPoint].valueType);
+        const auto count = resultCount(row[entryPoint].resultType);
         return count > 0 && index + count <= FORWARDED_ARGUMENTS ? static_cast<int>(index) : -1;
     }
 
     // __except's filter: EXCEPTION_EXECUTE_HANDLER
     constexpr int EXECUTE_HANDLER = 1;
 
-    // TESForm::formID, as FO4-CommonLib's TESForm lays it out (TESForms.h, `formID; // 14`)
-    constexpr std::uintptr_t FORM_ID_OFFSET = 0x14;
+    constexpr std::uintptr_t FORM_ID_OFFSET = offsetof(RE::TESForm, formID);
 
     /**
      * Reads a float a watch is told to read, where the table's count may still be wrong: a bad pointer answers false
@@ -321,7 +252,7 @@ namespace
     {
         const auto index = resultIndex(entryPoint);
         const auto row = entryPointTable();
-        const bool isFloat = index >= 0 && row[entryPoint].valueType == FLOAT_VALUE_TYPE;
+        const bool isFloat = index >= 0 && row[entryPoint].resultType == FLOAT_VALUE_TYPE;
         void* const result = isFloat ? arguments[static_cast<std::size_t>(index)] : nullptr;
         const bool watched = g_watching.load(std::memory_order_relaxed) && entryPoint < ENTRY_POINT_COUNT && [&] {
             std::scoped_lock lock(g_watchMutex);
@@ -390,25 +321,27 @@ namespace
     }
 
     /**
-     * Why the hook cannot go in, empty where it can: the function's prologue as the four exes have it (another plugin's
-     * detour changes it), the engine's tables found from its code and a row's name checked, and room in the trampoline.
+     * Why the hook cannot go in, empty where it can: the function's start as the four exes have it (another plugin's
+     * detour changes it), the engine's tables with a row's name checked, and room in the trampoline.
      */
     std::string checkBeforeInstall()
     {
-        const auto prologue = reinterpret_cast<const std::uint8_t*>(g_function);
-        if (std::memcmp(prologue, PROLOGUE.data(), PROLOGUE.size()) != 0) {
-            return std::format("HandleEntryPoint does not start as expected (another plugin may hook it): {}", hexBytes(prologue, PROLOGUE.size()));
+        if (!g_function) {
+            return "HandleEntryPoint has no address on this game";
         }
-        if (auto why = findTables(); !why.empty()) {
-            return why;
+        if (!HOOK_SITE.Verify()) {
+            return std::format("HandleEntryPoint does not start as expected (another plugin may hook it): {}",
+                hexBytes(reinterpret_cast<const std::uint8_t*>(g_function), HOOK_SITE.expected.size()));
         }
-        const auto row = entryPointTable();
-        const auto coneOfFire = static_cast<std::uint32_t>(EntryPoint::kModConeOfFireMult);
-        if (!row[coneOfFire].name || std::strcmp(row[coneOfFire].name, "Mod Cone-of-fire Mult") != 0 || row[coneOfFire].argumentCount == 0) {
+        const auto rows = RE::BGSEntryPoint::GetEntryPoints();
+        const auto& coneOfFire = rows[std::to_underlying(EntryPoint::kModConeOfFireMult)];
+        if (!coneOfFire.name || std::strcmp(coneOfFire.name, "Mod Cone-of-fire Mult") != 0 || coneOfFire.argumentCount == 0) {
             return "the engine's entry point table is not where it is expected";
         }
+        g_rows = rows.data();
+        g_resultCounts = RE::BGSEntryPoint::GetResultCounts().data();
         auto& trampoline = F4SE::GetTrampoline();
-        if (trampoline.free_size() < PROLOGUE.size() + 2 * ABSOLUTE_JUMP_SIZE) {
+        if (trampoline.free_size() < HOOK_SITE.expected.size() + 2 * ABSOLUTE_JUMP_SIZE) {
             return std::format("{} bytes of trampoline are free", trampoline.free_size());
         }
         return {};
@@ -421,13 +354,14 @@ namespace
     void writeDetour()
     {
         auto& trampoline = F4SE::GetTrampoline();
-        auto* thunk = static_cast<std::uint8_t*>(trampoline.allocate(PROLOGUE.size() + ABSOLUTE_JUMP_SIZE));
-        std::memcpy(thunk, PROLOGUE.data(), PROLOGUE.size());
-        auto* jump = thunk + PROLOGUE.size();
+        const auto copied = HOOK_SITE.expected;
+        auto* thunk = static_cast<std::uint8_t*>(trampoline.allocate(copied.size() + ABSOLUTE_JUMP_SIZE));
+        std::memcpy(thunk, copied.data(), copied.size());
+        auto* jump = thunk + copied.size();
         jump[0] = 0xFF;
         jump[1] = 0x25;
         std::memset(jump + 2, 0, 4);
-        const std::uintptr_t back = g_function + PROLOGUE.size();
+        const std::uintptr_t back = g_function + copied.size();
         std::memcpy(jump + 6, &back, sizeof(back));
         g_original = reinterpret_cast<HandleEntryPoint>(thunk);
         trampoline.write_branch<BRANCH_SIZE>(g_function, &detour);
@@ -486,8 +420,8 @@ namespace
         const auto& r = row[entryPoint];
         entry["name"] = r.name ? r.name : "";
         entry["arguments"] = r.argumentCount;
-        entry["valueType"] = r.valueType;
-        entry["results"] = resultCount(r.valueType);
+        entry["valueType"] = r.resultType;
+        entry["results"] = resultCount(r.resultType);
         entry["resultIndex"] = resultIndex(entryPoint);
         if (g_resultSet[entryPoint].load()) {
             entry["playerResult"] = std::bit_cast<float>(g_resultBits[entryPoint].load());
@@ -503,15 +437,14 @@ namespace
 namespace cheats_tools::game::entry_points
 {
     /**
-     * Installs the detour on BGSEntryPoint::HandleEntryPoint once (FO4-CommonLib's BGSEntryPoint.h, ID 714336, VR
-     * 0x14054B7E0, status 4 in the VR address library; the address and the prologue checked in the game), after its
-     * checks; false, with the reason kept for `failure`, where it does not go in. Flat's is ID 2206243 (NG and AE),
-     * 714336 on 1.10.163, the same code in each.
+     * Installs the detour on BGSEntryPoint::HandleEntryPoint once, at FO4-CommonLib's hook site (VR 0x14054B7E0; flat's
+     * function is ID 714336 on 1.10.163, 2206243 on NG and AE, the same code in each), after its checks; false, with the
+     * reason kept for `failure`, where it does not go in.
      */
     bool install()
     {
         std::call_once(g_installOnce, [] {
-            g_function = REL::Relocation<std::uintptr_t>{ REL::RelocationID(714336, 2206243) }.address();
+            g_function = HOOK_SITE.address();
             g_failure = checkBeforeInstall();
             if (!g_failure.empty()) {
                 logger::error("Entry point hook not installed: {}", g_failure);
