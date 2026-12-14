@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,8 @@ namespace cheats_tools::areas::developer::console
         std::filesystem::path shortcutsFile;
         // the game's commands, read at their first need, which the command line offers; none offers nothing
         std::function<const CommandTable&()> commands;
+        // ends the panel's search, as a press on a command it found puts that command on the line
+        std::function<void()> endSearch;
     };
 
     /**
@@ -67,6 +70,19 @@ namespace cheats_tools::areas::developer::console
         explicit ConsoleView(ConsoleViewHost host);
 
         std::optional<ui::PointedRow> draw(float width, float height) override;
+        std::size_t search(const search::SearchQuery& query) override;
+
+        // the game's commands the panel's search found, best first, none while it has no query
+        [[nodiscard]] const std::vector<CommandMatch>& found() const
+        {
+            return _found;
+        }
+
+        // the found command the ray was on in the last frame, none for none
+        [[nodiscard]] std::optional<std::size_t> foundPointed() const
+        {
+            return _foundPointed;
+        }
 
         void setCommandLine(std::string text);
         void editCommandLine(std::string text);
@@ -135,7 +151,8 @@ namespace cheats_tools::areas::developer::console
         void findOffers();
         std::optional<ui::PointedRow> drawEditedOutput(const ImVec2& pos, float width, float height);
         std::optional<ui::PointedRow> drawOffers(const ImVec2& pos, float width, float height, bool pressed);
-        void drawOfferRow(const ImRect& box, const Offer& offer, bool hovered, bool selected) const;
+        void drawOfferRow(const ImRect& box, const Offer& offer, bool hovered, bool selected, std::span<const f4cf::imgui::controls::TextRange> found = {}) const;
+        std::optional<ui::PointedRow> drawFound(const ImVec2& pos, float width, float height);
         std::optional<std::string> onCommandKey(f4cf::imgui::controls::TextKey key, std::string_view text);
         void selectOffer(int step);
         std::optional<ui::PointedRow> drawUsage(const ImRect& box);
@@ -172,6 +189,12 @@ namespace cheats_tools::areas::developer::console
         // the offer the keys selected, and whether the list scrolls to it in the next frame
         std::optional<std::size_t> _offerSelected;
         bool _scrollToSelected = false;
+
+        // the panel's search: its query as typed, empty while it has none, and the game's commands it found
+        std::string _searchText;
+        std::vector<CommandMatch> _found;
+        bool _foundToTop = false;
+        std::optional<std::size_t> _foundPointed;
         // what the usage line showed last: the command's name, the unknown name typed, or empty for its hint
         std::string _usageShown;
     };

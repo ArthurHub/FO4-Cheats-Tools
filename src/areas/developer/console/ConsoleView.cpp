@@ -195,7 +195,14 @@ namespace cheats_tools::areas::developer::console
         } else {
             _offerPointed.reset();
         }
-        std::optional<ui::PointedRow> pointed = edited ? drawEditedOutput(pos, width, outputHeight) : drawOutput(pos, width, outputHeight);
+        std::optional<ui::PointedRow> pointed;
+        if (edited) {
+            pointed = drawEditedOutput(pos, width, outputHeight);
+        } else if (!_found.empty()) {
+            pointed = drawFound(pos, width, outputHeight);
+        } else {
+            pointed = drawOutput(pos, width, outputHeight);
+        }
         if (auto heading = drawShortcutsHeading(ImVec2(pos.x, headingTop), width)) {
             pointed = std::move(heading);
         }
@@ -793,10 +800,10 @@ namespace cheats_tools::areas::developer::console
 
     /**
      * An offer's row: the ray's with a row's hover, the one the keys selected with the focused outline in the normal
-     * color; a recent command's text and its tag at the right; a command's name, its short name where it is another,
-     * and its parameters in the detail size, which end in an ellipsis.
+     * color; a recent command's text and its tag at the right; a command's name, the part a search found underlined,
+     * its short name where it is another, and its parameters in the detail size, which end in an ellipsis.
      */
-    void ConsoleView::drawOfferRow(const ImRect& box, const Offer& offer, const bool hovered, const bool selected) const
+    void ConsoleView::drawOfferRow(const ImRect& box, const Offer& offer, const bool hovered, const bool selected, const std::span<const controls::TextRange> found) const
     {
         if (hovered) {
             ImGui::GetWindowDrawList()->AddRectFilled(box.Min, box.Max, colors().hover, look().frameRounding);
@@ -820,6 +827,9 @@ namespace cheats_tools::areas::developer::console
         }
         const auto& command = *offer.command;
         controls::drawText(left, right, box.Min.y, box.GetHeight(), normal, command.name);
+        if (!found.empty()) {
+            controls::drawUnderlines(left, right, box.Min.y, box.GetHeight(), normal, command.name, found);
+        }
         left += controls::textWidth(command.name) + gap;
         if (showsShortName(command) && left < right) {
             controls::drawText(left, right, box.Min.y, box.GetHeight(), colors().muted, command.shortName);
@@ -958,6 +968,88 @@ namespace cheats_tools::areas::developer::console
             _offerSelected = static_cast<std::size_t>(std::clamp<std::ptrdiff_t>(moved, 0, static_cast<std::ptrdiff_t>(_offers.size()) - 1));
         }
         _scrollToSelected = true;
+    }
+
+    /**
+     * The panel's search changed: the game's commands its query finds, as the command line's offers find them (a name
+     * or short name it starts, a name or help that holds it), best first, which the area list counts. No query finds
+     * nothing and reads no table, so the commands are first read as the search is used (the module's onSearchStarted).
+     */
+    std::size_t ConsoleView::search(const search::SearchQuery& query)
+    {
+        _searchText = query.empty() ? std::string() : query.text();
+        _found = _searchText.empty() ? std::vector<CommandMatch>() : tableOf(_host).match(_searchText);
+        // a place among the matches before is no place among these
+        _foundPointed.reset();
+        _foundToTop = true;
+        return _found.size();
+    }
+
+    /**
+     * While the panel's search has a query the game's commands match, they take the output's place, a row each as an
+     * offer's on the output's track, the part of the name found underlined, scrolling with the thumbstick. A press on
+     * one ends the search and puts the command on the line with a space, edited, so its parameters are typed next.
+     */
+    std::optional<ui::PointedRow> ConsoleView::drawFound(const ImVec2& pos, const float width, const float height)
+    {
+        std::optional<ui::PointedRow> pointed;
+        std::optional<std::string> taken;
+        const float rowHeight = look().controlHeight;
+        const float inset = look().space1;
+        const auto folded = foldCommandText(_searchText);
+        _foundPointed.reset();
+        ImGui::SetCursorScreenPos(pos);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::ColorConvertU32ToFloat4(colors().track));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, look().frameRounding);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(inset, inset));
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+        if (ImGui::BeginChild("ConsoleFound", ImVec2(width, height), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_None)) {
+            if (std::exchange(_foundToTop, false)) {
+                ImGui::SetScrollY(0.0f);
+            }
+            const float rowsWidth = ImGui::GetContentRegionAvail().x;
+            ImGuiListClipper clipper;
+            clipper.Begin(static_cast<int>(_found.size()), rowHeight);
+            while (clipper.Step()) {
+                for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+                    const auto& command = *_found[static_cast<std::size_t>(i)].command;
+                    const auto at = ImGui::GetCursorScreenPos();
+                    const ImRect box(at, ImVec2(at.x + rowsWidth, at.y + rowHeight));
+                    ImGui::PushID(i);
+                    const bool pressed = ImGui::InvisibleButton("##found", box.GetSize());
+                    ImGui::PopID();
+                    const bool hovered = ImGui::IsItemHovered();
+                    std::vector<controls::TextRange> found;
+                    if (const auto where = foldCommandText(command.name).find(folded); where != std::string::npos && !folded.empty()) {
+                        found.push_back({ .begin = where, .end = where + folded.size() });
+                    }
+                    drawOfferRow(box, Offer{ .kind = OfferKind::Command, .text = command.name, .command = &command }, hovered, false, found);
+                    controls::targets().add(controls::target::ROW, "found:" + command.name, box);
+                    if (hovered) {
+                        _foundPointed = static_cast<std::size_t>(i);
+                        pointed = ui::PointedRow{ .text = command.name,
+                            .help = common::formatText("console.found.help", command.help.empty() ? common::text("console.usage.noHelp") : command.help) };
+                    }
+                    if (pressed) {
+                        taken = command.name;
+                    }
+                }
+            }
+        }
+        ImGui::EndChild();
+        ImGui::PopStyleVar(3);
+        ImGui::PopStyleColor();
+        if (taken) {
+            controls::get().pulse();
+            if (_host.endSearch) {
+                _host.endSearch();
+            }
+            _found.clear();
+            _foundPointed.reset();
+            _searchText.clear();
+            editCommandLine(*taken + " ");
+        }
+        return pointed;
     }
 
     /**

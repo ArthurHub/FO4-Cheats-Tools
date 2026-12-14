@@ -283,6 +283,7 @@ $console.run.help	Runs the command. What it prints shows above a moment later.
 $console.keep	Keep
 $console.keep.help	Keeps {} as a shortcut at the end of ConsoleShortcuts.toml, named by its text; give it a better name there.
 $console.keep.helpNone	Nothing to keep: type a command, or run one, and Keep keeps it as a shortcut.
+$console.found.help	{} A press puts it on the command line and ends the search.
 $console.noSelection	No selection
 $console.selected	Selected reference
 $console.selected.help	{}: the console's selected reference, which a command without a reference acts on, as kill or unlock. Select another with prid and its form ID.

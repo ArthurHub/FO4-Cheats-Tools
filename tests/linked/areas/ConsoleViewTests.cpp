@@ -51,6 +51,7 @@ namespace
         std::vector<std::string> ran;
         std::vector<std::string> kept;
         CommandTable commands = testCommands();
+        int tableReads = 0;
         std::shared_ptr<ConsoleView> view;
 
         TestSetup()
@@ -84,8 +85,13 @@ namespace
                     },
                 .lines = &lines,
                 .commands = [this]() -> const CommandTable& {
+                    ++tableReads;
                     return commands;
-                } });
+                },
+                .endSearch =
+                    [this] {
+                        panel.setSearchQuery({});
+                    } });
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console", .view = view } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
@@ -393,4 +399,59 @@ TEST_CASE("ConsoleView: Up and Down step the history while the line is edited, D
     CHECK(setup.view->commandLine() == "tcl");
     pressTarget(setup.panel, BUTTON, common::text("console.later"));
     CHECK(setup.view->commandLine() == "player.");
+}
+
+TEST_CASE("ConsoleView: the panel's search finds the game's commands, and a press on one puts it on the line and ends the search")
+{
+    TestSetup setup;
+    CHECK(setup.tableReads == 0);
+
+    setup.panel.setSearchQuery("god");
+    drawFrames(setup.panel, 2);
+    CHECK(setup.tableReads > 0);
+    REQUIRE(setup.view->found().size() == 1);
+    CHECK(setup.view->found()[0].command->name == "ToggleGodMode");
+    REQUIRE(targetAt("row", "found:ToggleGodMode"));
+
+    pressTarget(setup.panel, "row", "found:ToggleGodMode");
+    drawFrames(setup.panel, 2);
+    CHECK(setup.panel.searchQuery().empty());
+    CHECK(setup.view->found().empty());
+    CHECK(setup.view->commandLine() == "ToggleGodMode ");
+    CHECK(setup.view->commandLineEdited());
+
+    // a query no command holds finds none, and the page is its own
+    setup.panel.setSearchQuery("zzqx");
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->found().empty());
+}
+
+TEST_CASE("ConsoleView: the found command the ray was on goes with the matches, as a press or a new query changes them")
+{
+    TestSetup setup;
+    setup.panel.setSearchQuery("toggle");
+    drawFrames(setup.panel, 2);
+    REQUIRE(setup.view->found().size() == 2);
+
+    // the ray on the second, then a query that finds one: no place past the matches is kept
+    const auto second = targetAt("row", "found:ToggleGrass");
+    REQUIRE(second);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *second);
+    }
+    REQUIRE(setup.view->foundPointed() == 1);
+    setup.panel.setSearchQuery("god");
+    test_panel::drawFrame(setup.panel, test_panel::POINTER_AWAY);
+    CHECK(setup.view->found().size() == 1);
+    CHECK_FALSE(setup.view->foundPointed());
+
+    // a press on a match: the matches go, and so does the place the ray was on
+    const auto god = targetAt("row", "found:ToggleGodMode");
+    REQUIRE(god);
+    // the frame of the release takes the press, before the panel's next search
+    for (const bool pressed : { false, false, true, false }) {
+        test_panel::drawFrame(setup.panel, *god, pressed);
+    }
+    CHECK(setup.view->found().empty());
+    CHECK_FALSE(setup.view->foundPointed());
 }

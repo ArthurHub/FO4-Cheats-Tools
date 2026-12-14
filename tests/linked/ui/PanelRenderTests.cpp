@@ -318,7 +318,18 @@ namespace
             { .name = "ExitGame", .shortName = "exit" },
             { .name = "GetCombatGroupMemberCount", .shortName = "gcgmc", .referenceFunction = true },
             { .name = "GetGameSetting", .shortName = "GetGS", .params = { { .name = "String", .type = 0 } } },
-            { .name = "SetPos", .params = { { .name = "Axis", .type = 8 }, { .name = "Float", .type = 2 } }, .referenceFunction = true } } };
+            { .name = "SetPos", .params = { { .name = "Axis", .type = 8 }, { .name = "Float", .type = 2 } }, .referenceFunction = true },
+            { .name = "DebugCombat",
+                .shortName = "dc",
+                .help = "Debugs combat systems",
+                .params = std::vector<areas::developer::console::CommandParam>(10, { .name = "String (Optional)", .type = 0, .optional = true }),
+                .console = true },
+            { .name = "GetCombatAudioDetection", .shortName = "adcombat", .referenceFunction = true },
+            { .name = "GetCombatState", .referenceFunction = true },
+            { .name = "GetCombatTarget", .referenceFunction = true },
+            { .name = "GetCombatTargetHasKeyword", .shortName = "gcthk", .params = { { .name = "Keyword", .type = 59 } }, .referenceFunction = true },
+            { .name = "GetCombatVisualDetection", .shortName = "vdcombat", .referenceFunction = true },
+            { .name = "GetFactionCombatReaction", .params = { { .name = "Faction", .type = 17 }, { .name = "Faction", .type = 17 } } } } };
         std::shared_ptr<areas::developer::console::ConsoleView> view;
 
         ConsoleSetup()
@@ -355,7 +366,11 @@ namespace
                 .shortcutsFile = file,
                 .commands = [this]() -> const areas::developer::console::CommandTable& {
                     return commands;
-                } });
+                },
+                .endSearch =
+                    [this] {
+                        panel.setSearchQuery({});
+                    } });
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console", .view = view } } } });
             panel.openPage(0, 0);
             view->setCommandLine("player.placeatme 1a2b3 5");
@@ -469,6 +484,19 @@ TEST_CASE("Panel render: Developer » Console, an offer selected with Ctrl+Down 
     test_panel::drawFrames(setup.panel, 2);
     REQUIRE(setup.view->offerSelected() == 2);
     WARN("Saved " << test_render::saveRender("console-offers-selected"));
+}
+
+TEST_CASE("Panel render: Developer » Console filtered by the panel's search: the game's commands it finds, the ray on one", "[.render]")
+{
+    ConsoleSetup setup;
+    setup.panel.setSearchQuery("combat");
+    test_panel::drawFrames(setup.panel, 3);
+    const auto at = test_panel::targetAt("row", "found:GetCombatState");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("console-search"));
 }
 
 namespace

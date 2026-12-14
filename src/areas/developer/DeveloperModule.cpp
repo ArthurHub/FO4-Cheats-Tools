@@ -46,7 +46,11 @@ namespace cheats_tools::areas::developer
             .lines = &f4cf::game::console::lines(),
             .historyFile = modFolder() / "ConsoleHistory.txt",
             .shortcutsFile = modFolder() / console::SHORTCUTS_FILE,
-            .commands = console::gameCommands });
+            .commands = console::gameCommands,
+            .endSearch =
+                [this] {
+                    _context.panel.setSearchQuery({});
+                } });
         const CheckpointsHost checkpoints{ .read = readCheckpointsFile,
             .playerId = currentPlayerIdText,
             .saves = savedGames,
@@ -102,7 +106,9 @@ namespace cheats_tools::areas::developer
             .summary = "commandLine reads the Console page's command line, its usage line and offers, and types into it",
             .description = "the Console page's command line as the page has it: text, edited (its text input is edited), keyboardOpen (VR: the "
                            "framework's keyboard is shown), usage (the command the usage line shows, the name typed where the game has none, empty "
-                           "for its hint), pointed (the text of the offer the ray is on, null for none), keeps (what Keep keeps: the line, or with "
+                           "for its hint), found (the game's commands the panel's search found, at most limit, best first), foundTotal and "
+                           "foundPointed (the found command the ray is on, null for none), pointed "
+                           "(the text of the offer the ray is on, null for none), keeps (what Keep keeps: the line, or with "
                            "an empty line the last command run; empty for nothing), total (how many offers) and offers (at "
                            "most limit, each its kind, recent or command, and text, which is "
                            "its row's target, offer:<text>). text puts it on the line and edits it, as if typed, the edit starting as the Console "
@@ -134,7 +140,14 @@ namespace cheats_tools::areas::developer
 #else
         const bool keyboardOpen = false;
 #endif
+        auto found = nlohmann::json::array();
+        for (std::size_t i = 0; i < _consoleView->found().size() && i < limit; ++i) {
+            found.push_back(_consoleView->found()[i].command->name);
+        }
         return { { "text", _consoleView->commandLine() },
+            { "found", std::move(found) },
+            { "foundTotal", _consoleView->found().size() },
+            { "foundPointed", _consoleView->foundPointed() ? nlohmann::json(_consoleView->found()[*_consoleView->foundPointed()].command->name) : nlohmann::json(nullptr) },
             { "edited", _consoleView->commandLineEdited() },
             { "keyboardOpen", keyboardOpen },
             { "usage", _consoleView->usageShown() },
@@ -142,6 +155,14 @@ namespace cheats_tools::areas::developer
             { "pointed", _consoleView->offerPointed() ? nlohmann::json(all[*_consoleView->offerPointed()].text) : nlohmann::json(nullptr) },
             { "total", all.size() },
             { "offers", std::move(offers) } };
+    }
+
+    /**
+     * Reads the game's commands, so the search finds them from its first query.
+     */
+    void DeveloperModule::onSearchStarted()
+    {
+        console::gameCommands();
     }
 
     /**
