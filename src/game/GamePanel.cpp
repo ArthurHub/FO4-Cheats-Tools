@@ -163,13 +163,17 @@ namespace cheats_tools
     }
 
     /**
-     * Once, when the game finished loading: the main menu closes the panel, as the world it acts on is left, and so does
-     * a loading screen, but for a minimized panel, or one a move asked to minimize: a Go's loading screen leaves it
-     * minimized, so Restore brings it back on its page. A save load still closes it (the mod's onGameSessionLoaded). The
-     * event comes on the game thread, between frames.
+     * At the panel's first open, once for the run, so the game's menus call nothing of the mod's until it is used: the
+     * main menu closes the panel, as the world it acts on is left, and so does a loading screen, but for a minimized
+     * panel, or one a move asked to minimize: a Go's loading screen leaves it minimized, so Restore brings it back on its
+     * page. A save load still closes it (the mod's onGameSessionLoaded). The event comes on the game thread, between frames.
      */
-    void GamePanel::onGameLoaded()
+    void GamePanel::listenForMenus()
     {
+        if (std::exchange(_listeningForMenus, true)) {
+            return;
+        }
+        logger::info("Panel: menu event sink registered");
         _gameMenus.init([this](const std::string& menu, const bool opened) {
             if (!opened || !isOpen() || (menu != RE::LoadingMenu::MENU_NAME && menu != MAIN_MENU)) {
                 return;
@@ -258,7 +262,7 @@ namespace cheats_tools
 
     /**
      * Asks the frame update to minimize the panel, as a move the player made from it is done: a press of Go runs while
-     * the panel's frame is built. A loading screen that comes first minimizes it at once (onGameLoaded's listener).
+     * the panel's frame is built. A loading screen that comes first minimizes it at once (listenForMenus' listener).
      * Nothing while the panel is closed or already minimized.
      */
     void GamePanel::minimizeForMove()
@@ -291,6 +295,7 @@ namespace cheats_tools
     void GamePanel::open()
     {
         logger::info("Open the panel");
+        listenForMenus();
         _content.reset();
         g_config.panelChanged = false;
         applyConfigLook(_content);

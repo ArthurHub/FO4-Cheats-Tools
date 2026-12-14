@@ -217,7 +217,6 @@ namespace cheats_tools::areas::player
     {
         setGameDataLoaded();
         game::entry_points::install();
-        onGameplayGameDataLoaded();
         onReputationGameDataLoaded();
     }
 

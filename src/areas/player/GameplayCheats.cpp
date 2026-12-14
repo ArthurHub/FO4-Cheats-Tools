@@ -231,6 +231,32 @@ namespace
     Sinks g_sinks;
 
     /**
+     * Registers the equip sink the first time Infinite items turns on, so the game's equips call nothing of the mod's
+     * until the cheat is used. It stays registered for the run, through loads, and acts only while the cheat is on.
+     */
+    void registerEquipSink()
+    {
+        static bool registered = false;
+        if (!std::exchange(registered, true)) {
+            RE::TESEquipEvent::GetEventSource()->RegisterSink(&g_sinks);
+            logger::info("Player: equip event sink registered");
+        }
+    }
+
+    /**
+     * Registers the activate sink the first time Instant terminals turns on, as the equip sink is for Infinite items.
+     */
+    void registerActivateSink()
+    {
+        static bool registered = false;
+        if (!std::exchange(registered, true)) {
+            // VR 0x42A390, the same lazy static event source getter as TESFurnitureEvent's 0x42B330
+            RE::TESActivateEvent::GetEventSource()->RegisterSink(&g_sinks);
+            logger::info("Player: activate event sink registered");
+        }
+    }
+
+    /**
      * Takes away the hunger, thirst and tiredness the player has, as eating, drinking and sleeping would: through
      * Survival's manager (Hardcore:HC_ManagerScript's ModFoodPoolAndUpdateHungerEffects as eating a corpse calls it,
      * past the food clamp, and ModDrinkPoolAndUpdateThirstEffects), queued on the Papyrus VM, and the sleep need and the
@@ -369,17 +395,25 @@ namespace
 namespace cheats_tools::areas::player
 {
     /**
-     * Registers Infinite items, Always legendary drops, Instant terminals and No survival needs, the last refused
-     * outside a Survival save, where the game has no needs (turning it off always runs), and curing the needs the
-     * player has as it turns on. Always legendary drops and No survival needs hold their globals in `holds`, so no
+     * Registers Infinite items, Always legendary drops, Instant terminals and No survival needs. Infinite items and
+     * Instant terminals register their event sink as they first turn on. No survival needs is refused outside a Survival
+     * save, where the game has no needs (turning it off always runs), and cures the needs the player has as it turns on. Always legendary drops and No survival needs hold their globals in `holds`, so no
      * save keeps them.
      */
     void registerGameplayCheats(ActionRegistry& registry, CheatHolds& holds)
     {
         g_holds = &holds;
-        registry.add(flagCheat(INFINITE_ITEMS, &g_infiniteItems));
+        registry.add(flagCheat(INFINITE_ITEMS, &g_infiniteItems, [](const bool on) {
+            if (on) {
+                registerEquipSink();
+            }
+        }));
         registry.add(globalsCheat(ALWAYS_LEGENDARY, g_legendaryGlobals));
-        registry.add(flagCheat(INSTANT_TERMINALS, &g_instantTerminals));
+        registry.add(flagCheat(INSTANT_TERMINALS, &g_instantTerminals, [](const bool on) {
+            if (on) {
+                registerActivateSink();
+            }
+        }));
 
         auto noNeeds = globalsCheat(NO_SURVIVAL_NEEDS, g_survivalNeedsGlobals, [] {
             if (const auto player = loadedPlayer()) {
@@ -397,16 +431,6 @@ namespace cheats_tools::areas::player
             return g_holds->isOn(NO_SURVIVAL_NEEDS) || !loadedPlayer() || developer::isSurvival() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
         };
         registry.add(std::move(noNeeds));
-    }
-
-    /**
-     * Once the game's data is loaded: the sinks of the aid items used and the references activated.
-     */
-    void onGameplayGameDataLoaded()
-    {
-        RE::TESEquipEvent::GetEventSource()->RegisterSink(&g_sinks);
-        // VR 0x42A390, the same lazy static event source getter as TESFurnitureEvent's 0x42B330
-        RE::TESActivateEvent::GetEventSource()->RegisterSink(&g_sinks);
     }
 
     /**

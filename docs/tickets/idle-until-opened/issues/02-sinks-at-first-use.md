@@ -1,7 +1,7 @@
 # Event sinks registered at first use
 
 Type: task
-Status: ready-for-agent
+Status: done
 
 At game load the mod registers three sinks that every player pays for, panel opened or not: `TESEquipEvent` and `TESActivateEvent` for Infinite items and Instant terminals (`areas/player/GameplayCheats.cpp` `onGameplayGameDataLoaded`), and the menu open and close sink of `GamePanel::onGameLoaded`. Each tests a flag and returns, on every equip, activation and menu change of the game.
 

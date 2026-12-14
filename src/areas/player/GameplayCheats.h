@@ -13,7 +13,6 @@ namespace cheats_tools::areas::player
     inline constexpr auto NO_SURVIVAL_NEEDS = "player.noSurvivalNeeds";
 
     void registerGameplayCheats(actions::ActionRegistry& registry, actions::CheatHolds& holds);
-    void onGameplayGameDataLoaded();
     void onGameplayFrameUpdate();
     void onGameplaySessionLoaded();
     void addGameplayCheats(nlohmann::json& cheats);

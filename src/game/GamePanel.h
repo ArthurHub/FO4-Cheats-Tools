@@ -24,7 +24,6 @@ namespace cheats_tools
         explicit GamePanel(ui::ToolPanel& content);
 
         void registerQuickLaunch();
-        void onGameLoaded();
         void onFrameUpdate();
         bool show();
         void close();
@@ -49,6 +48,7 @@ namespace cheats_tools
     private:
         ui::PanelActions panelActions(bool settings);
         void open();
+        void listenForMenus();
         void setMinimized(bool minimized);
 #ifndef ENABLE_FALLOUT_VR
         void checkKeys();
@@ -57,6 +57,7 @@ namespace cheats_tools
         ui::ToolPanel& _content;
         f4cf::imgui::PanelSurface _surface;
         f4cf::game::GameMenusHandler _gameMenus;
+        bool _listeningForMenus = false;
         bool _open = false;
         bool _minimized = false;
 

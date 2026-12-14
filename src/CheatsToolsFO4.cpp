@@ -105,7 +105,6 @@ namespace cheats_tools
         for (const auto& module : _modules) {
             module->onGameDataLoaded();
         }
-        _gamePanel.onGameLoaded();
     }
 
     /**
