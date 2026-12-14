@@ -3,6 +3,7 @@
 #include "Config.h"
 #include "SessionActions.h"
 #include "console/ConsoleActions.h"
+#include "console/GameCommands.h"
 #include "console/GameConsole.h"
 #include "core/game/Console.h"
 #include "debugviews/DebugViewsActions.h"
@@ -71,7 +72,8 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * devbench's `checkpoints`: the checkpoints file as the panel's list sees it.
+     * devbench's `checkpoints`: the checkpoints file as the panel's list sees it; and the debug views' and the game's
+     * commands' queries.
      */
     void DeveloperModule::addQueries(tool::DevBenchTool& tool)
     {
@@ -89,6 +91,7 @@ namespace cheats_tools::areas::developer
                 return readCheckpointsJson();
             } });
         debugviews::addDebugViewsQuery(tool);
+        console::addCommandsQuery(tool);
     }
 
     /**

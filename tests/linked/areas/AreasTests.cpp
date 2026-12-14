@@ -189,7 +189,8 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "spawned",
                                    "companions",
                                    "checkpoints",
-                                   "debugviews" });
+                                   "debugviews",
+                                   "commands" });
 }
 
 TEST_CASE("Areas: Player's Cheats page is the cheats in four folding sections, Common open, each magnitude under its cheat")
