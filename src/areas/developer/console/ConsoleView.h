@@ -4,11 +4,14 @@
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include <imgui.h>
 
 #include "CommandHistory.h"
+#include "CommandLine.h"
 #include "ConsoleShortcuts.h"
 #include "actions/Action.h"
 #include "core/game/ConsoleLines.h"
@@ -33,6 +36,8 @@ namespace cheats_tools::areas::developer::console
         std::filesystem::path historyFile;
         // the shortcuts' file, read as their list opens, empty for none
         std::filesystem::path shortcutsFile;
+        // the game's commands, read at their first need, which the command line offers; none offers nothing
+        std::function<const CommandTable&()> commands;
     };
 
     /**
@@ -40,7 +45,8 @@ namespace cheats_tools::areas::developer::console
      * shortcuts folding under a heading, each a row with Run and the favorite star, and the command line with the
      * console's selected reference inside it, Earlier, Later and Run. The output follows new lines until it is scrolled
      * up, then counts them on a button at its foot that goes down to the latest. A command run from here is echoed after
-     * `>`, and a refusal is a line in the error color.
+     * `>`, and a refusal is a line in the error color. While the command line is edited, the usage line is pinned at the
+     * output's top, and the line's offers take the output's place where it has some.
      */
     class ConsoleView : public ui::PageView
     {
@@ -50,7 +56,27 @@ namespace cheats_tools::areas::developer::console
         std::optional<ui::PointedRow> draw(float width, float height) override;
 
         void setCommandLine(std::string text);
+        void editCommandLine(std::string text);
         void runCommandLine();
+
+        [[nodiscard]] bool commandLineEdited() const;
+
+        [[nodiscard]] const std::vector<Offer>& offers() const
+        {
+            return _offers;
+        }
+
+        // the offer the ray was on in the last frame, none for none
+        [[nodiscard]] std::optional<std::size_t> offerPointed() const
+        {
+            return _offerPointed;
+        }
+
+        // the command the usage line shows, as typed where the table lacks it; empty for its hint
+        [[nodiscard]] const std::string& usageShown() const
+        {
+            return _usageShown;
+        }
 
         [[nodiscard]] const std::string& commandLine() const
         {
@@ -91,6 +117,12 @@ namespace cheats_tools::areas::developer::console
         std::optional<ui::PointedRow> drawShortcutsHeading(const ImVec2& pos, float width);
         std::optional<ui::PointedRow> drawShortcuts(const ImVec2& pos, float width);
         std::optional<ui::PointedRow> drawOutput(const ImVec2& pos, float width, float height);
+        void findOffers();
+        std::optional<ui::PointedRow> drawEditedOutput(const ImVec2& pos, float width, float height);
+        std::optional<ui::PointedRow> drawOffers(const ImVec2& pos, float width, float height, bool pressed);
+        void drawOfferRow(const ImRect& box, const Offer& offer, bool hovered) const;
+        std::optional<ui::PointedRow> drawUsage(const ImRect& box);
+        void takeOfferAt(std::size_t index);
         std::optional<ui::PointedRow> drawLatest(const ImVec2& corner);
         std::optional<ui::PointedRow> drawCommandLine(const ImVec2& pos, float width);
 
@@ -110,7 +142,17 @@ namespace cheats_tools::areas::developer::console
         std::vector<std::string> _shortcutCommands;
         bool _shortcutsRead = false;
         bool _shortcutsFolded = true;
-        // the command line's text input, as the last frame drew it
+        // the command line's text input, as the last frame drew it, and an edit to start as it is next drawn
         ImGuiID _commandId = 0;
+        bool _startEdit = false;
+
+        // the line's offers, as found for the line they were found for; the one the ray is on in this frame; the list
+        // goes back to its top as they change
+        std::vector<Offer> _offers;
+        std::optional<std::string> _offersLine;
+        std::optional<std::size_t> _offerPointed;
+        bool _offersToTop = false;
+        // what the usage line showed last: the command's name, the unknown name typed, or empty for its hint
+        std::string _usageShown;
     };
 }

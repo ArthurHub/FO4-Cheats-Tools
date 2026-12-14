@@ -90,7 +90,39 @@ namespace cheats_tools::areas::developer::console
         std::unordered_map<std::string, std::size_t> _byName;
     };
 
+    /**
+     * What a parameter takes, as the usage line names it: the game's 88 parameter types in the kinds a player tells
+     * apart, the forms the line offers for it by kind.
+     */
+    enum class ParamKind : std::uint8_t
+    {
+        Number,
+        Text,
+        Reference,
+        ActorValue,
+        Axis,
+        Item,
+        Object,
+        ActorBase,
+        Cell,
+        Worldspace,
+        Quest,
+        Weather,
+        Perk,
+        Faction,
+        Race,
+        Spell,
+        MagicEffect,
+        Global,
+        Keyword,
+        Location,
+        Sex,
+        Form,
+    };
+
     std::string foldCommandText(std::string_view text);
     std::string_view paramTypeId(int type);
     int paramTypeCount();
+    ParamKind paramKind(int type);
+    std::string_view paramKindId(ParamKind kind);
 }

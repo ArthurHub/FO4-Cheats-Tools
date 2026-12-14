@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include <nlohmann/json.hpp>
+
 #include "CheckpointsView.h"
 #include "SavesView.h"
 #include "areas/AreaModule.h"
@@ -25,6 +27,8 @@ namespace cheats_tools::areas::developer
         void onEveryFrameUpdate() override;
 
     private:
+        nlohmann::json readCommandLine(const nlohmann::json& args);
+
         // the Console page's view, which keeps its output and history while the panel is closed
         std::shared_ptr<console::ConsoleView> _consoleView;
 

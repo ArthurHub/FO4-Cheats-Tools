@@ -1,5 +1,7 @@
 #include "ConsoleView.h"
 
+#include <utility>
+
 #include <imgui_internal.h>
 
 #include "ConsoleActions.h"
@@ -42,6 +44,65 @@ namespace
 
     // the most of the command field the selected reference takes, so a long name leaves room to type
     constexpr float SELECTED_MAX_SHARE = 0.45f;
+
+    // the offers' list, by its id in the content pane
+    constexpr auto OFFERS_ID = "ConsoleOffers";
+
+    /**
+     * The usage line's height: a row's and a gap, for the command and its parameters over the game's help.
+     */
+    float usageHeight()
+    {
+        return look().controlHeight + look().space3;
+    }
+
+    /**
+     * A row under the ray while the command line is edited: the field is the active item, which blocks the window's
+     * hover without the flag.
+     */
+    bool hoveredWhileEdited(const ImRect& box)
+    {
+        return ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) && ImGui::IsMouseHoveringRect(box.Min, box.Max);
+    }
+
+    /**
+     * A parameter as the usage line and an offer show it, its kind named in the mod's language: `<ObjectID: item>`.
+     */
+    std::string paramText(const cheats_tools::areas::developer::console::CommandParam& param)
+    {
+        using namespace cheats_tools::areas::developer::console;
+        return paramUsage(param, common::text(std::string("console.param.") + std::string(paramKindId(paramKind(param.type)))));
+    }
+
+    /**
+     * A command's parameters as an offer's row shows them, a space apart.
+     */
+    std::string paramsText(const cheats_tools::areas::developer::console::GameCommand& command)
+    {
+        std::string text;
+        for (const auto& param : command.params) {
+            text += text.empty() ? paramText(param) : " " + paramText(param);
+        }
+        return text;
+    }
+
+    /**
+     * Whether a command's short name is worth showing beside its name: there, and not its name in another case.
+     */
+    bool showsShortName(const cheats_tools::areas::developer::console::GameCommand& command)
+    {
+        using cheats_tools::areas::developer::console::foldCommandText;
+        return !command.shortName.empty() && foldCommandText(command.shortName) != foldCommandText(command.name);
+    }
+
+    /**
+     * The game's commands as the view's host gives them, or an empty table where it gives none.
+     */
+    const cheats_tools::areas::developer::console::CommandTable& tableOf(const cheats_tools::areas::developer::console::ConsoleViewHost& host)
+    {
+        static const cheats_tools::areas::developer::console::CommandTable none;
+        return host.commands ? host.commands() : none;
+    }
 
     /**
      * A button's box at the left given, as wide as its label needs, on a control's line.
@@ -125,7 +186,13 @@ namespace cheats_tools::areas::developer::console
         const float headingTop = pos.y + outputHeight + gap;
         const float commandTop = headingTop + rowHeight + gap + shortcutsHeight;
 
-        std::optional<ui::PointedRow> pointed = drawOutput(pos, width, outputHeight);
+        const bool edited = commandLineEdited();
+        if (edited) {
+            findOffers();
+        } else {
+            _offerPointed.reset();
+        }
+        std::optional<ui::PointedRow> pointed = edited ? drawEditedOutput(pos, width, outputHeight) : drawOutput(pos, width, outputHeight);
         if (auto heading = drawShortcutsHeading(ImVec2(pos.x, headingTop), width)) {
             pointed = std::move(heading);
         }
@@ -265,6 +332,28 @@ namespace cheats_tools::areas::developer::console
         if (_commandId != 0 && controls::get().isTextEdited(_commandId)) {
             controls::get().endTextEdit();
         }
+    }
+
+    /**
+     * Puts a text on the command line and edits it, as if typed there: the edit starts as the line is next drawn, or goes
+     * on with this text where it is edited; for devbench and the panel's search.
+     */
+    void ConsoleView::editCommandLine(std::string text)
+    {
+        _commandLine = std::move(text);
+        if (commandLineEdited()) {
+            controls::replaceEditedText(_commandId, _commandLine);
+        } else {
+            _startEdit = true;
+        }
+    }
+
+    /**
+     * Whether the command line's text input is edited, as the last frame drew it.
+     */
+    bool ConsoleView::commandLineEdited() const
+    {
+        return _commandId != 0 && controls::get().isTextEdited(_commandId);
     }
 
     /**
@@ -455,14 +544,15 @@ namespace cheats_tools::areas::developer::console
         bool pressed = false;
         if (!edited) {
             ImGui::SetCursorScreenPos(fieldBox.Min);
-            pressed = ImGui::InvisibleButton(COMMAND_ID, fieldBox.GetSize());
+            pressed = ImGui::InvisibleButton(COMMAND_ID, fieldBox.GetSize()) || std::exchange(_startEdit, false);
             if (ImGui::IsItemHovered()) {
                 pointed = ui::PointedRow{ .text = common::text("console.commandLine"),
                     .help = selected.empty() ? common::text("console.commandLine.help") : common::formatText("console.commandLine.helpSelected", selected) };
             }
             controls::targets().add(controls::target::ROW, "console.commandLine", fieldBox);
         }
-        const auto edit = controls::textEdit(id, textBox, pressed, _commandLine, { .maxLength = COMMAND_MAX_LENGTH }, { .framed = false });
+        // live, so the offers follow the text as it is typed
+        const auto edit = controls::textEdit(id, textBox, pressed, _commandLine, { .maxLength = COMMAND_MAX_LENGTH, .live = true }, { .framed = false });
         if (edit.write) {
             _commandLine = *edit.write;
         }
@@ -529,5 +619,230 @@ namespace cheats_tools::areas::developer::console
             runCommandLine();
         }
         return pointed;
+    }
+
+    /**
+     * Finds the line's offers again where its text changed since they were found, and sends their list back to its top.
+     */
+    void ConsoleView::findOffers()
+    {
+        if (_offersLine && *_offersLine == _commandLine) {
+            return;
+        }
+        _offersLine = _commandLine;
+        _offers = lineOffers(tableOf(_host), _history.commands(), _commandLine);
+        _offersToTop = true;
+        _offerPointed.reset();
+    }
+
+    /**
+     * The output's place while the command line is edited: the usage line pinned at its top, then the line's offers, or
+     * the output where it has none. A press on the usage line or the offers keeps the line edited, so the VR keyboard
+     * stays open: it is taken from the field here, before the offers' list begins (its position bar would take it) and
+     * before the field is drawn.
+     */
+    std::optional<ui::PointedRow> ConsoleView::drawEditedOutput(const ImVec2& pos, const float width, const float height)
+    {
+        const float gap = look().space2;
+        const ImRect usageBox(pos, ImVec2(pos.x + width, pos.y + usageHeight()));
+        const ImVec2 below(pos.x, usageBox.Max.y + gap);
+        const float belowHeight = std::max(look().controlHeight, height - usageHeight() - gap);
+        const ImRect kept(pos, ImVec2(pos.x + width, _offers.empty() ? usageBox.Max.y : below.y + belowHeight));
+        const bool pressed = controls::pressBesideTextEdit(kept);
+
+        _offerPointed.reset();
+        std::optional<ui::PointedRow> pointed = _offers.empty() ? drawOutput(below, width, belowHeight) : drawOffers(below, width, belowHeight, pressed);
+        if (auto usage = drawUsage(usageBox)) {
+            pointed = std::move(usage);
+        }
+        return pointed;
+    }
+
+    /**
+     * The line's offers in a list on the output's track, a row each as tall as a control, which scrolls with the
+     * thumbstick and its position bar. The ray's row has a row's hover and is the usage line's; a press on it takes it.
+     * The press was taken from the field before the list began, so no row is an ImGui item: an item would take the
+     * active id from the field and close the keyboard.
+     */
+    std::optional<ui::PointedRow> ConsoleView::drawOffers(const ImVec2& pos, const float width, const float height, const bool pressed)
+    {
+        std::optional<ui::PointedRow> pointed;
+        std::optional<std::size_t> taken;
+        const float rowHeight = look().controlHeight;
+        const float inset = look().space1;
+        ImGui::SetCursorScreenPos(pos);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::ColorConvertU32ToFloat4(colors().track));
+        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, look().frameRounding);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(inset, inset));
+        // the rows touch, so the clipper's rows are the rows drawn
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+        if (ImGui::BeginChild(OFFERS_ID, ImVec2(width, height), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_None)) {
+            if (std::exchange(_offersToTop, false)) {
+                ImGui::SetScrollY(0.0f);
+            }
+            const float rowsWidth = ImGui::GetContentRegionAvail().x;
+            ImGuiListClipper clipper;
+            clipper.Begin(static_cast<int>(_offers.size()), rowHeight);
+            while (clipper.Step()) {
+                for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; ++i) {
+                    const auto index = static_cast<std::size_t>(i);
+                    const auto& offer = _offers[index];
+                    const auto at = ImGui::GetCursorScreenPos();
+                    const ImRect box(at, ImVec2(at.x + rowsWidth, at.y + rowHeight));
+                    const bool hovered = hoveredWhileEdited(box);
+                    drawOfferRow(box, offer, hovered);
+                    controls::targets().add(controls::target::ROW, "offer:" + offer.text, box);
+                    if (hovered) {
+                        _offerPointed = index;
+                        if (offer.kind == OfferKind::Recent) {
+                            pointed = ui::PointedRow{ .text = offer.text, .help = common::text("console.offer.recentHelp") };
+                        } else {
+                            pointed = ui::PointedRow{ .text = offer.text, .help = offer.command->help.empty() ? common::text("console.offer.noHelp") : offer.command->help };
+                        }
+                        if (pressed) {
+                            taken = index;
+                        }
+                    }
+                    ImGui::Dummy(ImVec2(rowsWidth, rowHeight));
+                }
+            }
+        }
+        ImGui::EndChild();
+        ImGui::PopStyleVar(3);
+        ImGui::PopStyleColor();
+        if (taken) {
+            takeOfferAt(*taken);
+        }
+        return pointed;
+    }
+
+    /**
+     * An offer's row: the ray's with a row's hover; a recent command's text and its tag at the right; a command's name,
+     * its short name where it is another, and its parameters in the detail size, which end in an ellipsis.
+     */
+    void ConsoleView::drawOfferRow(const ImRect& box, const Offer& offer, const bool hovered) const
+    {
+        if (hovered) {
+            ImGui::GetWindowDrawList()->AddRectFilled(box.Min, box.Max, colors().hover, look().frameRounding);
+            controls::drawOutline(box.Min, box.Max, colors().frameBorder);
+        }
+        const float gap = look().space3;
+        const float right = box.Max.x - look().space3;
+        float left = box.Min.x + look().space3;
+        const ImU32 normal = controls::get().tone(controls::Tone::Normal).color;
+        if (offer.kind == OfferKind::Recent) {
+            const auto tag = common::text("console.offers.recent");
+            ImGui::PushFont(nullptr, look().detailFontSize);
+            const float tagLeft = right - controls::textWidth(tag);
+            controls::drawText(tagLeft, right, box.Min.y, box.GetHeight(), colors().muted, tag);
+            ImGui::PopFont();
+            controls::drawText(left, tagLeft - gap, box.Min.y, box.GetHeight(), normal, offer.text);
+            return;
+        }
+        const auto& command = *offer.command;
+        controls::drawText(left, right, box.Min.y, box.GetHeight(), normal, command.name);
+        left += controls::textWidth(command.name) + gap;
+        if (showsShortName(command) && left < right) {
+            controls::drawText(left, right, box.Min.y, box.GetHeight(), colors().muted, command.shortName);
+            left += controls::textWidth(command.shortName) + gap;
+        }
+        if (!command.params.empty() && left < right) {
+            ImGui::PushFont(nullptr, look().detailFontSize);
+            controls::drawText(left, right, box.Min.y, box.GetHeight(), colors().muted, paramsText(command));
+            ImGui::PopFont();
+        }
+    }
+
+    /**
+     * The usage line, pinned at the output's top on the plate while the command line is edited: the command under the
+     * ray, else the first the name typed finds, else the line's command, with its short name and parameters, the one
+     * typed in the normal color and the rest muted, over the game's help. A name the table lacks shows with the warning
+     * mark and Unknown command; with nothing typed, a hint. Each line ends in an ellipsis.
+     */
+    std::optional<ui::PointedRow> ConsoleView::drawUsage(const ImRect& box)
+    {
+        ImGui::GetWindowDrawList()->AddRectFilled(box.Min, box.Max, colors().plate, look().frameRounding);
+        const auto parts = parseLine(_commandLine);
+        const GameCommand* command = nullptr;
+        std::optional<std::size_t> typedParam;
+        std::string unknown;
+        if (_offerPointed) {
+            const auto& offer = _offers[*_offerPointed];
+            command = offer.command;
+            if (!command) {
+                unknown = parseLine(offer.text).name;
+            }
+        } else if (parts.typingName && !parts.name.empty() && !_offers.empty()) {
+            command = _offers.front().command;
+        } else if (!parts.name.empty()) {
+            command = tableOf(_host).find(parts.name);
+            if (!command) {
+                unknown = parts.name;
+            } else if (!parts.typingName) {
+                typedParam = parts.param;
+            }
+        }
+
+        const float top = box.Min.y + (box.GetHeight() - look().controlHeight) * 0.5f;
+        const float firstHeight = std::round(look().controlHeight * 0.55f);
+        const float secondTop = top + firstHeight;
+        const float secondHeight = look().controlHeight - firstHeight;
+        const float start = box.Min.x + look().space3;
+        const float right = box.Max.x - look().space3;
+        const float gap = look().space2;
+        const ImU32 normal = controls::get().tone(controls::Tone::Normal).color;
+        float left = start;
+        // a piece of the first line, and where the next starts
+        const auto piece = [&](const std::string& text, const ImU32 color) {
+            if (left < right) {
+                controls::drawText(left, right, top, firstHeight, color, text);
+            }
+            left += controls::textWidth(text) + gap;
+        };
+
+        std::string help;
+        if (command) {
+            _usageShown = command->name;
+            piece(command->name, normal);
+            if (showsShortName(*command)) {
+                piece(command->shortName, colors().muted);
+            }
+            for (std::size_t i = 0; i < command->params.size(); ++i) {
+                piece(paramText(command->params[i]), typedParam == i ? normal : colors().muted);
+            }
+            help = command->help.empty() ? common::text("console.usage.noHelp") : command->help;
+        } else if (!unknown.empty()) {
+            _usageShown = unknown;
+            piece(unknown, normal);
+            if (left + controls::MARK_WIDTH < right) {
+                controls::drawWarningMark(ImVec2(left + controls::MARK_WIDTH * 0.5f, top + firstHeight * 0.5f));
+            }
+            left += controls::MARK_WIDTH + gap;
+            piece(common::text("console.usage.unknown"), colors().muted);
+            help = common::text("console.usage.unknownHelp");
+        } else {
+            _usageShown.clear();
+            piece(common::text("console.usage.hint"), colors().muted);
+            help = common::text("console.usage.hintHelp");
+        }
+        ImGui::PushFont(nullptr, look().detailFontSize);
+        controls::drawText(start, right, secondTop, secondHeight, colors().muted, help);
+        ImGui::PopFont();
+
+        if (!hoveredWhileEdited(box)) {
+            return std::nullopt;
+        }
+        return ui::PointedRow{ .text = common::text("console.usage.name"), .help = common::text("console.usage.help") };
+    }
+
+    /**
+     * Takes an offer, as a press on its row does: the line with it in place of what was typed, put in the edited field
+     * with the caret at its end, so the edit goes on and the VR keyboard stays open.
+     */
+    void ConsoleView::takeOfferAt(const std::size_t index)
+    {
+        _commandLine = takeOffer(_commandLine, _offers[index]);
+        controls::replaceEditedText(_commandId, _commandLine);
+        controls::get().pulse();
     }
 }

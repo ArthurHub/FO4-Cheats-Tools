@@ -8,12 +8,15 @@
 
 #include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
+#include "areas/developer/console/CommandLine.h"
 #include "areas/developer/console/ConsoleActions.h"
 #include "areas/developer/console/ConsoleView.h"
 #include "core/common/Texts.h"
 
 using namespace cheats_tools;
+using areas::developer::console::CommandTable;
 using areas::developer::console::ConsoleView;
+using areas::developer::console::OfferKind;
 using test_panel::drawFrames;
 using test_panel::pressTarget;
 using test_panel::targetAt;
@@ -23,7 +26,20 @@ namespace
     constexpr std::string_view BUTTON = "button";
 
     /**
-     * The panel with Developer » Console only, its view over a console that echoes each command and refuses "bad".
+     * A few of the game's commands, as its tables give them.
+     */
+    CommandTable testCommands()
+    {
+        return CommandTable({ { .name = "ToggleGodMode", .shortName = "TGM", .help = "Toggle God mode", .console = true },
+            { .name = "ToggleGrass", .shortName = "TG", .help = "Toggle grass display.", .console = true },
+            { .name = "CenterOnCell", .shortName = "COC", .params = { { .name = "String", .type = 0, .optional = true } }, .console = true },
+            { .name = "SetPos", .params = { { .name = "Axis", .type = 8 }, { .name = "Float", .type = 2 } }, .referenceFunction = true },
+            { .name = "Kill", .referenceFunction = true } });
+    }
+
+    /**
+     * The panel with Developer » Console only, its view over a console that echoes each command and refuses "bad", and a
+     * few of the game's commands.
      */
     struct TestSetup
     {
@@ -33,6 +49,7 @@ namespace
         ui::ToolPanel panel{ registry, tracker };
         f4cf::game::ConsoleLines lines;
         std::vector<std::string> ran;
+        CommandTable commands = testCommands();
         std::shared_ptr<ConsoleView> view;
 
         TestSetup()
@@ -58,9 +75,21 @@ namespace
                         lines.add(command + "\n");
                         onResult(actions::ActionResult::done("Ran " + command + "."));
                     },
-                .lines = &lines });
+                .lines = &lines,
+                .commands = [this]() -> const CommandTable& {
+                    return commands;
+                } });
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console", .view = view } } } });
             panel.openPage(0, 0);
+            drawFrames(panel, 2);
+        }
+
+        /**
+         * Text typed on the keyboard into the edited command line, in one frame, and the frame its offers are found in.
+         */
+        void type(const char* text)
+        {
+            ImGui::GetIO().AddInputCharactersUTF8(text);
             drawFrames(panel, 2);
         }
     };
@@ -162,4 +191,86 @@ TEST_CASE("ConsoleView: the shortcuts start folded with their count, and a press
     }
     CHECK(setup.ran.empty());
     std::filesystem::remove(file);
+}
+
+TEST_CASE("ConsoleView: a press on the command line edits it, with the usage line's hint and every command in the output's place")
+{
+    TestSetup setup;
+    for (const auto* command : { "tgm", "coc qasmoke" }) {
+        setup.view->setCommandLine(command);
+        setup.view->runCommandLine();
+    }
+    pressTarget(setup.panel, "row", "console.commandLine");
+    drawFrames(setup.panel, 1);
+
+    REQUIRE(setup.view->commandLineEdited());
+    const auto& offers = setup.view->offers();
+    REQUIRE(offers.size() == 2 + setup.commands.commands().size());
+    CHECK(offers[0].kind == OfferKind::Recent);
+    CHECK(offers[0].text == "coc qasmoke");
+    CHECK(offers[1].text == "tgm");
+    CHECK(offers[2].text == "CenterOnCell");
+    CHECK(setup.view->usageShown().empty());
+    CHECK(targetAt("row", "offer:coc qasmoke"));
+    CHECK(targetAt("row", "offer:Kill"));
+}
+
+TEST_CASE("ConsoleView: typing offers what the name finds, and a press on one puts it on the line with the field still edited")
+{
+    TestSetup setup;
+    pressTarget(setup.panel, "row", "console.commandLine");
+    setup.type("tg");
+    CHECK(setup.view->commandLine() == "tg");
+    REQUIRE(setup.view->offers().size() == 2);
+    CHECK(setup.view->offers()[0].text == "ToggleGrass");
+    CHECK(setup.view->usageShown() == "ToggleGrass");
+
+    pressTarget(setup.panel, "row", "offer:ToggleGodMode");
+    CHECK(setup.view->commandLine() == "ToggleGodMode ");
+    CHECK(setup.view->commandLineEdited());
+    CHECK(ImGui::GetActiveID() != 0);
+    setup.type("1");
+    CHECK(setup.view->commandLine() == "ToggleGodMode 1");
+    CHECK(setup.view->offers().empty());
+    CHECK(setup.view->usageShown() == "ToggleGodMode");
+}
+
+TEST_CASE("ConsoleView: after player. the reference functions come first, and a press keeps the reference")
+{
+    TestSetup setup;
+    setup.view->editCommandLine("player.");
+    drawFrames(setup.panel, 3);
+    REQUIRE(setup.view->commandLineEdited());
+    REQUIRE(setup.view->offers().size() == setup.commands.commands().size());
+    CHECK(setup.view->offers()[0].text == "Kill");
+    CHECK(setup.view->offers()[1].text == "SetPos");
+
+    pressTarget(setup.panel, "row", "offer:SetPos");
+    CHECK(setup.view->commandLine() == "player.SetPos ");
+    CHECK(setup.view->commandLineEdited());
+}
+
+TEST_CASE("ConsoleView: a parameter typed shows its command's usage over the output, and a name the game lacks says so")
+{
+    TestSetup setup;
+    setup.view->editCommandLine("player.setpos z 1");
+    drawFrames(setup.panel, 3);
+    REQUIRE(setup.view->commandLineEdited());
+    CHECK(setup.view->offers().empty());
+    CHECK(setup.view->usageShown() == "SetPos");
+
+    setup.view->editCommandLine("tgmx");
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->commandLineEdited());
+    CHECK(setup.view->offers().empty());
+    CHECK(setup.view->usageShown() == "tgmx");
+
+    // a press on the output beside the field ends the edit, as beside any field: three rows above the shortcuts' heading
+    const auto heading = targetAt("row", "console.shortcuts");
+    REQUIRE(heading);
+    const ImVec2 output(heading->x, heading->y - ui::look().controlHeight * 3.0f);
+    for (const bool pressed : { false, true, false, false }) {
+        test_panel::drawFrame(setup.panel, output, pressed);
+    }
+    CHECK_FALSE(setup.view->commandLineEdited());
 }

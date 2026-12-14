@@ -95,6 +95,122 @@ namespace
         "sceneAction",
         "keywordOrFormList",
         "furnEntryType" };
+
+    using Kind = cheats_tools::areas::developer::console::ParamKind;
+
+    // the kind of each of the game's parameter types, by its value, as PARAM_TYPE_IDS names them
+    constexpr std::array<Kind, 88> PARAM_KINDS{ Kind::Text,
+        Kind::Number,
+        Kind::Number,
+        Kind::Item,
+        Kind::Reference,
+        Kind::ActorValue,
+        Kind::Reference,
+        Kind::Spell,
+        Kind::Axis,
+        Kind::Cell,
+        Kind::Form,
+        Kind::Spell,
+        Kind::Form,
+        Kind::Form,
+        Kind::Quest,
+        Kind::Race,
+        Kind::Form,
+        Kind::Faction,
+        Kind::Sex,
+        Kind::Global,
+        Kind::Object,
+        Kind::Object,
+        Kind::Text,
+        Kind::Number,
+        Kind::Reference,
+        Kind::ActorBase,
+        Kind::Reference,
+        Kind::Worldspace,
+        Kind::Number,
+        Kind::Form,
+        Kind::Form,
+        Kind::MagicEffect,
+        Kind::Text,
+        Kind::Weather,
+        Kind::ActorBase,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Perk,
+        Kind::Form,
+        Kind::Text,
+        Kind::Form,
+        Kind::Form,
+        Kind::Number,
+        Kind::Number,
+        Kind::Text,
+        Kind::Text,
+        Kind::Text,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Item,
+        Kind::Number,
+        Kind::Form,
+        Kind::Object,
+        Kind::Form,
+        Kind::Number,
+        Kind::Keyword,
+        Kind::Form,
+        Kind::Location,
+        Kind::Form,
+        Kind::Text,
+        Kind::Form,
+        Kind::Form,
+        Kind::Number,
+        Kind::Form,
+        Kind::Number,
+        Kind::Form,
+        Kind::Number,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Text,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Form,
+        Kind::Text,
+        Kind::Form,
+        Kind::Text,
+        Kind::Keyword,
+        Kind::Number };
+
+    // each kind's id, in the enum's order, as the usage line's text keys end
+    constexpr std::array<std::string_view, 22> PARAM_KIND_IDS{ "number",
+        "text",
+        "reference",
+        "actorValue",
+        "axis",
+        "item",
+        "object",
+        "actorBase",
+        "cell",
+        "worldspace",
+        "quest",
+        "weather",
+        "perk",
+        "faction",
+        "race",
+        "spell",
+        "magicEffect",
+        "global",
+        "keyword",
+        "location",
+        "sex",
+        "form" };
 }
 
 namespace cheats_tools::areas::developer::console
@@ -129,6 +245,27 @@ namespace cheats_tools::areas::developer::console
     int paramTypeCount()
     {
         return static_cast<int>(PARAM_TYPE_IDS.size());
+    }
+
+    /**
+     * The kind of what a parameter of the game's type takes: a number for the game's numbers, a text for its strings and
+     * names of variables, a reference for a reference, an actor or a map marker; the kinds of form the line offers; a form
+     * for the rest, and for a value past the game's types.
+     */
+    ParamKind paramKind(const int type)
+    {
+        if (type < 0 || static_cast<std::size_t>(type) >= PARAM_KINDS.size()) {
+            return ParamKind::Form;
+        }
+        return PARAM_KINDS[static_cast<std::size_t>(type)];
+    }
+
+    /**
+     * A parameter kind's id, as its text key ends (`console.param.actorValue`).
+     */
+    std::string_view paramKindId(const ParamKind kind)
+    {
+        return PARAM_KIND_IDS[static_cast<std::size_t>(kind)];
     }
 
     /**

@@ -284,6 +284,38 @@ $console.shortcuts.none	No shortcuts in ConsoleShortcuts.toml.
 $console.shortcut.help	Runs {} in the console. From ConsoleShortcuts.toml.
 $console.shortcut.helpSelected	Runs {} in the console; a command with no reference acts on the selected one, {}. From ConsoleShortcuts.toml.
 $console.shortcuts.notRead	Shortcuts not read, they are as they were: {}
+$console.offers.recent	Recent
+$console.offer.recentHelp	A command you ran: a press puts it on the line again, to run or change.
+$console.offer.noHelp	The game gives no help for it. A press puts it on the line.
+$console.usage.name	Usage
+$console.usage.help	The command on the line, or the one you point at: its parameters, the one you type in green, and the game's help.
+$console.usage.hint	Type a command's name, or press one below
+$console.usage.hintHelp	Your recent commands come first, then every command; a press puts one on the line.
+$console.usage.noHelp	The game gives no help for it.
+$console.usage.unknown	Unknown command
+$console.usage.unknownHelp	The game's table has no command by this name. Run sends it all the same.
+$console.param.number	number
+$console.param.text	text
+$console.param.reference	reference
+$console.param.actorValue	actor value
+$console.param.axis	axis
+$console.param.item	item
+$console.param.object	object
+$console.param.actorBase	actor base
+$console.param.cell	cell
+$console.param.worldspace	worldspace
+$console.param.quest	quest
+$console.param.weather	weather
+$console.param.perk	perk
+$console.param.faction	faction
+$console.param.race	race
+$console.param.spell	spell
+$console.param.magicEffect	magic effect
+$console.param.global	global
+$console.param.keyword	keyword
+$console.param.location	location
+$console.param.sex	sex
+$console.param.form	form
 $action.items.add	Add
 $action.items.add.help	Adds the item to your inventory, as many as the amount. A weapon comes with its ammo.
 $action.items.add.button	Add {}

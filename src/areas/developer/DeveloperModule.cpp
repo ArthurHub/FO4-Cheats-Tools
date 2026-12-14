@@ -11,6 +11,11 @@
 #include "debugviews/HitReadout.h"
 #include "session/CheckpointsFile.h"
 #include "tool/DevBenchTool.h"
+#include "tool/QueryArgs.h"
+
+#ifdef ENABLE_FALLOUT_VR
+#include "vr/imgui/ImGuiKeyboard.h"
+#endif
 
 namespace cheats_tools::areas::developer
 {
@@ -40,7 +45,8 @@ namespace cheats_tools::areas::developer
                 },
             .lines = &f4cf::game::console::lines(),
             .historyFile = modFolder() / "ConsoleHistory.txt",
-            .shortcutsFile = modFolder() / console::SHORTCUTS_FILE });
+            .shortcutsFile = modFolder() / console::SHORTCUTS_FILE,
+            .commands = console::gameCommands });
         const CheckpointsHost checkpoints{ .read = readCheckpointsFile,
             .playerId = currentPlayerIdText,
             .saves = savedGames,
@@ -92,6 +98,48 @@ namespace cheats_tools::areas::developer
             } });
         debugviews::addDebugViewsQuery(tool);
         console::addCommandsQuery(tool);
+        tool.addQuery({ .name = "commandLine",
+            .summary = "commandLine reads the Console page's command line, its usage line and offers, and types into it",
+            .description = "the Console page's command line as the page has it: text, edited (its text input is edited), keyboardOpen (VR: the "
+                           "framework's keyboard is shown), usage (the command the usage line shows, the name typed where the game has none, empty "
+                           "for its hint), pointed (the text of the offer the ray is on, null for none), total (how many offers) and offers (at "
+                           "most limit, each its kind, recent or command, and text, which is "
+                           "its row's target, offer:<text>). text puts it on the line and edits it, as if typed, the edit starting as the Console "
+                           "page is next drawn (the panel open on it), so the frame after offers for it",
+            .arguments = { { "text", { { "type", "string" }, { "description", "commandLine: puts this on the command line and edits it, as if typed" } } },
+                { "limit", { { "type", "integer" }, { "description", "commandLine: the most offers to list, 20 by default, up to 2000" } } } },
+            .handler = [this](const nlohmann::json& args) {
+                return readCommandLine(args);
+            } });
+    }
+
+    /**
+     * devbench's `commandLine`: the Console page's command line, its usage line and offers as the last frame had them,
+     * and a text put on it and edited where the call gives one.
+     */
+    nlohmann::json DeveloperModule::readCommandLine(const nlohmann::json& args)
+    {
+        if (args.contains("text")) {
+            _consoleView->editCommandLine(tool::textArg(args, "text", ""));
+        }
+        const auto limit = args.contains("limit") ? tool::limitArg(args, 2000) : std::size_t{ 20 };
+        auto offers = nlohmann::json::array();
+        const auto& all = _consoleView->offers();
+        for (std::size_t i = 0; i < all.size() && i < limit; ++i) {
+            offers.push_back({ { "kind", all[i].kind == console::OfferKind::Recent ? "recent" : "command" }, { "text", all[i].text } });
+        }
+#ifdef ENABLE_FALLOUT_VR
+        const bool keyboardOpen = f4cf::imgui::keyboard().isOpen();
+#else
+        const bool keyboardOpen = false;
+#endif
+        return { { "text", _consoleView->commandLine() },
+            { "edited", _consoleView->commandLineEdited() },
+            { "keyboardOpen", keyboardOpen },
+            { "usage", _consoleView->usageShown() },
+            { "pointed", _consoleView->offerPointed() ? nlohmann::json(all[*_consoleView->offerPointed()].text) : nlohmann::json(nullptr) },
+            { "total", all.size() },
+            { "offers", std::move(offers) } };
     }
 
     /**

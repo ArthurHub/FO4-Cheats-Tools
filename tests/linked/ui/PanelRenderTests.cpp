@@ -27,6 +27,7 @@
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SavesView.h"
 #include "areas/developer/SessionActions.h"
+#include "areas/developer/console/CommandTable.h"
 #include "areas/developer/console/ConsoleView.h"
 #include "areas/developer/debugviews/DamageView.h"
 #include "areas/favorites/FavoriteActions.h"
@@ -301,6 +302,23 @@ namespace
         ui::ToolPanel panel{ registry, tracker };
         f4cf::game::ConsoleLines lines;
         std::filesystem::path file = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR_PanelRenderTests_shortcuts.toml";
+        // the game's commands the design's preview shows, as Fallout 4 VR's tables have them
+        areas::developer::console::CommandTable commands{ { { .name = "Abs", .params = { { .name = "Float", .type = 2 } } },
+            { .name = "AcceptLegalDoc", .shortName = "acceptlegaldoc", .params = { { .name = "Integer", .type = 1 } }, .console = true },
+            { .name = "Activate",
+                .params = { { .name = "ObjectReferenceID", .type = 4, .optional = true }, { .name = "Integer (Optional)", .type = 1, .optional = true } },
+                .referenceFunction = true },
+            { .name = "Actors", .shortName = "Actors", .help = "Toggle Actor Info", .console = true },
+            { .name = "AddAchievement", .params = { { .name = "Integer", .type = 1 } } },
+            { .name = "ToggleGrass", .shortName = "TG", .help = "Toggle grass display.", .console = true },
+            { .name = "ToggleGamePause", .shortName = "tgp", .help = "Toggles game pause state", .console = true },
+            { .name = "ToggleGodMode", .shortName = "TGM", .help = "Toggle God mode", .console = true },
+            { .name = "ToggleGrassUpdate", .shortName = "TGU", .console = true },
+            { .name = "ToggleGUIOverlay", .shortName = "TGO", .help = "Toggles the graphical overlay", .console = true },
+            { .name = "ExitGame", .shortName = "exit" },
+            { .name = "GetCombatGroupMemberCount", .shortName = "gcgmc", .referenceFunction = true },
+            { .name = "GetGameSetting", .shortName = "GetGS", .params = { { .name = "String", .type = 0 } } },
+            { .name = "SetPos", .params = { { .name = "Axis", .type = 8 }, { .name = "Float", .type = 2 } }, .referenceFunction = true } } };
         std::shared_ptr<areas::developer::console::ConsoleView> view;
 
         ConsoleSetup()
@@ -333,11 +351,23 @@ namespace
                         onResult(actions::ActionResult::done("Ran."));
                     },
                 .lines = &lines,
-                .shortcutsFile = file });
+                .shortcutsFile = file,
+                .commands = [this]() -> const areas::developer::console::CommandTable& {
+                    return commands;
+                } });
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console", .view = view } } } });
             panel.openPage(0, 0);
             view->setCommandLine("player.placeatme 1a2b3 5");
             test_panel::drawFrames(panel, 3);
+        }
+
+        /**
+         * The command line edited with a text, as typed, and the frames its offers are found and drawn in.
+         */
+        void edit(const std::string& text)
+        {
+            view->editCommandLine(text);
+            test_panel::drawFrames(panel, 4);
         }
 
         ~ConsoleSetup()
@@ -369,6 +399,43 @@ TEST_CASE("Panel render: Developer » Console, the shortcuts open, the ray on on
         test_panel::drawFrame(setup.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("console-shortcuts"));
+}
+
+TEST_CASE("Panel render: Developer » Console, the command line edited empty: the usage line's hint, the recent commands, then every command", "[.render]")
+{
+    ConsoleSetup setup;
+    for (const auto* command : { "tgm", "coc QASmoke", "player.additem f 1000" }) {
+        setup.view->setCommandLine(command);
+        setup.view->runCommandLine();
+    }
+    setup.edit("");
+    WARN("Saved " << test_render::saveRender("console-offers"));
+}
+
+TEST_CASE("Panel render: Developer » Console, a name typed: the commands it finds, the ray on one and its usage", "[.render]")
+{
+    ConsoleSetup setup;
+    setup.edit("tg");
+    const auto at = test_panel::targetAt("row", "offer:ToggleGodMode");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("console-offers-typed"));
+}
+
+TEST_CASE("Panel render: Developer » Console, a parameter typed: the usage line over the output, the parameter typed in green", "[.render]")
+{
+    ConsoleSetup setup;
+    setup.edit("player.setpos z 1");
+    WARN("Saved " << test_render::saveRender("console-usage"));
+}
+
+TEST_CASE("Panel render: Developer » Console, a name the game lacks: the usage line says so over the output", "[.render]")
+{
+    ConsoleSetup setup;
+    setup.edit("tgmx");
+    WARN("Saved " << test_render::saveRender("console-usage-unknown"));
 }
 
 namespace

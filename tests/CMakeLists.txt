@@ -20,6 +20,7 @@ add_executable(${PROJECT_NAME}_tests
   actors/SpawnRegistryTests.cpp
   actors/SpawningTests.cpp
   console/CommandHistoryTests.cpp
+  console/CommandLineTests.cpp
   console/CommandTableTests.cpp
   console/ConsoleCommandsTests.cpp
   debugviews/HitLogTests.cpp
@@ -59,6 +60,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/actors/SpawnRegistry.cpp
   ${SOURCE_DIR}/actors/Spawning.cpp
   ${SOURCE_DIR}/areas/developer/console/CommandHistory.cpp
+  ${SOURCE_DIR}/areas/developer/console/CommandLine.cpp
   ${SOURCE_DIR}/areas/developer/console/CommandTable.cpp
   ${SOURCE_DIR}/areas/developer/console/ConsoleCommands.cpp
   ${SOURCE_DIR}/areas/developer/SaveNames.cpp
