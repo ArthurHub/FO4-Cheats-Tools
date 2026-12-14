@@ -46,6 +46,22 @@ TEST_CASE("CommandHistory: Earlier goes back from the newest, and Later comes fo
     CHECK(history.earlier() == "third");
 }
 
+TEST_CASE("CommandHistory: Later past the newest gives back the line that was being typed as Earlier left it")
+{
+    CommandHistory history;
+    history.add("tgm");
+    history.add("tcl");
+    CHECK(history.earlier("player.addi") == "tcl");
+    CHECK(history.earlier("tcl") == "tgm");
+    CHECK(history.later() == "tcl");
+    CHECK(history.later() == "player.addi");
+    CHECK_FALSE(history.later());
+
+    // the line is kept once: a second round back from the newest keeps the new one
+    CHECK(history.earlier("coc") == "tcl");
+    CHECK(history.later() == "coc");
+}
+
 TEST_CASE("CommandHistory: saved to a file and read back, a missing file an empty history")
 {
     const auto path = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR_CommandHistoryTests.txt";

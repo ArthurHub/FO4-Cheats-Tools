@@ -15,6 +15,7 @@
 #include "ConsoleShortcuts.h"
 #include "actions/Action.h"
 #include "core/game/ConsoleLines.h"
+#include "core/imgui/controls/TextInputs.h"
 #include "ui/PageView.h"
 #include "ui/ToolPanel.h"
 
@@ -86,6 +87,12 @@ namespace cheats_tools::areas::developer::console
             return _offerPointed;
         }
 
+        // the offer Ctrl+Up and Ctrl+Down selected, which Tab takes; none before they move it, when Tab takes the first
+        [[nodiscard]] std::optional<std::size_t> offerSelected() const
+        {
+            return _offerSelected;
+        }
+
         // the command the usage line shows, as typed where the table lacks it; empty for its hint
         [[nodiscard]] const std::string& usageShown() const
         {
@@ -128,7 +135,9 @@ namespace cheats_tools::areas::developer::console
         void findOffers();
         std::optional<ui::PointedRow> drawEditedOutput(const ImVec2& pos, float width, float height);
         std::optional<ui::PointedRow> drawOffers(const ImVec2& pos, float width, float height, bool pressed);
-        void drawOfferRow(const ImRect& box, const Offer& offer, bool hovered) const;
+        void drawOfferRow(const ImRect& box, const Offer& offer, bool hovered, bool selected) const;
+        std::optional<std::string> onCommandKey(f4cf::imgui::controls::TextKey key, std::string_view text);
+        void selectOffer(int step);
         std::optional<ui::PointedRow> drawUsage(const ImRect& box);
         void takeOfferAt(std::size_t index);
         std::optional<ui::PointedRow> drawLatest(const ImVec2& corner);
@@ -160,6 +169,9 @@ namespace cheats_tools::areas::developer::console
         std::optional<std::string> _offersLine;
         std::optional<std::size_t> _offerPointed;
         bool _offersToTop = false;
+        // the offer the keys selected, and whether the list scrolls to it in the next frame
+        std::optional<std::size_t> _offerSelected;
+        bool _scrollToSelected = false;
         // what the usage line showed last: the command's name, the unknown name typed, or empty for its hint
         std::string _usageShown;
     };

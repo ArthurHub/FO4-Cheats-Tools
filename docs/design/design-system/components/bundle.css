@@ -657,6 +657,8 @@ svg.ct-info .i { fill: var(--green); stroke: none; }
 .ct-offer .ps { flex: 1; min-width: 0; color: var(--green-muted); overflow: hidden; text-overflow: ellipsis; }
 .ct-offer .tag { flex: none; margin-left: auto; color: var(--green-muted); }
 .ct-offer.is-hover { background: var(--hover); box-shadow: inset 0 0 0 var(--border-frame) var(--frame-border); }
+/* the offer Ctrl+Up and Ctrl+Down selected, which Tab takes: the focused outline */
+.ct-offer.is-focus { box-shadow: inset 0 0 0 var(--border-frame) var(--green); }
 /* where the VR keyboard is while the command line is edited, drawn only in the preview: 66% of the panel's width,
    centred, its top over the panel's foot by 14% of the panel's width */
 .ct-panel.ct-typing { position: relative; }

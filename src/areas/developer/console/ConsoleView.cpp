@@ -590,7 +590,15 @@ namespace cheats_tools::areas::developer::console
             controls::targets().add(controls::target::ROW, "console.commandLine", fieldBox);
         }
         // live, so the offers follow the text as it is typed
-        const auto edit = controls::textEdit(id, textBox, pressed, _commandLine, { .maxLength = COMMAND_MAX_LENGTH, .live = true }, { .framed = false });
+        const auto edit = controls::textEdit(id,
+            textBox,
+            pressed,
+            _commandLine,
+            { .maxLength = COMMAND_MAX_LENGTH, .live = true },
+            { .framed = false },
+            [this](const controls::TextKey key, const std::string_view text) {
+                return onCommandKey(key, text);
+            });
         if (edit.write) {
             _commandLine = *edit.write;
         }
@@ -629,7 +637,7 @@ namespace cheats_tools::areas::developer::console
 
         bool hovered = false;
         if (arrowButton("##earlier", earlierBox, true, _history.hasEarlier(), earlierText, hovered)) {
-            if (const auto recalled = _history.earlier()) {
+            if (const auto recalled = _history.earlier(_commandLine)) {
                 setCommandLine(*recalled);
             }
         }
@@ -689,6 +697,7 @@ namespace cheats_tools::areas::developer::console
         _offers = lineOffers(tableOf(_host), _history.commands(), _commandLine);
         _offersToTop = true;
         _offerPointed.reset();
+        _offerSelected.reset();
     }
 
     /**
@@ -736,6 +745,16 @@ namespace cheats_tools::areas::developer::console
             if (std::exchange(_offersToTop, false)) {
                 ImGui::SetScrollY(0.0f);
             }
+            if (std::exchange(_scrollToSelected, false) && _offerSelected) {
+                // the selected row into view, at the top or the foot of the list, whichever side it is past
+                const float rowTop = static_cast<float>(*_offerSelected) * rowHeight;
+                const float shown = ImGui::GetWindowHeight() - inset * 2.0f;
+                if (rowTop < ImGui::GetScrollY()) {
+                    ImGui::SetScrollY(rowTop);
+                } else if (rowTop + rowHeight > ImGui::GetScrollY() + shown) {
+                    ImGui::SetScrollY(rowTop + rowHeight - shown);
+                }
+            }
             const float rowsWidth = ImGui::GetContentRegionAvail().x;
             ImGuiListClipper clipper;
             clipper.Begin(static_cast<int>(_offers.size()), rowHeight);
@@ -746,7 +765,7 @@ namespace cheats_tools::areas::developer::console
                     const auto at = ImGui::GetCursorScreenPos();
                     const ImRect box(at, ImVec2(at.x + rowsWidth, at.y + rowHeight));
                     const bool hovered = hoveredWhileEdited(box);
-                    drawOfferRow(box, offer, hovered);
+                    drawOfferRow(box, offer, hovered, _offerSelected == index);
                     controls::targets().add(controls::target::ROW, "offer:" + offer.text, box);
                     if (hovered) {
                         _offerPointed = index;
@@ -773,14 +792,18 @@ namespace cheats_tools::areas::developer::console
     }
 
     /**
-     * An offer's row: the ray's with a row's hover; a recent command's text and its tag at the right; a command's name,
-     * its short name where it is another, and its parameters in the detail size, which end in an ellipsis.
+     * An offer's row: the ray's with a row's hover, the one the keys selected with the focused outline in the normal
+     * color; a recent command's text and its tag at the right; a command's name, its short name where it is another,
+     * and its parameters in the detail size, which end in an ellipsis.
      */
-    void ConsoleView::drawOfferRow(const ImRect& box, const Offer& offer, const bool hovered) const
+    void ConsoleView::drawOfferRow(const ImRect& box, const Offer& offer, const bool hovered, const bool selected) const
     {
         if (hovered) {
             ImGui::GetWindowDrawList()->AddRectFilled(box.Min, box.Max, colors().hover, look().frameRounding);
             controls::drawOutline(box.Min, box.Max, colors().frameBorder);
+        }
+        if (selected) {
+            controls::drawOutline(box.Min, box.Max, controls::get().tone(controls::Tone::Normal).color);
         }
         const float gap = look().space3;
         const float right = box.Max.x - look().space3;
@@ -811,7 +834,7 @@ namespace cheats_tools::areas::developer::console
 
     /**
      * The usage line, pinned at the output's top on the plate while the command line is edited: the command under the
-     * ray, else the first the name typed finds, else the line's command, with its short name and parameters, the one
+     * ray, else the one the keys selected, else the first the name typed finds, else the line's command, with its short name and parameters, the one
      * typed in the normal color and the rest muted, over the game's help. A name the table lacks shows with the warning
      * mark and Unknown command; with nothing typed, a hint. Each line ends in an ellipsis.
      */
@@ -822,8 +845,8 @@ namespace cheats_tools::areas::developer::console
         const GameCommand* command = nullptr;
         std::optional<std::size_t> typedParam;
         std::string unknown;
-        if (_offerPointed) {
-            const auto& offer = _offers[*_offerPointed];
+        if (const auto shown = _offerPointed ? _offerPointed : _offerSelected) {
+            const auto& offer = _offers[*shown];
             command = offer.command;
             if (!command) {
                 unknown = parseLine(offer.text).name;
@@ -889,6 +912,52 @@ namespace cheats_tools::areas::developer::console
             return std::nullopt;
         }
         return ui::PointedRow{ .text = common::text("console.usage.name"), .help = common::text("console.usage.help") };
+    }
+
+    /**
+     * The command line's keys from a physical keyboard while it is edited, with its text: Tab takes the offer the keys
+     * selected, else the first, as a press on it does; Up and Down step the history, Down past the newest giving back
+     * the line that was being typed; Ctrl+Up and Ctrl+Down move the selection among the offers. Returns the line's new
+     * text, none to leave it.
+     */
+    std::optional<std::string> ConsoleView::onCommandKey(const controls::TextKey key, const std::string_view text)
+    {
+        switch (key) {
+        case controls::TextKey::Tab:
+            if (_offers.empty()) {
+                return std::nullopt;
+            }
+            return takeOffer(text, _offers[std::min(_offerSelected.value_or(0), _offers.size() - 1)]);
+        case controls::TextKey::Up:
+            return _history.earlier(text);
+        case controls::TextKey::Down:
+            return _history.later();
+        case controls::TextKey::CtrlUp:
+            selectOffer(-1);
+            return std::nullopt;
+        case controls::TextKey::CtrlDown:
+            selectOffer(1);
+            return std::nullopt;
+        }
+        return std::nullopt;
+    }
+
+    /**
+     * Moves the keys' selection among the offers by a step, from the first where none is selected yet, kept within the
+     * list, and scrolls the list to it.
+     */
+    void ConsoleView::selectOffer(const int step)
+    {
+        if (_offers.empty()) {
+            return;
+        }
+        if (!_offerSelected) {
+            _offerSelected = 0;
+        } else {
+            const auto moved = static_cast<std::ptrdiff_t>(*_offerSelected) + step;
+            _offerSelected = static_cast<std::size_t>(std::clamp<std::ptrdiff_t>(moved, 0, static_cast<std::ptrdiff_t>(_offers.size()) - 1));
+        }
+        _scrollToSelected = true;
     }
 
     /**

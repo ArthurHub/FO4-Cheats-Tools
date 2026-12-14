@@ -99,6 +99,20 @@ namespace
             ImGui::GetIO().AddInputCharactersUTF8(text);
             drawFrames(panel, 2);
         }
+
+        /**
+         * A key pressed and let go of on a physical keyboard, with Ctrl held where asked, and the frame after.
+         */
+        void pressKey(const ImGuiKey key, const bool ctrl = false)
+        {
+            auto& io = ImGui::GetIO();
+            io.AddKeyEvent(ImGuiMod_Ctrl, ctrl);
+            io.AddKeyEvent(key, true);
+            drawFrames(panel, 1);
+            io.AddKeyEvent(key, false);
+            io.AddKeyEvent(ImGuiMod_Ctrl, false);
+            drawFrames(panel, 2);
+        }
     };
 }
 
@@ -322,4 +336,61 @@ TEST_CASE("ConsoleView: Keep keeps the line, or on an empty line the last comman
     CHECK(setup.view->keepTarget() == "tgm");
     pressTarget(setup.panel, BUTTON, keep);
     CHECK(setup.kept == std::vector<std::string>{ "player.additem f 1000", "tgm" });
+}
+
+TEST_CASE("ConsoleView: Tab takes the first offer, or the one Ctrl+Up and Ctrl+Down selected, and the line stays edited")
+{
+    TestSetup setup;
+    pressTarget(setup.panel, "row", "console.commandLine");
+    setup.type("tg");
+    REQUIRE(setup.view->offers().size() == 2);
+    CHECK_FALSE(setup.view->offerSelected());
+
+    setup.pressKey(ImGuiKey_Tab);
+    CHECK(setup.view->commandLine() == "ToggleGrass ");
+    CHECK(setup.view->commandLineEdited());
+
+    setup.view->editCommandLine("tg");
+    drawFrames(setup.panel, 2);
+    setup.pressKey(ImGuiKey_DownArrow, true);
+    CHECK(setup.view->offerSelected() == 0);
+    setup.pressKey(ImGuiKey_DownArrow, true);
+    setup.pressKey(ImGuiKey_DownArrow, true);
+    CHECK(setup.view->offerSelected() == 1);
+    CHECK(setup.view->usageShown() == "ToggleGodMode");
+    setup.pressKey(ImGuiKey_UpArrow, true);
+    CHECK(setup.view->offerSelected() == 0);
+    setup.pressKey(ImGuiKey_DownArrow, true);
+    setup.pressKey(ImGuiKey_Tab);
+    CHECK(setup.view->commandLine() == "ToggleGodMode ");
+    CHECK(setup.view->commandLineEdited());
+    CHECK_FALSE(setup.view->offerSelected());
+}
+
+TEST_CASE("ConsoleView: Up and Down step the history while the line is edited, Down and Later past the newest giving back the line typed")
+{
+    TestSetup setup;
+    for (const auto* command : { "tgm", "tcl" }) {
+        setup.view->setCommandLine(command);
+        setup.view->runCommandLine();
+    }
+    pressTarget(setup.panel, "row", "console.commandLine");
+    setup.type("coc");
+    setup.pressKey(ImGuiKey_UpArrow);
+    CHECK(setup.view->commandLine() == "tcl");
+    setup.pressKey(ImGuiKey_UpArrow);
+    CHECK(setup.view->commandLine() == "tgm");
+    setup.pressKey(ImGuiKey_DownArrow);
+    CHECK(setup.view->commandLine() == "tcl");
+    setup.pressKey(ImGuiKey_DownArrow);
+    CHECK(setup.view->commandLine() == "coc");
+    CHECK(setup.view->commandLineEdited());
+
+    // the buttons the same, the line not edited
+    setup.view->setCommandLine("player.");
+    drawFrames(setup.panel, 1);
+    pressTarget(setup.panel, BUTTON, common::text("console.earlier"));
+    CHECK(setup.view->commandLine() == "tcl");
+    pressTarget(setup.panel, BUTTON, common::text("console.later"));
+    CHECK(setup.view->commandLine() == "player.");
 }

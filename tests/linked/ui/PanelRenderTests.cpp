@@ -453,6 +453,24 @@ TEST_CASE("Panel render: Developer » Console, Keep under the ray with the line 
     WARN("Saved " << test_render::saveRender("console-keep"));
 }
 
+TEST_CASE("Panel render: Developer » Console, an offer selected with Ctrl+Down on a physical keyboard: focused, its usage on the line", "[.render]")
+{
+    ConsoleSetup setup;
+    setup.edit("tg");
+    auto& io = ImGui::GetIO();
+    for (int press = 0; press < 3; ++press) {
+        io.AddKeyEvent(ImGuiMod_Ctrl, true);
+        io.AddKeyEvent(ImGuiKey_DownArrow, true);
+        test_panel::drawFrames(setup.panel, 1);
+        io.AddKeyEvent(ImGuiKey_DownArrow, false);
+        io.AddKeyEvent(ImGuiMod_Ctrl, false);
+        test_panel::drawFrames(setup.panel, 1);
+    }
+    test_panel::drawFrames(setup.panel, 2);
+    REQUIRE(setup.view->offerSelected() == 2);
+    WARN("Saved " << test_render::saveRender("console-offers-selected"));
+}
+
 namespace
 {
     /**

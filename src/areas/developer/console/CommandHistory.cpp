@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <utility>
 
 namespace cheats_tools::areas::developer::console
 {
@@ -23,20 +24,24 @@ namespace cheats_tools::areas::developer::console
     }
 
     /**
-     * The command before the one recalled last, from the newest: none past the oldest, where it stays.
+     * The command before the one recalled last, from the newest: none past the oldest, where it stays. Leaving the
+     * newest, it keeps the line typed, which Later gives back past the newest.
      */
-    std::optional<std::string> CommandHistory::earlier()
+    std::optional<std::string> CommandHistory::earlier(const std::string_view typed)
     {
         if (_back >= _commands.size()) {
             return std::nullopt;
+        }
+        if (_back == 0) {
+            _typed = typed;
         }
         ++_back;
         return _commands[_commands.size() - _back];
     }
 
     /**
-     * The command after the one recalled last; past the newest an empty text, the line cleared for a new command, and
-     * none once there.
+     * The command after the one recalled last; past the newest the line that was being typed as Earlier left it, empty
+     * where none was, and none once there.
      */
     std::optional<std::string> CommandHistory::later()
     {
@@ -44,7 +49,7 @@ namespace cheats_tools::areas::developer::console
             return std::nullopt;
         }
         --_back;
-        return _back == 0 ? std::string() : _commands[_commands.size() - _back];
+        return _back == 0 ? std::exchange(_typed, std::string()) : _commands[_commands.size() - _back];
     }
 
     /**

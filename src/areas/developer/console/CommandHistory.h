@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
@@ -12,8 +13,8 @@ namespace cheats_tools::areas::developer::console
 {
     /**
      * The commands typed on the Console page, oldest first, a repeat moved to the newest, the oldest dropped past the
-     * capacity; and the place Earlier and Later have reached in them. Kept in a file of one command a line, so it
-     * outlives the session.
+     * capacity; and the place Earlier and Later have reached in them, with the line that was being typed as Earlier left
+     * it, which Later past the newest gives back. Kept in a file of one command a line, so it outlives the session.
      */
     class CommandHistory
     {
@@ -25,7 +26,7 @@ namespace cheats_tools::areas::developer::console
         {}
 
         void add(const std::string& command);
-        std::optional<std::string> earlier();
+        std::optional<std::string> earlier(std::string_view typed = {});
         std::optional<std::string> later();
 
         [[nodiscard]] bool hasEarlier() const
@@ -49,7 +50,8 @@ namespace cheats_tools::areas::developer::console
     private:
         std::vector<std::string> _commands;
         std::size_t _capacity;
-        // how far back Earlier has gone: 0 is past the newest, at the text being typed
+        // how far back Earlier has gone: 0 is past the newest, at the text being typed, which `_typed` keeps meanwhile
         std::size_t _back = 0;
+        std::string _typed;
     };
 }
