@@ -191,6 +191,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "checkpoints",
                                    "debugviews",
                                    "commands",
+                                   "forms",
                                    "commandLine" });
 }
 

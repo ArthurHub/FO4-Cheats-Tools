@@ -16,7 +16,9 @@
 using namespace cheats_tools;
 using areas::developer::console::CommandTable;
 using areas::developer::console::ConsoleView;
+using areas::developer::console::Offer;
 using areas::developer::console::OfferKind;
+using areas::developer::console::ParamKind;
 using test_panel::drawFrames;
 using test_panel::pressTarget;
 using test_panel::targetAt;
@@ -52,6 +54,9 @@ namespace
         std::vector<std::string> kept;
         CommandTable commands = testCommands();
         int tableReads = 0;
+        // whether the game's forms are read, as the view asks each frame the line is edited, and how often it asked
+        bool formsReady = true;
+        int formsReadCalls = 0;
         std::shared_ptr<ConsoleView> view;
 
         TestSetup()
@@ -91,6 +96,20 @@ namespace
                 .endSearch =
                     [this] {
                         panel.setSearchQuery({});
+                    },
+                // one cell, QASmoke, once the forms are read
+                .forms =
+                    [this](const ParamKind kind, const std::string_view typed) {
+                        std::vector<Offer> offers;
+                        if (formsReady && kind == ParamKind::Cell && std::string_view("qasmoke").starts_with(areas::developer::console::foldCommandText(typed))) {
+                            offers.push_back({ .kind = OfferKind::Form, .text = "QASmoke", .name = "Tunnels", .editorId = "QASmoke", .plugin = "Fallout4.esm" });
+                        }
+                        return offers;
+                    },
+                .formsRead =
+                    [this] {
+                        ++formsReadCalls;
+                        return formsReady;
                     } });
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console", .view = view } } } });
             panel.openPage(0, 0);
@@ -454,4 +473,29 @@ TEST_CASE("ConsoleView: the found command the ray was on goes with the matches, 
     }
     CHECK(setup.view->found().empty());
     CHECK_FALSE(setup.view->foundPointed());
+}
+
+TEST_CASE("ConsoleView: a parameter's forms show once the game's are read, the line's first edit asking for them, and a press puts one on the line")
+{
+    TestSetup setup;
+    setup.formsReady = false;
+    CHECK(setup.formsReadCalls == 0);
+    setup.view->editCommandLine("coc qas");
+    drawFrames(setup.panel, 3);
+    REQUIRE(setup.view->commandLineEdited());
+    CHECK(setup.formsReadCalls > 0);
+    CHECK(setup.view->offers().empty());
+    CHECK(setup.view->usageShown() == "CenterOnCell");
+
+    // read: the line, unchanged, looks again and finds them
+    setup.formsReady = true;
+    drawFrames(setup.panel, 2);
+    REQUIRE(setup.view->offers().size() == 1);
+    CHECK(setup.view->offers()[0].kind == OfferKind::Form);
+    CHECK(setup.view->usageShown() == "CenterOnCell");
+
+    pressTarget(setup.panel, "row", "offer:QASmoke");
+    CHECK(setup.view->commandLine() == "coc QASmoke ");
+    CHECK(setup.view->commandLineEdited());
+    CHECK(setup.view->offers().empty());
 }

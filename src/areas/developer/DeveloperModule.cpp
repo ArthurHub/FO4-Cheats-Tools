@@ -5,6 +5,7 @@
 #include "console/ConsoleActions.h"
 #include "console/GameCommands.h"
 #include "console/GameConsole.h"
+#include "console/GameFormOffers.h"
 #include "core/game/Console.h"
 #include "debugviews/DebugViewsActions.h"
 #include "debugviews/DebugViewsQueries.h"
@@ -50,7 +51,9 @@ namespace cheats_tools::areas::developer
             .endSearch =
                 [this] {
                     _context.panel.setSearchQuery({});
-                } });
+                },
+            .forms = console::gameFormOffers,
+            .formsRead = console::formsRead });
         const CheckpointsHost checkpoints{ .read = readCheckpointsFile,
             .playerId = currentPlayerIdText,
             .saves = savedGames,
@@ -102,6 +105,7 @@ namespace cheats_tools::areas::developer
             } });
         debugviews::addDebugViewsQuery(tool);
         console::addCommandsQuery(tool);
+        console::addFormsQuery(tool);
         tool.addQuery({ .name = "commandLine",
             .summary = "commandLine reads the Console page's command line, its usage line and offers, and types into it",
             .description = "the Console page's command line as the page has it: text, edited (its text input is edited), keyboardOpen (VR: the "
@@ -110,8 +114,10 @@ namespace cheats_tools::areas::developer
                            "foundPointed (the found command the ray is on, null for none), pointed "
                            "(the text of the offer the ray is on, null for none), keeps (what Keep keeps: the line, or with "
                            "an empty line the last command run; empty for nothing), total (how many offers) and offers (at "
-                           "most limit, each its kind, recent or command, and text, which is "
-                           "its row's target, offer:<text>). text puts it on the line and edits it, as if typed, the edit starting as the Console "
+                           "most limit, each its kind, recent, command or form (what a parameter takes: a form, an actor value, an axis, a "
+                           "reference; with its name, editorId and plugin where it has them), and text, what a press puts on the line, which is "
+                           "its row's target, offer:<text>). A parameter's forms come once the game's are read, on a worker from the line's "
+                           "first edit (forms: ready). text puts it on the line and edits it, as if typed, the edit starting as the Console "
                            "page is next drawn (the panel open on it), so the frame after offers for it",
             .arguments = { { "text", { { "type", "string" }, { "description", "commandLine: puts this on the command line and edits it, as if typed" } } },
                 { "limit", { { "type", "integer" }, { "description", "commandLine: the most offers to list, 20 by default, up to 2000" } } } },
@@ -133,7 +139,12 @@ namespace cheats_tools::areas::developer
         auto offers = nlohmann::json::array();
         const auto& all = _consoleView->offers();
         for (std::size_t i = 0; i < all.size() && i < limit; ++i) {
-            offers.push_back({ { "kind", all[i].kind == console::OfferKind::Recent ? "recent" : "command" }, { "text", all[i].text } });
+            const auto& offer = all[i];
+            if (offer.kind == console::OfferKind::Form) {
+                offers.push_back({ { "kind", "form" }, { "text", offer.text }, { "name", offer.name }, { "editorId", offer.editorId }, { "plugin", offer.plugin } });
+            } else {
+                offers.push_back({ { "kind", offer.kind == console::OfferKind::Recent ? "recent" : "command" }, { "text", offer.text } });
+            }
         }
 #ifdef ENABLE_FALLOUT_VR
         const bool keyboardOpen = f4cf::imgui::keyboard().isOpen();

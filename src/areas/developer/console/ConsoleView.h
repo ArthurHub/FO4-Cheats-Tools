@@ -42,6 +42,10 @@ namespace cheats_tools::areas::developer::console
         std::function<const CommandTable&()> commands;
         // ends the panel's search, as a press on a command it found puts that command on the line
         std::function<void()> endSearch;
+        // what a parameter is offered from the game (forms, actor values, references); none offers only an axis's
+        FormSource forms;
+        // whether the forms `forms` offers are read, the first call starting it (the line's first edit); none has them read
+        std::function<bool()> formsRead;
     };
 
     /**
@@ -180,10 +184,11 @@ namespace cheats_tools::areas::developer::console
         ImGuiID _commandId = 0;
         bool _startEdit = false;
 
-        // the line's offers, as found for the line they were found for; the one the ray is on in this frame; the list
-        // goes back to its top as they change
+        // the line's offers, as found for the line they were found for, and whether before the game's forms were read;
+        // the one the ray is on in this frame; the list goes back to its top as they change
         std::vector<Offer> _offers;
         std::optional<std::string> _offersLine;
+        bool _offersBeforeForms = false;
         std::optional<std::size_t> _offerPointed;
         bool _offersToTop = false;
         // the offer the keys selected, and whether the list scrolls to it in the next frame

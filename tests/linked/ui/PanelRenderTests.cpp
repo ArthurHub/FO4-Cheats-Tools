@@ -9,6 +9,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <tuple>
 
 #include <imgui_internal.h>
 
@@ -29,6 +30,7 @@
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/CommandTable.h"
 #include "areas/developer/console/ConsoleView.h"
+#include "areas/developer/console/FormIndex.h"
 #include "areas/developer/debugviews/DamageView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
@@ -291,8 +293,8 @@ TEST_CASE("Panel render: Items » Browser by group, one section folded, the ray 
 namespace
 {
     /**
-     * Developer » Console as the design's preview has it: a few commands and their output, a selected reference, and
-     * three shortcuts in a file of the test's own.
+     * Developer » Console as the design's preview has it: a few commands and their output, a selected reference, three
+     * shortcuts in a file of the test's own, and a few of the load order's items, as Fallout 4 VR's records name them.
      */
     struct ConsoleSetup
     {
@@ -330,11 +332,28 @@ namespace
             { .name = "GetCombatTargetHasKeyword", .shortName = "gcthk", .params = { { .name = "Keyword", .type = 59 } }, .referenceFunction = true },
             { .name = "GetCombatVisualDetection", .shortName = "vdcombat", .referenceFunction = true },
             { .name = "GetFactionCombatReaction", .params = { { .name = "Faction", .type = 17 }, { .name = "Faction", .type = 17 } } } } };
+        areas::developer::console::FormIndex forms;
         std::shared_ptr<areas::developer::console::ConsoleView> view;
 
         ConsoleSetup()
         {
             test_texts::loadEnglish();
+            using areas::developer::console::ParamKind;
+            for (const auto& [formId, name, editorId, plugin] :
+                std::initializer_list<std::tuple<std::uint32_t, const char*, const char*, const char*>>{ { 0x00023736, "Stimpak", "Stimpak", "Fallout4.esm" },
+                    { 0x000628EF, "Stingwing Barb", "StingwingBarb", "Fallout4.esm" },
+                    { 0x00046945, "Stingwing Filet", "steakStingwing", "Fallout4.esm" },
+                    { 0x25000F9A, "Stimpak", "VRD_StimPakA", "VirtualChems.esp" },
+                    { 0x00249F8D, "Herbal Stimulant", "HC_Herbal_Stimulant", "Fallout4.esm" },
+                    { 0x000330FE, "Iguana On A Stick", "IguanaStick", "Fallout4.esm" },
+                    { 0x0021681D, "Institute Bottled Water", "WaterInstitute", "Fallout4.esm" },
+                    { 0x0021681E, "Institute Food Packet", "FoodPackInstitute", "Fallout4.esm" },
+                    { 0x000366BB, "Squirrel On A Stick", "SquirrelStick", "Fallout4.esm" },
+                    { 0x0011E7B9, "Institute Lab Coat", "Clothes_InstituteLabCoat", "Fallout4.esm" },
+                    { 0x00042E5C, "Mentats", "Mentats", "Fallout4.esm" } }) {
+                forms.add(ParamKind::Item, { .formId = formId, .name = name, .editorId = editorId, .plugin = plugin });
+            }
+            forms.sort();
             std::ofstream(file) << "[[shortcut]]\nname = \"Combat AI on/off\"\ncommands = [\"tcai\"]\n"
                                    "[[shortcut]]\nname = \"Add 1000 caps\"\ncommands = [\"player.additem f 1000\"]\n"
                                    "[[shortcut]]\nname = \"Kill selected\"\ncommands = [\"kill\"]\n"
@@ -370,6 +389,16 @@ namespace
                 .endSearch =
                     [this] {
                         panel.setSearchQuery({});
+                    },
+                .forms =
+                    [this](const ParamKind kind, const std::string_view typed) {
+                        using namespace areas::developer::console;
+                        std::vector<Offer> offers;
+                        for (const auto* entry : forms.match(kind, typed, FORM_OFFERS)) {
+                            offers.push_back(
+                                { .kind = OfferKind::Form, .text = formIdText(entry->formId), .name = entry->name, .editorId = entry->editorId, .plugin = entry->plugin });
+                        }
+                        return offers;
                     } });
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console", .view = view } } } });
             panel.openPage(0, 0);
@@ -497,6 +526,21 @@ TEST_CASE("Panel render: Developer » Console filtered by the panel's search: th
         test_panel::drawFrame(setup.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("console-search"));
+}
+
+TEST_CASE("Panel render: Developer » Console, an item's letters typed after AddItem: the forms they find, the ray on one", "[.render]")
+{
+    ConsoleSetup setup;
+    // AddItem as the game's script functions give it, the setup's commands otherwise
+    setup.commands = areas::developer::console::CommandTable({ { .name = "AddItem",
+        .params = { { .name = "ObjectID", .type = 53 }, { .name = "Count", .type = 1, .optional = true }, { .name = "Flag (Optional)", .type = 1, .optional = true } } } });
+    setup.edit("player.additem sti");
+    const auto at = test_panel::targetAt("row", "offer:00023736");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("console-forms"));
 }
 
 namespace

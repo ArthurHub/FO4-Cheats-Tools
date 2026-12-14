@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 
+#include "FormIndex.h"
+
 namespace
 {
     // the names the game gives a parameter after its type alone, which the usage line names by its kind
@@ -73,13 +75,30 @@ namespace cheats_tools::areas::developer::console
     /**
      * What the line offers while its last command's name is typed: with nothing typed, the RECENT_OFFERS newest commands
      * of the history (oldest first) then every command A to Z; after a reference's point, every command, its reference
-     * functions first; with a name typed, the commands it finds, best first. Nothing while a parameter is typed.
+     * functions first; with a name typed, the commands it finds, best first. While a parameter of a command the table
+     * has is typed, what it takes (offerKind): X, Y and Z for an axis, the references from `forms` at once, and the forms
+     * of the other kinds that have some (offersForms) from FORM_OFFER_LETTERS letters on.
      */
-    std::vector<Offer> lineOffers(const CommandTable& table, const std::vector<std::string>& history, const std::string_view line)
+    std::vector<Offer> lineOffers(const CommandTable& table, const std::vector<std::string>& history, const std::string_view line, const FormSource& forms)
     {
         const auto parts = parseLine(line);
         std::vector<Offer> offers;
         if (!parts.typingName) {
+            const auto* command = table.find(parts.name);
+            if (!command) {
+                return offers;
+            }
+            const auto kind = offerKind(*command, parts.param);
+            const auto typed = line.substr(std::min(parts.wordStart, line.size()));
+            if (kind == ParamKind::Axis) {
+                for (const auto* axis : { "X", "Y", "Z" }) {
+                    if (foldCommandText(axis).starts_with(foldCommandText(typed))) {
+                        offers.push_back({ .kind = OfferKind::Form, .text = axis, .name = axis });
+                    }
+                }
+            } else if (forms && offersForms(kind) && (kind == ParamKind::Reference || typed.size() >= FORM_OFFER_LETTERS)) {
+                offers = forms(kind, typed);
+            }
             return offers;
         }
         if (parts.name.empty() && !parts.hasReference) {
@@ -97,13 +116,16 @@ namespace cheats_tools::areas::developer::console
     /**
      * The line with an offer taken: a command's full name and a space in place of the name typed, the reference and
      * point before it kept (`player.AddItem `); a recent command in place of the last command, those before its `;`
-     * kept.
+     * kept; a parameter's text and a space in place of the word typed of it.
      */
     std::string takeOffer(const std::string_view line, const Offer& offer)
     {
         const auto parts = parseLine(line);
         if (offer.kind == OfferKind::Recent) {
             return std::string(line.substr(0, parts.commandStart)) + offer.text;
+        }
+        if (offer.kind == OfferKind::Form) {
+            return std::string(line.substr(0, std::min(parts.wordStart, line.size()))) + offer.text + " ";
         }
         return std::string(line.substr(0, parts.nameStart)) + offer.text + " ";
     }

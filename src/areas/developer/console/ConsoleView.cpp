@@ -6,6 +6,7 @@
 
 #include "ConsoleActions.h"
 #include "ConsoleCommands.h"
+#include "FormIndex.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Buttons.h"
 #include "core/imgui/controls/Frames.h"
@@ -69,12 +70,13 @@ namespace
     }
 
     /**
-     * A parameter as the usage line and an offer show it, its kind named in the mod's language: `<ObjectID: item>`.
+     * A command's parameter as the usage line and an offer show it, its kind named in the mod's language as the line
+     * offers it (a cell for coc's text): `<ObjectID: item>`.
      */
-    std::string paramText(const cheats_tools::areas::developer::console::CommandParam& param)
+    std::string paramText(const cheats_tools::areas::developer::console::GameCommand& command, const std::size_t index)
     {
         using namespace cheats_tools::areas::developer::console;
-        return paramUsage(param, common::text(std::string("console.param.") + std::string(paramKindId(paramKind(param.type)))));
+        return paramUsage(command.params[index], common::text(std::string("console.param.") + std::string(paramKindId(offerKind(command, index)))));
     }
 
     /**
@@ -83,8 +85,8 @@ namespace
     std::string paramsText(const cheats_tools::areas::developer::console::GameCommand& command)
     {
         std::string text;
-        for (const auto& param : command.params) {
-            text += text.empty() ? paramText(param) : " " + paramText(param);
+        for (std::size_t i = 0; i < command.params.size(); ++i) {
+            text += text.empty() ? paramText(command, i) : " " + paramText(command, i);
         }
         return text;
     }
@@ -693,15 +695,19 @@ namespace cheats_tools::areas::developer::console
     }
 
     /**
-     * Finds the line's offers again where its text changed since they were found, and sends their list back to its top.
+     * Finds the line's offers again where its text changed since they were found, or the game's forms were read since,
+     * so a parameter's forms show once they are; and sends their list back to its top. The first call starts reading
+     * the forms, at the line's first edit.
      */
     void ConsoleView::findOffers()
     {
-        if (_offersLine && *_offersLine == _commandLine) {
+        const bool formsRead = !_host.formsRead || _host.formsRead();
+        if (_offersLine && *_offersLine == _commandLine && !(_offersBeforeForms && formsRead)) {
             return;
         }
         _offersLine = _commandLine;
-        _offers = lineOffers(tableOf(_host), _history.commands(), _commandLine);
+        _offersBeforeForms = !formsRead;
+        _offers = lineOffers(tableOf(_host), _history.commands(), _commandLine, _host.forms);
         _offersToTop = true;
         _offerPointed.reset();
         _offerSelected.reset();
@@ -778,6 +784,10 @@ namespace cheats_tools::areas::developer::console
                         _offerPointed = index;
                         if (offer.kind == OfferKind::Recent) {
                             pointed = ui::PointedRow{ .text = offer.text, .help = common::text("console.offer.recentHelp") };
+                        } else if (offer.kind == OfferKind::Form) {
+                            const auto puts = common::formatText("console.offer.formHelp", offer.text);
+                            pointed = ui::PointedRow{ .text = offer.name.empty() ? offer.text : offer.name,
+                                .help = offer.plugin.empty() ? puts : common::formatText("console.offer.formFrom", offer.plugin) + " " + puts };
                         } else {
                             pointed = ui::PointedRow{ .text = offer.text, .help = offer.command->help.empty() ? common::text("console.offer.noHelp") : offer.command->help };
                         }
@@ -816,13 +826,22 @@ namespace cheats_tools::areas::developer::console
         const float right = box.Max.x - look().space3;
         float left = box.Min.x + look().space3;
         const ImU32 normal = controls::get().tone(controls::Tone::Normal).color;
-        if (offer.kind == OfferKind::Recent) {
-            const auto tag = common::text("console.offers.recent");
+        if (offer.kind == OfferKind::Recent || offer.kind == OfferKind::Form) {
+            // a recent command with its tag at the right; a parameter's offer, its name (else its editor ID) and editor ID,
+            // with its plugin at the right
+            const auto tag = offer.kind == OfferKind::Recent ? common::text("console.offers.recent") : offer.plugin;
             ImGui::PushFont(nullptr, look().detailFontSize);
             const float tagLeft = right - controls::textWidth(tag);
             controls::drawText(tagLeft, right, box.Min.y, box.GetHeight(), colors().muted, tag);
             ImGui::PopFont();
-            controls::drawText(left, tagLeft - gap, box.Min.y, box.GetHeight(), normal, offer.text);
+            const auto& main = offer.kind == OfferKind::Recent ? offer.text : offer.name.empty() ? offer.editorId : offer.name;
+            controls::drawText(left, tagLeft - gap, box.Min.y, box.GetHeight(), normal, main.empty() ? offer.text : main);
+            if (offer.kind == OfferKind::Form && !offer.name.empty() && !offer.editorId.empty()) {
+                const float after = left + controls::textWidth(main) + gap;
+                if (after < tagLeft - gap) {
+                    controls::drawText(after, tagLeft - gap, box.Min.y, box.GetHeight(), colors().muted, offer.editorId);
+                }
+            }
             return;
         }
         const auto& command = *offer.command;
@@ -844,7 +863,8 @@ namespace cheats_tools::areas::developer::console
 
     /**
      * The usage line, pinned at the output's top on the plate while the command line is edited: the command under the
-     * ray, else the one the keys selected, else the first the name typed finds, else the line's command, with its short name and parameters, the one
+     * ray, else the one the keys selected, else the first the name typed finds, else the line's command (also while a
+     * parameter's offers show), with its short name and parameters, the one
      * typed in the normal color and the rest muted, over the game's help. A name the table lacks shows with the warning
      * mark and Unknown command; with nothing typed, a hint. Each line ends in an ellipsis.
      */
@@ -855,7 +875,8 @@ namespace cheats_tools::areas::developer::console
         const GameCommand* command = nullptr;
         std::optional<std::size_t> typedParam;
         std::string unknown;
-        if (const auto shown = _offerPointed ? _offerPointed : _offerSelected) {
+        const auto shown = _offerPointed ? _offerPointed : _offerSelected;
+        if (shown && _offers[*shown].kind != OfferKind::Form) {
             const auto& offer = _offers[*shown];
             command = offer.command;
             if (!command) {
@@ -897,7 +918,7 @@ namespace cheats_tools::areas::developer::console
                 piece(command->shortName, colors().muted);
             }
             for (std::size_t i = 0; i < command->params.size(); ++i) {
-                piece(paramText(command->params[i]), typedParam == i ? normal : colors().muted);
+                piece(paramText(*command, i), typedParam == i ? normal : colors().muted);
             }
             help = command->help.empty() ? common::text("console.usage.noHelp") : command->help;
         } else if (!unknown.empty()) {

@@ -21,7 +21,6 @@ A feature names its source: **CT** Cheat Terminal, **PALM** RobCo PALM (RPS UI F
 | [quest-internals](quest-internals/spec.md) | A quest's script variables, what starts it |  |
 | [cells](cells/spec.md) | Every interior and exterior cell, to go to |  |
 | [leveled-lists](leveled-lists/spec.md) | The leveled lists' entries now, script-added marked; what they give |  |
-| [console-commands](console-commands/spec.md) | The console's commands offered as they are typed, with their usage, and forms for their parameters; the game's error lines in red; a command kept as a shortcut; commands in the panel's search |  |
 | [missing-models](missing-models/spec.md) | The nearby references whose model is missing |  |
 | [conditions](conditions/spec.md) | A form's conditions evaluated against an actor | target, for another actor |
 | [placing-objects](placing-objects/spec.md) | World objects placed at the pointed spot with a preview | pointing |

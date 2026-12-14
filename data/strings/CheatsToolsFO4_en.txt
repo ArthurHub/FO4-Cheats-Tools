@@ -299,6 +299,8 @@ $console.shortcuts.notRead	Shortcuts not read, they are as they were: {}
 $console.offers.recent	Recent
 $console.offer.recentHelp	A command you ran: a press puts it on the line again, to run or change.
 $console.offer.noHelp	The game gives no help for it. A press puts it on the line.
+$console.offer.formHelp	A press puts {} on the line.
+$console.offer.formFrom	From {}.
 $console.usage.name	Usage
 $console.usage.help	The command on the line, or the one you point at: its parameters, the one you type in green, and the game's help.
 $console.usage.hint	Type a command's name, or press one below
