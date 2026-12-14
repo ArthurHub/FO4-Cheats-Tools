@@ -4,6 +4,12 @@ The work still to build, one feature per folder: its `spec.md`, and its issues u
 
 A feature names its source: **CT** Cheat Terminal, **PALM** RobCo PALM (RPS UI Framework), **New** neither, or another mod studied: **FCM** [Fallout 4 Cheat Menu](https://www.nexusmods.com/fallout4/mods/110913), **F4S** [F4Settings](https://www.nexusmods.com/fallout4/mods/105617), **IDT** [In-Game Dev Tools](https://www.nexusmods.com/fallout4/mods/105619), **MX** [Modex](https://www.nexusmods.com/skyrimspecialedition/mods/137877), **PR** [Proteus](https://www.nexusmods.com/skyrimspecialedition/mods/62934), **GME** Give Me Everything, **EE** [ESP Explorer AE](https://www.nexusmods.com/fallout4/mods/102223). What of them is not carried is [ADR 0004](../adr/0004-reference-mods-not-targets.md).
 
+## Fixes
+
+| Ticket | Done when | Blocked by |
+| --- | --- | --- |
+| [idle-until-opened](idle-until-opened/spec.md) | With the panel never opened, no hook, no sink, no scan and no load reset of what the mod did not set; the first open reads no index until a page or the search asks | |
+
 ## Phase 3
 
 Inspection and manipulation: a thing in the world as the target of actions, picked from a list of what is near, then with the ray.
