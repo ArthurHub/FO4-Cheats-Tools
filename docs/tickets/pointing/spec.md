@@ -24,6 +24,6 @@ A reference is picked with the ray; an item and an NPC spawn at the pointed spot
 
 ## Notes
 
-- The ray is the one part of phase 3 that needs an address of its own: checked in the game with devbench first.
+- The ray is the one part of the target's tickets (target, inspect, changing-actors, target-views and this one) that needs an address of its own: checked in the game with devbench first.
 - **What Fusion Tools picks:** the console's own pick at the mouse (`CalculateConsolePickRefs`, flat addresses in the Fallout4 library's `fusion-tools-fo4_RE_REFERENCE.md`), its list filtered, nearest first: not deleted or disabled, in an attached cell, not the player unless allowed, not invisible unless allowed. With hidden things shown, the boxes of markers and volumes and a collision ray compete for the nearest hit. On flat, that pick may be the mouse's; on VR the ray's hit comes first.
 - **Precombined geometry** has no reference of its own: the hit is the cell's combined mesh. Fusion Tools keeps it as a geometry hit and draws its bounds; here it would name what was hit, with no target actions.

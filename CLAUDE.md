@@ -4,7 +4,7 @@ Cheats and Tools FO4 VR (code name `CheatsToolsFO4VR`) is a C++23 F4SE plugin fo
 
 ## Design and work
 
-- [docs/tickets/](docs/tickets/README.md): the work still to build (phase 3, then the backlog), one folder per feature with its `spec.md`; how the work is done and the test set.
+- [docs/tickets/](docs/tickets/README.md): the work still to build, one folder per feature with its `spec.md`; how the work is done and the test set.
 - [docs/adr/](docs/adr/): the decisions every feature is built on: one action model, operation classes, cheats without a plugin, and what of Cheat Terminal, PALM and other mods is not carried.
 - [docs/design/](docs/design/README.md): the purpose, the design principles, the names, how the mod sits beside Mods Config FO4 VR.
 - [docs/design/design-system/](docs/design/design-system/README.md): the panel's look (tokens, components, previews), shared with Mods Config FO4 VR's, for the C++ that draws it with Dear ImGui.

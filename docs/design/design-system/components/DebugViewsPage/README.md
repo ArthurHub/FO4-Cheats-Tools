@@ -11,4 +11,4 @@ Developer » Debug views: the references near you, drawn in the world with Commo
 - **The overlay off:** the framework's debug overlay can be turned off in the config or by its controller binding, and the mod leaves it so. While it is off, the help line says so: "The debug overlay is off: its binding or bDebugDrawEnabled turns it on."
 - The switches are temporary: on while the mod holds them, listed on the front page with Turn off, turned off by Reset and a load, kept on by a checkpoint loaded from the panel. Each has the favorite star; Kinds and Within have none.
 - **Flat Fallout 4:** the debug draw is VR only, so every row is disabled, and the help line says why: "Not available on flat Fallout 4: the world views draw in VR only."
-- Not here: the collision view (CollisionVisualizerF4VR), a Markers kind and the world views on flat are in the backlog; the skeleton is a view on the target (the target-views ticket).
+- Not here: the collision view (CollisionVisualizerF4VR), a Markers kind and the world views on flat are the debug-views-extras ticket's; the skeleton is a view on the target (the target-views ticket).

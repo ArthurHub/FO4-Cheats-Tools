@@ -7,4 +7,4 @@ Items » Power armor: every power armor set of the load order, each placed in fr
 - The star keeps Place with its set, and a Place is the front page's last action, for Rerun.
 - A search finds a set by its name.
 - Before the game's data is loaded the page says "No game loaded."; with no set in the load order, "No power armor sets in the load order."
-- Later: placed at the pointed spot (the pointing ticket); each piece's condition (backlog).
+- Later: placed at the pointed spot (the pointing ticket); each piece's condition (no ticket).

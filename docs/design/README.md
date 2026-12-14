@@ -6,11 +6,11 @@ A toolkit for changing and testing the running game in Fallout 4 VR and flat Fal
 - **Experimenting**: build encounters, change NPCs and the world, try the game's mechanics.
 - **Testing mods**: set up a test quickly, read the game's state, repeat the test, clean up after it.
 
-It grows in steps, each a reason to use it:
+It is three things, each a reason to use it:
 
-1. **Cheat Terminal for VR** (phase 1, built): cheats, equipment, spawning, teleporting, the game's settings. It brings players.
-2. **A sandbox** (phases 2, built, and 3): checkpoints, debug views, then a thing in the world picked, inspected and changed. It makes the mod interesting on its own.
-3. **A developer toolkit** (the backlog): inspectors, settings editors, diagnostics. It makes the mod infrastructure for Fallout 4 VR modding.
+1. **Cheat Terminal for VR** (built): cheats, equipment, spawning, teleporting, the game's settings. It brings players.
+2. **A sandbox** (checkpoints and debug views built, the rest in [tickets](../tickets/README.md)): checkpoints, debug views, then a thing in the world picked, inspected and changed. It makes the mod interesting on its own.
+3. **A developer toolkit** (in [tickets](../tickets/README.md)): inspectors, settings editors, diagnostics. It makes the mod infrastructure for Fallout 4 VR modding.
 
 What sets it apart from another cheat menu: pointing at the world, tracked changes that clean up, and tests repeated from a named save.
 

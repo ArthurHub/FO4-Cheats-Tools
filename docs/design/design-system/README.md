@@ -176,5 +176,4 @@ Every page built has a component:
 
 ## What this system does not have yet
 
-- Phase 3 ([tickets](../../tickets/README.md)): the nearby list and the pick's outline in the world (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views).
-- Backlog: the item preview card and browser filters, the weapon and armor inspectors, the globals browser, game and INI settings, events, the collision view.
+- In [tickets](../../tickets/README.md): the nearby list and the pick's outline in the world (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the console's offers, usage line and Keep, which `ConsolePage` describes and its preview does not draw yet (console-commands); the weapon and armor inspectors (weapon-armor-inspectors); the globals browser, game and INI settings (settings-editors); events (developer-diagnostics); the collision view (debug-views-extras).
