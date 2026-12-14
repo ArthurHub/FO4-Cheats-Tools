@@ -98,7 +98,7 @@ namespace cheats_tools::areas::navigation
     /**
      * Reads the map markers, so the search finds them.
      */
-    void NavigationModule::onPanelOpened()
+    void NavigationModule::onSearchStarted()
     {
         markerList();
     }

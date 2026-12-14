@@ -149,7 +149,7 @@ namespace cheats_tools::areas::actors
     /**
      * Reads the NPC records, so the search finds them.
      */
-    void ActorsModule::onPanelOpened()
+    void ActorsModule::onSearchStarted()
     {
         npcIndex();
     }

@@ -286,7 +286,7 @@ namespace cheats_tools::areas::world
     /**
      * Reads the weathers and the quests, so the search finds them.
      */
-    void WorldModule::onPanelOpened()
+    void WorldModule::onSearchStarted()
     {
         weatherList();
         questIndex();

@@ -55,8 +55,10 @@ namespace cheats_tools::areas
         virtual void onGameDataLoaded()
         {}
 
-        // the panel opens: what the search finds is read now, so it finds it from the first open on
-        virtual void onPanelOpened()
+        // the panel's search is about to be used, at the search field's first focus in the session, or its first query
+        // where no focus came first (ToolPanel, once a session): what the search finds is read now, so the wait comes as
+        // the player starts to type; a page's view reads its own index as it is first shown
+        virtual void onSearchStarted()
         {}
 
         // a new game or a save loaded: what the session before held is let go

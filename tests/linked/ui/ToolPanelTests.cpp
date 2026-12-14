@@ -443,6 +443,105 @@ TEST_CASE("ToolPanel: a search that matches nothing leaves the area list empty")
 
 namespace
 {
+    /**
+     * A page's view over an index it reads at its first search with a query, as the load order's lists do: how often it
+     * was read, and how often the search had started when it was first read.
+     */
+    struct IndexView : ui::PageView
+    {
+        const int& starts;
+        int reads = 0;
+        int startsAtFirstRead = -1;
+
+        explicit IndexView(const int& startCount)
+            : starts(startCount)
+        {}
+
+        std::optional<ui::PointedRow> draw(float, float) override
+        {
+            return std::nullopt;
+        }
+
+        std::size_t search(const search::SearchQuery& query) override
+        {
+            if (query.empty()) {
+                return 0;
+            }
+            if (reads++ == 0) {
+                startsAtFirstRead = starts;
+            }
+            return 0;
+        }
+    };
+
+    /**
+     * The panel with one page of an index view, and a listener that counts the search's starts, as the mod's reads what
+     * the search finds.
+     */
+    struct SearchStartSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        int starts = 0;
+        std::shared_ptr<IndexView> view = std::make_shared<IndexView>(starts);
+
+        SearchStartSetup()
+        {
+            test_texts::loadEnglish();
+            panel.setAreas({ { .id = "testing", .pages = { { .id = "index", .view = view } } } });
+            panel.setSearchStartedListener([this] {
+                ++starts;
+            });
+            drawFrames(panel, 2);
+        }
+    };
+}
+
+TEST_CASE("ToolPanel: the search starts at its field's first focus, not as the panel draws, and once a session")
+{
+    SearchStartSetup setup;
+    CHECK(setup.starts == 0);
+    CHECK(setup.view->reads == 0);
+
+    test_panel::pressTarget(setup.panel, controls::target::SEARCH, "Field");
+    CHECK(setup.starts == 1);
+    CHECK(setup.view->reads == 0);
+
+    // focused again in the session: told once
+    CHECK(setup.panel.back());
+    drawFrames(setup.panel, 2);
+    test_panel::pressTarget(setup.panel, controls::target::SEARCH, "Field");
+    CHECK(setup.starts == 1);
+
+    // a load: told again at the next focus
+    CHECK(setup.panel.back());
+    drawFrames(setup.panel, 2);
+    setup.panel.sessionLoaded();
+    drawFrames(setup.panel, 2);
+    CHECK(setup.starts == 1);
+    test_panel::pressTarget(setup.panel, controls::target::SEARCH, "Field");
+    CHECK(setup.starts == 2);
+}
+
+TEST_CASE("ToolPanel: a query with no focus before starts the search before the views count it, once")
+{
+    SearchStartSetup setup;
+
+    setup.panel.setSearchQuery("molerat");
+    drawFrames(setup.panel, 2);
+    CHECK(setup.starts == 1);
+    CHECK(setup.view->startsAtFirstRead == 1);
+
+    setup.panel.setSearchQuery("radroach");
+    drawFrames(setup.panel, 2);
+    CHECK(setup.starts == 1);
+    CHECK(setup.view->reads == 2);
+}
+
+namespace
+{
     // the destructive action the confirmation tests ask about; its texts are their keys, which the strings do not have
     constexpr auto REMOVE_ALL = "test.removeAll";
     // a destructive action that does not ask

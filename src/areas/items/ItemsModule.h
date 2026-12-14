@@ -23,7 +23,7 @@ namespace cheats_tools::areas::items
         ui::Area panelArea() const override;
         void addQueries(tool::DevBenchTool& tool) override;
         void onGameDataLoaded() override;
-        void onPanelOpened() override;
+        void onSearchStarted() override;
         void onSessionLoaded() override;
 
     private:

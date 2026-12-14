@@ -104,6 +104,20 @@ namespace cheats_tools::ui
             _areaListWidth = width;
         }
 
+        // what the panel calls as its search is first used in a session (startSearch), so the host reads what the search
+        // finds as the player starts to type
+        void setSearchStartedListener(std::function<void()> listener)
+        {
+            _searchStartedListener = std::move(listener);
+        }
+
+        // a new game or a save loaded: the next use of the search tells the listener again, as an index may be read again
+        // in each session (the map markers)
+        void sessionLoaded()
+        {
+            _searchStarted = false;
+        }
+
         void draw();
         bool back();
         void reset();
@@ -191,6 +205,7 @@ namespace cheats_tools::ui
         void runConfirmed();
         void runNow(const std::string& actionId, const actions::ParamValues& params, const RowResultHandler& onResult);
         void updateSearch();
+        void startSearch();
         [[nodiscard]] const search::PageFound* shownPageFound() const;
         void keepResult(const std::string& key, const std::string& name, actions::ActionResult result);
         void rememberResult(const std::string& key, const std::string& name, actions::ActionResult result);
@@ -248,6 +263,10 @@ namespace cheats_tools::ui
         search::SearchQuery _searchQuery;
         search::PanelFound _found;
         bool _searchStale = true;
+
+        // what is told as the search is first used, and whether it was told in this session
+        std::function<void()> _searchStartedListener;
+        bool _searchStarted = false;
 
         // the confirmation that is open, one at a time, and what each row whose run waits for a save does with its last
         // result, by its action's id

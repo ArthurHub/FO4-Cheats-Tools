@@ -223,7 +223,7 @@ namespace cheats_tools::areas::player
     /**
      * Reads the perk chart, so the search finds its perks.
      */
-    void PlayerModule::onPanelOpened()
+    void PlayerModule::onSearchStarted()
     {
         perkChart();
     }

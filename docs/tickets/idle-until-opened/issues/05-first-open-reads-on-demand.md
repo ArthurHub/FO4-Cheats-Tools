@@ -1,7 +1,7 @@
 # The first open reads no index
 
 Type: task
-Status: ready-for-agent
+Status: done
 
 `GamePanel::open` tells every area module `onPanelOpened`, and each reads its index for the panel's search: items, mods, perks, map markers, weathers, quests, NPCs. In the VR test set (28 plugins) the first open stops the game thread for about 375 ms (opened 15:51:26.868, the NPCs read at 27.243; items 208 ms, mods 34 ms, NPCs about 90 ms), and more with a long load order. The markers are read again at the first open after each load. The player pays for every area at the first open, even one never visited.
 

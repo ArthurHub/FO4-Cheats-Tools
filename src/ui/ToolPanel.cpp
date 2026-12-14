@@ -302,7 +302,8 @@ namespace cheats_tools::ui
 
     /**
      * The search field at the top of the area list: idle "Search", or the query typed live on the framework's keyboard
-     * with how many rows match and Clear.
+     * with how many rows match and Clear. Its edit started (VR's keyboard open, flat's field taking the typing) starts
+     * the search, before a key is typed.
      */
     void ToolPanel::drawSearchField(const float rowWidth, Drawn& drawn)
     {
@@ -314,6 +315,9 @@ namespace cheats_tools::ui
             rowWidth,
             _query,
             { .placeholder = placeholder, .count = _searchQuery.empty() ? std::nullopt : std::optional(_found.count), .shortcut = SEARCH_SHORTCUT });
+        if (controls::get().isTextEdited(_queryId)) {
+            startSearch();
+        }
         if (field.write) {
             _query = *field.write;
         }
@@ -1192,6 +1196,9 @@ namespace cheats_tools::ui
         _searchedText = _query;
         _searchStale = false;
         _searchQuery = search::SearchQuery(_query);
+        if (!_searchQuery.empty()) {
+            startSearch();
+        }
         std::vector<search::SearchArea> texts;
         for (const auto& area : _areas) {
             auto& areaText = texts.emplace_back(search::SearchArea{ .name = common::text(areaKey(area)) });
@@ -1208,6 +1215,20 @@ namespace cheats_tools::ui
             }
         }
         _found = search::searchAreas(texts, _searchQuery);
+    }
+
+    /**
+     * The search is about to be used: the host's listener is told, once a session (sessionLoaded), at the search field's
+     * first focus, or at the first query where none came first (a query set from devbench), before the views count it.
+     */
+    void ToolPanel::startSearch()
+    {
+        if (std::exchange(_searchStarted, true)) {
+            return;
+        }
+        if (_searchStartedListener) {
+            _searchStartedListener();
+        }
     }
 
     /**

@@ -52,12 +52,14 @@ namespace cheats_tools
                 _gamePanel.minimizeForMove();
             }
         });
-        // the panel's open puts the mod in use, and what the search finds is read as it opens, so its search finds it
-        // from the first open on
+        // the panel's open puts the mod in use and reads nothing: a page's view reads its index as it is first shown, and
+        // what the search finds is read as the search is first used in the session
         _gamePanel.setOpenListener([this] {
             _sessionTracker.markUsed();
+        });
+        _toolPanel.setSearchStartedListener([this] {
             for (const auto& module : _modules) {
-                module->onPanelOpened();
+                module->onSearchStarted();
             }
         });
 
@@ -131,6 +133,7 @@ namespace cheats_tools
             _gamePanel.close();
             _sessionTracker.clear();
         }
+        _toolPanel.sessionLoaded();
         for (const auto& module : _modules) {
             module->onSessionLoaded();
         }

@@ -278,7 +278,7 @@ namespace cheats_tools::areas::items
     /**
      * Reads the items and the mods, so the search finds them.
      */
-    void ItemsModule::onPanelOpened()
+    void ItemsModule::onSearchStarted()
     {
         itemIndex();
         modIndex();
