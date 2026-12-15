@@ -13,6 +13,8 @@
 #           { plugin = "<file name>", form = <form ID> } for another plugin's. Such an item is added a copy at a time,
 #           at most 100, a weapon with its ammo once in the kit; a mod that is not in the load order or does not fit is
 #           skipped and counted
+#           A weapon or an armor may also take name = "<text>", the name each copy is given, as the workbench's Rename
+#           gives one, after its mods. Such an item is added a copy at a time too
 #
 # The kits are in the order of this file. An item of a plugin that is not loaded is skipped as the kit is added, so
 # a kit may hold the DLC's and mods' items. A kit without a name or an item is left out.
@@ -41,10 +43,21 @@ items = [
     { plugin = "Fallout4.esm", form = 0x04F46A },             # Hunting Rifle
     { plugin = "Fallout4.esm", form = 0x09983B },             # Laser
     { plugin = "Fallout4.esm", form = 0x100AE9 },             # Plasma
+]
+
+[[kit]]
+name = "Uncommon weapons"
+items = [
     { plugin = "Fallout4.esm", form = 0x0D1EB0 },             # Gauss Rifle
     { plugin = "Fallout4.esm", form = 0x01F669 },             # Minigun
     { plugin = "Fallout4.esm", form = 0x03F6F8 },             # Missile Launcher
     { plugin = "Fallout4.esm", form = 0x0BD56F },             # Fat Man
+    { plugin = "Fallout4.esm", form = 0x0FF964 },             # Super Sledge
+]
+
+[[kit]]
+name = "Melee weapons"
+items = [
     { plugin = "Fallout4.esm", form = 0x0913CA },             # Combat Knife
     { plugin = "Fallout4.esm", form = 0x0FF964 },             # Super Sledge
 ]
@@ -89,7 +102,7 @@ items = [
 
 # A full set of each kind: helmet where the set has one, chest, both arms and both legs.
 [[kit]]
-name = "Armor sets"
+name = "Armor sets (leather, combat)"
 items = [
     { plugin = "Fallout4.esm", form = 0x11E2C8 }, # Combat Armor Helmet
     { plugin = "Fallout4.esm", form = 0x11D3C3 }, # Combat Armor Chest Piece
@@ -97,17 +110,23 @@ items = [
     { plugin = "Fallout4.esm", form = 0x11D3C6 }, # Combat Armor Right Arm
     { plugin = "Fallout4.esm", form = 0x11D3C5 }, # Combat Armor Left Leg
     { plugin = "Fallout4.esm", form = 0x11D3C4 }, # Combat Armor Right Leg
+    { plugin = "Fallout4.esm", form = 0x07B9C6 }, # Leather Chest Piece
+    { plugin = "Fallout4.esm", form = 0x07B9C7 }, # Leather Left Arm
+    { plugin = "Fallout4.esm", form = 0x07B9C3 }, # Leather Right Arm
+    { plugin = "Fallout4.esm", form = 0x07B9C4 }, # Leather Left Leg
+    { plugin = "Fallout4.esm", form = 0x07B9C5 }, # Leather Right Leg
+]
+
+# A full set of each kind: helmet where the set has one, chest, both arms and both legs.
+[[kit]]
+name = "Armor sets (metal, synth, marine)"
+items = [
     { plugin = "Fallout4.esm", form = 0x0787D3 }, # Metal Helmet
     { plugin = "Fallout4.esm", form = 0x0536C4 }, # Metal Chest Piece
     { plugin = "Fallout4.esm", form = 0x04B933 }, # Metal Left Arm
     { plugin = "Fallout4.esm", form = 0x0536C1 }, # Metal Right Arm
     { plugin = "Fallout4.esm", form = 0x0536C2 }, # Metal Left Leg
     { plugin = "Fallout4.esm", form = 0x0536C3 }, # Metal Right Leg
-    { plugin = "Fallout4.esm", form = 0x07B9C6 }, # Leather Chest Piece
-    { plugin = "Fallout4.esm", form = 0x07B9C7 }, # Leather Left Arm
-    { plugin = "Fallout4.esm", form = 0x07B9C3 }, # Leather Right Arm
-    { plugin = "Fallout4.esm", form = 0x07B9C4 }, # Leather Left Leg
-    { plugin = "Fallout4.esm", form = 0x07B9C5 }, # Leather Right Leg
     { plugin = "Fallout4.esm", form = 0x18796A }, # Synth Helmet
     { plugin = "Fallout4.esm", form = 0x187974 }, # Synth Chest Piece
     { plugin = "Fallout4.esm", form = 0x18796C }, # Synth Left Arm
@@ -151,146 +170,146 @@ items = [
 name = "Hunting Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x181B34] }, # Reflex Sight (Circle)
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x148416] }, # Reflex Sight (Dot)
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x04F47E] }, # Short Scope
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2AD] }, # Medium Scope
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2AF] }, # Long Scope
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x154ADA] }, # Short Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2B6] }, # Medium Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2B9] }, # Long Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x2492B2] }, # Short Recon Scope
-    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x148415] }, # Long Recon Scope
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x181B34], name = "Hunting Rifle (Circle Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x148416], name = "Hunting Rifle (Dot Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x04F47E], name = "Hunting Rifle (Short Scope)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2AD], name = "Hunting Rifle (Medium Scope)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2AF], name = "Hunting Rifle (Long Scope)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x154ADA], name = "Hunting Rifle (Short Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2B6], name = "Hunting Rifle (Medium Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x0AF2B9], name = "Hunting Rifle (Long Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x2492B2], name = "Hunting Rifle (Short Recon Scope)" },
+    { plugin = "Fallout4.esm", form = 0x04F46A, mods = [0x148415], name = "Hunting Rifle (Long Recon Scope)" },
 ]
 
 [[kit]]
 name = "Combat Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x148421] }, # Reflex Sight (Circle)
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x18004B] }, # Reflex Sight (Dot)
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841D] }, # Short Scope
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841B] }, # Medium Scope
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x148419] }, # Long Scope
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841E] }, # Short Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841C] }, # Medium Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841A] }, # Long Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x2492AF] }, # Short Recon Scope
-    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x148420] }, # Long Recon Scope
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x148421], name = "Combat Rifle (Circle Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x18004B], name = "Combat Rifle (Dot Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841D], name = "Combat Rifle (Short Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841B], name = "Combat Rifle (Medium Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x148419], name = "Combat Rifle (Long Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841E], name = "Combat Rifle (Short Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841C], name = "Combat Rifle (Medium Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x14841A], name = "Combat Rifle (Long Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x2492AF], name = "Combat Rifle (Short Recon Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, mods = [0x148420], name = "Combat Rifle (Long Recon Scope)" },
 ]
 
 [[kit]]
 name = "Gauss Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1AC255] }, # Gauss Reflex Sight
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x179B51] }, # Short Scope
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A2] }, # Medium Scope
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A0] }, # Long Scope
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A4] }, # Short Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A3] }, # Medium Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A1] }, # Long Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x2492B1] }, # Short Recon Scope
-    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A6] }, # Long Recon Scope
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1AC255], name = "Gauss Rifle (Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x179B51], name = "Gauss Rifle (Short Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A2], name = "Gauss Rifle (Medium Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A0], name = "Gauss Rifle (Long Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A4], name = "Gauss Rifle (Short Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A3], name = "Gauss Rifle (Medium Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A1], name = "Gauss Rifle (Long Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x2492B1], name = "Gauss Rifle (Short Recon Scope)" },
+    { plugin = "Fallout4.esm", form = 0x0D1EB0, mods = [0x1C34A6], name = "Gauss Rifle (Long Recon Scope)" },
 ]
 
 [[kit]]
 name = "Laser Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FE] }, # Long Barrel + Full Stock + Reflex Sight
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FD] }, # Long Barrel + Full Stock + Short Scope
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FC] }, # Long Barrel + Full Stock + Medium Scope
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x0BDCF8] }, # Long Barrel + Full Stock + Long Scope
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x187801] }, # Long Barrel + Full Stock + Short Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x187800] }, # Long Barrel + Full Stock + Medium Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FF] }, # Long Barrel + Full Stock + Long Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x2492B4] }, # Long Barrel + Full Stock + Short Recon Scope
-    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x187802] }, # Long Barrel + Full Stock + Long Recon Scope
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FE], name = "Laser Rifle (Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FD], name = "Laser Rifle (Short Scope)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FC], name = "Laser Rifle (Medium Scope)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x0BDCF8], name = "Laser Rifle (Long Scope)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x187801], name = "Laser Rifle (Short Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x187800], name = "Laser Rifle (Medium Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x1877FF], name = "Laser Rifle (Long Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x2492B4], name = "Laser Rifle (Short Recon Scope)" },
+    { plugin = "Fallout4.esm", form = 0x09983B, mods = [0x091FB5, 0x091FB6, 0x187802], name = "Laser Rifle (Long Recon Scope)" },
 ]
 
 [[kit]]
 name = "Plasma Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x115AB9] }, # Standard Stock + Reflex Sight
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6363] }, # Standard Stock + Short Scope
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6361] }, # Standard Stock + Medium Scope
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B635F] }, # Standard Stock + Long Scope
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6364] }, # Standard Stock + Short Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6362] }, # Standard Stock + Medium Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6360] }, # Standard Stock + Long Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x2492BA] }, # Standard Stock + Short Recon Scope
-    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1357CF] }, # Standard Stock + Long Recon Scope
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x115AB9], name = "Plasma Rifle (Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6363], name = "Plasma Rifle (Short Scope)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6361], name = "Plasma Rifle (Medium Scope)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B635F], name = "Plasma Rifle (Long Scope)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6364], name = "Plasma Rifle (Short Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6362], name = "Plasma Rifle (Medium Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1B6360], name = "Plasma Rifle (Long Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x2492BA], name = "Plasma Rifle (Short Recon Scope)" },
+    { plugin = "Fallout4.esm", form = 0x100AE9, mods = [0x111F7C, 0x1357CF], name = "Plasma Rifle (Long Recon Scope)" },
 ]
 
 [[kit]]
 name = "Institute Laser Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A760C] }, # Long Barrel + Full Stock + Reflex Sight
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1633D4] }, # Long Barrel + Full Stock + Short Scope
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7607] }, # Long Barrel + Full Stock + Medium Scope
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7605] }, # Long Barrel + Full Stock + Long Scope
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7609] }, # Long Barrel + Full Stock + Short Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7608] }, # Long Barrel + Full Stock + Medium Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7606] }, # Long Barrel + Full Stock + Long Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x2492B3] }, # Long Barrel + Full Stock + Short Recon Scope
-    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A760B] }, # Long Barrel + Full Stock + Long Recon Scope
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A760C], name = "Institute Laser Rifle (Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1633D4], name = "Institute Laser Rifle (Short Scope)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7607], name = "Institute Laser Rifle (Medium Scope)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7605], name = "Institute Laser Rifle (Long Scope)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7609], name = "Institute Laser Rifle (Short Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7608], name = "Institute Laser Rifle (Medium Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A7606], name = "Institute Laser Rifle (Long Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x2492B3], name = "Institute Laser Rifle (Short Recon Scope)" },
+    { plugin = "Fallout4.esm", form = 0x1633CC, mods = [0x1633CD, 0x1A48F5, 0x1A760B], name = "Institute Laser Rifle (Long Recon Scope)" },
 ]
 
 [[kit]]
 name = "Laser Musket with scopes"
 section = "Scopes"
 items = [
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32E] }, # Reflex Sight
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32A] }, # Short Scope
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE328] }, # Medium Scope
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x0C83D1] }, # Long Scope
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32B] }, # Short Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE329] }, # Medium Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE327] }, # Long Night Vision Scope
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x2492B5] }, # Short Recon Scope
-    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32D] }, # Long Recon Scope
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32E], name = "Laser Musket (Reflex Sight)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32A], name = "Laser Musket (Short Scope)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE328], name = "Laser Musket (Medium Scope)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x0C83D1], name = "Laser Musket (Long Scope)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32B], name = "Laser Musket (Short Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE329], name = "Laser Musket (Medium Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE327], name = "Laser Musket (Long Night Vision Scope)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x2492B5], name = "Laser Musket (Short Recon Scope)" },
+    { plugin = "Fallout4.esm", form = 0x01DACF, mods = [0x1AE32D], name = "Laser Musket (Long Recon Scope)" },
 ]
 
 [[kit]]
 name = "Lever-Action Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CF1] }, # Reflex Sight (Circle)
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CF0] }, # Reflex Sight (Dot)
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC4] }, # Short Scope
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC2] }, # Medium Scope
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC0] }, # Long Scope
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC5] }, # Short Night Vision Scope
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC3] }, # Medium Night Vision Scope
-    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC1] }, # Long Night Vision Scope
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CF1], name = "Lever-Action Rifle (Circle Reflex Sight)" },
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CF0], name = "Lever-Action Rifle (Dot Reflex Sight)" },
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC4], name = "Lever-Action Rifle (Short Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC2], name = "Lever-Action Rifle (Medium Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC0], name = "Lever-Action Rifle (Long Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC5], name = "Lever-Action Rifle (Short Night Vision Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC3], name = "Lever-Action Rifle (Medium Night Vision Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x02C8B0, mods = [0x049CC1], name = "Lever-Action Rifle (Long Night Vision Scope)" },
 ]
 
 [[kit]]
 name = "Radium Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x025FCC] }, # Reflex Sight
-    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x025FCF] }, # Short Scope
-    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F4] }, # Medium Scope
-    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F2] }, # Long Scope
-    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F7] }, # Short Night Vision Scope
-    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F5] }, # Medium Night Vision Scope
-    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F3] }, # Long Night Vision Scope
+    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x025FCC], name = "Radium Rifle (Reflex Sight)" },
+    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x025FCF], name = "Radium Rifle (Short Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F4], name = "Radium Rifle (Medium Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F2], name = "Radium Rifle (Long Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F7], name = "Radium Rifle (Short Night Vision Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F5], name = "Radium Rifle (Medium Night Vision Scope)" },
+    { plugin = "DLCCoast.esm", form = 0x025FC4, mods = [0x0407F3], name = "Radium Rifle (Long Night Vision Scope)" },
 ]
 
 [[kit]]
 name = "Handmade Rifle with scopes"
 section = "Scopes"
 items = [
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B79] }, # Reflex Sight (Circle)
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B7A] }, # Reflex Sight (Dot)
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B7C] }, # Short Scope
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x03787B] }, # Medium Scope
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B7B] }, # Long Scope
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x037879] }, # Short Night Vision Scope
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x03787A] }, # Medium Night Vision Scope
-    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x03787C] }, # Long Night Vision Scope
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B79], name = "Handmade Rifle (Circle Reflex Sight)" },
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B7A], name = "Handmade Rifle (Dot Reflex Sight)" },
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B7C], name = "Handmade Rifle (Short Scope)" },
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x03787B], name = "Handmade Rifle (Medium Scope)" },
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x033B7B], name = "Handmade Rifle (Long Scope)" },
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x037879], name = "Handmade Rifle (Short Night Vision Scope)" },
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x03787A], name = "Handmade Rifle (Medium Night Vision Scope)" },
+    { plugin = "DLCNukaWorld.esm", form = 0x033B60, mods = [0x03787C], name = "Handmade Rifle (Long Night Vision Scope)" },
 ]

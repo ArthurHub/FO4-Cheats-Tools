@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "ModStack.h"
@@ -19,16 +20,18 @@ namespace cheats_tools::areas::items
     inline constexpr std::chrono::milliseconds MOD_TIMEOUT{ 5000 };
 
     /**
-     * What adding a kit's copies with mods made: how many copies, and how many of their mods were skipped.
+     * What adding a kit's copies one at a time made: how many copies, and how many of their mods and names were skipped.
      */
     struct KitCopies
     {
         int copies = 0;
         int modsSkipped = 0;
+        int namesSkipped = 0;
     };
 
     void registerModActions(actions::ActionRegistry& registry);
     const cheats_tools::items::ModIndex* modIndex();
     std::vector<ModStack> modStacks();
-    KitCopies addModdedCopies(RE::PlayerCharacter& player, RE::TESBoundObject& object, int count, const std::vector<std::optional<std::size_t>>& mods, bool withAmmo);
+    KitCopies addKitCopies(RE::PlayerCharacter& player, RE::TESBoundObject& object, int count, const std::vector<std::optional<std::size_t>>& mods, const std::string& name,
+        bool withAmmo);
 }

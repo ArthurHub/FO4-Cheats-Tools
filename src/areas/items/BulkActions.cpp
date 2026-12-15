@@ -345,9 +345,9 @@ namespace
     /**
      * Adds a kit of ItemKits.toml by its name, read again for the run: each of its items in its amount, a weapon with
      * its ammo, found in the index by its plugin and form ID. An item the load order does not have is skipped and
-     * counted, as a kit may hold the DLC's and mods' items. An item with mods is added a copy at a time, each given
-     * its mods (addModdedCopies), a weapon's ammo once in the run however many lines name it (a scope kit's line per
-     * optic), the mods skipped counted too.
+     * counted, as a kit may hold the DLC's and mods' items. An item with mods or a name is added a copy at a time, each
+     * given its mods and its name (addKitCopies), a weapon's ammo once in the run however many lines name it (a scope
+     * kit's line per optic), the mods and names skipped counted too.
      */
     ActionResult addKit(const Params& params)
     {
@@ -367,6 +367,7 @@ namespace
         int added = 0;
         int missing = 0;
         int modsSkipped = 0;
+        int namesSkipped = 0;
         const auto mods = modIndex();
         // the items whose copies with mods have brought their ammo in this run
         std::set<std::uint32_t> withAmmo;
@@ -378,7 +379,7 @@ namespace
                 ++missing;
                 continue;
             }
-            if (item.mods.empty()) {
+            if (!item.byCopy()) {
                 addItem(*at.player, *object, static_cast<std::uint32_t>(item.count));
                 ++added;
                 continue;
@@ -387,11 +388,12 @@ namespace
             for (const auto& mod : item.mods) {
                 places.push_back(mods ? mods->findForm(mod.plugin, mod.localId) : std::nullopt);
             }
-            const auto copies = addModdedCopies(*at.player, *object, item.count, places, withAmmo.insert(object->formID).second);
+            const auto copies = addKitCopies(*at.player, *object, item.count, places, item.name, withAmmo.insert(object->formID).second);
             added += copies.copies > 0 ? 1 : 0;
             modsSkipped += copies.modsSkipped;
+            namesSkipped += copies.namesSkipped;
         }
-        logger::info("Items: added kit '{}': {} items, {} missing, {} mods skipped", name, added, missing, modsSkipped);
+        logger::info("Items: added kit '{}': {} items, {} missing, {} mods and {} names skipped", name, added, missing, modsSkipped, namesSkipped);
         auto message = common::pluralText("items.kit.done", added, name, added);
         if (missing > 0) {
             message += " " + common::pluralText("items.kit.missing", missing, missing);
@@ -399,8 +401,11 @@ namespace
         if (modsSkipped > 0) {
             message += " " + common::pluralText("items.kit.modsSkipped", modsSkipped, modsSkipped);
         }
+        if (namesSkipped > 0) {
+            message += " " + common::pluralText("items.kit.namesSkipped", namesSkipped, namesSkipped);
+        }
         auto result = ActionResult::done(message);
-        result.data = { { "kit", name }, { "items", added }, { "missing", missing }, { "modsSkipped", modsSkipped } };
+        result.data = { { "kit", name }, { "items", added }, { "missing", missing }, { "modsSkipped", modsSkipped }, { "namesSkipped", namesSkipped } };
         return result;
     }
 

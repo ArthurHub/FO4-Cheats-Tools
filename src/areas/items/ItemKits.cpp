@@ -42,10 +42,10 @@ namespace cheats_tools::areas::items
 {
     /**
      * The kits of a file's text: each `[[kit]]` with a `name`, its `section` (none for the page's own) and its `items`,
-     * each an inline table of a `plugin`, a `form` (the form ID within the plugin), a `count` (1 where it is left out)
-     * and its `mods` (parseMods), in the file's order. An item with no plugin, no form, a count out of 1 to
-     * MAX_KIT_COUNT (MAX_KIT_COPIES_WITH_MODS with mods) or a mod it cannot read is left out and counted, and so is a
-     * kit with no name, a section that is not text, or no item left.
+     * each an inline table of a `plugin`, a `form` (the form ID within the plugin), a `count` (1 where it is left out),
+     * its `mods` (parseMods) and its custom `name`, in the file's order. An item with no plugin, no form, a count out of
+     * 1 to MAX_KIT_COUNT (MAX_KIT_COPIES with mods or a name), a mod it cannot read or a name that is not text is left
+     * out and counted, and so is a kit with no name, a section that is not text, or no item left.
      */
     KitsRead parseKits(const std::string_view text)
     {
@@ -71,12 +71,21 @@ namespace cheats_tools::areas::items
                         const auto* list = (*fields)["mods"].as_array();
                         mods = list && plugin ? parseMods(*list, *plugin) : std::nullopt;
                     }
-                    const auto maxCount = mods && !mods->empty() ? std::int64_t{ MAX_KIT_COPIES_WITH_MODS } : MAX_KIT_COUNT;
-                    if (!plugin || plugin->empty() || !form || count < 1 || count > maxCount || !mods) {
+                    std::optional<std::string> name = std::string();
+                    if (fields && fields->contains("name")) {
+                        name = (*fields)["name"].value<std::string>();
+                    }
+                    if (!plugin || plugin->empty() || !form || !mods || !name) {
                         ++read.skipped;
                         continue;
                     }
-                    parsed.items.push_back({ .plugin = *plugin, .localId = *form, .count = static_cast<int>(count), .mods = *mods });
+                    KitItem parsedItem{ .plugin = *plugin, .localId = *form, .mods = std::move(*mods), .name = std::move(*name) };
+                    if (count < 1 || count > (parsedItem.byCopy() ? std::int64_t{ MAX_KIT_COPIES } : MAX_KIT_COUNT)) {
+                        ++read.skipped;
+                        continue;
+                    }
+                    parsedItem.count = static_cast<int>(count);
+                    parsed.items.push_back(std::move(parsedItem));
                 }
             }
             if (parsed.name.empty() || parsed.items.empty()) {

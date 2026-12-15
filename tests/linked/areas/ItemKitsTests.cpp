@@ -111,6 +111,35 @@ items = [
     CHECK(read.skipped == 5);
 }
 
+TEST_CASE("ItemKits: an item's custom name, none where it is left out, which adds it a copy at a time")
+{
+    const auto read = parseKits(R"toml(
+[[kit]]
+name = "Named"
+items = [
+    { plugin = "Fallout4.esm", form = 0x04F46A, name = "Hunting Rifle (Long Scope)", mods = [0x0AF2AF] },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, name = "Plain Rifle", count = 2 },
+    { plugin = "Fallout4.esm", form = 0x0DF42E },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, name = 3 },
+    { plugin = "Fallout4.esm", form = 0x0DF42E, name = "Too many", count = 101 },
+]
+)toml");
+
+    CHECK(read.error.empty());
+    REQUIRE(read.kits.size() == 1);
+    const auto& items = read.kits[0].items;
+    REQUIRE(items.size() == 3);
+    CHECK(items[0].name == "Hunting Rifle (Long Scope)");
+    CHECK(items[0].byCopy());
+    CHECK(items[1].name == "Plain Rifle");
+    CHECK(items[1].count == 2);
+    CHECK(items[1].byCopy());
+    CHECK(items[2].name.empty());
+    CHECK_FALSE(items[2].byCopy());
+    // a name that is not text, and more named copies than the most
+    CHECK(read.skipped == 2);
+}
+
 TEST_CASE("ItemKits: the shipped kits all read")
 {
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_KITS);
@@ -126,6 +155,7 @@ TEST_CASE("ItemKits: the shipped kits all read")
     REQUIRE(laser != read.kits.end());
     CHECK(laser->items.size() == 9);
     CHECK(laser->items[0].mods.size() == 3);
+    CHECK(laser->items[0].name == "Laser Rifle (Reflex Sight)");
     CHECK(laser->section == "Scopes");
     CHECK(read.kits[0].section.empty());
 }

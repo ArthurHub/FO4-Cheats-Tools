@@ -622,20 +622,37 @@ namespace
         return form ? gameTextToUtf8(RE::TESFullName::GetFullName(*form, false)) : std::string();
     }
 
-    // an item's builds: each set of mods its stacks have (sorted), with how many of the item have it
-    using Builds = std::map<std::vector<std::uint32_t>, std::uint32_t>;
+    /**
+     * A copy's build: the set of mods its stack has (sorted) and the name the game shows it by, so a copy just added
+     * is told from a named one with the same mods.
+     */
+    struct Build
+    {
+        std::vector<std::uint32_t> mods;
+        std::string name;
+
+        auto operator<=>(const Build&) const = default;
+    };
+
+    // an item's builds, with how many of the item have each
+    using Builds = std::map<Build, std::uint32_t>;
+
+    Build buildOf(const ModStack& stack)
+    {
+        Build build{ .mods = stack.target.attached, .name = stack.name };
+        std::ranges::sort(build.mods);
+        return build;
+    }
 
     /**
-     * How many of an item have each set of mods, over all its stacks.
+     * How many of an item have each build, over all its stacks.
      */
     Builds buildsOf(const std::vector<ModStack>& stacks, const std::uint32_t formId)
     {
         Builds builds;
         for (const auto& stack : stacks) {
             if (stack.formId == formId) {
-                auto mods = stack.target.attached;
-                std::ranges::sort(mods);
-                builds[std::move(mods)] += stack.count;
+                builds[buildOf(stack)] += stack.count;
             }
         }
         return builds;
@@ -643,14 +660,14 @@ namespace
 
     /**
      * The build that one more of the item has after a change, the first that grew, holding the mod given where it is not
-     * 0; none where none grew.
+     * 0 and shown by the name given where it is not empty; none where none grew.
      */
-    std::optional<std::vector<std::uint32_t>> grownBuild(const Builds& before, const Builds& after, const std::uint32_t mod)
+    std::optional<Build> grownBuild(const Builds& before, const Builds& after, const std::uint32_t mod, const std::string_view name = {})
     {
-        for (const auto& [mods, count] : after) {
-            const auto old = before.find(mods);
-            if ((old == before.end() || old->second < count) && (mod == 0 || std::ranges::binary_search(mods, mod))) {
-                return mods;
+        for (const auto& [build, count] : after) {
+            const auto old = before.find(build);
+            if ((old == before.end() || old->second < count) && (mod == 0 || std::ranges::binary_search(build.mods, mod)) && (name.empty() || build.name == name)) {
+                return build;
             }
         }
         return std::nullopt;
@@ -660,14 +677,12 @@ namespace
      * A stack of the item with a build: a single one not equipped first, then any not equipped, then any. Copies of one
      * build are alike, so a kit's copy is whichever has its build.
      */
-    const ModStack* stackOfBuild(const std::vector<ModStack>& stacks, const std::uint32_t formId, const std::vector<std::uint32_t>& build)
+    const ModStack* stackOfBuild(const std::vector<ModStack>& stacks, const std::uint32_t formId, const Build& build)
     {
         const ModStack* found = nullptr;
         int foundRank = 3;
         for (const auto& stack : stacks) {
-            auto mods = stack.target.attached;
-            std::ranges::sort(mods);
-            if (stack.formId != formId || mods != build) {
+            if (stack.formId != formId || buildOf(stack) != build) {
                 continue;
             }
             const int rank = stack.equipped ? 2 : stack.count > 1 ? 1 : 0;
@@ -677,6 +692,19 @@ namespace
             }
         }
         return found;
+    }
+
+    /**
+     * Gives one stack of an item the player carries a custom name, as the workbench's rename does: the game's
+     * BGSInventoryItem::WriteTextExtra (its vtable, the VR address library's 1392075) written to the stack at its place
+     * through BGSInventoryList::FindAndWriteStackDataForItem, which splits it off a stack of more than one. The equipped
+     * state stays with the stack it was on.
+     */
+    void writeStackName(RE::PlayerCharacter& player, RE::TESBoundObject& object, const ModStack& stack, const std::string& name)
+    {
+        RE::BGSInventoryItem::CheckStackIDFunctor compare(stack.stack);
+        RE::BGSInventoryItem::WriteTextExtra write(name.c_str());
+        player.FindAndWriteStackDataForInventoryItem(&object, compare, write);
     }
 }
 
@@ -727,13 +755,16 @@ namespace cheats_tools::areas::items
 
     /**
      * Adds copies of an item to the player one at a time, each given mods of the index in order as Attach gives one
-     * (writeStackMod), the first copy with its weapon's ammo where asked. A copy is found by its build (its set of mods), as the add
-     * merges it into a stack alike and a write splits it off one: the build that grew after the add, then after each
-     * write. A mod is skipped and counted where it is not in the load order (no place), does not fit the copy as built
-     * so far (KitMod), or is not seen written; one its build has already is left. The copy is written as not equipped,
-     * so a split leaves the equipped state where it was.
+     * (writeStackMod), then the custom name given where it is not empty (writeStackName), the first copy with its
+     * weapon's ammo where asked. A copy is found by its build (its set of mods and its name), as the add merges it into
+     * a stack alike and a write splits it off one: the build that grew after the add, then after each write. A mod is
+     * skipped and counted where it is not in the load order (no place), does not fit the copy as built so far (KitMod),
+     * or is not seen written; one its build has already is left. A name is skipped and counted where the copy is no
+     * weapon or armor, which are the stacks read, or it is not seen written. The copy is written as not equipped, so a
+     * split leaves the equipped state where it was.
      */
-    KitCopies addModdedCopies(RE::PlayerCharacter& player, RE::TESBoundObject& object, const int count, const std::vector<std::optional<std::size_t>>& mods, const bool withAmmo)
+    KitCopies addKitCopies(RE::PlayerCharacter& player, RE::TESBoundObject& object, const int count, const std::vector<std::optional<std::size_t>>& mods, const std::string& name,
+        const bool withAmmo)
     {
         KitCopies made;
         const auto index = modIndex();
@@ -769,6 +800,24 @@ namespace cheats_tools::areas::items
                     continue;
                 }
                 build = grown;
+            }
+            if (name.empty()) {
+                continue;
+            }
+            const auto stacks = readStacks(player);
+            const auto stack = build ? stackOfBuild(stacks, object.formID, *build) : nullptr;
+            if (!stack) {
+                ++made.namesSkipped;
+                continue;
+            }
+            if (stack->name == name) {
+                continue;
+            }
+            const auto builds = buildsOf(stacks, object.formID);
+            writeStackName(player, object, *stack, name);
+            if (!grownBuild(builds, buildsOf(readStacks(player), object.formID), 0, name)) {
+                logger::warn("Mods: kit copy {} of {:08X} did not take the name '{}'", copy + 1, object.formID, name);
+                ++made.namesSkipped;
             }
         }
         return made;

@@ -15,8 +15,8 @@ namespace cheats_tools::areas::items
     inline constexpr auto KITS_FILE = "ItemKits.toml";
     inline constexpr files::ShippedListDef KITS_LIST{ .file = KITS_FILE, .resource = IDR_KITS, .key = "kit" };
 
-    // the most copies of an item with mods a kit adds, each one its own stack and writes
-    inline constexpr int MAX_KIT_COPIES_WITH_MODS = 100;
+    // the most copies of an item with mods or a name a kit adds, each one its own stack and writes
+    inline constexpr int MAX_KIT_COPIES = 100;
 
     /**
      * An object mod a kit's item is given: its plugin's file name and its form ID within that plugin.
@@ -28,8 +28,8 @@ namespace cheats_tools::areas::items
     };
 
     /**
-     * An item of a kit: its plugin's file name, its form ID within that plugin, how many, and the mods each copy is
-     * given in order, none for the item as the game builds it.
+     * An item of a kit: its plugin's file name, its form ID within that plugin, how many, the mods each copy is given
+     * in order, none for the item as the game builds it, and the custom name each copy is given, empty for the game's.
      */
     struct KitItem
     {
@@ -37,6 +37,15 @@ namespace cheats_tools::areas::items
         std::uint32_t localId = 0;
         int count = 1;
         std::vector<KitItemMod> mods;
+        std::string name;
+
+        /**
+         * Whether the item is added a copy at a time, as each copy is written after it is added.
+         */
+        [[nodiscard]] bool byCopy() const
+        {
+            return !mods.empty() || !name.empty();
+        }
     };
 
     /**
