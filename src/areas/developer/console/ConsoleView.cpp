@@ -598,12 +598,13 @@ namespace cheats_tools::areas::developer::console
             }
             controls::targets().add(controls::target::ROW, "console.commandLine", fieldBox);
         }
-        // live, so the offers follow the text as it is typed
+        // live, so the offers follow the text as it is typed; the VR keyboard below the panel, so the line, the offers and
+        // the usage line all stay in view
         const auto edit = controls::textEdit(id,
             textBox,
             pressed,
             _commandLine,
-            { .maxLength = COMMAND_MAX_LENGTH, .live = true },
+            { .maxLength = COMMAND_MAX_LENGTH, .live = true, .keyboardBelow = true },
             { .framed = false },
             [this](const controls::TextKey key, const std::string_view text) {
                 return onCommandKey(key, text);
