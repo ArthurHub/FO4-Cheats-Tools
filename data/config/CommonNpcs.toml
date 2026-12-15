@@ -15,6 +15,23 @@
 # yours, or Restore the shipped lists, which writes it as shipped and keeps yours as CommonNpcs.toml.bak.
 
 [[group]]
+name = "One of each"
+npcs = [
+    { plugin = "Fallout4.esm", form = 0x0D0E2B }, # Raider
+    { plugin = "Fallout4.esm", form = 0x04AB6C }, # Gunner
+    { plugin = "Fallout4.esm", form = 0x01A00C }, # Super Mutant
+    { plugin = "Fallout4.esm", form = 0x0758AD }, # Feral Ghoul
+    { plugin = "Fallout4.esm", form = 0x100D99 }, # Protectron
+    { plugin = "Fallout4.esm", form = 0x0475DF }, # Radroach
+    { plugin = "Fallout4.esm", form = 0x01DB4C }, # Deathclaw
+    { plugin = "Fallout4.esm", form = 0x03D029 }, # Synth
+    { plugin = "Fallout4.esm", form = 0x0BB873 }, # Minuteman
+    { plugin = "Fallout4.esm", form = 0x19632A }, # Brotherhood Initiate
+    { plugin = "Fallout4.esm", form = 0x0B3036 }, # Machinegun Turret
+    { plugin = "Fallout4.esm", form = 0x05BCA5 }, # Vertibird
+]
+
+[[group]]
 name = "Raiders"
 npcs = [
     { plugin = "Fallout4.esm", form = 0x0D0E2B }, # Raider
