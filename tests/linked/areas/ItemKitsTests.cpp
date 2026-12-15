@@ -149,7 +149,7 @@ TEST_CASE("ItemKits: the shipped kits all read")
 
     CHECK(read.error.empty());
     CHECK(read.skipped == 0);
-    CHECK(read.kits.size() == 16);
+    CHECK(read.kits.size() == 19);
     // a scope kit's copies, each with the parts that make a rifle before its optic
     const auto laser = std::ranges::find(read.kits, std::string("Laser Rifle with scopes"), &ItemKit::name);
     REQUIRE(laser != read.kits.end());
