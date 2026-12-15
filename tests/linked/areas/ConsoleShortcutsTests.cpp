@@ -57,7 +57,7 @@ commands = ["tcl", ""]
     CHECK(read.shortcuts[0].commands == std::vector<std::string>{ "tcl" });
 }
 
-TEST_CASE("ConsoleShortcuts: the embedded defaults are read whole, God mode first")
+TEST_CASE("ConsoleShortcuts: the embedded defaults are read whole, Give back the controls first")
 {
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_SHORTCUTS);
     REQUIRE(defaults);
@@ -65,7 +65,7 @@ TEST_CASE("ConsoleShortcuts: the embedded defaults are read whole, God mode firs
     CHECK(read.error.empty());
     CHECK(read.skipped == 0);
     REQUIRE(read.shortcuts.size() >= 2);
-    CHECK(read.shortcuts[0].commands == std::vector<std::string>{ "tgm" });
+    CHECK(read.shortcuts[0].commands == std::vector<std::string>{ "enableplayercontrols" });
 }
 
 TEST_CASE("ConsoleShortcuts: a command kept is appended as a shortcut of its own, the file's comments, order and line ends kept")
@@ -117,7 +117,7 @@ TEST_CASE("ConsoleShortcuts: Keep writes the shipped file where it is missing, a
     const auto read = readShortcuts(file);
     REQUIRE(read.error.empty());
     REQUIRE(read.shortcuts.size() > 1);
-    CHECK(read.shortcuts.front().name == "God mode on/off");
+    CHECK(read.shortcuts.front().name == "Give back the controls");
     CHECK(read.shortcuts.back().name == "player.additem 0000000a 25");
     CHECK(cheats_tools::files::readModFile(file).text.starts_with("# Console shortcuts"));
 
