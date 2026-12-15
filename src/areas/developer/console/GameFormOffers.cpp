@@ -7,9 +7,11 @@
 #include <optional>
 #include <utility>
 
+#include "Config.h"
 #include "FormIndex.h"
 #include "areas/GameForms.h"
 #include "items/GameText.h"
+#include "items/ItemIndex.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
@@ -348,8 +350,8 @@ namespace cheats_tools::areas::developer::console
     /**
      * What the command line offers for a parameter of a kind, for the text typed of it: `player` and the selected
      * reference for a reference; the forms of the kind the text finds otherwise, at most FORM_OFFERS, each put on the
-     * line as its form ID, or its editor ID for a cell, a worldspace and an actor value (insertsEditorId); none while
-     * the forms are still read (formsRead). Game thread.
+     * line as its form ID, or its editor ID for a cell, a worldspace and an actor value (insertsEditorId), and named
+     * without its sorting tags while [Items] hides them; none while the forms are still read (formsRead). Game thread.
      */
     std::vector<Offer> gameFormOffers(const ParamKind kind, const std::string_view typed)
     {
@@ -364,11 +366,12 @@ namespace cheats_tools::areas::developer::console
         if (!built) {
             return offers;
         }
-        for (const auto* entry : built->index.match(kind, typed, FORM_OFFERS)) {
+        const bool hideTags = g_config.hideSortingTags;
+        for (const auto* entry : built->index.match(kind, typed, FORM_OFFERS, hideTags)) {
             const bool byEditorId = insertsEditorId(kind) && !entry->editorId.empty();
             offers.push_back({ .kind = OfferKind::Form,
                 .text = byEditorId ? entry->editorId : formIdText(entry->formId),
-                .name = entry->name,
+                .name = hideTags ? std::string(cheats_tools::items::withoutTag(entry->name)) : entry->name,
                 .editorId = entry->editorId,
                 .plugin = entry->plugin });
         }

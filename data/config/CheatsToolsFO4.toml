@@ -162,8 +162,8 @@ bCollapseSameNames = true
 # settings) and quest items with no value or weight. Off, they are listed in Misc's Quest & data group.
 bHideDataItems = true
 
-# The item browser shows names without the sorting tags an item-sorting mod puts before them, as "[Ammo]",
-# and its search does not match them. The list is in name order without the tags either way.
+# The item browser and the console's offers show names without the sorting tags an item-sorting mod puts
+# before them, as "[Ammo]", and their search does not match them. They are in name order without the tags either way.
 bHideSortingTags = true
 
 # The item browser lists only the weapons and armor the player can get in normal play: those a leveled list

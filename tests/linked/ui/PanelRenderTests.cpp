@@ -394,7 +394,7 @@ namespace
                     [this](const ParamKind kind, const std::string_view typed) {
                         using namespace areas::developer::console;
                         std::vector<Offer> offers;
-                        for (const auto* entry : forms.match(kind, typed, FORM_OFFERS)) {
+                        for (const auto* entry : forms.match(kind, typed, FORM_OFFERS, true)) {
                             offers.push_back(
                                 { .kind = OfferKind::Form, .text = formIdText(entry->formId), .name = entry->name, .editorId = entry->editorId, .plugin = entry->plugin });
                         }

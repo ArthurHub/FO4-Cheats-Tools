@@ -27,9 +27,10 @@ namespace cheats_tools::areas::developer::console
     };
 
     /**
-     * The forms the command line offers, by the kind of parameter they are for, each kind's in name order: matched as
-     * typed by a name or editor ID that starts with the text first, then one that holds it, case ignored. An object is an
-     * item or an actor base, as `placeatme` takes either.
+     * The forms the command line offers, by the kind of parameter they are for, each kind's in name order without the
+     * sorting tags an item-sorting mod puts around a name: matched as typed by a name or editor ID that starts with the
+     * text first, then one that holds it, case ignored. An object is an item or an actor base, as `placeatme` takes
+     * either.
      */
     class FormIndex
     {
@@ -37,18 +38,26 @@ namespace cheats_tools::areas::developer::console
         void add(ParamKind kind, FormEntry entry);
         void sort();
 
-        [[nodiscard]] std::vector<const FormEntry*> match(ParamKind kind, std::string_view text, std::size_t limit) const;
+        [[nodiscard]] std::vector<const FormEntry*> match(ParamKind kind, std::string_view text, std::size_t limit, bool hideTags) const;
         [[nodiscard]] std::size_t count(ParamKind kind) const;
 
     private:
         /**
-         * An entry with its texts in lower case, as the text typed is matched against them.
+         * An entry with its texts in lower case, as the text typed is matched against them, and where its name's part
+         * without the sorting tags is in the folded name.
          */
         struct Kept
         {
             FormEntry entry;
             std::string name;
             std::string editorId;
+            std::uint32_t untaggedStart = 0;
+            std::uint32_t untaggedSize = 0;
+
+            [[nodiscard]] std::string_view untagged() const
+            {
+                return std::string_view(name).substr(untaggedStart, untaggedSize);
+            }
         };
 
         static constexpr std::size_t KINDS = static_cast<std::size_t>(ParamKind::Form) + 1;

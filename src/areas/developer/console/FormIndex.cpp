@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <format>
 
+#include "items/ItemIndex.h"
+
 namespace
 {
     using cheats_tools::areas::developer::console::ParamKind;
@@ -22,24 +24,30 @@ namespace
 namespace cheats_tools::areas::developer::console
 {
     /**
-     * Keeps a form for a kind of parameter, its name and editor ID folded once for the matching.
+     * Keeps a form for a kind of parameter, its name and editor ID folded once for the matching, and where its name's
+     * part without the sorting tags is (items::withoutTag), which is folded as the name is.
      */
     void FormIndex::add(const ParamKind kind, FormEntry entry)
     {
         auto name = foldCommandText(entry.name);
         auto editorId = foldCommandText(entry.editorId);
-        _kinds[static_cast<std::size_t>(kind)].push_back({ .entry = std::move(entry), .name = std::move(name), .editorId = std::move(editorId) });
+        const auto untagged = cheats_tools::items::withoutTag(name);
+        const auto untaggedStart = static_cast<std::uint32_t>(untagged.data() - name.data());
+        const auto untaggedSize = static_cast<std::uint32_t>(untagged.size());
+        _kinds[static_cast<std::size_t>(kind)].push_back(
+            { .entry = std::move(entry), .name = std::move(name), .editorId = std::move(editorId), .untaggedStart = untaggedStart, .untaggedSize = untaggedSize });
     }
 
     /**
-     * Sorts each kind's forms by name, case ignored, a form with none by its editor ID, so the offers come in that order.
+     * Sorts each kind's forms by name without its sorting tags, case ignored, a form with none by its editor ID, so the
+     * offers come in that order whether the tags show or not.
      */
     void FormIndex::sort()
     {
         for (auto& kept : _kinds) {
             std::ranges::sort(kept, [](const Kept& a, const Kept& b) {
-                const auto& first = a.name.empty() ? a.editorId : a.name;
-                const auto& second = b.name.empty() ? b.editorId : b.name;
+                const auto first = a.name.empty() ? std::string_view(a.editorId) : a.untagged();
+                const auto second = b.name.empty() ? std::string_view(b.editorId) : b.untagged();
                 return first != second ? first < second : a.entry.formId < b.entry.formId;
             });
         }
@@ -47,9 +55,10 @@ namespace cheats_tools::areas::developer::console
 
     /**
      * The forms of a kind of parameter the text finds, at most `limit`: those whose name or editor ID starts with it,
-     * then those that hold it, each part in name order, case ignored. An object's are its items' and actor bases'.
+     * then those that hold it, each part in name order, case ignored. A name is matched as shown: without its sorting
+     * tags while `hideTags`. An object's are its items' and actor bases'.
      */
-    std::vector<const FormEntry*> FormIndex::match(const ParamKind kind, const std::string_view text, const std::size_t limit) const
+    std::vector<const FormEntry*> FormIndex::match(const ParamKind kind, const std::string_view text, const std::size_t limit, const bool hideTags) const
     {
         const auto folded = foldCommandText(text);
         std::vector<const FormEntry*> starts;
@@ -59,9 +68,10 @@ namespace cheats_tools::areas::developer::console
         }
         for (const auto keptKind : keptKinds(kind)) {
             for (const auto& kept : _kinds[static_cast<std::size_t>(keptKind)]) {
-                if (kept.name.starts_with(folded) || kept.editorId.starts_with(folded)) {
+                const auto name = hideTags ? kept.untagged() : std::string_view(kept.name);
+                if (name.starts_with(folded) || kept.editorId.starts_with(folded)) {
                     starts.push_back(&kept.entry);
-                } else if (holds.size() < limit && (kept.name.contains(folded) || kept.editorId.contains(folded))) {
+                } else if (holds.size() < limit && (name.contains(folded) || kept.editorId.contains(folded))) {
                     holds.push_back(&kept.entry);
                 }
             }

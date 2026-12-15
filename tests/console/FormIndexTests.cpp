@@ -42,17 +42,37 @@ namespace
 TEST_CASE("FormIndex: a kind's forms the text finds, a name or editor ID it starts first, then one that holds it")
 {
     const auto index = sampleIndex();
-    CHECK(names(index.match(ParamKind::Item, "stim", 10)) == std::vector<std::string>{ "Stimpak", "Super Stimpak" });
-    CHECK(names(index.match(ParamKind::Item, "pak", 10)) == std::vector<std::string>{ "Stimpak", "Super Stimpak" });
-    CHECK(names(index.match(ParamKind::Item, "caps0", 10)) == std::vector<std::string>{ "Caps" });
-    CHECK(names(index.match(ParamKind::Item, "stim", 1)) == std::vector<std::string>{ "Stimpak" });
-    CHECK(index.match(ParamKind::Item, "", 10).empty());
-    CHECK(index.match(ParamKind::Weather, "stim", 10).empty());
+    CHECK(names(index.match(ParamKind::Item, "stim", 10, true)) == std::vector<std::string>{ "Stimpak", "Super Stimpak" });
+    CHECK(names(index.match(ParamKind::Item, "pak", 10, true)) == std::vector<std::string>{ "Stimpak", "Super Stimpak" });
+    CHECK(names(index.match(ParamKind::Item, "caps0", 10, true)) == std::vector<std::string>{ "Caps" });
+    CHECK(names(index.match(ParamKind::Item, "stim", 1, true)) == std::vector<std::string>{ "Stimpak" });
+    CHECK(index.match(ParamKind::Item, "", 10, true).empty());
+    CHECK(index.match(ParamKind::Weather, "stim", 10, true).empty());
 
     // an object is an item or an actor base
-    CHECK(names(index.match(ParamKind::Object, "pi", 10)) == std::vector<std::string>{ "Piper" });
+    CHECK(names(index.match(ParamKind::Object, "pi", 10, true)) == std::vector<std::string>{ "Piper" });
     CHECK(index.count(ParamKind::Object) == 5);
     CHECK(index.count(ParamKind::Cell) == 1);
+}
+
+TEST_CASE("FormIndex: a name is sorted without its sorting tags, and matched as shown, with them or without")
+{
+    FormIndex index;
+    index.add(ParamKind::Item, { .formId = 0x0004822B, .name = "[Stimpak] Stimpak", .editorId = "Stimpak", .plugin = "Fallout4.esm" });
+    index.add(ParamKind::Item, { .formId = 0x0001F66B, .name = "Combat Rifle", .editorId = "CombatRifle", .plugin = "Fallout4.esm" });
+    index.add(ParamKind::Item, { .formId = 0x00059B02, .name = "[Scrap] Wrench{{{Steel}}}", .editorId = "Wrench", .plugin = "Fallout4.esm" });
+    index.add(ParamKind::Item, { .formId = 0x000F, .name = "[Other]", .editorId = "OtherOnly", .plugin = "Fallout4.esm" });
+    index.sort();
+
+    // in name order without the tags, either way; a name of nothing but tags kept whole, so first
+    CHECK(names(index.match(ParamKind::Item, "i", 10, true)) == std::vector<std::string>{ "Combat Rifle", "[Stimpak] Stimpak" });
+    CHECK(names(index.match(ParamKind::Item, "e", 10, false)) == std::vector<std::string>{ "[Other]", "Combat Rifle", "[Scrap] Wrench{{{Steel}}}" });
+
+    // hidden, a tag is not matched; shown, it is
+    CHECK(index.match(ParamKind::Item, "scrap", 10, true).empty());
+    CHECK(names(index.match(ParamKind::Item, "[scrap", 10, false)) == std::vector<std::string>{ "[Scrap] Wrench{{{Steel}}}" });
+    CHECK(names(index.match(ParamKind::Item, "wre", 10, true)) == std::vector<std::string>{ "[Scrap] Wrench{{{Steel}}}" });
+    CHECK(names(index.match(ParamKind::Item, "stim", 10, true)) == std::vector<std::string>{ "[Stimpak] Stimpak" });
 }
 
 TEST_CASE("FormIndex: coc and cow take a cell and a worldspace, by their editor IDs, other forms by their form IDs")

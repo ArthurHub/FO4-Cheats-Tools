@@ -1742,7 +1742,7 @@ $config.collapseSameNames.help	The item browser lists one item of each name: the
 $config.hideDataItems	Hide data items
 $config.hideDataItems.help	The item browser leaves out misc items that are mods' data records, as Sim Settlements 2's plans, and quest items with no value or weight. Off, they are listed in Misc's Quest & data group.
 $config.hideSortingTags	Hide sorting tags
-$config.hideSortingTags.help	The item browser shows names without the sorting tags an item-sorting mod puts before them, as [Ammo], and its search does not match them. The list is in name order without the tags either way.
+$config.hideSortingTags.help	The item browser and the console's offers show names without the sorting tags an item-sorting mod puts before them, as [Ammo], and their search does not match them. They are in name order without the tags either way.
 $config.pluginsByName	Plugins by name
 $config.pluginsByName.help	The item browser's From list has the plugins by name. Off, they are in load order.
 $config.obtainableOnly	Obtainable weapons and armor only
