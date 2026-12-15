@@ -57,6 +57,7 @@ namespace cheats_tools
             survivalRules[rule] = config["Survival"][key].value_or(survivalDefault);
         }
 
+        godModeAfterLoad = config["Cheats"]["bGodModeAfterLoad"].value_or(false);
         chemDuration = player::nearestStop(player::CHEM_DURATION_STOPS, config["Cheats"]["iChemDuration"].value_or(player::CHEM_DURATION_DEFAULT));
         storedCriticals = player::nearestStop(player::STORED_CRITICALS_STOPS, config["Cheats"]["iStoredCriticals"].value_or(player::STORED_CRITICALS_DEFAULT));
 

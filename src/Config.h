@@ -92,6 +92,9 @@ namespace cheats_tools
         std::array<bool, world::SURVIVAL_RULES.size()> survivalRules{};
         void saveSurvivalRule(std::size_t rule, bool on);
 
+        // [Cheats]: god mode turned on after each save's load, as its switch turns it on; not at a new game
+        bool godModeAfterLoad = false;
+
         // [Cheats]: Longer chems' duration, times, and More stored criticals' count, each on its row's stops; ints, read
         // by the game thread as the loader writes them
         std::atomic_int chemDuration = player::CHEM_DURATION_DEFAULT;

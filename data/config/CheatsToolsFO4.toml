@@ -141,6 +141,10 @@ bEncumbranceEffects = true
 
 [Cheats]
 
+# God mode is turned on after each load of a save, as Player » Cheats' switch turns it on: the panel's On now
+# lists it and Reset turns it off. Not at a new game. Off, a load starts with the mod's cheats off.
+bGodModeAfterLoad = false
+
 # Longer chems: how many times longer a chem lasts while it is on: 5, 10, 25, 50 or 100.
 iChemDuration = 5
 

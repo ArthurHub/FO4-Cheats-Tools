@@ -24,7 +24,6 @@ A feature names its source: **CT** Cheat Terminal, **PALM** RobCo PALM (RPS UI F
 | [missing-models](missing-models/spec.md) | The nearby references whose model is missing |  |
 | [conditions](conditions/spec.md) | A form's conditions evaluated against an actor | target, for another actor |
 | [placing-objects](placing-objects/spec.md) | World objects placed at the pointed spot with a preview | pointing |
-| [cheats-after-load](cheats-after-load/spec.md) | God mode on again after each load |  |
 
 ## How the work is done
 

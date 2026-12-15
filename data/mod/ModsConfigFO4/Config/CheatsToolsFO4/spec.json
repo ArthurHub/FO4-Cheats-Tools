@@ -132,6 +132,16 @@
       "text": "$config.section.cheats",
       "content": [
         {
+          "type": "switcher",
+          "valueType": "bool",
+          "text": "$config.godModeAfterLoad",
+          "help": "$config.godModeAfterLoad.help",
+          "default": false,
+          "storage": {
+            "path": ["Cheats", "bGodModeAfterLoad"]
+          }
+        },
+        {
           "type": "stepper",
           "valueType": "int",
           "text": "$config.chemDuration",

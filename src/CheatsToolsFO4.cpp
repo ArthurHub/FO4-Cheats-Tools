@@ -5,6 +5,7 @@
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/GameConsole.h"
 #include "areas/navigation/NavigationActions.h"
+#include "areas/player/PlayerActions.h"
 #include "areas/world/QuestActions.h"
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
@@ -116,14 +117,17 @@ namespace cheats_tools
      * On a new game and on every save load: reset the state of the session before. The mod's cheats are off after a
      * load, and what the game saved is its own, so nothing tracked carries over; but a checkpoint the mod loaded, which
      * the player asked for, keeps the panel minimized and what was on, turned on again once the save has loaded, the
-     * game settings the mod holds and the last action.
+     * game settings the mod holds and the last action. The config's god mode after a load is the player asking too: it
+     * turns god mode on after any save's load, a checkpoint's among what it keeps on, and not at a new game.
      */
     void CheatsToolsFO4::onGameSessionLoaded()
     {
         std::optional<std::string> ownLoad;
+        bool saveLoaded = false;
         {
             std::scoped_lock lock(_savedMutex);
             ownLoad = std::exchange(_ownLoad, std::nullopt);
+            saveLoaded = std::exchange(_saveLoading, false);
             _savedNames.clear();
         }
         std::vector<std::string> keptOn;
@@ -139,8 +143,14 @@ namespace cheats_tools
         }
         // a run waiting for a save does not run in another game
         showFinished(_actionRegistry.dropPending());
+        const bool godModeAfterLoad = saveLoaded && g_config.godModeAfterLoad;
         if (ownLoad) {
+            if (godModeAfterLoad && !std::ranges::contains(keptOn, areas::player::GOD_MODE)) {
+                keptOn.emplace_back(areas::player::GOD_MODE);
+            }
             turnBackOn(*ownLoad, keptOn);
+        } else if (godModeAfterLoad) {
+            turnOnAfterLoad();
         }
     }
 
@@ -161,6 +171,21 @@ namespace cheats_tools
         auto result = actions::ActionResult::done(names.empty() ? common::formatText("session.load.loaded", name) : common::formatText("session.load.keptOn", name, names));
         logger::info("Load: {}", result.message);
         _toolPanel.showResult(areas::developer::LOAD, std::move(result));
+    }
+
+    /**
+     * After a save the mod did not load, with the config's god mode after a load: turns god mode on as its switch
+     * does, so On now lists it, Reset turns it off and the run puts the mod in use, which keeps a Survival save's hold.
+     */
+    void CheatsToolsFO4::turnOnAfterLoad()
+    {
+        for (const auto& [id, result] : _sessionTracker.turnBackOn({ areas::player::GOD_MODE })) {
+            if (result.isDone()) {
+                logger::info("After a load: {} on", id);
+            } else {
+                logger::warn("After a load: {} not turned on: {}", id, result.message);
+            }
+        }
     }
 
     /**
@@ -240,6 +265,7 @@ namespace cheats_tools
             auto own = areas::developer::takeOwnLoad(loading);
             std::scoped_lock lock(_savedMutex);
             _ownLoad = std::move(own);
+            _saveLoading = true;
             return;
         }
         if (msg.type != F4SE::MessagingInterface::kPostSaveGame || !msg.data) {

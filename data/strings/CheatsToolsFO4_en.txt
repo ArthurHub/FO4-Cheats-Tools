@@ -1720,6 +1720,8 @@ $config.section.player	Player
 $config.specialCapAt11	SPECIAL up to 11
 $config.specialCapAt11.help	Player » Character's SPECIAL go up to 11, as the game's own cap with its bobbleheads and magazines. Off, they go up to 99.
 $config.section.cheats	Cheats
+$config.godModeAfterLoad	God mode after a load
+$config.godModeAfterLoad.help	God mode is turned on after each load of a save, as Player » Cheats' switch turns it on: the panel's On now lists it and Reset turns it off. Not at a new game.
 $config.chemDuration	Chem duration, times
 $config.chemDuration.help	Longer chems: how many times longer a chem lasts while it is on.
 $config.chemDuration.5	×5

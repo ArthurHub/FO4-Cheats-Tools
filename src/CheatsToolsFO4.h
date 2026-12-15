@@ -48,6 +48,7 @@ namespace cheats_tools
     private:
         void showFinished(const std::vector<actions::FinishedRun>& finished);
         void turnBackOn(const std::string& save, const std::vector<std::string>& ids);
+        void turnOnAfterLoad();
         void keepHeldSettings();
 
         // every operation of the mod, which the panel and devbench run; the tracker follows its runs, so it comes after
@@ -79,6 +80,8 @@ namespace cheats_tools
 
         // the checkpoint loading where the load starting is the mod's own (F4SE's pre-load message), until it has loaded
         std::optional<std::string> _ownLoad;
+        // whether the session starting is a save's load (F4SE's pre-load message), not a new game, until it has loaded
+        bool _saveLoading = false;
     };
 
     // The mod's one instance: ModBase::get(), which the F4SE exports call
