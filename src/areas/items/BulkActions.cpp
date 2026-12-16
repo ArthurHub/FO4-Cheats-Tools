@@ -19,6 +19,7 @@ using namespace cheats_tools::actions;
 using namespace cheats_tools::areas::items;
 using cheats_tools::items::ItemIndex;
 using f4cf::common::Await;
+using f4cf::game::addToInventory;
 
 namespace
 {
@@ -106,7 +107,7 @@ namespace
                 ++had;
                 continue;
             }
-            addToPlayer(*at.player, *object, static_cast<std::uint32_t>(count));
+            addToInventory(*at.player, *object, static_cast<std::uint32_t>(count));
             ++added;
         }
         return { added, had };
@@ -157,7 +158,7 @@ namespace
         if (!player || !caps) {
             return ActionResult::refused(common::text("items.notRead"));
         }
-        const auto have = addToPlayer(*player, *caps, static_cast<std::uint32_t>(count));
+        const auto have = addToInventory(*player, *caps, static_cast<std::uint32_t>(count));
         auto result = ActionResult::done(common::pluralText("items.bulk.capsDone", count, count, have));
         result.data = { { "count", count }, { "have", static_cast<int>(have) } };
         return result;
@@ -313,7 +314,7 @@ namespace
                 return ActionResult::refused(common::formatText("items.bulk.ammoNone", itemName(*weapon)));
             }
             const int rounds = (std::min)(roundsOf(*ammo, magazine, magazines), MAX_COUNT);
-            const auto have = addToPlayer(*player, *ammo, static_cast<std::uint32_t>(rounds));
+            const auto have = addToInventory(*player, *ammo, static_cast<std::uint32_t>(rounds));
             const auto ammoName = itemName(*ammo);
             logger::info("Items: added {} x {} ({:08X}) for the held weapon", rounds, ammoName, ammo->GetFormID());
             auto result = ActionResult::done(common::formatText("items.bulk.ammoHeldDone", rounds, ammoName, have));
@@ -329,7 +330,7 @@ namespace
             return ActionResult::refused(common::text("items.bulk.ammoNoWeapons"));
         }
         for (const auto& [kind, magazine] : ammo) {
-            addToPlayer(*player, *kind, static_cast<std::uint32_t>((std::min)(roundsOf(*kind, magazine, magazines), MAX_COUNT)));
+            addToInventory(*player, *kind, static_cast<std::uint32_t>((std::min)(roundsOf(*kind, magazine, magazines), MAX_COUNT)));
         }
         logger::info("Items: added {} magazines of {} ammo for {} weapons", magazines, ammo.size(), carried);
         auto result = ActionResult::done(common::formatText("items.bulk.ammoCarriedDone",

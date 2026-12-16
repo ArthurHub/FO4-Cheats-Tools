@@ -8,10 +8,10 @@
 #include <vector>
 
 #include "areas/developer/SessionActions.h"
-#include "areas/items/Inventory.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
+#include "core/game/Inventory.h"
 #include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
@@ -380,7 +380,7 @@ namespace
         }
         for (const auto formId : used) {
             if (const auto item = RE::TESForm::GetFormByID<RE::TESBoundObject>(formId)) {
-                cheats_tools::areas::items::addToPlayer(player, *item, 1);
+                f4cf::game::addToInventory(player, *item, 1);
                 ++g_itemsGiven;
             }
         }

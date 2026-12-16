@@ -19,7 +19,9 @@
 #include "areas/developer/SessionActions.h"
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/Equipping.h"
 #include "core/game/Forms.h"
+#include "core/game/Inventory.h"
 #include "core/game/PlayerNodes.h"
 #include "game/EntryPointHook.h"
 #include "game/GameSettings.h"
@@ -128,8 +130,7 @@ namespace
      */
     struct Redraw
     {
-        cheats_tools::areas::items::Reequipped weapon;
-        cheats_tools::areas::items::DrawAsk ask;
+        f4cf::game::WeaponRedraw weapon;
         std::chrono::steady_clock::time_point until;
     };
 
@@ -491,8 +492,12 @@ namespace
                 rereadPerkEntries(*p);
             }
             if (const auto p = getLoadedPlayer(); p && cheat.atEquip) {
-                if (auto weapon = cheats_tools::areas::items::reequipHeldWeapon(*p); weapon && weapon->drawn) {
-                    g_redraw = Redraw{ .weapon = std::move(*weapon), .until = std::chrono::steady_clock::now() + REDRAW_TIMEOUT };
+                const bool drawn = p->GetWeaponMagicDrawn();
+                if (const auto weapon = f4cf::game::reequipHeldWeapon(*p)) {
+                    logger::info("Items: {} equipped again", cheats_tools::areas::items::itemName(*weapon));
+                    if (drawn) {
+                        g_redraw = Redraw{ .until = std::chrono::steady_clock::now() + REDRAW_TIMEOUT };
+                    }
                 }
             }
             logger::info("Player: {} {}", id, on ? "on" : "off");
@@ -787,7 +792,7 @@ namespace
             const auto have = player.GetInventoryObjectCount(weapon.ammo);
             const auto held = g_refills.ammoHeld.try_emplace(weapon.ammo, (std::max)(have, static_cast<std::uint32_t>(weapon.magazine))).first->second;
             if (have < held) {
-                const auto after = cheats_tools::areas::items::addToPlayer(player, *weapon.ammo, held - have);
+                const auto after = f4cf::game::addToInventory(player, *weapon.ammo, held - have);
                 logger::debug("Player: infinite ammo added {} of {:08X}: {} -> {}", held - have, weapon.ammo->GetFormID(), have, after);
             }
         }
@@ -1086,7 +1091,7 @@ namespace cheats_tools::areas::player
         }
         const auto p = getLoadedPlayer();
         if (p && g_redraw) {
-            if (cheats_tools::areas::items::drawnAgain(g_redraw->weapon.drawn, g_redraw->weapon.name, g_redraw->ask) || std::chrono::steady_clock::now() > g_redraw->until) {
+            if (g_redraw->weapon.poll() || std::chrono::steady_clock::now() > g_redraw->until) {
                 g_redraw.reset();
             }
         }

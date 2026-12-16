@@ -102,21 +102,6 @@ namespace
     }
 
     /**
-     * Takes every stack out of a reference's inventory, as Remove every item takes the player's (RemoveItem by its
-     * place in its item's chain), the last stacks first so the places of those left stay.
-     */
-    void emptyInventory(RE::TESObjectREFR& reference)
-    {
-        const auto stacks = f4cf::game::getInventoryStacks(reference);
-        for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
-            RE::TESObjectREFR::RemoveItemData data(it->object, static_cast<std::int32_t>(it->count));
-            data.stackData.push_back(it->index);
-            data.reason = RE::ITEM_REMOVE_REASON::kNone;
-            reference.RemoveItem(data);
-        }
-    }
-
-    /**
      * The power armor frames standing in the player's cell, each as a world offset from the player: the references of
      * furniture with the frame keyword, enabled (the frame the player is in is disabled), read under the cell's lock. A
      * frame of a neighboring exterior cell is not seen.
@@ -178,7 +163,7 @@ namespace
             return ActionResult::failed(common::formatText("items.placePowerArmor.failed", name));
         }
         frame->Disable();
-        emptyInventory(*frame.get());
+        f4cf::game::emptyInventory(*frame.get());
         const auto& sets = *cheats_tools::areas::items::powerArmorSets(Await::Yes);
         for (std::size_t slot = 0; slot < POWER_ARMOR_SLOTS; ++slot) {
             const auto& piece = sets.pieces()[*set->setPiece(static_cast<PowerArmorSlot>(slot))];

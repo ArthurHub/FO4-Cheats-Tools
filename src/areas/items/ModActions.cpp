@@ -12,16 +12,20 @@
 #include "ModScan.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Equipping.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/Inventory.h"
+#include "core/game/ObjectMods.h"
 #include "core/game/PlayerNodes.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
 using cheats_tools::areas::items::ModStack;
 using f4cf::common::Await;
+using f4cf::game::InventoryStack;
 using f4cf::game::isLiveMod;
+using f4cf::game::WeaponRedraw;
 
 namespace
 {
@@ -126,6 +130,16 @@ namespace
     }
 
     /**
+     * The player's stack of an item at a place as the framework's changes take it, none where there is none now.
+     */
+    std::optional<InventoryStack> stackAt(RE::PlayerCharacter& player, const RE::TESBoundObject& object, const std::uint32_t place)
+    {
+        const auto stacks = f4cf::game::getInventoryStacks(player, object);
+        const auto stack = std::ranges::find(stacks, place, &InventoryStack::index);
+        return stack != stacks.end() ? std::optional(*stack) : std::nullopt;
+    }
+
+    /**
      * The item's form ID a run's `item` names, 0 for none given; none where its plugin or record is not in the game.
      */
     std::optional<std::uint32_t> itemFormOf(const Params& params)
@@ -170,7 +184,6 @@ namespace
         std::string name;
         std::uint32_t mod = 0;
         std::string modName;
-        bool drawn = false;
     };
 
     /**
@@ -193,86 +206,6 @@ namespace
     }
 
     /**
-     * Moves the dead mods of a stack's instance to the end of its list, the live ones keeping their order, in place under
-     * the inventory's lock: the same entries in the same buffer, each dead one still there. The engine's
-     * BGSObjectInstanceExtra::RemoveMod (1136607), which AddMod and RemoveInvalidMods call too, counts only the live mods
-     * before the one it removes and removes by that place in the whole list, so a dead one before it would make it take
-     * off the wrong one. Answers how many it moved past a live one.
-     */
-    std::size_t moveDeadModsLast(RE::PlayerCharacter& player, const RE::TESBoundObject& object, const std::uint32_t stackIndex)
-    {
-        if (!player.inventoryList) {
-            return 0;
-        }
-        const RE::BSAutoWriteLock lock{ player.inventoryList->rwLock };
-        for (auto& item : player.inventoryList->data) {
-            if (item.object != &object) {
-                continue;
-            }
-            std::uint32_t index = 0;
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
-                if (index != stackIndex) {
-                    continue;
-                }
-                const auto extra = stack->extra.get();
-                const auto instance = extra ? extra->GetByType<RE::BGSObjectInstanceExtra>() : nullptr;
-                if (!instance || !instance->values) {
-                    return 0;
-                }
-                const auto mods = instance->GetIndexData();
-                const auto firstDead = std::ranges::find_if_not(mods, isLiveMod);
-                const auto live = std::ranges::count_if(firstDead, mods.end(), isLiveMod);
-                std::ranges::stable_partition(mods, isLiveMod);
-                return static_cast<std::size_t>(live);
-            }
-        }
-        return 0;
-    }
-
-    /**
-     * Attaches or removes a mod on one stack of an item the player carries, as the game's own
-     * GameScript::ModifyInventoryItemMod does (the Papyrus natives' backend, the VR address library's 608383, read in
-     * the VR binary) without its refusal of an item the player carries more than one of: the game's
-     * BGSInventoryItem::ModifyModDataFunctor (its vtable 1045422; slot 0 to attach, 0xFF to remove) written to the stack
-     * at its place (CheckStackIDFunctor) through BGSInventoryList::FindAndWriteStackDataForItem (1354005), split off a
-     * stack of more than one, taking the equipped state with it (the write refuses that on a stack it does not split, so
-     * a single one keeps it as the game's own does); then an equipped stack unequipped and equipped again, as
-     * PostModifyInventoryItemMod (1153963) does, so the game builds it anew. An equip-locked stack is left as written.
-     * A stack with dead mods has them moved to the end of its list first (moveDeadModsLast). Answers whether the game
-     * wrote it, as far as the write tells: a removal from a stack with dead mods counts as written.
-     */
-    bool writeStackMod(RE::PlayerCharacter& player, RE::TESBoundObject& object, const ModStack& stack, RE::BGSMod::Attachment::Mod& mod, const bool attach)
-    {
-        if (stack.deadMods > 0) {
-            if (const auto moved = moveDeadModsLast(player, object, stack.stack); moved > 0) {
-                logger::info("Mods: moved {} dead mods of {} ({:08X}, stack {}) to the end of its list, past {} live ones",
-                    stack.deadMods,
-                    stack.name,
-                    object.formID,
-                    stack.stack,
-                    moved);
-            }
-        }
-        bool success = true;
-        RE::BGSInventoryItem::CheckStackIDFunctor compare(stack.stack);
-        RE::BGSInventoryItem::ModifyModDataFunctor write(&mod, attach ? 0 : static_cast<std::int8_t>(-1), attach, &success);
-        write.transferEquippedToSplitStack = stack.equipped && stack.count > 1;
-        player.FindAndWriteStackDataForInventoryItem(&object, compare, write);
-        // a removal's success is the count of live mods before above the count of every mod after, which dead mods,
-        // counted after only, make false: its run reads the stack back instead
-        const bool written = success || (!attach && stack.deadMods > 0);
-        if (!written || !stack.equipped) {
-            return written;
-        }
-        if (write.equipLocked) {
-            logger::warn("Mods: {:08X} is equip-locked, so it is not equipped again", object.formID);
-            return true;
-        }
-        cheats_tools::areas::items::equipAgain(player, object);
-        return true;
-    }
-
-    /**
      * The stack a result tells of, its name, place and whether it is equipped.
      */
     void addStackData(ActionResult& result, const ModStack& stack)
@@ -283,11 +216,11 @@ namespace
     }
 
     /**
-     * Attaches a mod of the index to a stack of an item the player carries, as the workbench does (writeStackMod). With
-     * no item, the held weapon, else the first worn piece the mod fits. Refused for a mod that does not fit, or that the
-     * item has already. Pending until a stack of the item has the mod and is equipped again where the one picked was, a
-     * held weapon drawn again where it was (drawnAgain), the result naming the item anew where the game renamed it; one
-     * the game did not equip again fails, saying so, and one it did not draw again is done, saying to press the trigger.
+     * Attaches a mod of the index to a stack of an item the player carries, as the workbench does. With no item, the held
+     * weapon, else the first worn piece the mod fits. Refused for a mod that does not fit, or that the item has already.
+     * Pending until a stack of the item has the mod and is equipped again where the one picked was, a held weapon drawn
+     * again where it was (WeaponRedraw), the result naming the item anew where the game renamed it; one the game did not
+     * equip again fails, saying so, and one it did not draw again is done, saying to press the trigger.
      */
     ActionResult attachMod(const Params& params)
     {
@@ -340,7 +273,8 @@ namespace
             return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", target->formId)));
         }
         const bool drawn = target->held() && player->GetWeaponMagicDrawn();
-        if (!writeStackMod(*player, *item, *target, *mod, true)) {
+        const auto stack = stackAt(*player, *item, target->stack);
+        if (!stack || !f4cf::game::attachMod(*player, *stack, *mod)) {
             return ActionResult::failed(common::formatText("items.attachMod.notWritten", name, target->name));
         }
         logger::info("Mods: attaching {} ({:08X}) to {} ({:08X}, stack {}{})",
@@ -351,17 +285,17 @@ namespace
             target->stack,
             target->equipped ? ", equipped" : "");
 
-        const Acted acted{ .formId = target->formId, .equipped = target->equipped, .name = target->name, .mod = entry.formId, .modName = name, .drawn = drawn };
+        const Acted acted{ .formId = target->formId, .equipped = target->equipped, .name = target->name, .mod = entry.formId, .modName = name };
         const auto before = stacksWithMod(stacks, target->formId, entry.formId);
-        const auto ask = std::make_shared<cheats_tools::areas::items::DrawAsk>();
+        const auto redraw = drawn ? std::make_shared<WeaponRedraw>() : nullptr;
         return ActionResult::pendingUntil(
             common::formatText("items.attachMod.attaching", name, target->name),
-            [acted, before, ask]() -> std::optional<ActionResult> {
+            [acted, before, redraw]() -> std::optional<ActionResult> {
                 const auto now = stacksNow();
                 const auto modded = std::ranges::find_if(now, [&](const ModStack& stack) {
                     return stack.formId == acted.formId && contains(stack.target.attached, acted.mod) && stack.equipped == acted.equipped;
                 });
-                if (stacksWithMod(now, acted.formId, acted.mod) <= before || modded == now.end() || !cheats_tools::areas::items::drawnAgain(acted.drawn, acted.name, *ask)) {
+                if (stacksWithMod(now, acted.formId, acted.mod) <= before || modded == now.end() || (redraw && !redraw->poll())) {
                     return std::nullopt;
                 }
                 auto result = modded->name != acted.name ? ActionResult::done(common::formatText("items.attachMod.renamed", acted.modName, modded->name))
@@ -412,10 +346,9 @@ namespace
     }
 
     /**
-     * Takes the legendary effect off a stack of an item the player carries, as the workbench does (writeStackMod). With
-     * no item, the held weapon, else the first worn piece with one. Refused for an item with none. Pending until the
-     * stack has none and is equipped again where it was, a held weapon drawn again where it was, its new name in the
-     * result.
+     * Takes the legendary effect off a stack of an item the player carries, as the workbench does. With no item, the held
+     * weapon, else the first worn piece with one. Refused for an item with none. Pending until the stack has none and is
+     * equipped again where it was, a held weapon drawn again where it was, its new name in the result.
      */
     ActionResult removeLegendary(const Params& params)
     {
@@ -455,19 +388,20 @@ namespace
         }
         const auto name = modName(*index, target->legendary);
         const bool drawn = target->held() && player->GetWeaponMagicDrawn();
-        if (!writeStackMod(*player, *item, *target, *mod, false)) {
+        const auto stack = stackAt(*player, *item, target->stack);
+        if (!stack || !f4cf::game::removeMod(*player, *stack, *mod)) {
             return ActionResult::failed(common::formatText("items.removeLegendary.notWritten", name, target->name));
         }
         logger::info("Mods: removing {} ({:08X}) from {} ({:08X}, stack {})", name, target->legendary, target->name, target->formId, target->stack);
 
-        const Acted acted{ .formId = target->formId, .equipped = target->equipped, .name = target->name, .mod = target->legendary, .modName = name, .drawn = drawn };
+        const Acted acted{ .formId = target->formId, .equipped = target->equipped, .name = target->name, .mod = target->legendary, .modName = name };
         const auto before = std::ranges::count_if(stacks, [&](const ModStack& stack) {
             return stack.formId == acted.formId && stack.legendary == acted.mod;
         });
-        const auto ask = std::make_shared<cheats_tools::areas::items::DrawAsk>();
+        const auto redraw = drawn ? std::make_shared<WeaponRedraw>() : nullptr;
         return ActionResult::pendingUntil(
             common::formatText("items.removeLegendary.removing", name, target->name),
-            [acted, before, ask]() -> std::optional<ActionResult> {
+            [acted, before, redraw]() -> std::optional<ActionResult> {
                 const auto now = stacksNow();
                 const auto left = std::ranges::count_if(now, [&](const ModStack& stack) {
                     return stack.formId == acted.formId && stack.legendary == acted.mod;
@@ -475,7 +409,7 @@ namespace
                 const auto cleared = std::ranges::find_if(now, [&](const ModStack& stack) {
                     return stack.formId == acted.formId && stack.legendary == 0 && stack.equipped == acted.equipped;
                 });
-                if (left >= before || cleared == now.end() || !cheats_tools::areas::items::drawnAgain(acted.drawn, acted.name, *ask)) {
+                if (left >= before || cleared == now.end() || (redraw && !redraw->poll())) {
                     return std::nullopt;
                 }
                 auto result = ActionResult::done(common::formatText("items.removeLegendary.done", acted.modName, cleared->name));
@@ -501,11 +435,9 @@ namespace
     }
 
     /**
-     * Equips a weapon or an armor the player carries, in place of what is held or worn in its slots, through
-     * ActorEquipManager::EquipObject with RobCo PALM's arguments on VR (the VR address library's 988029) and the
-     * stack's instance data. With -1, the first stack of the item not equipped. Refused with no item, for a stack
-     * equipped already and for a power armor piece, which goes on a frame. Pending until a stack of the item named as the
-     * one picked is equipped.
+     * Equips a weapon or an armor the player carries, in place of what is held or worn in its slots. With -1, the first
+     * stack of the item not equipped. Refused with no item, for a stack equipped already and for a power armor piece,
+     * which goes on a frame. Pending until a stack of the item named as the one picked is equipped.
      */
     ActionResult equip(const Params& params)
     {
@@ -540,17 +472,11 @@ namespace
         }
 
         const auto object = RE::TESForm::GetFormByID<RE::TESBoundObject>(target->formId);
-        const auto manager = RE::ActorEquipManager::GetSingleton();
-        if (!object || !manager) {
+        const auto stack = object ? stackAt(*player, *object, target->stack) : std::nullopt;
+        if (!stack) {
             return ActionResult::failed(common::text("items.mods.callFailed"));
         }
-        const auto objectStacks = f4cf::game::getInventoryStacks(*player, *object);
-        const auto stack = std::ranges::find(objectStacks, target->stack, &f4cf::game::InventoryStack::index);
-        if (stack == objectStacks.end()) {
-            return ActionResult::failed(common::text("items.mods.callFailed"));
-        }
-        const RE::BGSObjectInstance instance(object, stack->getInstanceData().get());
-        if (!manager->EquipObject(player, instance, target->stack, 1, nullptr, false, false, true, true, false)) {
+        if (!f4cf::game::equipStack(*player, *stack)) {
             return ActionResult::failed(common::formatText("items.equip.refusedByGame", target->name));
         }
         logger::info("Mods: equipping {} ({:08X}, stack {})", target->name, target->formId, target->stack);
@@ -661,19 +587,6 @@ namespace
         }
         return found;
     }
-
-    /**
-     * Gives one stack of an item the player carries a custom name, as the workbench's rename does: the game's
-     * BGSInventoryItem::WriteTextExtra (its vtable, the VR address library's 1392075) written to the stack at its place
-     * through BGSInventoryList::FindAndWriteStackDataForItem, which splits it off a stack of more than one. The equipped
-     * state stays with the stack it was on.
-     */
-    void writeStackName(RE::PlayerCharacter& player, RE::TESBoundObject& object, const ModStack& stack, const std::string& name)
-    {
-        RE::BGSInventoryItem::CheckStackIDFunctor compare(stack.stack);
-        RE::BGSInventoryItem::WriteTextExtra write(name.c_str());
-        player.FindAndWriteStackDataForInventoryItem(&object, compare, write);
-    }
 }
 
 namespace cheats_tools::areas::items
@@ -720,14 +633,14 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * Adds copies of an item to the player one at a time, each given mods of the index in order as Attach gives one
-     * (writeStackMod), then the custom name given where it is not empty (writeStackName), the first copy with its
-     * weapon's ammo where asked. A copy is found by its build (its set of mods and its name), as the add merges it into
-     * a stack alike and a write splits it off one: the build that grew after the add, then after each write. A mod is
-     * skipped and counted where it is not in the load order (no place), does not fit the copy as built so far (KitMod),
-     * or is not seen written; one its build has already is left. A name is skipped and counted where the copy is no
-     * weapon or armor, which are the stacks read, or it is not seen written. The copy is written as not equipped, so a
-     * split leaves the equipped state where it was.
+     * Adds copies of an item to the player one at a time, each given mods of the index in order as Attach gives one, then
+     * the custom name given where it is not empty, the first copy with its weapon's ammo where asked. A copy is found by
+     * its build (its set of mods and its name), as the add merges it into a stack alike and a write splits it off one: the
+     * build that grew after the add, then after each write. A mod is skipped and counted where it is not in the load order
+     * (no place), does not fit the copy as built so far (KitMod), or is not seen written; one its build has already is
+     * left. A name is skipped and counted where the copy is no weapon or armor, which are the stacks read, or it is not
+     * seen written. A mod goes on a spare copy (StackCopy::Spare): what is held stays held, but a copy
+     * split off an equipped stack reads as equipped too, as the engine copies the flags.
      */
     KitCopies addKitCopies(RE::PlayerCharacter& player, RE::TESBoundObject& object, const int count, const std::vector<std::optional<std::size_t>>& mods, const std::string& name,
         const bool withAmmo)
@@ -739,7 +652,7 @@ namespace cheats_tools::areas::items
             if (copy == 0 && withAmmo) {
                 addItem(player, object, 1);
             } else {
-                addToPlayer(player, object, 1);
+                f4cf::game::addToInventory(player, object, 1);
             }
             ++made.copies;
             auto build = grownBuild(before, buildsOf(readStacks(player), object.formID), 0);
@@ -755,11 +668,10 @@ namespace cheats_tools::areas::items
                     ++made.modsSkipped;
                     continue;
                 }
-                auto unequipped = *stack;
-                unequipped.equipped = false;
                 const auto builds = buildsOf(stacks, object.formID);
-                const auto grown =
-                    writeStackMod(player, object, unequipped, *mod, true) ? grownBuild(builds, buildsOf(readStacks(player), object.formID), mod->formID) : std::nullopt;
+                const auto given = stackAt(player, object, stack->stack);
+                const bool written = given && f4cf::game::attachMod(player, *given, *mod, f4cf::game::StackCopy::Spare);
+                const auto grown = written ? grownBuild(builds, buildsOf(readStacks(player), object.formID), mod->formID) : std::nullopt;
                 if (!grown) {
                     logger::warn("Mods: kit copy {} of {:08X} did not take mod {:08X}", copy + 1, object.formID, mod->formID);
                     ++made.modsSkipped;
@@ -780,7 +692,9 @@ namespace cheats_tools::areas::items
                 continue;
             }
             const auto builds = buildsOf(stacks, object.formID);
-            writeStackName(player, object, *stack, name);
+            if (const auto named = stackAt(player, object, stack->stack)) {
+                f4cf::game::renameStack(player, *named, name);
+            }
             if (!grownBuild(builds, buildsOf(readStacks(player), object.formID), 0, name)) {
                 logger::warn("Mods: kit copy {} of {:08X} did not take the name '{}'", copy + 1, object.formID, name);
                 ++made.namesSkipped;

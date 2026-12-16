@@ -86,9 +86,8 @@ namespace
 
     /**
      * Remove every item: destroys each stack of the player's inventory that the keep rule does not keep, worn ones and
-     * caps too, one stack at a time with TESObjectREFR::RemoveItem (virtual 0x6D) and the stack's place in its item's
-     * chain, from each item's last stack to its first so the places still to remove hold. Then reads the inventory again:
-     * a stack the rule removes that is still there fails the result.
+     * caps too, one stack at a time from the last to the first, so the places still to remove hold. Then reads the
+     * inventory again: a stack the rule removes that is still there fails the result.
      */
     ActionResult removeAll(const Params&)
     {
@@ -107,10 +106,7 @@ namespace
                 kept[std::to_underlying(it->keep)] += stack.count;
                 continue;
             }
-            RE::TESObjectREFR::RemoveItemData data(stack.object, static_cast<std::int32_t>(stack.count));
-            data.stackData.push_back(stack.index);
-            data.reason = RE::ITEM_REMOVE_REASON::kNone;
-            player->RemoveItem(data);
+            f4cf::game::removeStack(*player, stack);
             ++removedStacks;
             removedItems += stack.count;
         }

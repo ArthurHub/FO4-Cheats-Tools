@@ -1,7 +1,7 @@
 #include "PowerArmorCheats.h"
 
-#include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/Equipping.h"
 #include "core/game/Inventory.h"
 #include "core/game/PlayerNodes.h"
 #include "items/PowerArmorSets.h"
@@ -173,7 +173,7 @@ namespace
     }
 
     /**
-     * The mended broken pieces equipped again, with the arguments the item views' equip again uses.
+     * The mended broken pieces equipped again, with the arguments the framework's reequipItem uses.
      */
     void equipMended(RE::PlayerCharacter& player, const std::vector<BrokenPiece>& mended)
     {
@@ -220,7 +220,7 @@ namespace
                     std::array<bool, cheats_tools::items::POWER_ARMOR_SLOTS> itemsRepaired{};
                     for (std::size_t slot = 0; slot < repairedItems.size(); ++slot) {
                         if (repairedItems[slot]) {
-                            cheats_tools::areas::items::equipAgain(*player, *repairedItems[slot]);
+                            f4cf::game::reequipItem(*player, *repairedItems[slot]);
                             itemsRepaired[slot] = true;
                         }
                     }
