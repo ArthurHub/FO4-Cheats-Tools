@@ -7,15 +7,17 @@
 #include <span>
 #include <vector>
 
-#include "areas/developer/SessionActions.h"
-#include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
+#include "core/game/HeldGlobals.h"
 #include "core/game/Inventory.h"
 #include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::HeldGlobals;
+using f4cf::game::isSurvivalMode;
+using f4cf::game::SaveHolds;
 
 namespace
 {
@@ -66,95 +68,6 @@ namespace
     constexpr float FATIGUE_RESTORE = 1000.0f;
 
     /**
-     * A global a cheat holds now, and its value from before.
-     */
-    struct HeldGlobal
-    {
-        RE::TESGlobal* global;
-        float held;
-        float original;
-    };
-
-    /**
-     * The globals one cheat changes, as the steps of its hold: set while the cheat's change is made, each one's value
-     * from before kept until it is put back.
-     */
-    class CheatGlobals
-    {
-    public:
-        explicit CheatGlobals(std::span<const CheatGlobal> globals)
-            : _globals(globals)
-        {}
-
-        /**
-         * Sets the globals to the cheat's values, keeping each one's value from before.
-         */
-        void set()
-        {
-            if (_held.empty()) {
-                for (const auto& [formId, value] : _globals) {
-                    if (const auto global = RE::TESForm::GetFormByID<RE::TESGlobal>(formId)) {
-                        _held.push_back({ .global = global, .held = value, .original = global->value });
-                    }
-                }
-            }
-            for (const auto& held : _held) {
-                held.global->value = held.held;
-            }
-        }
-
-        /**
-         * Puts each global back to its value from before and forgets them, as the cheat goes off or a save starts.
-         */
-        void putBack()
-        {
-            for (const auto& held : _held) {
-                held.global->value = held.original;
-            }
-            _held.clear();
-        }
-
-        /**
-         * After a load: a global still at the value the cheat held it at is put back, as one the load gave no value of
-         * its own keeps the one in memory; then forgotten.
-         */
-        void putBackAfterLoad()
-        {
-            for (const auto& held : _held) {
-                if (common::fEqual(held.global->value, held.held)) {
-                    held.global->value = held.original;
-                }
-            }
-            _held.clear();
-        }
-
-        /**
-         * For devbench: each global's form ID, editor ID and value now, with its value from before while set.
-         */
-        [[nodiscard]] json read() const
-        {
-            json globals = json::array();
-            for (const auto& [formId, value] : _globals) {
-                const auto global = RE::TESForm::GetFormByID<RE::TESGlobal>(formId);
-                json entry{ { "formId", std::format("{:08X}", formId) },
-                    { "name", global ? global->formEditorID.c_str() : "" },
-                    { "value", global ? json(global->value) : json() } };
-                for (const auto& held : _held) {
-                    if (held.global == global) {
-                        entry["original"] = held.original;
-                    }
-                }
-                globals.push_back(entry);
-            }
-            return globals;
-        }
-
-    private:
-        std::span<const CheatGlobal> _globals;
-        std::vector<HeldGlobal> _held;
-    };
-
-    /**
      * What the last terminal Instant terminals unlocked: its name and form ID.
      */
     struct UnlockedTerminal
@@ -163,11 +76,12 @@ namespace
         std::uint32_t formId = 0;
     };
 
-    CheatHolds* g_holds = nullptr;
+    SaveHolds* g_holds = nullptr;
     bool g_infiniteItems = false;
     bool g_instantTerminals = false;
-    CheatGlobals g_legendaryGlobals{ LEGENDARY_GLOBALS };
-    CheatGlobals g_survivalNeedsGlobals{ SURVIVAL_NEEDS_GLOBALS };
+    // what each cheat's hold changed, made as the cheat turns on
+    HeldGlobals g_legendaryGlobals;
+    HeldGlobals g_survivalNeedsGlobals;
     int g_itemsGiven = 0;
     std::optional<UnlockedTerminal> g_lastTerminal;
 
@@ -314,33 +228,43 @@ namespace
     }
 
     /**
-     * The steps of a hold on a cheat's globals: set, put back, and after a load put back only where still as set.
+     * A cheat's globals, to hold at its values.
      */
-    HoldSteps stepsOf(CheatGlobals& globals)
+    HeldGlobals heldGlobals(const std::span<const CheatGlobal> globals)
     {
-        return { .apply =
-                     [&globals] {
-                         globals.set();
-                         return true;
-                     },
-            .putBack =
-                [&globals] {
-                    globals.putBack();
-                },
-            .afterLoad =
-                [&globals] {
-                    globals.putBackAfterLoad();
-                } };
+        std::vector<f4cf::game::GlobalValue> values;
+        for (const auto& [formId, value] : globals) {
+            values.push_back({ .global = RE::TESForm::GetFormByID<RE::TESGlobal>(formId), .value = value });
+        }
+        return HeldGlobals(std::move(values));
+    }
+
+    /**
+     * For devbench: each of a cheat's globals, its form ID, editor ID and value now, with its value from before while held.
+     */
+    json readGlobals(const std::span<const CheatGlobal> cheatGlobals, const HeldGlobals& held)
+    {
+        json globals = json::array();
+        for (const auto& [formId, value] : cheatGlobals) {
+            const auto global = RE::TESForm::GetFormByID<RE::TESGlobal>(formId);
+            json entry{ { "formId", std::format("{:08X}", formId) }, { "name", global ? global->formEditorID.c_str() : "" }, { "value", global ? json(global->value) : json() } };
+            if (const auto original = global ? held.getOriginal(*global) : std::nullopt) {
+                entry["original"] = *original;
+            }
+            globals.push_back(entry);
+        }
+        return globals;
     }
 
     /**
      * A cheat that is on while its hold on some globals is, with what turning it on does besides.
      */
-    Action globalsCheat(const char* id, CheatGlobals& globals, std::function<void()> onTurnedOn = {})
+    Action globalsCheat(const char* id, const std::span<const CheatGlobal> globals, HeldGlobals& held, std::function<void()> onTurnedOn = {})
     {
-        auto turn = [=, &globals](const bool on) {
+        auto turn = [=, &held](const bool on) {
             if (on) {
-                g_holds->hold(id, stepsOf(globals));
+                held = heldGlobals(globals);
+                g_holds->hold(id, held.steps());
                 if (onTurnedOn) {
                     onTurnedOn();
                 }
@@ -396,7 +320,7 @@ namespace cheats_tools::areas::player
      * save, where the game has no needs (turning it off always runs), and cures the needs the player has as it turns on. Always legendary drops and No survival needs hold their globals in `holds`, so no
      * save keeps them.
      */
-    void registerGameplayCheats(ActionRegistry& registry, CheatHolds& holds)
+    void registerGameplayCheats(ActionRegistry& registry, SaveHolds& holds)
     {
         g_holds = &holds;
         registry.add(flagCheat(INFINITE_ITEMS, &g_infiniteItems, [](const bool on) {
@@ -404,27 +328,27 @@ namespace cheats_tools::areas::player
                 registerEquipSink();
             }
         }));
-        registry.add(globalsCheat(ALWAYS_LEGENDARY, g_legendaryGlobals));
+        registry.add(globalsCheat(ALWAYS_LEGENDARY, LEGENDARY_GLOBALS, g_legendaryGlobals));
         registry.add(flagCheat(INSTANT_TERMINALS, &g_instantTerminals, [](const bool on) {
             if (on) {
                 registerActivateSink();
             }
         }));
 
-        auto noNeeds = globalsCheat(NO_SURVIVAL_NEEDS, g_survivalNeedsGlobals, [] {
+        auto noNeeds = globalsCheat(NO_SURVIVAL_NEEDS, SURVIVAL_NEEDS_GLOBALS, g_survivalNeedsGlobals, [] {
             if (const auto player = getLoadedPlayer()) {
                 cureSurvivalNeeds(*player);
             }
         });
         const auto run = noNeeds.run;
         noNeeds.run = [run](const Params& params) {
-            if (params.getBool("on") && !developer::isSurvival()) {
+            if (params.getBool("on") && !isSurvivalMode()) {
                 return ActionResult::refused(common::text("player.noSurvivalNeeds.notSurvival"));
             }
             return run(params);
         };
         noNeeds.check = [](const Params&) {
-            return g_holds->isOn(NO_SURVIVAL_NEEDS) || !getLoadedPlayer() || developer::isSurvival() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
+            return g_holds->isOn(NO_SURVIVAL_NEEDS) || !getLoadedPlayer() || isSurvivalMode() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
         };
         registry.add(std::move(noNeeds));
     }
@@ -474,8 +398,8 @@ namespace cheats_tools::areas::player
             terminal = { { "name", g_lastTerminal->name }, { "formId", std::format("{:08X}", g_lastTerminal->formId) } };
         }
         return { { "itemsGiven", g_itemsGiven },
-            { "legendaryGlobals", g_legendaryGlobals.read() },
-            { "survivalNeedsGlobals", g_survivalNeedsGlobals.read() },
+            { "legendaryGlobals", readGlobals(LEGENDARY_GLOBALS, g_legendaryGlobals) },
+            { "survivalNeedsGlobals", readGlobals(SURVIVAL_NEEDS_GLOBALS, g_survivalNeedsGlobals) },
             { "lastTerminal", terminal } };
     }
 }

@@ -10,10 +10,9 @@
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
 #include "core/game/PlayerNodes.h"
+#include "core/game/SaveNames.h"
 #include "core/perf/Perf.h"
-#include "game/GameSettings.h"
 #include "game/ShippedLists.h"
-#include "session/Checkpoints.h"
 #include "strings/ModTexts.h"
 #include "ui/Pages.h"
 
@@ -33,12 +32,10 @@ namespace cheats_tools
     }
 
     /**
-     * F4SE load, before the game's data loads: the held settings' way into the game, the actions and the panel's areas,
-     * and the mod's devbench tool.
+     * F4SE load, before the game's data loads: the actions and the panel's areas, and the mod's devbench tool.
      */
     void CheatsToolsFO4::onModLoaded(const F4SE::LoadInterface*)
     {
-        _sessionTracker.settings().setAccess(game::settingAccess());
         _modules = areas::makeModules({ .registry = _actionRegistry, .tracker = _sessionTracker, .panel = _toolPanel });
         ui::setFavoriteStars(&_favoriteStars);
         _toolPanel.setAreas(areas::panelAreas(_modules));
@@ -127,10 +124,9 @@ namespace cheats_tools
         std::optional<std::string> ownLoad;
         bool saveLoaded = false;
         {
-            std::scoped_lock lock(_savedMutex);
+            std::scoped_lock lock(_loadMutex);
             ownLoad = std::exchange(_ownLoad, std::nullopt);
             saveLoaded = std::exchange(_saveLoading, false);
-            _savedNames.clear();
         }
         std::vector<std::string> keptOn;
         if (ownLoad) {
@@ -169,7 +165,7 @@ namespace cheats_tools
                 names += (names.empty() ? "" : ", ") + ui::actionName(id);
             }
         }
-        const auto name = session::checkpointName(save);
+        const auto name = f4cf::game::saveNameOf(save);
         auto result = actions::ActionResult::done(names.empty() ? common::formatText("session.load.loaded", name) : common::formatText("session.load.keptOn", name, names));
         logger::info("Load: {}", result.message);
         _toolPanel.showResult(areas::developer::LOAD, std::move(result));
@@ -191,25 +187,20 @@ namespace cheats_tools
     }
 
     /**
-     * Every frame, from the game's main loop: the saves the game wrote end the run waiting for one of them, and the
-     * cheats' holds make again the changes they took back for them; a run that waited too long fails, before the player
-     * is checked, as a save can come while the player is not loaded. The areas' frame work, the holds and the held
-     * settings wait until the mod is in use in the session; before, only what opens the panel runs, and what the config
-     * or devbench asks for without it.
+     * In the frame after a save the game wrote, before onFrameUpdate: the run waiting for it ends.
+     */
+    void CheatsToolsFO4::onGameSaved(const std::string_view saveName)
+    {
+        showFinished(_actionRegistry.onGameSaved(saveName));
+    }
+
+    /**
+     * Every frame, from the game's main loop: a run that waited too long fails, before the player is checked, as a save
+     * can come while the player is not loaded. The areas' frame work waits until the mod is in use in the session;
+     * before, only what opens the panel runs, and what the config or devbench asks for without it.
      */
     void CheatsToolsFO4::onFrameUpdate()
     {
-        std::vector<std::string> saved;
-        {
-            std::scoped_lock lock(_savedMutex);
-            saved.swap(_savedNames);
-        }
-        for (const auto& name : saved) {
-            showFinished(_actionRegistry.onGameSaved(name));
-        }
-        if (!saved.empty()) {
-            _sessionTracker.holds().gameSaved();
-        }
         showFinished(_actionRegistry.update());
 
         const auto player = f4cf::game::getLoadedPlayer();
@@ -225,56 +216,24 @@ namespace cheats_tools
             for (const auto& module : _modules) {
                 module->onFrameUpdate();
             }
-            _sessionTracker.holds().keep();
-            keepHeldSettings();
         }
         _gamePanel.onFrameUpdate();
     }
 
     /**
-     * Every HELD_CHECK_INTERVAL, while the mod holds a game setting: writes back one another mod or the console changed,
-     * as Game Configuration Menu does with its own values at every load, after the mod's.
-     */
-    void CheatsToolsFO4::keepHeldSettings()
-    {
-        const auto now = std::chrono::steady_clock::now();
-        if (now < _nextHeldCheck) {
-            return;
-        }
-        _nextHeldCheck = now + HELD_CHECK_INTERVAL;
-        for (const auto& name : _sessionTracker.settings().keepHeld()) {
-            logger::info("Settings: {} was changed by another, set again to the mod's value", name);
-        }
-    }
-
-    /**
-     * F4SE's messages beyond the lifecycle: a save's name, kept for the next frame, as the registry is the game
-     * thread's and the message comes on the thread that saved. Its data is the name, dataLen long, not null-terminated.
-     * A load's start, whose data is the save it loads, marks whether it is a checkpoint the mod asked for. A save's
-     * start, which comes on the thread that saves, has the cheats' holds take back what the save must not keep, at
-     * once, as the save is written after it. On Fallout 4 VR that thread is the game's main one, the frame update's,
-     * for a console save, a quicksave, an autosave and a save a script asks for, so the holds change the game's data
-     * from its own thread.
+     * F4SE's messages beyond the lifecycle: a load's start, whose data is the save it loads, marks whether it is a
+     * checkpoint the mod asked for.
      */
     void CheatsToolsFO4::onF4SEMessage(const F4SE::MessagingInterface::Message& msg)
     {
-        if (msg.type == F4SE::MessagingInterface::kPreSaveGame) {
-            _sessionTracker.holds().gameSaving();
+        if (msg.type != F4SE::MessagingInterface::kPreLoadGame) {
             return;
         }
-        if (msg.type == F4SE::MessagingInterface::kPreLoadGame) {
-            const auto loading = msg.data ? std::string(static_cast<const char*>(msg.data), msg.dataLen) : std::string();
-            auto own = areas::developer::takeOwnLoad(loading);
-            std::scoped_lock lock(_savedMutex);
-            _ownLoad = std::move(own);
-            _saveLoading = true;
-            return;
-        }
-        if (msg.type != F4SE::MessagingInterface::kPostSaveGame || !msg.data) {
-            return;
-        }
-        std::scoped_lock lock(_savedMutex);
-        _savedNames.emplace_back(static_cast<const char*>(msg.data), msg.dataLen);
+        const auto loading = msg.data ? std::string(static_cast<const char*>(msg.data), msg.dataLen) : std::string();
+        auto own = areas::developer::takeOwnLoad(loading);
+        std::scoped_lock lock(_loadMutex);
+        _ownLoad = std::move(own);
+        _saveLoading = true;
     }
 
     /**

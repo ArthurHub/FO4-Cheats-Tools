@@ -9,7 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include "actions/ActionRegistry.h"
-#include "actions/CheatHolds.h"
+#include "core/game/SaveHolds.h"
 
 namespace cheats_tools::areas::actors
 {
@@ -75,7 +75,7 @@ namespace cheats_tools::areas::actors
         std::string error;
     };
 
-    void registerCompanionActions(actions::ActionRegistry& registry, const std::filesystem::path& companionsFile, actions::CheatHolds& holds);
+    void registerCompanionActions(actions::ActionRegistry& registry, const std::filesystem::path& companionsFile, f4cf::game::SaveHolds& holds);
     std::string withYouText();
     std::optional<YourCompanion> yourCompanion();
     bool companionCheatOn(const std::string& actionId, const actions::FormRef& actor);

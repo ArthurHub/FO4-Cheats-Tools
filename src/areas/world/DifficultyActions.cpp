@@ -7,14 +7,17 @@
 #include <string>
 #include <vector>
 
-#include "areas/developer/SessionActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/game/GameSettings.h"
+#include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
-#include "game/GameSettings.h"
 
 using json = nlohmann::json;
+using f4cf::game::getFloatSetting;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::HeldSettings;
+using f4cf::game::isSurvivalMode;
 
 namespace
 {
@@ -69,7 +72,7 @@ namespace
                 return std::get<float>(original);
             }
         }
-        return cheats_tools::game::floatSetting(name.c_str());
+        return getFloatSetting(name).value_or(0.0f);
     }
 
     /**
@@ -79,7 +82,7 @@ namespace
     {
         const auto name = std::string(prefix) + suffixOf(difficulty);
         const float game = gameValue(name);
-        return common::fEqual(game, 0.0f) ? GAME_TIMES : cheats_tools::game::floatSetting(name.c_str()) / game;
+        return common::fEqual(game, 0.0f) ? GAME_TIMES : getFloatSetting(name).value_or(0.0f) / game;
     }
 
     /**
@@ -136,7 +139,7 @@ namespace
             return noGame();
         }
         // Survival's difficulty is the game's own menu's, both into it and out of it
-        if (cheats_tools::areas::developer::isSurvival()) {
+        if (isSurvivalMode()) {
             return ActionResult::refused(common::text("world.difficulty.survival"));
         }
         const int value = params.getInt("value");
@@ -174,7 +177,7 @@ namespace
                     scaleDamage(prefix, value);
                     const int difficulty = difficultyOf(*player);
                     const auto setting = std::string(prefix) + suffixOf(difficulty);
-                    logger::info("World: {} set to {}x, {} now {}", id, value, setting, cheats_tools::game::floatSetting(setting.c_str()));
+                    logger::info("World: {} set to {}x, {} now {}", id, value, setting, getFloatSetting(setting).value_or(0.0f));
                     auto result = ActionResult::done(common::formatText("world.damage.done", common::text(std::string("action.") + id), timesText(value)));
                     result.data = { { "value", value } };
                     return result;
@@ -216,7 +219,7 @@ namespace cheats_tools::areas::world
             }
             const int now = difficultyOf(*player);
             // Survival's difficulty is shown and left to the game's own menu
-            if (developer::isSurvival()) {
+            if (isSurvivalMode()) {
                 const auto names = difficultyNames((std::max)(now, MAX_DIFFICULTY));
                 return ValueSpec{ .value = static_cast<float>(now),
                     .min = 0.0f,
@@ -271,8 +274,8 @@ namespace cheats_tools::areas::world
         }
         const auto suffix = suffixOf(difficulty);
         return common::formatText("world.damage.noteWith",
-            timesText(cheats_tools::game::floatSetting((std::string(DEALT_SETTING) + suffix).c_str())),
-            timesText(cheats_tools::game::floatSetting((std::string(TAKEN_SETTING) + suffix).c_str())));
+            timesText(getFloatSetting(std::string(DEALT_SETTING) + suffix).value_or(0.0f)),
+            timesText(getFloatSetting(std::string(TAKEN_SETTING) + suffix).value_or(0.0f)));
     }
 
     /**
@@ -290,13 +293,13 @@ namespace cheats_tools::areas::world
         for (const auto prefix : { TAKEN_SETTING, DEALT_SETTING }) {
             for (const auto suffix : DIFFICULTY_SUFFIXES) {
                 const auto name = std::string(prefix) + suffix;
-                settings[name] = { { "now", cheats_tools::game::floatSetting(name.c_str()) }, { "game", gameValue(name) } };
+                settings[name] = { { "now", getFloatSetting(name).value_or(0.0f) }, { "game", gameValue(name) } };
             }
         }
         return { { "level", now },
             { "name", difficultyName(now) },
             { "notes", { difficultyNote(), damageNote() } },
-            { "survival", developer::isSurvival() },
+            { "survival", isSurvivalMode() },
             { "damageTaken", timesOf(TAKEN_SETTING, now) },
             { "damageDealt", timesOf(DEALT_SETTING, now) },
             { "settings", settings } };

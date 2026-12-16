@@ -8,6 +8,7 @@
 #include "../ui/TestPanel.h"
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SessionActions.h"
+#include "core/game/SaveNames.h"
 #include "core/imgui/controls/Sliders.h"
 #include "ui/Rows.h"
 
@@ -56,7 +57,7 @@ namespace
                     const auto given = params.getString("name");
                     const auto name = given.empty() ? std::string("Here") : given;
                     file.push_back({ .name = name, .playerId = playerId, .place = "Here", .saved = "2026-12-08T12:00:00" });
-                    saves.push_back(session::saveFileName(name, playerId));
+                    saves.push_back(f4cf::game::saveFileName(name, playerId));
                     return actions::ActionResult::done("Saved.");
                 } });
             registry.add({ .id = areas::developer::LOAD,

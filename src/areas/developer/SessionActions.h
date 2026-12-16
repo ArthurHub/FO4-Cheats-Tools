@@ -4,7 +4,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -24,12 +23,9 @@ namespace cheats_tools::areas::developer
     inline constexpr auto RERUN = actions::RERUN_ACTION;
 
     void registerSessionActions(actions::ActionRegistry& registry, const actions::SessionTracker& tracker, const std::filesystem::path& checkpointsFile);
-    [[nodiscard]] bool isSurvival();
     actions::ActionResult loadCheckpoint(const actions::ActionRegistry& registry, const std::string& file);
     actions::ActionResult deleteCheckpoint(const actions::ActionRegistry& registry, const std::string& file);
     std::optional<std::string> takeOwnLoad(std::string_view loading);
     nlohmann::json readCheckpointsJson();
-    std::string currentPlayerIdText();
-    std::vector<std::string> savedGames();
     session::CheckpointsRead readCheckpointsFile();
 }

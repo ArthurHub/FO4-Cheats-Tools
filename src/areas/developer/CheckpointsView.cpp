@@ -4,6 +4,7 @@
 
 #include "SessionActions.h"
 #include "core/common/Texts.h"
+#include "core/game/SaveNames.h"
 #include "core/imgui/controls/Rows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
@@ -114,7 +115,7 @@ namespace cheats_tools::areas::developer
     {
         const auto checkpoint = _read.checkpoints[place];
         const auto key = checkpointKey(checkpoint);
-        const auto save = session::saveFileName(checkpoint.name, checkpoint.playerId);
+        const auto save = f4cf::game::saveFileName(checkpoint.name, checkpoint.playerId);
         const auto found = ui::foundIn(_query, checkpoint.name);
         const auto detail = checkpointSavedShort(checkpoint);
         const auto deleteText = common::text(std::string("action.") + DELETE_CHECKPOINT + ".button");

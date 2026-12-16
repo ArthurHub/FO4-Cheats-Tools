@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstddef>
-#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -14,7 +13,7 @@ namespace cheats_tools::session
      * A named save the panel made: its name as the panel shows it; the character's player ID as the game's save names
      * write it (8 hex digits, then S for Survival and M for modded; empty where the game had none) and name; where it
      * was made; the game's date and time then (`2287-10-23T21:14`); and when it was saved, the computer's local time
-     * (`YYYY-MM-DDTHH:MM:SS`). Its file in the saves folder is saveFileName's.
+     * (`YYYY-MM-DDTHH:MM:SS`). Its file in the saves folder is f4cf::game::saveFileName's.
      */
     struct Checkpoint
     {
@@ -37,12 +36,13 @@ namespace cheats_tools::session
         std::string error;
     };
 
+    // the most UTF-8 characters a checkpoint's name has, as the Name field takes them
+    inline constexpr std::size_t SAVE_NAME_MAX_LENGTH = 40;
+
     bool sameSaveName(std::string_view a, std::string_view b);
+    std::string uniqueSaveName(const std::vector<std::string>& saves, std::string_view name, std::string_view playerId);
     void keepCheckpoint(std::vector<Checkpoint>& checkpoints, Checkpoint checkpoint);
     std::size_t forgetCheckpoint(std::vector<Checkpoint>& checkpoints, std::string_view file);
     std::vector<std::size_t> listedCheckpoints(const std::vector<Checkpoint>& checkpoints, std::string_view playerId, const std::vector<std::string>& saves);
     std::string gameTimeText(int year, int month, int day, int hour, int minute);
-    std::string playerIdText(std::uint64_t playerId);
-    std::string saveFileName(std::string_view name, std::string_view playerId);
-    std::string checkpointName(std::string_view file);
 }

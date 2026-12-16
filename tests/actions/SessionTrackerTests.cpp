@@ -1,11 +1,20 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "actions/SessionTracker.h"
 
 using namespace cheats_tools::actions;
+using f4cf::game::HeldSettings;
+using f4cf::game::HoldSteps;
+using f4cf::game::SaveHolds;
+using f4cf::game::SettingAccess;
+using f4cf::game::SettingValue;
 
 namespace
 {
@@ -381,4 +390,182 @@ TEST_CASE("SessionTracker: the mod is in use while a run is pending")
     REQUIRE_FALSE(registry.pending());
     tracker.clear();
     CHECK_FALSE(tracker.inUse());
+}
+
+namespace
+{
+    /**
+     * A keyword a cheat holds on the player: whether it is in the game now.
+     */
+    struct HeldKeyword
+    {
+        bool inGame = false;
+
+        HoldSteps steps()
+        {
+            return { .apply =
+                         [this] {
+                             inGame = true;
+                             return true;
+                         },
+                .putBack =
+                    [this] {
+                        inGame = false;
+                    } };
+        }
+    };
+
+    /**
+     * A cheat with a hold, as the game side registers it: its switch holds and releases, and is on while its hold is.
+     */
+    Action heldCheat(std::string id, SaveHolds& holds, HeldKeyword& keyword)
+    {
+        return { .id = id,
+            .actionClass = ActionClass::Temporary,
+            .params = { { .name = "on", .type = ParamType::Bool } },
+            .run =
+                [id, &holds, &keyword](const Params& params) {
+                    if (params.getBool("on")) {
+                        holds.hold(id, keyword.steps());
+                    } else {
+                        holds.release(id);
+                    }
+                    return ActionResult::done("Switched.");
+                },
+            .isOn =
+                [id, &holds] {
+                    return holds.isOn(id);
+                },
+            .turnOff =
+                [id, &holds] {
+                    holds.release(id);
+                    return ActionResult::done("Off.");
+                } };
+    }
+}
+
+TEST_CASE("SessionTracker: ends the holds as a save loads")
+{
+    ActionRegistry registry;
+    SaveHolds holds;
+    HeldSettings settings;
+    SessionTracker tracker(registry, holds, settings);
+    HeldKeyword keyword;
+    registry.add(heldCheat("player.neverBreaks", holds, keyword));
+    registry.run("player.neverBreaks", { { "on", true } });
+    REQUIRE(keyword.inGame);
+
+    tracker.clear();
+
+    CHECK_FALSE(keyword.inGame);
+    CHECK_FALSE(holds.isOn("player.neverBreaks"));
+    CHECK(tracker.onActions().empty());
+}
+
+TEST_CASE("SessionTracker: a checkpoint the mod loads ends the holds, and what was on is held again")
+{
+    ActionRegistry registry;
+    SaveHolds holds;
+    HeldSettings settings;
+    SessionTracker tracker(registry, holds, settings);
+    HeldKeyword keyword;
+    registry.add(heldCheat("player.neverBreaks", holds, keyword));
+    registry.run("player.neverBreaks", { { "on", true } });
+
+    const auto kept = tracker.keepForOwnLoad();
+
+    CHECK(kept == std::vector<std::string>{ "player.neverBreaks" });
+    CHECK_FALSE(keyword.inGame);
+    CHECK_FALSE(holds.isOn("player.neverBreaks"));
+
+    tracker.turnBackOn(kept);
+
+    CHECK(keyword.inGame);
+    CHECK(holds.isApplied("player.neverBreaks"));
+}
+
+TEST_CASE("SessionTracker: Reset releases a cheat's hold through its action")
+{
+    ActionRegistry registry;
+    SaveHolds holds;
+    HeldSettings settings;
+    SessionTracker tracker(registry, holds, settings);
+    HeldKeyword keyword;
+    registry.add(heldCheat("player.neverBreaks", holds, keyword));
+    registry.run("player.neverBreaks", { { "on", true } });
+
+    tracker.resetAll();
+
+    CHECK_FALSE(keyword.inGame);
+    CHECK_FALSE(holds.isOn("player.neverBreaks"));
+}
+
+namespace
+{
+    /**
+     * The game's settings as the held settings read and write them, by name.
+     */
+    struct FakeGame
+    {
+        std::map<std::string, SettingValue> settings{ { "fJumpHeightMin", 90.0f }, { "fAVDCarryWeightBase", 200.0f } };
+
+        SettingAccess access()
+        {
+            return { .read = [this](const std::string& name) -> std::optional<SettingValue> {
+                        const auto found = settings.find(name);
+                        return found == settings.end() ? std::nullopt : std::optional(found->second);
+                    },
+                .write =
+                    [this](const std::string& name, const SettingValue& value) {
+                        settings[name] = value;
+                    } };
+        }
+
+        [[nodiscard]] float number(const std::string& name) const
+        {
+            return std::get<float>(settings.at(name));
+        }
+    };
+}
+
+TEST_CASE("SessionTracker: the end of the session puts every held setting back")
+{
+    FakeGame game;
+    ActionRegistry registry;
+    SaveHolds holds;
+    HeldSettings settings;
+    settings.setAccess(game.access());
+    SessionTracker tracker(registry, holds, settings);
+    settings.hold("fJumpHeightMin", 300.0f);
+    settings.hold("fAVDCarryWeightBase", 999999.0f);
+
+    tracker.clear();
+
+    CHECK(settings.held().empty());
+    CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(90.0f, 0.0001f));
+    CHECK_THAT(game.number("fAVDCarryWeightBase"), Catch::Matchers::WithinAbs(200.0f, 0.0001f));
+}
+
+TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps every setting held")
+{
+    FakeGame game;
+    ActionRegistry registry;
+    SaveHolds holds;
+    HeldSettings settings;
+    settings.setAccess(game.access());
+    SessionTracker tracker(registry, holds, settings);
+    settings.hold("fJumpHeightMin", 300.0f);
+
+    tracker.keepForOwnLoad();
+    // a script mod writes its own value after the load, which keepHeld writes over
+    game.settings["fJumpHeightMin"] = 90.0f;
+    CHECK(settings.keepHeld() == std::vector<std::string>{ "fJumpHeightMin" });
+
+    CHECK(settings.isHeld("fJumpHeightMin"));
+    CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(300.0f, 0.0001f));
+    CHECK(settings.keepHeld().empty());
+
+    // its value from before stays, for the next load or its cheat to put back
+    tracker.clear();
+    CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(90.0f, 0.0001f));
 }

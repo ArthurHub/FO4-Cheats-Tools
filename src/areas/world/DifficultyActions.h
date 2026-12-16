@@ -5,7 +5,7 @@
 #include <string>
 
 #include "actions/ActionRegistry.h"
-#include "actions/HeldSettings.h"
+#include "core/game/HeldSettings.h"
 
 namespace cheats_tools::areas::world
 {
@@ -15,7 +15,7 @@ namespace cheats_tools::areas::world
     inline constexpr auto DAMAGE_TAKEN = "world.damageTaken";
     inline constexpr auto DAMAGE_DEALT = "world.damageDealt";
 
-    void registerDifficultyActions(actions::ActionRegistry& registry, actions::HeldSettings& settings);
+    void registerDifficultyActions(actions::ActionRegistry& registry, f4cf::game::HeldSettings& settings);
     nlohmann::json readDifficulty();
     std::string difficultyNote();
     std::string damageNote();

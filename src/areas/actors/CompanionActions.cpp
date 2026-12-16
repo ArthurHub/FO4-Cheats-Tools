@@ -22,8 +22,10 @@
 using json = nlohmann::json;
 using f4cf::game::getCompanions;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::HoldSteps;
 using f4cf::game::isDead;
 using f4cf::game::isHostileToPlayer;
+using f4cf::game::SaveHolds;
 
 namespace
 {
@@ -104,7 +106,7 @@ namespace
     std::filesystem::path g_companionsFile;
     cheats_tools::areas::actors::CompanionsRead g_companions;
     bool g_companionsRead = false;
-    CheatHolds* g_holds = nullptr;
+    SaveHolds* g_holds = nullptr;
     // whom each cheat that is on is held on, by action id: its hold, of the same name, makes the change
     std::map<std::string, Held, std::less<>> g_held;
 
@@ -515,7 +517,7 @@ namespace cheats_tools::areas::actors
      * friendly, Bring and Go, persistent, for any actor the list names. The list is `companionsFile`, read as the page
      * is shown.
      */
-    void registerCompanionActions(ActionRegistry& registry, const std::filesystem::path& companionsFile, CheatHolds& holds)
+    void registerCompanionActions(ActionRegistry& registry, const std::filesystem::path& companionsFile, SaveHolds& holds)
     {
         g_holds = &holds;
         g_companionsFile = companionsFile;
@@ -707,7 +709,7 @@ namespace cheats_tools::areas::actors
             { "teammates", teammates },
             { "withYou", withYouText() },
             { "held", held },
-            { "saving", g_holds->saving() },
+            { "saving", g_holds->isSaving() },
             { "companions", companions },
             { "notLoaded", list.notLoaded },
             { "error", list.error },

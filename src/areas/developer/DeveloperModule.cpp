@@ -7,6 +7,7 @@
 #include "console/GameConsole.h"
 #include "console/GameFormOffers.h"
 #include "core/game/Console.h"
+#include "core/game/SavedGames.h"
 #include "debugviews/DebugViewsActions.h"
 #include "debugviews/DebugViewsQueries.h"
 #include "debugviews/HitReadout.h"
@@ -55,8 +56,8 @@ namespace cheats_tools::areas::developer
             .forms = console::gameFormOffers,
             .formsRead = console::formsRead });
         const CheckpointsHost checkpoints{ .read = readCheckpointsFile,
-            .playerId = currentPlayerIdText,
-            .saves = savedGames,
+            .playerId = f4cf::game::getPlayerId,
+            .saves = f4cf::game::getSaveFiles,
             .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                 _context.panel.runRow(actionId, params, std::move(onResult));
             } };

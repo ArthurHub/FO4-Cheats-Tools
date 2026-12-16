@@ -22,6 +22,24 @@ TEST_CASE("Checkpoints: two names are one save's with case and accents ignored")
     CHECK_FALSE(sameSaveName("Combat test", "Combat test 2"));
 }
 
+TEST_CASE("Checkpoints: a name whose file a save has already gets a number, case and accents ignored")
+{
+    const std::vector<std::string> saves{ "Combat test (_8B197FC5)",
+        "corvega assembly plant (_8B197FC5)",
+        "Corvega Assembly Plant 2 (_8B197FC5)",
+        "Caf\xC3\xA9 (_8B197FC5)",
+        "No character" };
+
+    CHECK(uniqueSaveName(saves, "Sniper test", "8B197FC5") == "Sniper test");
+    CHECK(uniqueSaveName(saves, "COMBAT TEST", "8B197FC5") == "COMBAT TEST 2");
+    CHECK(uniqueSaveName(saves, "Corvega Assembly Plant", "8B197FC5") == "Corvega Assembly Plant 3");
+    CHECK(uniqueSaveName(saves, "Cafe", "8B197FC5") == "Cafe 2");
+    // another character's file is another file
+    CHECK(uniqueSaveName(saves, "Combat test", "26BDD57B") == "Combat test");
+    CHECK(uniqueSaveName(saves, "No character", "") == "No character 2");
+    CHECK(uniqueSaveName({}, "Anything", "8B197FC5") == "Anything");
+}
+
 TEST_CASE("Checkpoints: a checkpoint kept goes last, in place of one of the same name")
 {
     std::vector<Checkpoint> checkpoints{ checkpoint("Combat test", "26BDD57B", "2026-12-01T10:00:00"), checkpoint("Sniper test", "26BDD57B", "2026-12-01T11:00:00") };
@@ -69,32 +87,7 @@ TEST_CASE("Checkpoints: the list is the character's and those of no character, w
     CHECK(listedCheckpoints(checkpoints, "26BDD57B", {}).empty());
 }
 
-TEST_CASE("Checkpoints: the game's time and a player ID as a checkpoint keeps them")
+TEST_CASE("Checkpoints: the game's time as a checkpoint keeps it")
 {
     CHECK(gameTimeText(2287, 10, 23, 21, 4) == "2287-10-23T21:04");
-    CHECK(playerIdText(0x26BDD57B) == "26BDD57B");
-    CHECK(playerIdText(0x9D5A0EC) == "09D5A0EC");
-    CHECK(playerIdText(0).empty());
-    // the flags as the game's save names have them: S for Survival (bit 33), M for modded (bit 32)
-    CHECK(playerIdText(0x82A3938Dull | (1ull << 33)) == "82A3938DS");
-    CHECK(playerIdText(0x810179F0ull | (1ull << 32)) == "810179F0M");
-    CHECK(playerIdText(0x810179F0ull | (3ull << 32)) == "810179F0SM");
-}
-
-TEST_CASE("Checkpoints: a save file is named with the character's player ID, the name alone with none")
-{
-    CHECK(saveFileName("Combat test", "8B197FC5") == "Combat test (_8B197FC5)");
-    CHECK(saveFileName("Combat test", "82A3938DS") == "Combat test (_82A3938DS)");
-    CHECK(saveFileName("Combat test", "") == "Combat test");
-}
-
-TEST_CASE("Checkpoints: a checkpoint's name is its file's without the player ID")
-{
-    CHECK(checkpointName("Combat test (_8B197FC5)") == "Combat test");
-    CHECK(checkpointName("Combat test (_82A3938DS)") == "Combat test");
-    CHECK(checkpointName("Combat test (_810179F0SM)") == "Combat test");
-    CHECK(checkpointName("Combat test") == "Combat test");
-    CHECK(checkpointName("Combat test (_notanid)") == "Combat test (_notanid)");
-    CHECK(checkpointName("Combat test (_8B197FC5X)") == "Combat test (_8B197FC5X)");
-    CHECK(checkpointName(saveFileName("Raiders (wave 2)", "8B197FC5")) == "Raiders (wave 2)");
 }

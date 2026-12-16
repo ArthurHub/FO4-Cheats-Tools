@@ -13,6 +13,9 @@ using json = nlohmann::json;
 using f4cf::game::EquippedWeapon;
 using f4cf::game::getHeldWeapon;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::HeldSettings;
+using f4cf::game::HoldSteps;
+using f4cf::game::SaveHolds;
 
 namespace
 {
@@ -48,7 +51,7 @@ namespace
     constexpr auto WEAPON_HOLD = "weaponInHand";
 
     HeldSettings* g_settings = nullptr;
-    CheatHolds* g_holds = nullptr;
+    SaveHolds* g_holds = nullptr;
     WeaponCheatsOn g_on;
     std::optional<Changed> g_changed;
 
@@ -256,7 +259,7 @@ namespace cheats_tools::areas::player
      * Registers the cheats that change the weapon in hand: Rapid fire and Automatic, and No recoil, which in VR holds
      * the game's own recoil settings off and on flat sets the equipped aim model's recoil to nothing.
      */
-    void registerWeaponActions(ActionRegistry& registry, HeldSettings& settings, CheatHolds& holds)
+    void registerWeaponActions(ActionRegistry& registry, HeldSettings& settings, SaveHolds& holds)
     {
         g_settings = &settings;
         g_holds = &holds;

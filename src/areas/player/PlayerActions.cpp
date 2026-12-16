@@ -16,22 +16,26 @@
 #include <vector>
 
 #include "Config.h"
-#include "areas/developer/SessionActions.h"
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
 #include "core/game/Equipping.h"
 #include "core/game/Forms.h"
+#include "core/game/GameSettings.h"
+#include "core/game/GameUtils.h"
 #include "core/game/Inventory.h"
 #include "core/game/ItemFacts.h"
 #include "core/game/PlayerNodes.h"
 #include "game/EntryPointHook.h"
-#include "game/GameSettings.h"
 #include "tool/QueryArgs.h"
 
 using json = nlohmann::json;
+using f4cf::game::getFloatSetting;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::HeldSettings;
+using f4cf::game::isSurvivalMode;
 using f4cf::game::setCurrentActorValue;
+using f4cf::game::SettingValue;
 
 namespace
 {
@@ -231,7 +235,7 @@ namespace
         auto turn = [=](const bool on) {
             setFlag(on);
             *own = on;
-            if (forceSetting && on && cheats_tools::areas::developer::isSurvival()) {
+            if (forceSetting && on && isSurvivalMode()) {
                 holdSetting(forceSetting, true);
             } else if (forceSetting && !on) {
                 g_settings->putBack(forceSetting);
@@ -640,7 +644,7 @@ namespace
                 return std::get<float>(original);
             }
         }
-        return cheats_tools::game::floatSetting(name);
+        return getFloatSetting(name).value_or(0.0f);
     }
 
     /**
@@ -947,7 +951,7 @@ namespace cheats_tools::areas::player
                 holdSetting(JUMP_HEIGHT_SETTING, value);
             },
             [](RE::PlayerCharacter&) {
-                return ValueSpec{ .value = cheats_tools::game::floatSetting(JUMP_HEIGHT_SETTING),
+                return ValueSpec{ .value = getFloatSetting(JUMP_HEIGHT_SETTING).value_or(0.0f),
                     .min = MIN_JUMP_HEIGHT,
                     .max = ROW_MAX_JUMP_HEIGHT,
                     .step = 10.0f,
@@ -1144,7 +1148,7 @@ namespace cheats_tools::areas::player
         addGameplayCheats(cheats);
         const auto magnitudes = magnitudesNow();
         return { { "loaded", true },
-            { "survival", developer::isSurvival() },
+            { "survival", isSurvivalMode() },
             { "cheats", cheats },
             { "magnitudes", { { "chemDuration", magnitudes.chemDuration }, { "storedCriticals", magnitudes.storedCriticals } } },
             { "health", currentAndMax(*p, values.health) },
@@ -1153,12 +1157,12 @@ namespace cheats_tools::areas::player
             { "carryWeight",
                 { { "total", p->GetActorValue(*values.carryWeight) },
                     { "bonus", p->GetModifier(RE::ACTOR_VALUE_MODIFIER::kPermanent, *values.carryWeight) },
-                    { "baseSetting", cheats_tools::game::floatSetting(CARRY_WEIGHT_SETTING) } } },
+                    { "baseSetting", getFloatSetting(CARRY_WEIGHT_SETTING).value_or(0.0f) } } },
             { "speedMult", currentAndMax(*p, values.speedMult) },
             { "animationMult", currentAndMax(*p, values.animationMult) },
-            { "jumpHeight", cheats_tools::game::floatSetting(JUMP_HEIGHT_SETTING) },
+            { "jumpHeight", getFloatSetting(JUMP_HEIGHT_SETTING).value_or(0.0f) },
             { "chances", { { "pacify", readChanceGlobal(PACIFY) }, { "stranger", readChanceGlobal(STRANGER) } } },
-            { "fallHeight", cheats_tools::game::floatSetting(FALL_HEIGHT_SETTING) },
+            { "fallHeight", getFloatSetting(FALL_HEIGHT_SETTING).value_or(0.0f) },
             { "special", special },
             { "level", p->GetLevel() },
             { "xp", p->GetActorValue(*values.experience) },

@@ -8,15 +8,13 @@
 #include <mutex>
 #include <optional>
 
-#include "SaveNames.h"
 #include "areas/navigation/NavigationActions.h"
 #include "areas/world/WorldActions.h"
 #include "core/common/Texts.h"
-#include "core/config/ConfigBase.h"
-#include "core/game/Console.h"
 #include "core/game/GameText.h"
 #include "core/game/GameTime.h"
 #include "core/game/GameUtils.h"
+#include "core/game/SavedGames.h"
 #include "navigation/Bookmarks.h"
 #include "session/CheckpointsFile.h"
 
@@ -90,50 +88,13 @@ namespace
     }
 
     /**
-     * The names of the game's saves, its `.fos` files in the saves folder: `sLocalSavePath` of the INI under the game's
-     * folder of My Games, `Saves\` by default. None where the folder cannot be read.
-     */
-    std::vector<std::string> savedGameNames()
-    {
-        std::string folder = "Saves\\";
-        if (const auto setting = f4cf::game::getIniSetting("sLocalSavePath:General");
-            setting && setting->GetType() == RE::Setting::SETTING_TYPE::kString && !setting->GetString().empty()) {
-            folder = setting->GetString();
-        }
-        const auto path = std::filesystem::path(f4cf::config::myGamesPath()) / folder;
-        std::vector<std::string> names;
-        std::error_code error;
-        for (const auto& entry : std::filesystem::directory_iterator(path, error)) {
-            if (entry.path().extension() == ".fos") {
-                const auto stem = entry.path().stem().u8string();
-                names.emplace_back(stem.begin(), stem.end());
-            }
-        }
-        if (error) {
-            logger::warn("Session: the saves folder {} cannot be read: {}", path.string(), error.message());
-        }
-        return names;
-    }
-
-    /**
-     * The character's player ID, as the game keys its saves by it: BGSSaveLoadManager's currentPlayerID (its singleton
-     * at VR RVA 0x5AD5CE8, fo4_database.csv's 1247320; the member at 0xD0, checked in VR against the ID the game's save
-     * names carry). 0 where there is none yet.
-     */
-    std::uint64_t currentPlayerId()
-    {
-        const auto manager = RE::BGSSaveLoadManager::GetSingleton();
-        return manager ? manager->currentPlayerID : 0;
-    }
-
-    /**
      * The checkpoint a save of the name makes now: the character's player ID and name (TESObjectREFR's
      * GetDisplayFullName, VR 0x1403F3A70, fo4_database.csv's 1212056), where the player is, the game's date and time as
      * World reads them, and the computer's local time.
      */
     Checkpoint checkpointHere(const std::string& name)
     {
-        Checkpoint checkpoint{ .name = name, .playerId = cheats_tools::session::playerIdText(currentPlayerId()), .place = cheats_tools::areas::navigation::placeNameHere() };
+        Checkpoint checkpoint{ .name = name, .playerId = f4cf::game::getPlayerId(), .place = cheats_tools::areas::navigation::placeNameHere() };
         if (const auto player = RE::PlayerCharacter::GetSingleton()) {
             if (const auto shown = player->GetDisplayFullName()) {
                 checkpoint.character = f4cf::game::gameTextToUtf8(shown);
@@ -178,7 +139,7 @@ namespace
      */
     std::optional<std::string> saveOnDisk(const std::string_view name)
     {
-        for (auto& save : savedGameNames()) {
+        for (auto& save : f4cf::game::getSaveFiles()) {
             if (cheats_tools::session::sameSaveName(save, name)) {
                 return std::move(save);
             }
@@ -187,27 +148,23 @@ namespace
     }
 
     /**
-     * Makes a named save with the console's `save "<file>"` (f4sevr's own SaveGame is not used, as its VR address and
-     * signature are not verified), its file named with the character's player ID (session::saveFileName), so the game
-     * knows the character when the save loads. The name is kept as typed, else it is where the player is; a name whose
-     * file a save has already gets " 2", " 3", so no save is written over. The game saves on a later frame, so the result is pending
-     * until F4SE says a save of that name is done, and then kept as a checkpoint, with the character, place and times
-     * of the moment it was asked for. A Survival save saves here too: the mod does not keep the game's rule that
-     * Survival saves only in a bed.
+     * Makes a named save (f4cf::game::saveGame), named as typed, else by where the player is, and with a number where a
+     * checkpoint of the name is there (uniqueSaveName). The game saves on a later frame, so the result is pending until
+     * F4SE says a save of that name is done, and then kept as a checkpoint, with the character, place and times of the
+     * moment it was asked for. A Survival save saves here too: the mod does not keep the game's rule that Survival saves
+     * only in a bed.
      */
     ActionResult saveGame(const Params& params)
     {
         using namespace cheats_tools::areas;
         const auto& given = params.getString("name");
-        const auto cleaned = developer::cleanSaveName(given.empty() ? navigation::placeNameHere() : given);
-        if (cleaned.empty()) {
+        const auto name = f4cf::game::cleanSaveName(given.empty() ? navigation::placeNameHere() : given, cheats_tools::session::SAVE_NAME_MAX_LENGTH);
+        const auto save = name.empty() ? std::nullopt : f4cf::game::saveGame(cheats_tools::session::uniqueSaveName(f4cf::game::getSaveFiles(), name, f4cf::game::getPlayerId()));
+        if (!save) {
             return ActionResult::refused(common::text(given.empty() ? "session.save.noPlace" : "session.save.noName"));
         }
-        auto checkpoint = checkpointHere(std::string());
-        checkpoint.name = developer::uniqueSaveName(savedGameNames(), cleaned, checkpoint.playerId);
-        const auto file = cheats_tools::session::saveFileName(checkpoint.name, checkpoint.playerId);
-        logger::info("Session: save '{}'", file);
-        f4cf::game::console::executeCommand(std::format("save \"{}\"", file));
+        const auto checkpoint = checkpointHere(save->name);
+        const auto& file = save->file;
 
         auto result = ActionResult::pending(common::formatText("session.save.saving", checkpoint.name), file, [checkpoint, file] {
             auto saved = ActionResult::done(common::formatText("session.save.saved", checkpoint.name));
@@ -225,22 +182,6 @@ namespace
 namespace cheats_tools::areas::developer
 {
     /**
-     * The loaded character's player ID as checkpoints keep it, empty where the game has none.
-     */
-    std::string currentPlayerIdText()
-    {
-        return cheats_tools::session::playerIdText(currentPlayerId());
-    }
-
-    /**
-     * The names of the saves folder's saves, as the game sees them.
-     */
-    std::vector<std::string> savedGames()
-    {
-        return savedGameNames();
-    }
-
-    /**
      * The checkpoints file, read now.
      */
     cheats_tools::session::CheckpointsRead readCheckpointsFile()
@@ -256,8 +197,8 @@ namespace cheats_tools::areas::developer
     nlohmann::json readCheckpointsJson()
     {
         const auto read = cheats_tools::session::readCheckpoints(g_checkpointsFile);
-        const auto playerId = cheats_tools::session::playerIdText(currentPlayerId());
-        const auto saves = savedGameNames();
+        const auto playerId = f4cf::game::getPlayerId();
+        const auto saves = f4cf::game::getSaveFiles();
         const auto listed = cheats_tools::session::listedCheckpoints(read.checkpoints, playerId, saves);
         auto entries = nlohmann::json::array();
         for (std::size_t place = 0; place < read.checkpoints.size(); ++place) {
@@ -269,11 +210,11 @@ namespace cheats_tools::areas::developer
                 { "place", checkpoint.place },
                 { "gameTime", checkpoint.gameTime },
                 { "saved", checkpoint.saved },
-                { "save", cheats_tools::session::saveFileName(checkpoint.name, checkpoint.playerId) },
+                { "save", f4cf::game::saveFileName(checkpoint.name, checkpoint.playerId) },
                 { "onDisk",
                     std::ranges::any_of(saves,
                         [&checkpoint](const std::string& save) {
-                            return cheats_tools::session::sameSaveName(save, cheats_tools::session::saveFileName(checkpoint.name, checkpoint.playerId));
+                            return cheats_tools::session::sameSaveName(save, f4cf::game::saveFileName(checkpoint.name, checkpoint.playerId));
                         }) },
                 { "listed", shown != listed.end() ? nlohmann::json(shown - listed.begin() + 1) : nlohmann::json() } });
         }
@@ -286,11 +227,10 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Loads a checkpoint by its save file's name (session::saveFileName) with the console's `load "<save>"`, which the console queues and the game
-     * runs at its own point of a later frame (Console::ExecuteCommand; a load run in place from a task can hang the
-     * game), marking the load as the mod's own, so what is on stays on after it (takeOwnLoad). Refused where the saves
-     * folder has no such save, a game menu takes the input (the engine drops a load behind a message box), or a save
-     * waits to be done. A Survival save loads too.
+     * Loads a checkpoint by its save file's name (f4cf::game::loadGame), on a later frame, marking the load as the mod's
+     * own, so what is on stays on after it (takeOwnLoad). Refused where the saves folder has no such save, a game menu
+     * takes the input (the engine drops a load behind a message box), or a save waits to be done. A Survival save loads
+     * too.
      */
     actions::ActionResult loadCheckpoint(const actions::ActionRegistry& registry, const std::string& file)
     {
@@ -305,13 +245,14 @@ namespace cheats_tools::areas::developer
         if (const auto pending = registry.pending(); pending && !pending->save.empty()) {
             return ActionResult::refused(common::formatText("session.load.saving", pending->save));
         }
+        if (!f4cf::game::loadGame(*save)) {
+            return ActionResult::refused(common::formatText("session.load.gone", file));
+        }
         {
             std::scoped_lock lock(g_ownLoadMutex);
             g_ownLoad = OwnLoad{ .save = *save, .asked = std::chrono::steady_clock::now() };
         }
-        logger::info("Session: load '{}'", *save);
-        f4cf::game::console::executeCommand(std::format("load \"{}\"", *save));
-        auto result = ActionResult::done(common::formatText("session.load.loading", cheats_tools::session::checkpointName(*save)));
+        auto result = ActionResult::done(common::formatText("session.load.loading", f4cf::game::saveNameOf(*save)));
         result.data = { { "save", *save } };
         return result;
     }
@@ -344,10 +285,10 @@ namespace cheats_tools::areas::developer
         manager->DeleteSaveFile(save->c_str());
         if (saveOnDisk(*save)) {
             logger::warn("Session: '{}' is still in the saves folder after its delete", *save);
-            return ActionResult::failed(common::formatText("session.delete.failed", cheats_tools::session::checkpointName(*save)));
+            return ActionResult::failed(common::formatText("session.delete.failed", f4cf::game::saveNameOf(*save)));
         }
 
-        const auto name = cheats_tools::session::checkpointName(*save);
+        const auto name = f4cf::game::saveNameOf(*save);
         auto result = ActionResult::done(common::formatText("session.delete.deleted", name));
         auto read = cheats_tools::session::readCheckpoints(g_checkpointsFile);
         if (!read.error.empty()) {
@@ -378,16 +319,6 @@ namespace cheats_tools::areas::developer
                               cheats_tools::session::sameSaveName(std::filesystem::path(loading).stem().string(), own->save);
         logger::info("Session: load of '{}' starting, the mod's '{}' {}", loading, own->save, inTime && sameSave ? "is it" : "is not it");
         return inTime && sameSave ? std::optional(own->save) : std::nullopt;
-    }
-
-    /**
-     * Whether the loaded save is in Survival mode, the difficulty the game calls Survival (PlayerCharacter's
-     * GetDifficultyLevel, the VR address library's 922962 at 0xF1DBD0).
-     */
-    bool isSurvival()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->GetDifficultyLevel() == RE::DIFFICULTY_LEVEL::kTrueSurvival;
     }
 
     /**

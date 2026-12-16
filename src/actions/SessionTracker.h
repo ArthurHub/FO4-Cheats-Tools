@@ -7,9 +7,9 @@
 #include <vector>
 
 #include "ActionRegistry.h"
-#include "CheatHolds.h"
-#include "HeldSettings.h"
 #include "actors/SpawnRegistry.h"
+#include "core/game/HeldSettings.h"
+#include "core/game/SaveHolds.h"
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
 
@@ -51,7 +51,9 @@ namespace cheats_tools::actions
             std::uint64_t serial = 0;
         };
 
-        explicit SessionTracker(ActionRegistry& registry);
+        // the holds and the held settings are the framework's, which keeps them up each frame and around a save; a test gives
+        // its own
+        explicit SessionTracker(ActionRegistry& registry, f4cf::game::SaveHolds& holds = f4cf::game::saveHolds(), f4cf::game::HeldSettings& settings = f4cf::game::heldSettings());
         // the registry's listener holds this tracker's address
         SessionTracker(const SessionTracker&) = delete;
         SessionTracker& operator=(const SessionTracker&) = delete;
@@ -75,12 +77,12 @@ namespace cheats_tools::actions
             return _lastAction;
         }
 
-        [[nodiscard]] HeldSettings& settings()
+        [[nodiscard]] f4cf::game::HeldSettings& settings()
         {
             return _settings;
         }
 
-        [[nodiscard]] CheatHolds& holds()
+        [[nodiscard]] f4cf::game::SaveHolds& holds()
         {
             return _holds;
         }
@@ -94,10 +96,10 @@ namespace cheats_tools::actions
         void onRun(const Action& action, const Params& params, const ActionResult& result);
 
         ActionRegistry& _registry;
+        f4cf::game::SaveHolds& _holds;
+        f4cf::game::HeldSettings& _settings;
         // the ids the mod turned on, in that order
         std::vector<std::string> _turnedOn;
-        HeldSettings _settings;
-        CheatHolds _holds;
         actors::SpawnRegistry _spawns;
         std::optional<LastAction> _lastAction;
         std::uint64_t _lastSerial = 0;

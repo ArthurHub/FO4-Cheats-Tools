@@ -3,9 +3,9 @@
 #include <ctime>
 #include <format>
 
-#include "SaveNames.h"
 #include "SessionActions.h"
 #include "core/common/Texts.h"
+#include "core/game/SaveNames.h"
 #include "navigation/Bookmarks.h"
 
 using cheats_tools::session::Checkpoint;
@@ -47,7 +47,7 @@ namespace cheats_tools::areas::developer
                 .label = label,
                 .placeholder = placeholder,
                 .buttonText = button,
-                .maxLength = static_cast<int>(SAVE_NAME_MAX_LENGTH),
+                .maxLength = static_cast<int>(session::SAVE_NAME_MAX_LENGTH),
                 .mark = _result.mark(),
                 .excluded = EXCLUDED });
         if (drawn.given && host.run) {
@@ -75,7 +75,7 @@ namespace cheats_tools::areas::developer
      */
     std::string checkpointKey(const Checkpoint& checkpoint)
     {
-        return "checkpoint:" + session::saveFileName(checkpoint.name, checkpoint.playerId);
+        return "checkpoint:" + f4cf::game::saveFileName(checkpoint.name, checkpoint.playerId);
     }
 
     /**

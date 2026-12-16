@@ -9,8 +9,10 @@ namespace cheats_tools::actions
     /**
      * Follows every run of the registry, which must not run after the tracker is gone.
      */
-    SessionTracker::SessionTracker(ActionRegistry& registry)
-        : _registry(registry)
+    SessionTracker::SessionTracker(ActionRegistry& registry, f4cf::game::SaveHolds& holds, f4cf::game::HeldSettings& settings)
+        : _registry(registry),
+          _holds(holds),
+          _settings(settings)
     {
         _registry.addRunListener([this](const Action& action, const Params& params, const ActionResult& result) {
             onRun(action, params, result);
@@ -88,7 +90,7 @@ namespace cheats_tools::actions
         _used = false;
         _turnedOn.clear();
         _settings.putBackAll();
-        _holds.sessionLoaded();
+        _holds.endAll();
         _spawns.clear();
         _lastAction.reset();
     }
@@ -109,14 +111,14 @@ namespace cheats_tools::actions
             }
         }
         _turnedOn.clear();
-        _holds.sessionLoaded();
+        _holds.endAll();
         _spawns.clear();
         return ids;
     }
 
     /**
      * After a checkpoint loaded: turns each action on again, in order, through the registry as its switch does, so it
-     * is listed again; tells how each went. The held settings are kept by keepHeld.
+     * is listed again; tells how each went. The settings held are still held.
      */
     std::vector<SessionTracker::ResetEntry> SessionTracker::turnBackOn(const std::vector<std::string>& ids)
     {

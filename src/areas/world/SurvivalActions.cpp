@@ -7,19 +7,20 @@
 #include <vector>
 
 #include "Config.h"
-#include "areas/developer/SessionActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/game/GameSettings.h"
+#include "core/game/GameUtils.h"
 #include "core/game/PlayerNodes.h"
-#include "game/GameSettings.h"
 
 using json = nlohmann::json;
+using f4cf::game::getIntSetting;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::isSurvivalMode;
 
 namespace
 {
     using namespace cheats_tools::actions;
-    using cheats_tools::areas::developer::isSurvival;
     using cheats_tools::world::SURVIVAL_RULES;
     using cheats_tools::world::SurvivalRule;
 
@@ -88,7 +89,7 @@ namespace
                     if (!getLoadedPlayer()) {
                         return ActionResult::refused(common::text("world.noGame"));
                     }
-                    if (!isSurvival()) {
+                    if (!isSurvivalMode()) {
                         return ActionResult::refused(common::text("survival.notSurvival"));
                     }
                     const bool on = params.getInt("value") != 0;
@@ -110,7 +111,7 @@ namespace
                 if (!getLoadedPlayer() || !global) {
                     return std::nullopt;
                 }
-                const bool survival = isSurvival();
+                const bool survival = isSurvivalMode();
                 return ValueSpec{ .value = cheats_tools::world::ruleOn(each, global->value) ? 1.0f : 0.0f,
                     .min = 0.0f,
                     .max = 1.0f,
@@ -139,7 +140,7 @@ namespace
                     if (days < stops.front() || days > stops.back()) {
                         return ActionResult::refused(common::formatText("world.value.range", common::text(std::string("action.") + id), stops.front(), stops.back()));
                     }
-                    const auto hours = cheats_tools::game::intSetting(hoursSetting);
+                    const auto hours = getIntSetting(hoursSetting);
                     const auto mult = hours ? cheats_tools::world::respawnMultiplier(static_cast<float>(days), *hours) : std::nullopt;
                     const auto global = globalOf(multGlobal);
                     if (!mult || !global) {
@@ -154,7 +155,7 @@ namespace
             .favorite = false,
             .rerun = false,
             .readValue = [=]() -> std::optional<ValueSpec> {
-                const auto hours = cheats_tools::game::intSetting(hoursSetting);
+                const auto hours = getIntSetting(hoursSetting);
                 const auto global = globalOf(multGlobal);
                 if (!getLoadedPlayer() || !hours || !global) {
                     return std::nullopt;
@@ -162,7 +163,7 @@ namespace
                 const auto& stops = cheats_tools::world::RESPAWN_DAY_STOPS;
                 std::vector<float> stopValues(stops.begin(), stops.end());
                 const float days = cheats_tools::world::respawnDays(*hours, global->value);
-                const float byDefault = cheats_tools::world::defaultRespawnDays(*hours, isSurvival(), cleared);
+                const float byDefault = cheats_tools::world::defaultRespawnDays(*hours, isSurvivalMode(), cleared);
                 return ValueSpec{ .value = std::clamp(days, static_cast<float>(stops.front()), static_cast<float>(stops.back())),
                     .min = static_cast<float>(stops.front()),
                     .max = static_cast<float>(stops.back()),
@@ -193,7 +194,7 @@ namespace
         if (!getLoadedPlayer()) {
             return common::text("world.noGame");
         }
-        if (isSurvival()) {
+        if (isSurvivalMode()) {
             return common::text("survival.allow.inSurvival");
         }
         const auto denied = survivalDenied();
@@ -261,7 +262,7 @@ namespace cheats_tools::areas::world
             return;
         }
         last = now;
-        if (!getLoadedPlayer() || !isSurvival()) {
+        if (!getLoadedPlayer() || !isSurvivalMode()) {
             return;
         }
         for (std::size_t place = 0; place < SURVIVAL_RULES.size(); ++place) {
@@ -288,8 +289,8 @@ namespace cheats_tools::areas::world
         const auto denied = survivalDenied();
         return { { "rules", rules },
             { "respawn",
-                { { "hours", cheats_tools::game::intSetting(CELL_HOURS_SETTING).value_or(0) },
-                    { "clearedHours", cheats_tools::game::intSetting(CLEARED_CELL_HOURS_SETTING).value_or(0) },
+                { { "hours", getIntSetting(CELL_HOURS_SETTING).value_or(0) },
+                    { "clearedHours", getIntSetting(CLEARED_CELL_HOURS_SETTING).value_or(0) },
                     { "multiplier", cellMult ? json(cellMult->value) : json() },
                     { "clearedMultiplier", clearedMult ? json(clearedMult->value) : json() } } },
             { "survivalDenied", denied ? json(*denied) : json() } };

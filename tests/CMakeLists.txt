@@ -13,8 +13,6 @@ endif()
 
 add_executable(${PROJECT_NAME}_tests
   actions/ActionRegistryTests.cpp
-  actions/CheatHoldsTests.cpp
-  actions/HeldSettingsTests.cpp
   actions/SessionTrackerTests.cpp
   actors/NpcIndexTests.cpp
   actors/SpawnRegistryTests.cpp
@@ -26,7 +24,6 @@ add_executable(${PROJECT_NAME}_tests
   console/FormIndexTests.cpp
   debugviews/HitLogTests.cpp
   debugviews/ReferenceSelectionTests.cpp
-  developer/SaveNamesTests.cpp
   favorites/FavoritesTests.cpp
   files/ModFilesTests.cpp
   hooks/HotPatchTests.cpp
@@ -52,8 +49,6 @@ add_executable(${PROJECT_NAME}_tests
   world/WeatherListTests.cpp
   # the plain-std sources under test, as ${SOURCE_DIR}/<area>/<file>.cpp
   ${SOURCE_DIR}/actions/ActionRegistry.cpp
-  ${SOURCE_DIR}/actions/CheatHolds.cpp
-  ${SOURCE_DIR}/actions/HeldSettings.cpp
   ${SOURCE_DIR}/actions/SessionTracker.cpp
   ${SOURCE_DIR}/actors/NpcIndex.cpp
   ${SOURCE_DIR}/actors/SpawnRegistry.cpp
@@ -63,7 +58,6 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/areas/developer/console/CommandTable.cpp
   ${SOURCE_DIR}/areas/developer/console/ConsoleCommands.cpp
   ${SOURCE_DIR}/areas/developer/console/FormIndex.cpp
-  ${SOURCE_DIR}/areas/developer/SaveNames.cpp
   ${SOURCE_DIR}/debugviews/HitLog.cpp
   ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp
@@ -90,7 +84,10 @@ add_executable(${PROJECT_NAME}_tests
   # the framework's plain-std sources they build on
   ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/imgui/controls/TextSearch.cpp
   ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/common/LineBreaks.cpp
+  ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/game/HeldSettings.cpp
   ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/game/PowerArmorSlots.cpp
+  ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/game/SaveHolds.cpp
+  ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/game/SaveNames.cpp
 )
 
 # No link-time optimization, which the framework's test pieces are not compiled for

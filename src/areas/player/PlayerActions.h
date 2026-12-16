@@ -5,7 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include "actions/ActionRegistry.h"
-#include "actions/HeldSettings.h"
+#include "core/game/HeldSettings.h"
 #include "player/HookCheats.h"
 
 namespace cheats_tools::areas::player
@@ -59,7 +59,7 @@ namespace cheats_tools::areas::player
     inline constexpr auto ADD_XP = "player.addXP";
     inline constexpr auto ADD_PERK_POINTS = "player.addPerkPoints";
 
-    void registerPlayerActions(actions::ActionRegistry& registry, actions::HeldSettings& settings);
+    void registerPlayerActions(actions::ActionRegistry& registry, f4cf::game::HeldSettings& settings);
     void onFrameUpdate();
     void onSessionLoaded();
     nlohmann::json readPlayer();

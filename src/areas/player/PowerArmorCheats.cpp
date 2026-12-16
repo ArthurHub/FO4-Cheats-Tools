@@ -6,6 +6,8 @@
 
 using json = nlohmann::json;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::HoldSteps;
+using f4cf::game::SaveHolds;
 
 namespace
 {
@@ -21,7 +23,7 @@ namespace
     // the slots' names in devbench's `player`, in the slots' order
     constexpr std::array<const char*, f4cf::game::POWER_ARMOR_SLOTS> CONDITION_NAMES{ "head", "torso", "leftArm", "rightArm", "leftLeg", "rightLeg" };
 
-    CheatHolds* g_holds = nullptr;
+    SaveHolds* g_holds = nullptr;
     bool g_infiniteFusionCore = false;
 
     /**
@@ -175,7 +177,7 @@ namespace cheats_tools::areas::player
     /**
      * Registers the power armor cheats: Infinite fusion core and Power armor never breaks, and Repair power armor.
      */
-    void registerPowerArmorCheats(ActionRegistry& registry, CheatHolds& holds)
+    void registerPowerArmorCheats(ActionRegistry& registry, SaveHolds& holds)
     {
         g_holds = &holds;
         registry.add(infiniteFusionCore());

@@ -4,6 +4,7 @@
 
 #include "SessionActions.h"
 #include "core/common/Texts.h"
+#include "core/game/SaveNames.h"
 #include "core/imgui/controls/Rows.h"
 #include "ui/Drawing.h"
 
@@ -79,7 +80,7 @@ namespace cheats_tools::areas::developer
     {
         const auto checkpoint = *_newest;
         const auto key = checkpointKey(checkpoint);
-        const auto save = session::saveFileName(checkpoint.name, checkpoint.playerId);
+        const auto save = f4cf::game::saveFileName(checkpoint.name, checkpoint.playerId);
         const auto detail = checkpointSavedShort(checkpoint);
         std::size_t stop = 0;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
