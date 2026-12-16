@@ -286,15 +286,14 @@ namespace
             return ActionResult::refused(common::text("items.notRead"));
         }
         if (weapons == AMMO_HELD) {
-            // the first weapon equipped, whatever it is: a grenade there is a weapon that takes no ammo
-            const auto equipped = f4cf::game::getEquippedWeapons(*player);
-            if (equipped.empty()) {
+            // the gun or melee weapon in hand: a grenade or mine equipped beside it, which may come first, is none
+            const auto held = f4cf::game::getHeldWeapon(*player);
+            if (!held) {
                 return ActionResult::refused(common::text("items.bulk.ammoNoWeapon"));
             }
-            const auto& held = equipped.front();
-            const auto takes = f4cf::game::getWeaponAmmo(*held.weapon, held.instance.get());
+            const auto takes = f4cf::game::getWeaponAmmo(*held->weapon, held->instance.get());
             if (!takes.ammo) {
-                return ActionResult::refused(common::formatText("items.bulk.ammoNone", itemName(*held.weapon)));
+                return ActionResult::refused(common::formatText("items.bulk.ammoNone", itemName(*held->weapon)));
             }
             const int rounds = (std::min)(takes.perMagazine * magazines, MAX_COUNT);
             const auto have = addToInventory(*player, *takes.ammo, static_cast<std::uint32_t>(rounds));
