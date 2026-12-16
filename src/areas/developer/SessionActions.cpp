@@ -14,8 +14,8 @@
 #include "core/common/Texts.h"
 #include "core/config/ConfigBase.h"
 #include "core/game/Console.h"
+#include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
-#include "items/GameText.h"
 #include "navigation/Bookmarks.h"
 #include "session/CheckpointsFile.h"
 
@@ -138,7 +138,7 @@ namespace
         Checkpoint checkpoint{ .name = name, .playerId = cheats_tools::session::playerIdText(currentPlayerId()), .place = cheats_tools::areas::navigation::placeNameHere() };
         if (const auto player = RE::PlayerCharacter::GetSingleton()) {
             if (const auto shown = player->GetDisplayFullName()) {
-                checkpoint.character = cheats_tools::items::gameTextToUtf8(shown);
+                checkpoint.character = f4cf::game::gameTextToUtf8(shown);
             }
         }
         if (const auto world = cheats_tools::areas::world::readWorld(); world.value("loaded", false)) {

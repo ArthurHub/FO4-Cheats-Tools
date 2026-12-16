@@ -8,8 +8,8 @@
 #include "Config.h"
 #include "NearbyReferences.h"
 #include "core/common/Texts.h"
+#include "core/game/GameText.h"
 #include "debugviews/ReferenceSelection.h"
-#include "items/GameText.h"
 #include "items/ItemIndex.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
@@ -116,7 +116,7 @@ namespace
             const auto name = ref->GetDisplayFullName();
             g_drawn.push_back({ .handle = ref->GetHandle(),
                 .kind = candidate.kind,
-                .label = referenceLabel(name ? std::string(cheats_tools::items::withoutTag(cheats_tools::items::gameTextToUtf8(name))) : std::string(),
+                .label = referenceLabel(name ? std::string(cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(name))) : std::string(),
                     ref->formID,
                     RE::TESForm::GetFormTypeString(base->GetFormType()),
                     base->formID) });

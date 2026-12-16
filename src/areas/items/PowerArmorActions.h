@@ -18,7 +18,6 @@ namespace cheats_tools::areas::items
     // how long a placed frame waits for the game to show it
     inline constexpr std::chrono::milliseconds PLACE_POWER_ARMOR_TIMEOUT{ 5000 };
 
-    bool hasKeywordId(const RE::BGSKeywordForm& keywords, std::string_view editorId);
     void registerPowerArmorActions(actions::ActionRegistry& registry);
     const cheats_tools::items::PowerArmorSets* powerArmorSets(Await await);
 }

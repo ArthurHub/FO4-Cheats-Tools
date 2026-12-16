@@ -10,7 +10,7 @@
 #include "DebugViewsActions.h"
 #include "HitReadout.h"
 #include "NearbyReferences.h"
-#include "items/GameText.h"
+#include "core/game/GameText.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
@@ -83,7 +83,7 @@ namespace
     std::string nameOf(RE::TESObjectREFR* ref)
     {
         const auto name = ref ? ref->GetDisplayFullName() : nullptr;
-        return name ? cheats_tools::items::gameTextToUtf8(name) : std::string();
+        return name ? f4cf::game::gameTextToUtf8(name) : std::string();
     }
 
     std::optional<float> healthOf(RE::TESObjectREFR* ref)

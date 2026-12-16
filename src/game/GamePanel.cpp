@@ -3,6 +3,7 @@
 #include "Config.h"
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
+#include "core/game/PlayerNodes.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
 #include "ui/Drawing.h"
@@ -28,12 +29,6 @@ namespace
 #endif
 
     constexpr std::string_view MAIN_MENU = "MainMenu";
-
-    bool isPlayerLoaded()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData;
-    }
 
 #ifndef ENABLE_FALLOUT_VR
     /**
@@ -133,7 +128,7 @@ namespace cheats_tools
         client.addQuickLaunch(OPEN_PANEL_FUNCTION,
             { .text = entryText("quickLaunch.text"), .help = entryText("quickLaunch.help"), .buttonText = entryText("quickLaunch.button") },
             [this](const Params&) {
-                if (!isPlayerLoaded()) {
+                if (!f4cf::game::isPlayerLoaded()) {
                     return FunctionResult{ .done = false, .message = common::text("quickLaunch.notLoaded") };
                 }
                 _openRequested = true;
@@ -249,7 +244,7 @@ namespace cheats_tools
      */
     bool GamePanel::show()
     {
-        if (!isPlayerLoaded()) {
+        if (!f4cf::game::isPlayerLoaded()) {
             return false;
         }
         if (!isOpen()) {

@@ -9,6 +9,7 @@
 #include "areas/world/QuestActions.h"
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
+#include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
 #include "game/GameSettings.h"
 #include "game/ShippedLists.h"
@@ -211,8 +212,8 @@ namespace cheats_tools
         }
         showFinished(_actionRegistry.update());
 
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->loadedData) {
+        const auto player = f4cf::game::getLoadedPlayer();
+        if (!player) {
             logger::sampleTrace(3000, "no player data - noop");
             return;
         }

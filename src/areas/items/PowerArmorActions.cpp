@@ -14,8 +14,8 @@
 #include "areas/GameForms.h"
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
 #include "core/perf/Perf.h"
-#include "items/GameText.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
@@ -49,25 +49,20 @@ namespace
         }
         const auto ranks = cheats_tools::areas::pluginRanks(*dataHandler);
         for (const auto armor : forms.of<RE::TESObjectARMO>()) {
-            if (!armor || armor->formID >= 0xFF000000 || !cheats_tools::areas::items::hasKeywordId(*armor, PIECE_KEYWORD)) {
+            if (!armor || armor->formID >= 0xFF000000 || !armor->HasKeywordString(PIECE_KEYWORD)) {
                 continue;
             }
-            const auto plugin = cheats_tools::areas::pluginOf(*armor);
+            const auto plugin = f4cf::game::getPluginForm(*armor);
             if (!plugin) {
                 continue;
             }
-            const auto rank = ranks.find(plugin->first);
-            PowerArmorPiece piece{ .formId = armor->formID,
-                .plugin = plugin->first,
+            const auto rank = ranks.find(plugin->plugin);
+            pieces.push_back({ .formId = armor->formID,
+                .plugin = plugin->plugin,
                 .pluginRank = rank != ranks.end() ? rank->second : ranks.size(),
-                .localId = plugin->second,
-                .name = gameTextToUtf8(RE::TESFullName::GetFullName(*armor, false)) };
-            for (std::uint32_t i = 0; i < armor->numKeywords; ++i) {
-                if (const auto keyword = armor->keywords[i]) {
-                    piece.keywords.emplace_back(keyword->formEditorID.c_str());
-                }
-            }
-            pieces.push_back(std::move(piece));
+                .localId = plugin->localId,
+                .name = f4cf::game::getFormName(*armor),
+                .keywords = f4cf::game::getKeywordEditorIds(*armor) });
         }
         PowerArmorSets sets(std::move(pieces));
         const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
@@ -149,7 +144,7 @@ namespace
         for (const auto& ref : cell->references) {
             const auto base = ref ? ref->GetObjectReference() : nullptr;
             const auto furniture = base ? base->As<RE::TESFurniture>() : nullptr;
-            if (!furniture || ref->IsDisabled() || ref->IsDeleted() || !cheats_tools::areas::items::hasKeywordId(*furniture, cheats_tools::areas::items::FRAME_KEYWORD)) {
+            if (!furniture || ref->IsDisabled() || ref->IsDeleted() || !furniture->HasKeywordString(cheats_tools::areas::items::FRAME_KEYWORD)) {
                 continue;
             }
             frames.push_back({ .x = ref->data.location.x - origin.x, .y = ref->data.location.y - origin.y });
@@ -250,20 +245,6 @@ namespace
 
 namespace cheats_tools::areas::items
 {
-    /**
-     * Whether a form's keywords hold one of the editor ID given, ignoring case.
-     */
-    bool hasKeywordId(const RE::BGSKeywordForm& keywords, const std::string_view editorId)
-    {
-        for (std::uint32_t i = 0; i < keywords.numKeywords; ++i) {
-            const auto keyword = keywords.keywords[i];
-            if (keyword && _stricmp(keyword->formEditorID.c_str(), std::string(editorId).c_str()) == 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     /**
      * Registers the power armor's action, persistent as the frame it places is the save's, pending until the game
      * shows it, named by its set.

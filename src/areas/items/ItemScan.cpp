@@ -5,8 +5,9 @@
 #include <unordered_set>
 
 #include "core/common/CommonUtils.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "core/perf/Perf.h"
-#include "items/GameText.h"
 #include "items/ItemParts.h"
 #include "items/ItemRules.h"
 
@@ -353,7 +354,7 @@ namespace cheats_tools::areas::items
                     if (rank == rankByName.end()) {
                         ++unranked;
                     }
-                    slots.push_back({ .plugin = { .name = gameTextToUtf8(owner->filename), .light = light, .index = static_cast<std::uint16_t>(key & 0xFFF) },
+                    slots.push_back({ .plugin = { .name = f4cf::game::gameTextToUtf8(owner->filename), .light = light, .index = static_cast<std::uint16_t>(key & 0xFFF) },
                         .rank = rank == rankByName.end() ? rankByName.size() + slots.size() : rank->second });
                 }
 
@@ -361,7 +362,7 @@ namespace cheats_tools::areas::items
                     .plugin = slot->second,
                     .type = scanned.type,
                     .groups = item->groups,
-                    .name = gameTextToUtf8(name),
+                    .name = f4cf::game::gameTextToUtf8(name),
                     .data = item->data,
                     .slots = slotMask(*form),
                     .traits = item->traits,
@@ -402,21 +403,6 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * The editor IDs of a form's keywords, for devbench to check the groups' keywords in the game.
-     */
-    std::vector<std::string> keywordIds(const RE::TESForm& form)
-    {
-        std::vector<std::string> ids;
-        if (const auto keywords = form.As<RE::BGSKeywordForm>()) {
-            keywords->ForEachKeyword([&](RE::BGSKeyword* keyword) {
-                ids.emplace_back(keyword->formEditorID.c_str());
-                return RE::BSContainer::ForEachResult::kContinue;
-            });
-        }
-        return ids;
-    }
-
-    /**
      * An armor's biped slots as the Creation Kit numbers them (the slot mask's bit 0 is slot 30), for devbench to check
      * the apparel subgroups in the game; none for a form that is not an armor.
      */
@@ -442,6 +428,6 @@ namespace cheats_tools::areas::items
             return {};
         }
         const auto race = static_cast<const RE::TESObjectARMO&>(form).formRace;
-        return race ? std::format("{} 0x{:08X}", gameTextToUtf8(RE::TESFullName::GetFullName(*race, false)), race->formID) : std::string();
+        return race ? std::format("{} 0x{:08X}", f4cf::game::getFormName(*race), race->formID) : std::string();
     }
 }

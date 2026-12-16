@@ -4,8 +4,8 @@
 #include "areas/GameForms.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
-#include "items/GameText.h"
 
 using namespace cheats_tools::actions;
 
@@ -414,7 +414,7 @@ namespace cheats_tools::areas::world
             return filled;
         }
         const auto editorId = quest.formEditorID.c_str() ? std::string(quest.formEditorID.c_str()) : std::string();
-        const auto name = cheats_tools::world::questShownName(cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(quest, false)), editorId);
+        const auto name = cheats_tools::world::questShownName(f4cf::game::getFormName(quest), editorId);
         return name.empty() ? std::format("{:08X}", quest.GetFormID()) : name;
     }
 
@@ -469,9 +469,9 @@ namespace cheats_tools::areas::world
         if (!cell) {
             return std::string();
         }
-        auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*cell, false));
+        auto name = f4cf::game::getFormName(*cell);
         if (name.empty() && !cell->IsInterior() && cell->worldSpace) {
-            name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*cell->worldSpace, false));
+            name = f4cf::game::getFormName(*cell->worldSpace);
         }
         return name;
     }

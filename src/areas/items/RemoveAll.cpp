@@ -8,7 +8,8 @@
 #include "Inventory.h"
 #include "ItemScan.h"
 #include "core/common/Texts.h"
-#include "items/GameText.h"
+#include "core/game/FormIds.h"
+#include "core/game/Forms.h"
 
 namespace
 {
@@ -35,23 +36,6 @@ namespace
     };
 
     /**
-     * The power armor keyword, found by its editor ID among the data handler's keywords; null where it is not.
-     */
-    const RE::BGSKeyword* powerArmorKeyword()
-    {
-        const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        if (!dataHandler) {
-            return nullptr;
-        }
-        for (const auto keyword : dataHandler->GetFormArray<RE::BGSKeyword>()) {
-            if (keyword && _stricmp(keyword->formEditorID.c_str(), POWER_ARMOR_KEYWORD.data()) == 0) {
-                return keyword;
-            }
-        }
-        return nullptr;
-    }
-
-    /**
      * Every stack of the player's inventory, item by item and each item's stacks in their order, read under the
      * inventory's lock as RobCo PALM reads it on VR (TESObjectREFR::inventoryList at 0xF8). A quest item is told by
      * BGSInventoryItem::IsQuestObject with the stack's place (the VR address library's 823447 at 0x1AE3F0), not
@@ -63,14 +47,13 @@ namespace
         if (!player.inventoryList) {
             return stacks;
         }
-        const auto powerArmor = powerArmorKeyword();
         const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
         for (auto& item : player.inventoryList->data) {
             if (!item.object) {
                 continue;
             }
             const auto keywords = item.object->As<RE::BGSKeywordForm>();
-            const bool isPowerArmor = powerArmor && keywords && keywords->HasKeyword(powerArmor);
+            const bool isPowerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD);
             const bool playable = !cheats_tools::areas::items::flaggedNotPlayable(*item.object) && !RE::TESFullName::GetFullName(*item.object, false).empty();
             std::uint32_t index = 0;
             for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
@@ -199,7 +182,7 @@ namespace cheats_tools::areas::items
 
     /**
      * Every stack of the player's inventory with why Remove every item keeps it, for devbench's `inventory`: the item's
-     * name, its plugin (the file that defines it, in UTF-8) and form ID within it, its record type, the count and whether it is
+     * name, its plugin (the one that defines it, in UTF-8) and form ID within it, its record type, the count and whether it is
      * worn. Empty without a player.
      */
     std::vector<cheats_tools::items::ListedStack> playerStacks()
@@ -211,11 +194,10 @@ namespace cheats_tools::areas::items
         }
         for (const auto& stack : readStacks(*player)) {
             const auto formId = stack.object->GetFormID();
-            const auto file = stack.object->GetFile(0);
-            const bool light = (formId & 0xFF000000) == 0xFE000000;
+            const auto plugin = f4cf::game::getPluginForm(*stack.object);
             listed.push_back({ .name = itemName(*stack.object),
-                .plugin = file ? cheats_tools::items::gameTextToUtf8(file->filename) : std::string(),
-                .localId = formId & (light ? 0x00000FFF : 0x00FFFFFF),
+                .plugin = plugin ? plugin->plugin : std::string(),
+                .localId = f4cf::game::localFormId(formId),
                 .type = stack.object->GetFormTypeString(),
                 .count = stack.count,
                 .worn = stack.worn,

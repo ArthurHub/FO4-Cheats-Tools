@@ -4,9 +4,9 @@
 #include <format>
 
 #include "Quests.h"
-#include "areas/GameForms.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
-#include "items/GameText.h"
 #include "tool/QueryArgs.h"
 
 namespace cheats_tools::areas::world
@@ -23,7 +23,7 @@ namespace cheats_tools::areas::world
          */
         std::string textOf(const char* text)
         {
-            return text ? cheats_tools::items::gameTextToUtf8(text) : std::string{};
+            return text ? f4cf::game::gameTextToUtf8(text) : std::string{};
         }
 
         /**
@@ -33,7 +33,7 @@ namespace cheats_tools::areas::world
         {
             json entry{ { "formId", std::format("{:08X}", quest.GetFormID()) },
                 { "editorId", textOf(quest.formEditorID.c_str()) },
-                { "name", cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(quest, false)) },
+                { "name", f4cf::game::getFormName(quest) },
                 { "type", static_cast<int>(quest.data.questType) },
                 { "flags", std::format("{:04X}", quest.data.flags) },
                 { "running", quest.HasFlag(RE::QuestFlag::kEnabled) },
@@ -41,9 +41,9 @@ namespace cheats_tools::areas::world
                 { "failed", quest.HasFlag(RE::QuestFlag::kFailed) },
                 { "stage", quest.currentStage },
                 { "event", quest.eventID != NO_EVENT } };
-            if (const auto plugin = cheats_tools::areas::pluginOf(quest)) {
-                entry["plugin"] = plugin->first;
-                entry["localId"] = std::format("{:X}", plugin->second);
+            if (const auto plugin = f4cf::game::getPluginForm(quest)) {
+                entry["plugin"] = plugin->plugin;
+                entry["localId"] = std::format("{:X}", plugin->localId);
             }
             return entry;
         }
@@ -59,7 +59,7 @@ namespace cheats_tools::areas::world
             const auto base = ref->GetObjectReference();
             return { { "formId", std::format("{:08X}", ref->GetFormID()) },
                 { "base", base ? std::format("{:08X}", base->GetFormID()) : "" },
-                { "name", cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*ref, false)) },
+                { "name", f4cf::game::getFormName(*ref) },
                 { "cell", ref->parentCell ? std::format("{:08X}", ref->parentCell->GetFormID()) : "" },
                 { "position", { ref->data.location.x, ref->data.location.y, ref->data.location.z } } };
         }

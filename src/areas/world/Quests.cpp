@@ -1,11 +1,10 @@
 #include "Quests.h"
 
-#include <unordered_map>
-
 #include "Config.h"
 #include "areas/GameForms.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "core/perf/Perf.h"
-#include "items/GameText.h"
 
 using cheats_tools::world::AliasHolder;
 using cheats_tools::world::AliasKind;
@@ -31,7 +30,7 @@ namespace
      */
     std::string textOf(const char* text)
     {
-        return text ? cheats_tools::items::gameTextToUtf8(text) : std::string{};
+        return text ? f4cf::game::gameTextToUtf8(text) : std::string{};
     }
 
     /**
@@ -57,19 +56,19 @@ namespace
             if (!quest) {
                 continue;
             }
-            const auto plugin = cheats_tools::areas::pluginOf(*quest);
+            const auto plugin = f4cf::game::getPluginForm(*quest);
             if (!plugin) {
                 continue;
             }
-            const auto rank = ranks.find(plugin->first);
+            const auto rank = ranks.find(plugin->plugin);
             if (rank == ranks.end()) {
                 continue;
             }
-            auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*quest, false));
+            auto name = f4cf::game::getFormName(*quest);
             unnamed += name.empty() ? 1 : 0;
             quests.push_back({ .formId = quest->GetFormID(),
                 .plugin = rank->second,
-                .localId = plugin->second,
+                .localId = plugin->localId,
                 .editorId = textOf(quest->formEditorID.c_str()),
                 .name = std::move(name),
                 .type = static_cast<int>(quest->data.questType),
@@ -133,40 +132,13 @@ namespace
     }
 
     /**
-     * The plugin that defines a form, by its form ID's load-order index: the loaded file the index is (TESFile's own
-     * IsFormInMod), found once per index. Empty for a form the game made at run time. Not the form's GetFile(0), which
-     * for a placed reference another plugin edits names that plugin.
-     */
-    std::string definingPlugin(const std::uint32_t formId)
-    {
-        static std::unordered_map<std::uint32_t, std::string> byIndex;
-        const bool light = (formId >> 24) == 0xFE;
-        const auto index = light ? 0xFE000u | ((formId & 0x00FFF000) >> 12) : formId >> 24;
-        if (index == 0xFF) {
-            return {};
-        }
-        if (const auto known = byIndex.find(index); known != byIndex.end()) {
-            return known->second;
-        }
-        std::string name;
-        if (const auto dataHandler = RE::TESDataHandler::GetSingleton()) {
-            for (const auto file : dataHandler->files) {
-                if (file && file->IsFormInMod(formId)) {
-                    name = cheats_tools::items::gameTextToUtf8(file->filename);
-                    break;
-                }
-            }
-        }
-        return byIndex.emplace(index, std::move(name)).first->second;
-    }
-
-    /**
      * A reference or a location as an alias holds it: its name as the game shows it, its form ID, and the plugin that
-     * defines it.
+     * defines it, empty for one the game made as it runs. Asked by the form ID, as a form the game hardcodes may be in no file.
      */
     AliasHolder holderOf(const RE::TESForm& form, std::string name)
     {
-        return { .name = std::move(name), .formId = form.GetFormID(), .plugin = definingPlugin(form.GetFormID()) };
+        const auto plugin = f4cf::game::findPluginOf(form.GetFormID());
+        return { .name = std::move(name), .formId = form.GetFormID(), .plugin = plugin ? f4cf::game::gameTextToUtf8(plugin->filename) : std::string() };
     }
 
     /**
@@ -191,7 +163,7 @@ namespace
                 std::vector<RE::ObjectRefHandle> held;
                 if (read.kind == AliasKind::Location) {
                     if (const auto found = quest.aliasedLocMap.find(alias->aliasID); found != quest.aliasedLocMap.end() && found->second) {
-                        read.holds.push_back(holderOf(*found->second, cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*found->second, false))));
+                        read.holds.push_back(holderOf(*found->second, f4cf::game::getFormName(*found->second)));
                     }
                 } else if (place < quest.aliasedHandles.size()) {
                     for (const auto& handle : quest.aliasedHandles[place]) {

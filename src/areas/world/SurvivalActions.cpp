@@ -10,9 +10,11 @@
 #include "areas/developer/SessionActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/game/PlayerNodes.h"
 #include "game/GameSettings.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -35,12 +37,6 @@ namespace
 
     // how often a rule the config sets is checked against its global in a Survival save
     constexpr auto RULES_CHECK_INTERVAL = std::chrono::seconds(1);
-
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
 
     RE::TESGlobal* globalOf(const std::uint32_t formId)
     {
@@ -89,7 +85,7 @@ namespace
             .params = { { .name = "value", .type = ParamType::Int } },
             .run =
                 [place, id](const Params& params) {
-                    if (!loadedPlayer()) {
+                    if (!getLoadedPlayer()) {
                         return ActionResult::refused(common::text("world.noGame"));
                     }
                     if (!isSurvival()) {
@@ -111,7 +107,7 @@ namespace
             .readValue = [place]() -> std::optional<ValueSpec> {
                 const auto& each = SURVIVAL_RULES[place];
                 const auto global = globalOf(each.globalFormId);
-                if (!loadedPlayer() || !global) {
+                if (!getLoadedPlayer() || !global) {
                     return std::nullopt;
                 }
                 const bool survival = isSurvival();
@@ -135,7 +131,7 @@ namespace
             .params = { { .name = "value", .type = ParamType::Int } },
             .run =
                 [=](const Params& params) {
-                    if (!loadedPlayer()) {
+                    if (!getLoadedPlayer()) {
                         return ActionResult::refused(common::text("world.noGame"));
                     }
                     const int days = params.getInt("value");
@@ -160,7 +156,7 @@ namespace
             .readValue = [=]() -> std::optional<ValueSpec> {
                 const auto hours = cheats_tools::game::intSetting(hoursSetting);
                 const auto global = globalOf(multGlobal);
-                if (!loadedPlayer() || !hours || !global) {
+                if (!getLoadedPlayer() || !hours || !global) {
                     return std::nullopt;
                 }
                 const auto& stops = cheats_tools::world::RESPAWN_DAY_STOPS;
@@ -194,7 +190,7 @@ namespace
      */
     std::string whyNotAllow()
     {
-        if (!loadedPlayer()) {
+        if (!getLoadedPlayer()) {
             return common::text("world.noGame");
         }
         if (isSurvival()) {
@@ -265,7 +261,7 @@ namespace cheats_tools::areas::world
             return;
         }
         last = now;
-        if (!loadedPlayer() || !isSurvival()) {
+        if (!getLoadedPlayer() || !isSurvival()) {
             return;
         }
         for (std::size_t place = 0; place < SURVIVAL_RULES.size(); ++place) {

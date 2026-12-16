@@ -31,7 +31,6 @@ add_executable(${PROJECT_NAME}_tests
   files/ModFilesTests.cpp
   hooks/HotPatchTests.cpp
   items/ItemPartsTests.cpp
-  items/GameTextTests.cpp
   items/ItemIndexTests.cpp
   items/ItemRulesTests.cpp
   items/KeepRuleTests.cpp
@@ -72,7 +71,6 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/files/ModFiles.cpp
   ${SOURCE_DIR}/hooks/HotPatch.cpp
   ${SOURCE_DIR}/items/ItemParts.cpp
-  ${SOURCE_DIR}/items/GameText.cpp
   ${SOURCE_DIR}/items/ItemIndex.cpp
   ${SOURCE_DIR}/items/ItemRules.cpp
   ${SOURCE_DIR}/items/KeepRule.cpp

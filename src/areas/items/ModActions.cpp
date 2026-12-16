@@ -12,7 +12,9 @@
 #include "ModScan.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
-#include "items/GameText.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
+#include "core/game/PlayerNodes.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
@@ -37,26 +39,6 @@ namespace
     }
 
     /**
-     * The power armor keyword, found once by its editor ID among the data handler's keywords; null where it is not.
-     */
-    const RE::BGSKeyword* powerArmorKeyword()
-    {
-        static const RE::BGSKeyword* keyword = [] {
-            const auto dataHandler = RE::TESDataHandler::GetSingleton();
-            if (!dataHandler) {
-                return static_cast<const RE::BGSKeyword*>(nullptr);
-            }
-            for (const auto found : dataHandler->GetFormArray<RE::BGSKeyword>()) {
-                if (found && _stricmp(found->formEditorID.c_str(), POWER_ARMOR_KEYWORD.data()) == 0) {
-                    return static_cast<const RE::BGSKeyword*>(found);
-                }
-            }
-            return static_cast<const RE::BGSKeyword*>(nullptr);
-        }();
-        return keyword;
-    }
-
-    /**
      * Every weapon and armor stack of the player's inventory, read under the inventory's lock as Remove every item reads
      * it: the held weapon first, then the worn pieces, then the others in the inventory's order. A stack's name is the
      * instance's as the game shows it (BGSInventoryItem::GetDisplayFullName, the VR address library's 277641), its mods
@@ -71,7 +53,6 @@ namespace
         if (!player.inventoryList) {
             return stacks;
         }
-        const auto powerArmor = powerArmorKeyword();
         const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
         for (auto& item : player.inventoryList->data) {
             if (!item.object) {
@@ -81,14 +62,14 @@ namespace
             if (type != RE::ENUM_FORM_ID::kWEAP && type != RE::ENUM_FORM_ID::kARMO) {
                 continue;
             }
-            const auto plugin = cheats_tools::areas::pluginOf(*item.object);
+            const auto plugin = f4cf::game::getPluginForm(*item.object);
             const auto keywords = item.object->As<RE::BGSKeywordForm>();
             const ModStack base{ .formId = item.object->formID,
-                .plugin = plugin ? plugin->first : std::string(),
-                .localId = plugin ? plugin->second : 0,
-                .baseName = gameTextToUtf8(RE::TESFullName::GetFullName(*item.object, false)),
+                .plugin = plugin ? plugin->plugin : std::string(),
+                .localId = plugin ? plugin->localId : 0,
+                .baseName = f4cf::game::getFormName(*item.object),
                 .bipedSlots = type == RE::ENUM_FORM_ID::kARMO ? cheats_tools::areas::items::bipedSlots(*item.object) : std::vector<int>(),
-                .powerArmor = powerArmor && keywords && keywords->HasKeyword(powerArmor),
+                .powerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD),
                 .target = { .kind = type == RE::ENUM_FORM_ID::kWEAP ? ItemType::Weapon : ItemType::Armor,
                     .slots = cheats_tools::areas::items::recordSlots(*item.object),
                     .keywords = cheats_tools::areas::items::recordKeywords(*item.object) } };
@@ -104,7 +85,7 @@ namespace
                     }
                 }
                 const auto shown = item.GetDisplayFullName(index);
-                read.name = gameTextToUtf8(shown && shown[0] != '\0' ? std::string_view(shown) : RE::TESFullName::GetFullName(*item.object, false));
+                read.name = f4cf::game::gameTextToUtf8(shown && shown[0] != '\0' ? std::string_view(shown) : RE::TESFullName::GetFullName(*item.object, false));
                 if (const auto extra = stack->extra.get()) {
                     if (const auto instance = extra->GetByType<RE::BGSObjectInstanceExtra>(); instance && instance->values) {
                         for (const auto& data : instance->GetIndexData()) {
@@ -169,7 +150,7 @@ namespace
      */
     std::string notReady(const RE::PlayerCharacter* player, const ModIndex* index)
     {
-        return !player || !player->loadedData || !index ? common::text("items.mods.notRead") : std::string();
+        return !player || !index ? common::text("items.mods.notRead") : std::string();
     }
 
     /**
@@ -182,7 +163,7 @@ namespace
         }
         const auto form = RE::TESForm::GetFormByID(formId);
         const auto name = form ? RE::TESFullName::GetFullName(*form, false) : std::string_view();
-        return name.empty() ? std::format("{:08X}", formId) : gameTextToUtf8(name);
+        return name.empty() ? std::format("{:08X}", formId) : f4cf::game::gameTextToUtf8(name);
     }
 
     /**
@@ -204,8 +185,8 @@ namespace
      */
     std::vector<ModStack> stacksNow()
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? readStacks(*player) : std::vector<ModStack>();
+        const auto player = f4cf::game::getLoadedPlayer();
+        return player ? readStacks(*player) : std::vector<ModStack>();
     }
 
     /**
@@ -326,7 +307,7 @@ namespace
      */
     ActionResult attachMod(const Params& params)
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto index = cheats_tools::areas::items::modIndex(Await::Yes);
         if (const auto why = notReady(player, index); !why.empty()) {
             return ActionResult::refused(why);
@@ -429,7 +410,7 @@ namespace
         if (!params.getForm("item").plugin.empty()) {
             return {};
         }
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto index = cheats_tools::areas::items::modIndex(Await::No);
         if (auto why = notReady(player, index); !why.empty()) {
             return why;
@@ -454,7 +435,7 @@ namespace
      */
     ActionResult removeLegendary(const Params& params)
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto index = cheats_tools::areas::items::modIndex(Await::Yes);
         if (const auto why = notReady(player, index); !why.empty()) {
             return ActionResult::refused(why);
@@ -544,7 +525,7 @@ namespace
      */
     ActionResult equip(const Params& params)
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto index = cheats_tools::areas::items::modIndex(Await::Yes);
         if (const auto why = notReady(player, index); !why.empty()) {
             return ActionResult::refused(why);
@@ -625,7 +606,7 @@ namespace
             return index->entries()[*place].name;
         }
         const auto form = cheats_tools::areas::formOf(ref);
-        return form ? gameTextToUtf8(RE::TESFullName::GetFullName(*form, false)) : std::string();
+        return form ? f4cf::game::getFormName(*form) : std::string();
     }
 
     /**

@@ -6,8 +6,9 @@
 #include <unordered_set>
 
 #include "areas/GameForms.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "core/perf/Perf.h"
-#include "items/GameText.h"
 
 using namespace cheats_tools::items;
 
@@ -116,7 +117,7 @@ namespace cheats_tools::areas::items
             const auto key = light ? LIGHT_PREFIX | ((mod->formID & 0x00FFF000) >> 12) : mod->formID >> 24;
             auto [slot, inserted] = slotByKey.try_emplace(key, slots.size());
             if (inserted) {
-                const auto name = gameTextToUtf8(owner->filename);
+                const auto name = f4cf::game::gameTextToUtf8(owner->filename);
                 const auto rank = rankByName.find(name);
                 slots.push_back({ .plugin = { .name = name, .light = light, .index = static_cast<std::uint16_t>(key & 0xFFF) },
                     .rank = rank == rankByName.end() ? rankByName.size() + slots.size() : rank->second });
@@ -127,7 +128,7 @@ namespace cheats_tools::areas::items
             ModEntry entry{ .formId = mod->formID,
                 .plugin = slot->second,
                 .kind = *kind,
-                .name = gameTextToUtf8(RE::TESFullName::GetFullName(*mod, false)),
+                .name = f4cf::game::getFormName(*mod),
                 .attachPoint = typedKeyword(RE::KeywordType::kAttachPoint, mod->attachPoint.keywordIndex),
                 .attachParents = typedKeywords(mod->attachParents),
                 .targetKeywords = association != associations.end() && association->second ? typedKeywords(*association->second) : std::vector<std::uint32_t>(),
@@ -158,7 +159,7 @@ namespace cheats_tools::areas::items
         std::vector<ModKeyword> keywords;
         for (const auto id : keywordIds) {
             if (const auto keyword = id != 0 ? RE::TESForm::GetFormByID<RE::BGSKeyword>(id) : nullptr) {
-                keywords.push_back({ .formId = id, .editorId = keyword->formEditorID.c_str(), .name = gameTextToUtf8(RE::TESFullName::GetFullName(*keyword, false)) });
+                keywords.push_back({ .formId = id, .editorId = keyword->formEditorID.c_str(), .name = f4cf::game::getFormName(*keyword) });
             }
         }
 

@@ -9,10 +9,13 @@
 
 #include "Workshops.h"
 #include "actors/Spawning.h"
-#include "areas/GameForms.h"
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
+#include "core/game/PlayerNodes.h"
+
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -79,12 +82,6 @@ namespace
     constexpr std::uint32_t PERKS_QUEST = 0x0004A09E;
     constexpr std::array<std::int32_t, 8> UNLOCK_STAGES{ 1400, 1410, 1420, 1430, 1440, 1500, 1510, 1520 };
 
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
-
     std::string settlerName(const SettlerKind& settler)
     {
         return common::text(std::string("workshop.settler.") + std::string(settler.id));
@@ -100,7 +97,7 @@ namespace
      */
     std::string whyNotInSettlement()
     {
-        if (!loadedPlayer()) {
+        if (!getLoadedPlayer()) {
             return common::text("world.noGame");
         }
         return cheats_tools::areas::world::settlementWorkshop() ? std::string() : common::text("workshop.notInSettlement");
@@ -144,10 +141,10 @@ namespace
     ActionResult spawnSettlers(const SettlerKind& settler, const Params& params)
     {
         return onSettlement([&](RE::TESObjectREFR& workshop, const std::string& settlement) {
-            const auto player = loadedPlayer();
+            const auto player = getLoadedPlayer();
             const auto manager = RE::TESForm::GetFormByID<RE::TESQuest>(WORKSHOP_PARENT_QUEST);
-            const auto record = cheats_tools::areas::formOf({ .plugin = std::string(settler.plugin), .localId = settler.localId });
-            const auto alt = settler.altLocalId ? cheats_tools::areas::formOf({ .plugin = std::string(settler.plugin), .localId = settler.altLocalId }) : nullptr;
+            const auto record = f4cf::game::findForm(settler.plugin, settler.localId);
+            const auto alt = settler.altLocalId ? f4cf::game::findForm(settler.plugin, settler.altLocalId) : nullptr;
             if (!record || !manager) {
                 return ActionResult::refused(common::formatText("workshop.settler.notLoaded", settlerName(settler), settler.plugin));
             }
@@ -195,7 +192,7 @@ namespace
      */
     ActionResult placeBench(const BenchKind& bench)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player || !player->GetParentCell()) {
             return ActionResult::refused(common::text("world.noGame"));
         }
@@ -336,7 +333,7 @@ namespace
      */
     ActionResult addUnlocks(const Params&)
     {
-        if (!loadedPlayer()) {
+        if (!getLoadedPlayer()) {
             return ActionResult::refused(common::text("world.noGame"));
         }
         for (const auto formId : UNLOCK_GLOBALS) {

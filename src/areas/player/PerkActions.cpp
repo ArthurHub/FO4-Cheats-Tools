@@ -9,8 +9,10 @@
 #include <vector>
 
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
+#include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
-#include "items/GameText.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::player::Perk;
@@ -19,6 +21,7 @@ using cheats_tools::player::PerkRecord;
 using cheats_tools::player::SECTION_IDS;
 using cheats_tools::player::SPECIAL_COUNT;
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -46,12 +49,6 @@ namespace
         std::vector<PerkRecord> records;
         std::unordered_map<std::uint32_t, json> conditions;
     };
-
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
 
     /**
      * A script function's index as a condition keeps it: its code less the console's 0x1000 (GetBaseValue is 0x115, seen
@@ -154,10 +151,10 @@ namespace
             const bool light = (perk->formID & 0xFF000000) == LIGHT_PREFIX;
             const auto rank = rankByName.find(owner->filename);
             PerkRecord record{ .formId = perk->formID,
-                .plugin = cheats_tools::items::gameTextToUtf8(owner->filename),
+                .plugin = f4cf::game::gameTextToUtf8(owner->filename),
                 .localId = perk->formID & (light ? 0x00000FFFu : 0x00FFFFFFu),
                 .pluginRank = rank == rankByName.end() ? rankByName.size() : rank->second,
-                .name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*perk, false)),
+                .name = f4cf::game::getFormName(*perk),
                 .playable = perk->data.playable,
                 .hidden = perk->data.hidden,
                 .level = perk->data.level,
@@ -257,7 +254,7 @@ namespace
      */
     ActionResult setPerkRank(const Params& params)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return ActionResult::refused(common::text("player.noGame"));
         }
@@ -329,7 +326,7 @@ namespace cheats_tools::areas::player
      */
     std::optional<int> perkRank(const Perk& perk)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         return player ? std::optional(PerkChart::rankOf(perk, heldRanks(*player, perk))) : std::nullopt;
     }
 
@@ -347,7 +344,7 @@ namespace cheats_tools::areas::player
             RE::BSStringT<char> description;
             static_cast<RE::TESDescription&>(*perk).GetDescription(description, perk);
             if (description.c_str()) {
-                text = cheats_tools::items::gameTextToUtf8(std::string_view(description));
+                text = f4cf::game::gameTextToUtf8(std::string_view(description));
             }
         }
         std::ranges::replace_if(
@@ -370,7 +367,7 @@ namespace cheats_tools::areas::player
      */
     json readPerks(const json& args)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return { { "loaded", false } };
         }

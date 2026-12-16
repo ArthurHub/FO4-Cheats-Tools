@@ -12,7 +12,7 @@
 #include "ItemKits.h"
 #include "ModActions.h"
 #include "core/common/Texts.h"
-#include "items/GameText.h"
+#include "core/game/PlayerNodes.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::areas::items;
@@ -71,9 +71,9 @@ namespace
 
     Ready ready()
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto index = itemIndex(Await::Yes);
-        return player && player->loadedData && index ? Ready{ .player = player, .index = index } : Ready{};
+        return player && index ? Ready{ .player = player, .index = index } : Ready{};
     }
 
     /**
@@ -151,9 +151,9 @@ namespace
         if (auto refused = badCount(count, MAX_COUNT)) {
             return *refused;
         }
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto caps = RE::TESForm::GetFormByID<RE::TESBoundObject>(CAPS_FORM_ID);
-        if (!player || !player->loadedData || !caps) {
+        if (!player || !caps) {
             return ActionResult::refused(common::text("items.notRead"));
         }
         const auto have = addToPlayer(*player, *caps, static_cast<std::uint32_t>(count));
@@ -214,8 +214,8 @@ namespace
      */
     ActionResult addBobbleheads(const Params&)
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->loadedData) {
+        const auto player = f4cf::game::getLoadedPlayer();
+        if (!player) {
             return ActionResult::refused(common::text("items.notRead"));
         }
         int added = 0;
@@ -302,8 +302,8 @@ namespace
         if (auto refused = badCount(magazines, MAX_MAGAZINES)) {
             return *refused;
         }
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->loadedData) {
+        const auto player = f4cf::game::getLoadedPlayer();
+        if (!player) {
             return ActionResult::refused(common::text("items.notRead"));
         }
         if (weapons == AMMO_HELD) {

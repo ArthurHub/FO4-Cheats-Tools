@@ -6,8 +6,10 @@
 
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -62,12 +64,6 @@ namespace
     CheatHolds* g_holds = nullptr;
     WeaponCheatsOn g_on;
     std::optional<Changed> g_changed;
-
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
 
     /**
      * The gun or melee weapon in the player's hand, none for fists, a grenade or a mine. Read under the equipped items'
@@ -163,7 +159,7 @@ namespace
      */
     void syncHeldWeapon()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto held = player ? heldWeapon(*player) : std::nullopt;
         if (g_changed && (!held || !held->sameAs(g_changed->held) || g_changed->applied != g_on)) {
             putBackChanged();
@@ -229,7 +225,7 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    return loadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
+                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
                 },
             .isOn =
                 [=] {
@@ -267,7 +263,7 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    return loadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
+                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
                 },
             .isOn =
                 [] {
@@ -320,7 +316,7 @@ namespace cheats_tools::areas::player
      */
     json readHeldWeapon()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto held = player ? heldWeapon(*player) : std::nullopt;
         if (!held) {
             return json();

@@ -8,7 +8,8 @@
 
 #include "Config.h"
 #include "core/common/Texts.h"
-#include "items/GameText.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "items/ItemIndex.h"
 
 #ifdef ENABLE_FALLOUT_VR
@@ -125,7 +126,7 @@ namespace
     {
         const auto ref = handle.get();
         const auto name = ref ? ref->GetDisplayFullName() : nullptr;
-        return name ? cheats_tools::items::gameTextToUtf8(name) : std::string();
+        return name ? f4cf::game::gameTextToUtf8(name) : std::string();
     }
 
     /**
@@ -212,7 +213,7 @@ namespace
             hit.attackerName = nameOf(attacker);
             hit.targetName = nameOf(target);
             // without an item-sorting mod's tag ("[Grenade] Molotov Cocktail"), as the item lists show names
-            hit.weaponName = weapon ? std::string(cheats_tools::items::withoutTag(cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*weapon)))) : std::string();
+            hit.weaponName = weapon ? std::string(cheats_tools::items::withoutTag(f4cf::game::getFormName(*weapon))) : std::string();
             g_log.add(std::move(hit));
         }
         const double now = nowSeconds();

@@ -16,7 +16,7 @@
 #include "PowerArmorView.h"
 #include "RemoveAll.h"
 #include "StatsReader.h"
-#include "areas/GameForms.h"
+#include "core/game/Forms.h"
 #include "tool/DevBenchTool.h"
 
 namespace
@@ -114,8 +114,8 @@ namespace cheats_tools::areas::items
                 },
             .formRef = [](const std::uint32_t formId) -> std::optional<actions::FormRef> {
                 const auto form = RE::TESForm::GetFormByID(formId);
-                const auto plugin = form ? pluginOf(*form) : std::nullopt;
-                return plugin ? std::optional(actions::FormRef{ .plugin = plugin->first, .localId = plugin->second }) : std::nullopt;
+                const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
+                return plugin ? std::optional(actions::FormRef{ .plugin = plugin->plugin, .localId = plugin->localId }) : std::nullopt;
             },
             .itemName =
                 [](const std::string& name) {
@@ -175,7 +175,7 @@ namespace cheats_tools::areas::items
             .keywords =
                 [](const std::uint32_t formId) {
                     const auto form = RE::TESForm::GetFormByID(formId);
-                    return form ? keywordIds(*form) : std::vector<std::string>();
+                    return form ? f4cf::game::getKeywordEditorIds(*form) : std::vector<std::string>();
                 },
             .armor =
                 [](const std::uint32_t formId) {

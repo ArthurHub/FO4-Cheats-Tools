@@ -3,9 +3,11 @@
 #include <format>
 
 #include "core/common/CommonUtils.h"
-#include "items/GameText.h"
+#include "core/game/Forms.h"
+#include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -17,12 +19,6 @@ namespace
     constexpr std::uint32_t WORKSHOP_MAX_TRIANGLES = 0x00000349;
     constexpr std::uint32_t WORKSHOP_MAX_DRAWS = 0x0000034B;
     constexpr std::uint32_t WORKSHOP_HAPPINESS = 0x00129157;
-
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
 
     /**
      * The actor values of the load order that are workshop resources (food, water, safety, power...): of the resource
@@ -62,7 +58,7 @@ namespace cheats_tools::areas::world
      */
     RE::TESObjectREFR* settlementWorkshop()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         return player ? RE::Workshop::FindNearestValidWorkshop(*player) : nullptr;
     }
 
@@ -72,11 +68,11 @@ namespace cheats_tools::areas::world
     std::string settlementName(RE::TESObjectREFR& workshop)
     {
         if (const auto location = workshop.GetCurrentLocation()) {
-            if (auto name = items::gameTextToUtf8(RE::TESFullName::GetFullName(*location, false)); !name.empty()) {
+            if (auto name = f4cf::game::getFormName(*location); !name.empty()) {
                 return name;
             }
         }
-        return items::gameTextToUtf8(RE::TESFullName::GetFullName(*workshop.GetObjectReference(), false));
+        return f4cf::game::getFormName(*workshop.GetObjectReference());
     }
 
     /**
@@ -127,15 +123,14 @@ namespace cheats_tools::areas::world
     {
         const auto workshop = settlementWorkshop();
         if (!workshop) {
-            return { { "settlement", nullptr }, { "loaded", loadedPlayer() != nullptr } };
+            return { { "settlement", nullptr }, { "loaded", getLoadedPlayer() != nullptr } };
         }
         json resources = json::array();
         int damaged = 0;
         for (const auto& [reference, isDamaged] : workshopResources(*workshop)) {
             damaged += isDamaged ? 1 : 0;
-            resources.push_back({ { "formId", std::format("{:08X}", reference->GetFormID()) },
-                { "name", items::gameTextToUtf8(RE::TESFullName::GetFullName(*reference->GetObjectReference(), false)) },
-                { "damaged", isDamaged } });
+            resources.push_back(
+                { { "formId", std::format("{:08X}", reference->GetFormID()) }, { "name", f4cf::game::getFormName(*reference->GetObjectReference()) }, { "damaged", isDamaged } });
         }
         return { { "settlement", settlementName(*workshop) },
             { "workshop", std::format("{:08X}", workshop->GetFormID()) },

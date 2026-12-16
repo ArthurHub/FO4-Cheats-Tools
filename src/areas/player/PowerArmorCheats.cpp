@@ -2,9 +2,11 @@
 
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/PlayerNodes.h"
 #include "items/PowerArmorSets.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -23,12 +25,6 @@ namespace
     CheatHolds* g_holds = nullptr;
     bool g_infiniteFusionCore = false;
 
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
-
     /**
      * The keyword that keeps the worn power armor from damage, as the game's default object names it.
      */
@@ -45,7 +41,7 @@ namespace
     {
         return { .apply =
                      [] {
-                         const auto player = loadedPlayer();
+                         const auto player = getLoadedPlayer();
                          const auto keyword = preventDamageKeyword();
                          if (!player || !keyword) {
                              return false;
@@ -55,7 +51,7 @@ namespace
                      },
             .putBack =
                 [] {
-                    const auto player = loadedPlayer();
+                    const auto player = getLoadedPlayer();
                     const auto keyword = preventDamageKeyword();
                     if (player && keyword) {
                         player->RemoveKeyword(keyword);
@@ -214,7 +210,7 @@ namespace
      */
     std::string whyNotRepair()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return common::text("player.noGame");
         }
@@ -236,7 +232,7 @@ namespace
                     if (const auto why = whyNotRepair(); !why.empty()) {
                         return ActionResult::refused(why);
                     }
-                    const auto player = loadedPlayer();
+                    const auto player = getLoadedPlayer();
                     auto worn = wornSlots(*player);
                     const auto repairedItems = repairWornItems(*player);
                     // the Pip-Boy shows a worn piece's health as it was until the piece is equipped again
@@ -307,7 +303,7 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    return loadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
+                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
                 },
             .isOn =
                 [] {
@@ -328,7 +324,7 @@ namespace
         auto turn = [](const bool on) {
             if (!on) {
                 g_holds->release(POWER_ARMOR_NEVER_BREAKS);
-            } else if (loadedPlayer() && preventDamageKeyword()) {
+            } else if (getLoadedPlayer() && preventDamageKeyword()) {
                 g_holds->hold(POWER_ARMOR_NEVER_BREAKS, keywordSteps());
             } else {
                 return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", PREVENT_ARMOR_DAMAGE_DEFAULT_OBJECT)));
@@ -342,7 +338,7 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    return loadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
+                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
                 },
             .isOn =
                 [] {
@@ -378,7 +374,7 @@ namespace cheats_tools::areas::player
         if (!g_infiniteFusionCore) {
             return;
         }
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player || !RE::PowerArmor::ActorInPowerArmor(*player)) {
             return;
         }
@@ -413,7 +409,7 @@ namespace cheats_tools::areas::player
      */
     json readPowerArmor()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return json();
         }

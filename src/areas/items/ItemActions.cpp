@@ -10,7 +10,7 @@
 #include "ItemScan.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
-#include "items/GameText.h"
+#include "core/game/PlayerNodes.h"
 #include "search/Search.h"
 
 using namespace cheats_tools::actions;
@@ -41,9 +41,9 @@ namespace
         if (count < 1 || count > MAX_COUNT) {
             return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::Yes);
-        if (!player || !player->loadedData || !index) {
+        if (!player || !index) {
             return ActionResult::refused(common::text("items.notRead"));
         }
         const auto place = index->findForm(ref.plugin, ref.localId);
@@ -115,9 +115,9 @@ namespace
         if (count < 1 || count > MAX_COUNT) {
             return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::Yes);
-        if (!player || !player->loadedData || !index) {
+        if (!player || !index) {
             return ActionResult::refused(common::text("items.notRead"));
         }
         const auto source = index->sourceById(params.getString("source"));
@@ -218,8 +218,8 @@ namespace cheats_tools::areas::items
      */
     int inventoryCount(const std::uint32_t formId)
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto object = RE::TESForm::GetFormByID<RE::TESBoundObject>(formId);
-        return player && player->loadedData && object ? static_cast<int>(player->GetInventoryObjectCount(object)) : 0;
+        return player && object ? static_cast<int>(player->GetInventoryObjectCount(object)) : 0;
     }
 }

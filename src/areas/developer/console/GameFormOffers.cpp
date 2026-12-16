@@ -7,9 +7,9 @@
 
 #include "Config.h"
 #include "FormIndex.h"
-#include "areas/GameForms.h"
 #include "core/common/BackgroundRead.h"
-#include "items/GameText.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "items/ItemIndex.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
@@ -133,11 +133,8 @@ namespace
      */
     FormEntry entryOf(const RE::TESForm& form, std::string editorId)
     {
-        auto plugin = cheats_tools::areas::pluginOf(const_cast<RE::TESForm&>(form));
-        return { .formId = form.GetFormID(),
-            .name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(form)),
-            .editorId = std::move(editorId),
-            .plugin = plugin ? std::move(plugin->first) : std::string() };
+        auto plugin = f4cf::game::getPluginForm(form);
+        return { .formId = form.GetFormID(), .name = f4cf::game::getFormName(form), .editorId = std::move(editorId), .plugin = plugin ? std::move(plugin->plugin) : std::string() };
     }
 
     /**
@@ -214,7 +211,7 @@ namespace
 
         auto start = Clock::now();
         for (const auto& entry : entries) {
-            built.index.add(*kindOfType(entry.form->GetFormType()), entryOf(*entry.form, cheats_tools::items::gameTextToUtf8(entry.editorId ? entry.editorId : "")));
+            built.index.add(*kindOfType(entry.form->GetFormType()), entryOf(*entry.form, f4cf::game::gameTextToUtf8(entry.editorId ? entry.editorId : "")));
         }
         stats.fromMap = entries.size();
         for (const auto* npc : npcs) {
@@ -273,11 +270,11 @@ namespace
         std::vector<Offer> offers{ { .kind = OfferKind::Form, .text = "player", .name = "player" } };
         if (const auto ref = RE::Console::GetPickRef().get()) {
             const auto* base = ref->GetObjectReference();
-            auto plugin = base ? cheats_tools::areas::pluginOf(*const_cast<RE::TESBoundObject*>(base)) : std::nullopt;
+            auto plugin = base ? f4cf::game::getPluginForm(*base) : std::nullopt;
             offers.push_back({ .kind = OfferKind::Form,
                 .text = cheats_tools::areas::developer::console::formIdText(ref->GetFormID()),
-                .name = base ? cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*base)) : std::string(),
-                .plugin = plugin ? std::move(plugin->first) : std::string() });
+                .name = base ? f4cf::game::getFormName(*base) : std::string(),
+                .plugin = plugin ? std::move(plugin->plugin) : std::string() });
         }
         return offers;
     }

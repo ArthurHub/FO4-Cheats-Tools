@@ -13,15 +13,15 @@
 #include "BookmarksFile.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
+#include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
-#include "items/GameText.h"
 #include "navigation/TestCells.h"
 #include "tool/QueryArgs.h"
 
-using cheats_tools::areas::fileOf;
 using cheats_tools::areas::formOf;
-using cheats_tools::areas::pluginOf;
 using cheats_tools::areas::pluginRanks;
 using cheats_tools::navigation::headingDegrees;
 using cheats_tools::navigation::headingRadians;
@@ -30,6 +30,7 @@ using cheats_tools::navigation::MarkerRecord;
 using cheats_tools::navigation::TEST_CELLS;
 using cheats_tools::navigation::WorldspaceRecord;
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -47,12 +48,6 @@ namespace
     bool g_gameDataLoaded = false;
     std::optional<MarkerList> g_markers;
     std::filesystem::path g_bookmarksFile;
-
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
 
     /**
      * A form as a place a move goes to: the worldspace it is, or the interior cell it is; neither for anything else.
@@ -81,16 +76,16 @@ namespace
         std::vector<WorldspaceRecord> worldspaces;
         std::vector<MarkerRecord> markers;
         for (const auto world : dataHandler->GetFormArray<RE::TESWorldSpace>()) {
-            const auto worldPlugin = world ? pluginOf(*world) : std::nullopt;
+            const auto worldPlugin = world ? f4cf::game::getPluginForm(*world) : std::nullopt;
             if (!worldPlugin) {
                 continue;
             }
-            const auto rank = ranks.find(worldPlugin->first);
+            const auto rank = ranks.find(worldPlugin->plugin);
             worldspaces.push_back({ .formId = world->formID,
-                .plugin = worldPlugin->first,
-                .localId = worldPlugin->second,
+                .plugin = worldPlugin->plugin,
+                .localId = worldPlugin->localId,
                 .pluginRank = rank == ranks.end() ? ranks.size() : rank->second,
-                .name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*world, false)) });
+                .name = f4cf::game::getFormName(*world) });
 
             const auto cell = world->persistentCell;
             if (!cell) {
@@ -99,15 +94,15 @@ namespace
             cell->CellRefLockEnter();
             for (const auto& ref : cell->references) {
                 const auto data = ref ? ref->GetMapMarkerData() : nullptr;
-                const auto refPlugin = data ? pluginOf(*ref) : std::nullopt;
+                const auto refPlugin = data ? f4cf::game::getPluginForm(*ref) : std::nullopt;
                 if (!refPlugin) {
                     continue;
                 }
                 const auto name = data->fullName.c_str();
                 markers.push_back({ .formId = ref->formID,
-                    .plugin = refPlugin->first,
-                    .localId = refPlugin->second,
-                    .name = name ? cheats_tools::items::gameTextToUtf8(name) : std::string(),
+                    .plugin = refPlugin->plugin,
+                    .localId = refPlugin->localId,
+                    .name = name ? f4cf::game::gameTextToUtf8(name) : std::string(),
                     .worldspace = world->formID,
                     .shown = data->flags.all(Flag::kVisible),
                     .fastTravel = data->flags.all(Flag::kCanTravelTo),
@@ -133,7 +128,7 @@ namespace
      */
     std::string goBlocked()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return common::text("navigation.go.noGame");
         }
@@ -200,7 +195,7 @@ namespace
         }
         const auto& world = list->worldspaces()[marker->worldspace];
         const auto worldspace = RE::TESForm::GetFormByID<RE::TESWorldSpace>(world.formId);
-        queueMove(*loadedPlayer(), worldspace, nullptr, reference->data.location, reference->data.angle.z);
+        queueMove(*getLoadedPlayer(), worldspace, nullptr, reference->data.location, reference->data.angle.z);
         logger::info("Navigation: go to marker {} in {}", marker->record.name, world.name);
         auto result = ActionResult::done(common::formatText("navigation.goMarker.done", marker->record.name, world.name));
         result.data = { { "marker", marker->record.name }, { "worldspace", world.name } };
@@ -221,12 +216,12 @@ namespace
         if (entry == TEST_CELLS.end()) {
             return ActionResult::refused(common::formatText("navigation.goTestCell.unknown", editorId));
         }
-        const auto cell = formOf({ .plugin = std::string(entry->plugin), .localId = entry->localId });
+        const auto cell = f4cf::game::findForm(entry->plugin, entry->localId);
         const auto interior = cell ? cell->As<RE::TESObjectCELL>() : nullptr;
         if (!interior) {
             return ActionResult::refused(common::formatText("navigation.goTestCell.notLoaded", editorId, entry->plugin));
         }
-        if (!loadedPlayer()->CenterOnCell(nullptr, interior)) {
+        if (!getLoadedPlayer()->CenterOnCell(nullptr, interior)) {
             return ActionResult::failed(common::formatText("navigation.goTestCell.failed", editorId));
         }
         logger::info("Navigation: go to test cell {}", editorId);
@@ -248,8 +243,8 @@ namespace
             return ActionResult::refused(common::formatText("navigation.goPosition.noPlace", std::format("0x{:X}", ref.localId), ref.plugin));
         }
         const RE::NiPoint3 position(params.getFloat("x"), params.getFloat("y"), params.getFloat("z"));
-        queueMove(*loadedPlayer(), world, cell, position, headingRadians(params.getFloat("heading")));
-        const auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*form, false));
+        queueMove(*getLoadedPlayer(), world, cell, position, headingRadians(params.getFloat("heading")));
+        const auto name = f4cf::game::getFormName(*form);
         logger::info("Navigation: go to {} at {:.0f}, {:.0f}, {:.0f}", name, position.x, position.y, position.z);
         return ActionResult::done(
             common::formatText("navigation.goPosition.done", name.empty() ? std::format("0x{:08X}", form->formID) : name, position.x, position.y, position.z));
@@ -305,7 +300,7 @@ namespace
     ActionResult setOneMarkerFlags(const Params& params, const bool fastTravel)
     {
         const auto list = cheats_tools::areas::navigation::markerList();
-        if (!loadedPlayer() || !list) {
+        if (!getLoadedPlayer() || !list) {
             return ActionResult::refused(common::text("navigation.go.noGame"));
         }
         const auto& ref = params.getForm("marker");
@@ -335,7 +330,7 @@ namespace
      */
     ActionResult setMarkersFlags(const Params& params, const bool fastTravel)
     {
-        if (!loadedPlayer()) {
+        if (!getLoadedPlayer()) {
             return ActionResult::refused(common::text("navigation.go.noGame"));
         }
         const auto list = cheats_tools::areas::navigation::markerList();
@@ -372,11 +367,11 @@ namespace
      */
     json placeJson(RE::TESForm& form)
     {
-        const auto plugin = pluginOf(form);
-        return { { "name", cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(form, false)) },
+        const auto plugin = f4cf::game::getPluginForm(form);
+        return { { "name", f4cf::game::getFormName(form) },
             { "formId", std::format("0x{:08X}", form.formID) },
-            { "plugin", plugin ? json(plugin->first) : json() },
-            { "localId", plugin ? json(std::format("0x{:X}", plugin->second)) : json() } };
+            { "plugin", plugin ? json(plugin->plugin) : json() },
+            { "localId", plugin ? json(std::format("0x{:X}", plugin->localId)) : json() } };
     }
 
     /**
@@ -394,20 +389,20 @@ namespace
      * The name of where the player is, as a bookmark saved with no name has it: the location's, else the cell's, else
      * the worldspace's, else the place's plugin and local form ID.
      */
-    std::string placeName(RE::PlayerCharacter& player, RE::TESObjectCELL& cell, RE::TESForm& place, const std::pair<std::string, std::uint32_t>& ref)
+    std::string placeName(RE::PlayerCharacter& player, RE::TESObjectCELL& cell, RE::TESForm& place, const f4cf::game::PluginForm& ref)
     {
         if (const auto location = player.GetCurrentLocation()) {
-            if (auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*location, false)); !name.empty()) {
+            if (auto name = f4cf::game::getFormName(*location); !name.empty()) {
                 return name;
             }
         }
-        if (auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(cell, false)); !name.empty()) {
+        if (auto name = f4cf::game::getFormName(cell); !name.empty()) {
             return name;
         }
-        if (auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(place, false)); !name.empty()) {
+        if (auto name = f4cf::game::getFormName(place); !name.empty()) {
             return name;
         }
-        return std::format("{} 0x{:X}", ref.first, ref.second);
+        return std::format("{} 0x{:X}", ref.plugin, ref.localId);
     }
 
     /**
@@ -417,7 +412,7 @@ namespace
      */
     ActionResult bookmarkHere(const Params& params)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto cell = player ? player->GetParentCell() : nullptr;
         if (!cell) {
             return ActionResult::refused(common::text("navigation.bookmark.noGame"));
@@ -428,7 +423,7 @@ namespace
         }
         const auto world = worldOf(*cell);
         RE::TESForm* place = world ? static_cast<RE::TESForm*>(world) : cell;
-        const auto ref = pluginOf(*place);
+        const auto ref = f4cf::game::getPluginForm(*place);
         if (!ref) {
             return ActionResult::refused(common::text("navigation.bookmark.noPlugin"));
         }
@@ -440,8 +435,8 @@ namespace
             cheats_tools::navigation::uniqueBookmarkName(read.bookmarks, given.empty() ? cheats_tools::navigation::placeTimeName(here, date, now.tm_hour, now.tm_min) : given);
         const auto position = player->GetPosition();
         read.bookmarks.push_back({ .name = name,
-            .plugin = ref->first,
-            .localId = ref->second,
+            .plugin = ref->plugin,
+            .localId = ref->localId,
             .place = here,
             .x = position.x,
             .y = position.y,
@@ -452,7 +447,7 @@ namespace
         if (const auto error = cheats_tools::areas::navigation::writeBookmarks(g_bookmarksFile, read.bookmarks); !error.empty()) {
             return ActionResult::failed(common::formatText("navigation.bookmarks.writeError", error));
         }
-        logger::info("Navigation: bookmark '{}' at {} ({} 0x{:X}) {:.0f}, {:.0f}, {:.0f}", name, here, ref->first, ref->second, position.x, position.y, position.z);
+        logger::info("Navigation: bookmark '{}' at {} ({} 0x{:X}) {:.0f}, {:.0f}, {:.0f}", name, here, ref->plugin, ref->localId, position.x, position.y, position.z);
         auto result = ActionResult::done(common::formatText("navigation.bookmark.done", name));
         result.data = { { "name", name } };
         return result;
@@ -477,12 +472,12 @@ namespace
             return ActionResult::refused(common::formatText("navigation.bookmark.notFound", name));
         }
         const auto& bookmark = read.bookmarks[*found];
-        const auto [world, cell] = placeOf(formOf({ .plugin = bookmark.plugin, .localId = bookmark.localId }));
+        const auto [world, cell] = placeOf(f4cf::game::findForm(bookmark.plugin, bookmark.localId));
         if (!world && !cell) {
             return ActionResult::refused(
-                common::formatText(fileOf(bookmark.plugin) ? "navigation.goBookmark.noPlace" : "navigation.goBookmark.notLoaded", bookmark.name, bookmark.plugin));
+                common::formatText(f4cf::game::findPlugin(bookmark.plugin) ? "navigation.goBookmark.noPlace" : "navigation.goBookmark.notLoaded", bookmark.name, bookmark.plugin));
         }
-        queueMove(*loadedPlayer(), world, cell, RE::NiPoint3(bookmark.x, bookmark.y, bookmark.z), headingRadians(bookmark.heading));
+        queueMove(*getLoadedPlayer(), world, cell, RE::NiPoint3(bookmark.x, bookmark.y, bookmark.z), headingRadians(bookmark.heading));
         logger::info("Navigation: go to bookmark '{}' ({} 0x{:X})", bookmark.name, bookmark.plugin, bookmark.localId);
         auto result = ActionResult::done(common::formatText("navigation.goBookmark.done", bookmark.name));
         result.data = { { "name", bookmark.name } };
@@ -553,9 +548,9 @@ namespace
             return common::formatText("favorites.check.bookmarkGone", name);
         }
         const auto& bookmark = read.bookmarks[*found];
-        const auto [world, cell] = placeOf(formOf({ .plugin = bookmark.plugin, .localId = bookmark.localId }));
+        const auto [world, cell] = placeOf(f4cf::game::findForm(bookmark.plugin, bookmark.localId));
         if (!world && !cell) {
-            return common::formatText(fileOf(bookmark.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", bookmark.name, bookmark.plugin);
+            return common::formatText(f4cf::game::findPlugin(bookmark.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", bookmark.name, bookmark.plugin);
         }
         return {};
     }
@@ -579,7 +574,7 @@ namespace cheats_tools::areas::navigation
      */
     bool moveToReference(RE::TESObjectREFR& reference)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto cell = reference.parentCell ? reference.parentCell : reference.GetSaveParentCell();
         if (!player || !cell) {
             return false;
@@ -594,7 +589,7 @@ namespace cheats_tools::areas::navigation
      */
     bool moveToPlace(const actions::FormRef& place, const RE::NiPoint3& position)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto [world, cell] = placeOf(formOf(place));
         if (!player || (!world && !cell)) {
             return false;
@@ -685,7 +680,7 @@ namespace cheats_tools::areas::navigation
         if (!g_gameDataLoaded) {
             return false;
         }
-        const auto form = formOf({ .plugin = std::string(cell.plugin), .localId = cell.localId });
+        const auto form = f4cf::game::findForm(cell.plugin, cell.localId);
         return form && form->As<RE::TESObjectCELL>();
     }
 
@@ -696,10 +691,10 @@ namespace cheats_tools::areas::navigation
     cheats_tools::navigation::BookmarkPlace bookmarkPlace(const cheats_tools::navigation::Bookmark& bookmark)
     {
         using cheats_tools::navigation::BookmarkPlace;
-        if (!g_gameDataLoaded || !fileOf(bookmark.plugin)) {
+        if (!g_gameDataLoaded || !f4cf::game::findPlugin(bookmark.plugin)) {
             return BookmarkPlace::PluginMissing;
         }
-        const auto [world, cell] = placeOf(formOf({ .plugin = bookmark.plugin, .localId = bookmark.localId }));
+        const auto [world, cell] = placeOf(f4cf::game::findForm(bookmark.plugin, bookmark.localId));
         return world || cell ? BookmarkPlace::Available : BookmarkPlace::PlaceMissing;
     }
 
@@ -740,7 +735,7 @@ namespace cheats_tools::areas::navigation
     json readMarkers(const json& args)
     {
         const auto list = markerList();
-        if (!list || !loadedPlayer()) {
+        if (!list || !getLoadedPlayer()) {
             return { { "loaded", false } };
         }
         const auto worldspaceId = tool::textArg(args, "worldspace", cheats_tools::navigation::ALL_WORLDSPACES);
@@ -790,7 +785,7 @@ namespace cheats_tools::areas::navigation
      */
     json readPosition()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto cell = player ? player->GetParentCell() : nullptr;
         if (!cell) {
             return { { "loaded", false } };
@@ -805,7 +800,7 @@ namespace cheats_tools::areas::navigation
             answer["worldspace"] = placeJson(*world);
         }
         if (const auto location = player->GetCurrentLocation()) {
-            answer["location"] = items::gameTextToUtf8(RE::TESFullName::GetFullName(*location, false));
+            answer["location"] = f4cf::game::getFormName(*location);
         }
         const auto furniture = player->currentProcess ? player->currentProcess->GetOccupiedFurniture().get() : nullptr;
         answer["furniture"] = furniture ? placeJson(*furniture) : json();
@@ -820,14 +815,14 @@ namespace cheats_tools::areas::navigation
      */
     std::string placeNameHere()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto cell = player ? player->GetParentCell() : nullptr;
         if (!cell) {
             return {};
         }
         const auto world = worldOf(*cell);
         RE::TESForm* place = world ? static_cast<RE::TESForm*>(world) : cell;
-        const auto ref = pluginOf(*place);
-        return placeName(*player, *cell, *place, ref ? *ref : std::pair{ std::string("Runtime"), place->GetFormID() });
+        const auto ref = f4cf::game::getPluginForm(*place);
+        return placeName(*player, *cell, *place, ref ? *ref : f4cf::game::PluginForm{ .plugin = "Runtime", .localId = place->GetFormID() });
     }
 }

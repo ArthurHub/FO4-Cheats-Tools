@@ -12,9 +12,12 @@
 #include "areas/navigation/NavigationActions.h"
 #include "areas/player/ReputationActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
+#include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -105,12 +108,6 @@ namespace
     // whom each cheat that is on is held on, by action id: its hold, of the same name, makes the change
     std::map<std::string, Held, std::less<>> g_held;
 
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
-
     /**
      * Whether an actor is dying or dead, by its life state, as the spawns read it.
      */
@@ -147,7 +144,7 @@ namespace
     WithPlayer withPlayer()
     {
         WithPlayer with;
-        if (!loadedPlayer()) {
+        if (!getLoadedPlayer()) {
             return with;
         }
         if (const auto quest = RE::TESForm::GetFormByID<RE::TESQuest>(FOLLOWERS_QUEST)) {
@@ -205,8 +202,8 @@ namespace
      */
     FormRef refOf(RE::Actor& actor)
     {
-        const auto plugin = cheats_tools::areas::pluginOf(actor);
-        return plugin ? FormRef{ .plugin = plugin->first, .localId = plugin->second } : FormRef{};
+        const auto plugin = f4cf::game::getPluginForm(actor);
+        return plugin ? FormRef{ .plugin = plugin->plugin, .localId = plugin->localId } : FormRef{};
     }
 
     /**
@@ -232,7 +229,7 @@ namespace
      */
     bool hostileToPlayer(RE::Actor& actor)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         return player && &actor != player && !isDead(actor) && actor.GetHostileToActor(player);
     }
 
@@ -349,7 +346,7 @@ namespace
                         return switched(id, name, false);
                     }
                     const auto actor = actorOf(params.getForm("actor"));
-                    if (!loadedPlayer() || !actor) {
+                    if (!getLoadedPlayer() || !actor) {
                         return ActionResult::refused(common::text("companions.none"));
                     }
                     if (isDead(*actor)) {
@@ -414,7 +411,7 @@ namespace
      */
     ActionResult nextAffinity(const Params& params)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto actor = actorOf(params.getForm("actor"));
         if (!player || !actor) {
             return ActionResult::refused(common::text("companions.none"));
@@ -436,7 +433,7 @@ namespace
         actor->SetBaseActorValue(*value, step->value);
         int sent = 0;
         for (const auto& loves : LOVES_KEYWORDS) {
-            const auto keyword = cheats_tools::areas::formOf({ .plugin = loves.plugin, .localId = loves.localId });
+            const auto keyword = f4cf::game::findForm(loves.plugin, loves.localId);
             const auto asKeyword = keyword ? keyword->As<RE::BGSKeyword>() : nullptr;
             // with no sender, which the script only traces, and the rest of the parameters' defaults, which a call from the
             // DLL passes itself: no target, no size override, the companion near, a comment, no bump, 1 s
@@ -470,7 +467,7 @@ namespace
     ActionResult makeFriendly(const Params& params)
     {
         const auto actor = actorOf(params.getForm("actor"));
-        if (!loadedPlayer() || !actor) {
+        if (!getLoadedPlayer() || !actor) {
             return ActionResult::refused(common::text("companions.none"));
         }
         const auto name = nameOf(*actor);
@@ -518,7 +515,7 @@ namespace
      */
     ActionResult bring(const Params& params)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         const auto& ref = params.getForm("actor");
         const auto actor = actorOf(ref);
         if (!player) {
@@ -691,7 +688,7 @@ namespace cheats_tools::areas::actors
         CompanionList list{ .error = g_companions.error };
         const auto with = withPlayer();
         for (const auto& entry : g_companions.companions) {
-            if (!fileOf(entry.plugin)) {
+            if (!f4cf::game::findPlugin(entry.plugin)) {
                 ++list.notLoaded;
                 continue;
             }
@@ -756,7 +753,7 @@ namespace cheats_tools::areas::actors
             if (const auto talk = RE::TESForm::GetFormByID<RE::ActorValueInfo>(0x0FA86B)) {
                 entry["wantsToTalk"] = actor->GetActorValue(*talk);
             }
-            if (const auto player = loadedPlayer()) {
+            if (const auto player = getLoadedPlayer()) {
                 entry["meters"] = actor->GetPosition().GetDistance(player->GetPosition()) * 0.01428f;
             }
             entry["keywords"] = { { "dontUseAmmo", static_cast<RE::IKeywordFormBase&>(*actor).HasKeyword(keywordOf(COMPANION_INFINITE_AMMO)) },

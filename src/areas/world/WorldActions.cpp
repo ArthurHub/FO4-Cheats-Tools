@@ -14,6 +14,7 @@
 #include "DifficultyActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/game/PlayerNodes.h"
 #include "world/GameDate.h"
 
 using json = nlohmann::json;
@@ -88,9 +89,9 @@ namespace
      */
     std::optional<Calendar> calendar()
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
+        const auto player = f4cf::game::getLoadedPlayer();
         const auto game = RE::Calendar::GetSingleton();
-        if (!player || !player->loadedData || !game) {
+        if (!player || !game) {
             return std::nullopt;
         }
         Calendar found{ .year = game->gameYear,

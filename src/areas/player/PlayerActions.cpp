@@ -19,12 +19,14 @@
 #include "areas/developer/SessionActions.h"
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
+#include "core/game/PlayerNodes.h"
 #include "game/EntryPointHook.h"
 #include "game/GameSettings.h"
-#include "items/GameText.h"
 #include "tool/QueryArgs.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -153,12 +155,6 @@ namespace
 
     // the SPECIAL stats by name, in the order of SPECIAL_IDS
     constexpr std::array<const char*, 7> SPECIAL_STATS{ "strength", "perception", "endurance", "charisma", "intelligence", "agility", "luck" };
-
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
 
     RE::ActorValue& actorValues()
     {
@@ -289,11 +285,11 @@ namespace
             .params = { { .name = "on", .type = ParamType::Bool } },
             .run =
                 [=](const Params& params) {
-                    return loadedPlayer() ? turn(params.getBool("on")) : noGame();
+                    return getLoadedPlayer() ? turn(params.getBool("on")) : noGame();
                 },
             .isOn =
                 [=] {
-                    const auto p = loadedPlayer();
+                    const auto p = getLoadedPlayer();
                     return p && isSet(*p);
                 },
             .turnOff =
@@ -322,7 +318,7 @@ namespace
     Action settingCheat(const char* id, const char* setting, const float heldValue, const bool carryWeight)
     {
         auto turn = [=](const bool on) {
-            const auto p = loadedPlayer();
+            const auto p = getLoadedPlayer();
             if (!p) {
                 return noGame();
             }
@@ -333,7 +329,7 @@ namespace
             std::function<void()> onPutBack;
             if (carryWeight) {
                 onPutBack = [] {
-                    if (const auto player = loadedPlayer()) {
+                    if (const auto player = getLoadedPlayer()) {
                         refreshCarryWeight(*player);
                     }
                 };
@@ -369,7 +365,7 @@ namespace
     Action refillCheat(const char* id, bool Refills::* flag, std::function<void(RE::PlayerCharacter&, bool)> onChange = {})
     {
         auto turn = [=](const bool on) {
-            const auto p = loadedPlayer();
+            const auto p = getLoadedPlayer();
             if (!p) {
                 return noGame();
             }
@@ -491,10 +487,10 @@ namespace
                     entry_points::clearPlayerResult(entryPointOf(result));
                 }
             }
-            if (const auto p = loadedPlayer(); p && cheat.atPerkUpdate) {
+            if (const auto p = getLoadedPlayer(); p && cheat.atPerkUpdate) {
                 rereadPerkEntries(*p);
             }
-            if (const auto p = loadedPlayer(); p && cheat.atEquip) {
+            if (const auto p = getLoadedPlayer(); p && cheat.atEquip) {
                 if (auto weapon = cheats_tools::areas::items::reequipHeldWeapon(*p); weapon && weapon->drawn) {
                     g_redraw = Redraw{ .weapon = std::move(*weapon), .until = std::chrono::steady_clock::now() + REDRAW_TIMEOUT };
                 }
@@ -508,7 +504,7 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    if (on && !loadedPlayer()) {
+                    if (on && !getLoadedPlayer()) {
                         return noGame();
                     }
                     if (on && !entry_points::install()) {
@@ -536,7 +532,7 @@ namespace
     std::function<std::optional<ValueSpec>()> readWithPlayer(std::function<ValueSpec(RE::PlayerCharacter&)> read)
     {
         return [read = std::move(read)]() -> std::optional<ValueSpec> {
-            const auto p = loadedPlayer();
+            const auto p = getLoadedPlayer();
             return p ? std::optional(read(*p)) : std::nullopt;
         };
     }
@@ -551,7 +547,7 @@ namespace
             .params = { { .name = "value", .type = ParamType::Float } },
             .run =
                 [=](const Params& params) {
-                    const auto p = loadedPlayer();
+                    const auto p = getLoadedPlayer();
                     if (!p) {
                         return noGame();
                     }
@@ -703,7 +699,7 @@ namespace
             .params = { { .name = "value", .type = ParamType::Int } },
             .run =
                 [=](const Params& params) {
-                    const auto p = loadedPlayer();
+                    const auto p = getLoadedPlayer();
                     if (!p) {
                         return noGame();
                     }
@@ -854,11 +850,11 @@ namespace cheats_tools::areas::player
             .params = { { .name = "on", .type = ParamType::Bool } },
             .run =
                 [](const Params& params) {
-                    return loadedPlayer() ? setNoClip(params.getBool("on")) : noGame();
+                    return getLoadedPlayer() ? setNoClip(params.getBool("on")) : noGame();
                 },
             .isOn =
                 [] {
-                    return loadedPlayer() && RE::TES::IsCollisionDisabled();
+                    return getLoadedPlayer() && RE::TES::IsCollisionDisabled();
                 },
             .turnOff =
                 [] {
@@ -941,7 +937,7 @@ namespace cheats_tools::areas::player
                 return ValueSpec{ .value = p.GetActorValue(*actorValues().rads), .min = 0.0f, .max = MAX_RADIATION };
             }));
         registry.add({ .id = RESTORE, .actionClass = ActionClass::Persistent, .run = [](const Params&) {
-                          const auto p = loadedPlayer();
+                          const auto p = getLoadedPlayer();
                           if (!p) {
                               return noGame();
                           }
@@ -1010,7 +1006,7 @@ namespace cheats_tools::areas::player
             registry.add(specialAction(SPECIAL_IDS[stat], SPECIAL_STATS[stat]));
         }
         Action level{ .id = LEVEL, .actionClass = ActionClass::Persistent, .params = { { .name = "value", .type = ParamType::Int } }, .run = [](const Params& params) {
-                         const auto p = loadedPlayer();
+                         const auto p = getLoadedPlayer();
                          if (!p) {
                              return noGame();
                          }
@@ -1036,7 +1032,7 @@ namespace cheats_tools::areas::player
         });
         registry.add(std::move(level));
         registry.add({ .id = ADD_XP, .actionClass = ActionClass::Persistent, .params = { { .name = "count", .type = ParamType::Int } }, .run = [](const Params& params) {
-                          const auto p = loadedPlayer();
+                          const auto p = getLoadedPlayer();
                           if (!p) {
                               return noGame();
                           }
@@ -1052,7 +1048,7 @@ namespace cheats_tools::areas::player
                           return result;
                       } });
         registry.add({ .id = ADD_PERK_POINTS, .actionClass = ActionClass::Persistent, .params = { { .name = "count", .type = ParamType::Int } }, .run = [](const Params& params) {
-                          const auto p = loadedPlayer();
+                          const auto p = getLoadedPlayer();
                           if (!p) {
                               return noGame();
                           }
@@ -1081,14 +1077,14 @@ namespace cheats_tools::areas::player
             for (const auto cheat : HOOK_CHEATS) {
                 if (isHookCheatOn(*cheat)) {
                     setResults(*cheat, magnitudes);
-                    if (const auto p = loadedPlayer(); p && cheat->atPerkUpdate) {
+                    if (const auto p = getLoadedPlayer(); p && cheat->atPerkUpdate) {
                         rereadPerkEntries(*p);
                     }
                 }
             }
             g_appliedMagnitudes = magnitudes;
         }
-        const auto p = loadedPlayer();
+        const auto p = getLoadedPlayer();
         if (p && g_redraw) {
             if (cheats_tools::areas::items::drawnAgain(g_redraw->weapon.drawn, g_redraw->weapon.name, g_redraw->ask) || std::chrono::steady_clock::now() > g_redraw->until) {
                 g_redraw.reset();
@@ -1148,7 +1144,7 @@ namespace cheats_tools::areas::player
                 entry_points::clearPlayerResult(entryPointOf(result));
             }
         }
-        if (const auto p = loadedPlayer(); p && perkEntriesChanged) {
+        if (const auto p = getLoadedPlayer(); p && perkEntriesChanged) {
             rereadPerkEntries(*p);
         }
     }
@@ -1158,7 +1154,7 @@ namespace cheats_tools::areas::player
      */
     json readPlayer()
     {
-        const auto p = loadedPlayer();
+        const auto p = getLoadedPlayer();
         if (!p) {
             return { { "loaded", false } };
         }
@@ -1225,7 +1221,7 @@ namespace cheats_tools::areas::player
      */
     json readActiveEffects(const json& args)
     {
-        const auto p = loadedPlayer();
+        const auto p = getLoadedPlayer();
         if (!p) {
             return { { "loaded", false } };
         }
@@ -1248,7 +1244,7 @@ namespace cheats_tools::areas::player
                 continue;
             }
             const auto spell = effect->spell;
-            const auto spellName = spell ? cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*spell, false)) : std::string();
+            const auto spellName = spell ? f4cf::game::getFormName(*spell) : std::string();
             if (!wanted.empty() && !lower(spellName).contains(wanted)) {
                 continue;
             }
@@ -1256,7 +1252,7 @@ namespace cheats_tools::areas::player
             effects.push_back({ { "spell", spell ? std::format("{:08X}", spell->GetFormID()) : "" },
                 { "spellName", spellName },
                 { "effect", setting ? std::format("{:08X}", setting->GetFormID()) : "" },
-                { "effectName", setting ? cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*setting, false)) : "" },
+                { "effectName", setting ? f4cf::game::getFormName(*setting) : "" },
                 { "itemDuration", effect->effect ? effect->effect->data.duration : 0 },
                 { "elapsedSeconds", effect->elapsedSeconds },
                 { "duration", effect->duration },

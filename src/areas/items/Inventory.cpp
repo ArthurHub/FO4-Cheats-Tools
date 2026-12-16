@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Config.h"
-#include "items/GameText.h"
+#include "core/game/Forms.h"
 #include "items/ItemIndex.h"
 
 namespace
@@ -77,7 +77,7 @@ namespace cheats_tools::areas::items
      */
     std::string itemName(const RE::TESForm& form)
     {
-        const auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(form, false));
+        const auto name = f4cf::game::getFormName(form);
         return g_config.hideSortingTags ? std::string(cheats_tools::items::withoutTag(name)) : name;
     }
 

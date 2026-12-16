@@ -10,9 +10,11 @@
 #include "areas/developer/SessionActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/game/PlayerNodes.h"
 #include "game/GameSettings.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -38,12 +40,6 @@ namespace
 
     // the session tracker's held settings, given at registration
     HeldSettings* g_settings = nullptr;
-
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
 
     int difficultyOf(RE::PlayerCharacter& player)
     {
@@ -135,7 +131,7 @@ namespace
 
     ActionResult setDifficulty(const Params& params)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return noGame();
         }
@@ -167,7 +163,7 @@ namespace
             .params = { { .name = "value", .type = ParamType::Float } },
             .run =
                 [=](const Params& params) {
-                    const auto player = loadedPlayer();
+                    const auto player = getLoadedPlayer();
                     if (!player) {
                         return noGame();
                     }
@@ -184,7 +180,7 @@ namespace
                     return result;
                 },
             .readValue = [=]() -> std::optional<ValueSpec> {
-                const auto player = loadedPlayer();
+                const auto player = getLoadedPlayer();
                 if (!player) {
                     return std::nullopt;
                 }
@@ -214,7 +210,7 @@ namespace cheats_tools::areas::world
         g_settings = &settings;
         Action difficulty{ .id = DIFFICULTY, .actionClass = ActionClass::Persistent, .params = { { .name = "value", .type = ParamType::Int } }, .run = setDifficulty };
         difficulty.readValue = []() -> std::optional<ValueSpec> {
-            const auto player = loadedPlayer();
+            const auto player = getLoadedPlayer();
             if (!player) {
                 return std::nullopt;
             }
@@ -246,7 +242,7 @@ namespace cheats_tools::areas::world
      */
     std::string difficultyNote()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return {};
         }
@@ -265,7 +261,7 @@ namespace cheats_tools::areas::world
      */
     std::string damageNote()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return {};
         }
@@ -285,7 +281,7 @@ namespace cheats_tools::areas::world
      */
     json readDifficulty()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return nullptr;
         }

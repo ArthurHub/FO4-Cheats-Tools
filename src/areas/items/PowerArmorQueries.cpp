@@ -5,37 +5,22 @@
 #include <string_view>
 
 #include "PowerArmorActions.h"
-#include "areas/GameForms.h"
-#include "items/GameText.h"
+#include "core/game/Forms.h"
 
 using json = nlohmann::json;
 
 namespace
 {
     /**
-     * The editor IDs of a form's keywords.
-     */
-    json keywordIds(const RE::BGSKeywordForm& keywords)
-    {
-        auto ids = json::array();
-        for (std::uint32_t i = 0; i < keywords.numKeywords; ++i) {
-            if (const auto keyword = keywords.keywords[i]) {
-                ids.push_back(keyword->formEditorID.c_str());
-            }
-        }
-        return ids;
-    }
-
-    /**
      * A record as the query lists it: its form ID, plugin, form ID within the plugin and name.
      */
     json recordOf(RE::TESForm& form)
     {
-        const auto plugin = cheats_tools::areas::pluginOf(form);
+        const auto plugin = f4cf::game::getPluginForm(form);
         return { { "formId", std::format("{:08X}", form.formID) },
-            { "plugin", plugin ? plugin->first : std::string() },
-            { "localId", std::format("0x{:X}", plugin ? plugin->second : 0) },
-            { "name", cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(form, false)) } };
+            { "plugin", plugin ? plugin->plugin : std::string() },
+            { "localId", std::format("0x{:X}", plugin ? plugin->localId : 0) },
+            { "name", f4cf::game::getFormName(form) } };
     }
 }
 
@@ -126,11 +111,11 @@ namespace cheats_tools::areas::items
         }
         auto frames = json::array();
         for (const auto furniture : dataHandler->GetFormArray<RE::TESFurniture>()) {
-            if (!furniture || furniture->formID >= 0xFF000000 || !hasKeywordId(*furniture, FRAME_KEYWORD)) {
+            if (!furniture || furniture->formID >= 0xFF000000 || !furniture->HasKeywordString(FRAME_KEYWORD)) {
                 continue;
             }
             auto frame = recordOf(*furniture);
-            frame["keywords"] = keywordIds(*furniture);
+            frame["keywords"] = f4cf::game::getKeywordEditorIds(*furniture);
             frames.push_back(std::move(frame));
         }
         return { { "sets", sets->sets().size() }, { "families", std::move(families) }, { "loose", std::move(loose) }, { "frames", std::move(frames) } };

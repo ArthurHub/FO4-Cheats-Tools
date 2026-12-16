@@ -9,6 +9,8 @@
 
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
+#include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
@@ -43,8 +45,8 @@ namespace
      */
     RE::Sky* loadedSky()
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? RE::Sky::GetSingleton() : nullptr;
+        const auto player = f4cf::game::getLoadedPlayer();
+        return player ? RE::Sky::GetSingleton() : nullptr;
     }
 
     /**
@@ -55,8 +57,8 @@ namespace
         if (const auto editorId = weather.GetFormEditorID(); editorId && editorId[0] != '\0') {
             return editorId;
         }
-        const auto place = cheats_tools::areas::pluginOf(weather);
-        return place ? std::format("{}:{:#x}", place->first, place->second) : std::format("{:08X}", weather.GetFormID());
+        const auto place = f4cf::game::getPluginForm(weather);
+        return place ? std::format("{}:{:#x}", place->plugin, place->localId) : std::format("{:08X}", weather.GetFormID());
     }
 
     /**
@@ -79,9 +81,9 @@ namespace
             return nullptr;
         }
         json entry{ { "name", weatherName(*weather) }, { "formId", std::format("{:08X}", weather->GetFormID()) } };
-        if (const auto place = cheats_tools::areas::pluginOf(*weather)) {
-            entry["plugin"] = place->first;
-            entry["localId"] = std::format("{:#x}", place->second);
+        if (const auto place = f4cf::game::getPluginForm(*weather)) {
+            entry["plugin"] = place->plugin;
+            entry["localId"] = std::format("{:#x}", place->localId);
         }
         return entry;
     }
@@ -95,13 +97,13 @@ namespace
         F4CF_PERF_FUNCTION();
         std::vector<cheats_tools::world::WeatherRecord> records;
         for (const auto weather : forms.of<RE::TESWeather>()) {
-            const auto place = weather ? cheats_tools::areas::pluginOf(*weather) : std::nullopt;
+            const auto place = weather ? f4cf::game::getPluginForm(*weather) : std::nullopt;
             if (!place) {
                 continue;
             }
             const auto editorId = weather->GetFormEditorID();
-            records.push_back({ .plugin = place->first,
-                .localId = place->second,
+            records.push_back({ .plugin = place->plugin,
+                .localId = place->localId,
                 .formId = weather->GetFormID(),
                 .editorId = editorId ? editorId : "",
                 .classification = static_cast<std::uint8_t>(weather->weatherData[CLASSIFICATION_BYTE]),
@@ -268,8 +270,8 @@ namespace cheats_tools::areas::world
             return std::nullopt;
         }
         WeatherNow now{ .formId = sky->currentWeather->GetFormID(), .name = weatherName(*sky->currentWeather), .blended = std::clamp(sky->currentWeatherPct, 0.0f, 1.0f) };
-        if (const auto place = cheats_tools::areas::pluginOf(*sky->currentWeather)) {
-            now.plugin = place->first;
+        if (const auto place = f4cf::game::getPluginForm(*sky->currentWeather)) {
+            now.plugin = place->plugin;
         }
         if (sky->lastWeather && now.blended < 1.0f) {
             now.blendingFrom = weatherName(*sky->lastWeather);

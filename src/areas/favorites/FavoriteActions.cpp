@@ -5,6 +5,7 @@
 
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
 #include "favorites/FavoritesFile.h"
 #include "navigation/Bookmarks.h"
 #include "tool/ActionJson.h"
@@ -153,7 +154,7 @@ namespace cheats_tools::areas::favorites
     void setFormCheck(ActionRegistry& registry)
     {
         registry.setFormCheck([](const FormRef& ref) {
-            if (!fileOf(ref.plugin)) {
+            if (!f4cf::game::findPlugin(ref.plugin)) {
                 return common::formatText("favorites.pluginMissing", ref.plugin);
             }
             if (!formOf(ref)) {

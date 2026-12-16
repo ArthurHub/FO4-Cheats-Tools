@@ -16,9 +16,11 @@
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
+#include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
+#include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
-#include "items/GameText.h"
 #include "search/Search.h"
 #include "tool/QueryArgs.h"
 
@@ -28,6 +30,7 @@ using cheats_tools::actors::NpcIndex;
 using cheats_tools::actors::NpcType;
 using cheats_tools::actors::SpawnKind;
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -70,12 +73,6 @@ namespace
     std::unordered_map<std::uint32_t, RE::ObjectRefHandle> g_handles;
     std::vector<PendingFoe> g_pendingFoes;
 
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
-
     /**
      * A reference the registry holds, by its form ID, while it is the one spawned; null once it is gone.
      */
@@ -94,7 +91,7 @@ namespace
     std::uint32_t wornFrameId()
     {
         // ExtraPowerArmor is what PowerArmor::ActorInPowerArmor looks for on the actor (VR 0x1409BF5D0)
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player || !player->extraList || !RE::PowerArmor::ActorInPowerArmor(*player)) {
             return 0;
         }
@@ -123,7 +120,7 @@ namespace
     std::string placeName(RE::PlayerCharacter& player)
     {
         if (const auto location = player.GetCurrentLocation()) {
-            if (auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*location, false)); !name.empty()) {
+            if (auto name = f4cf::game::getFormName(*location); !name.empty()) {
                 return name;
             }
         }
@@ -131,10 +128,10 @@ namespace
         if (!cell) {
             return {};
         }
-        if (auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*cell, false)); !name.empty() || cell->IsInterior()) {
+        if (auto name = f4cf::game::getFormName(*cell); !name.empty() || cell->IsInterior()) {
             return name;
         }
-        return cell->worldSpace ? cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*cell->worldSpace, false)) : std::string();
+        return cell->worldSpace ? f4cf::game::getFormName(*cell->worldSpace) : std::string();
     }
 
     /**
@@ -207,21 +204,6 @@ namespace
     }
 
     /**
-     * The editor IDs of a form's keywords.
-     */
-    std::vector<std::string> keywordIds(RE::TESForm& form)
-    {
-        std::vector<std::string> ids;
-        if (const auto keywords = form.As<RE::BGSKeywordForm>()) {
-            keywords->ForEachKeyword([&](RE::BGSKeyword* keyword) {
-                ids.emplace_back(keyword->formEditorID.c_str());
-                return RE::BSContainer::ForEachResult::kContinue;
-            });
-        }
-        return ids;
-    }
-
-    /**
      * An NPC's kind by its race's actor type keywords.
      */
     NpcType typeOf(RE::TESRace* race)
@@ -229,7 +211,7 @@ namespace
         if (!race) {
             return NpcType::Other;
         }
-        const auto ids = keywordIds(*race);
+        const auto ids = f4cf::game::getKeywordEditorIds(*race);
         return cheats_tools::actors::npcTypeOf(std::vector<std::string_view>(ids.begin(), ids.end()));
     }
 
@@ -317,23 +299,23 @@ namespace
                 ++presets;
                 continue;
             }
-            const auto plugin = cheats_tools::areas::pluginOf(*npc);
+            const auto plugin = f4cf::game::getPluginForm(*npc);
             if (!plugin) {
                 continue;
             }
-            auto name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*npc, false));
+            auto name = f4cf::game::getFormName(*npc);
             if (name.empty()) {
                 ++unnamed;
                 continue;
             }
-            const auto rank = ranks.find(plugin->first);
+            const auto rank = ranks.find(plugin->plugin);
             if (rank == ranks.end()) {
                 continue;
             }
             const auto facts = templateFacts(*npc);
             npcs.push_back({ .formId = npc->formID,
                 .plugin = rank->second,
-                .localId = plugin->second,
+                .localId = plugin->localId,
                 .name = std::move(name),
                 .type = typeOf(facts.race),
                 .unique = npc->IsUnique(),
@@ -444,7 +426,7 @@ namespace
         if (const auto record = findNpc(ref, cheats_tools::areas::Await::No)) {
             name = record->name;
         } else if (const auto npc = cheats_tools::areas::formOf(ref)) {
-            name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*npc, false));
+            name = f4cf::game::getFormName(*npc);
         }
         const auto& as = params.getString("as");
         if (name.empty() || as == cheats_tools::actors::dispositionId(Disposition::Default) || !cheats_tools::actors::dispositionById(as)) {
@@ -484,7 +466,7 @@ namespace
      */
     ActionResult spawn(const Params& params)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player || !player->GetParentCell()) {
             return ActionResult::refused(common::text("actors.spawn.noGame"));
         }
@@ -558,7 +540,7 @@ namespace
      */
     ActionResult removeSpawn(const Params& params)
     {
-        if (!loadedPlayer()) {
+        if (!getLoadedPlayer()) {
             return ActionResult::refused(common::text("actors.spawn.noGame"));
         }
         const auto number = params.getInt("spawn");
@@ -588,7 +570,7 @@ namespace
      */
     ActionResult removeSpawned(const Params&)
     {
-        if (!loadedPlayer()) {
+        if (!getLoadedPlayer()) {
             return ActionResult::refused(common::text("actors.spawn.noGame"));
         }
         const auto worn = wornFrameId();
@@ -638,9 +620,8 @@ namespace
         }
         auto answer = json::array();
         for (const auto faction : factions) {
-            answer.push_back({ { "faction", std::format("0x{:08X}", faction->formID) },
-                { "name", cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*faction, false)) },
-                { "rank", actor.GetFactionRank(faction, false) } });
+            answer.push_back(
+                { { "faction", std::format("0x{:08X}", faction->formID) }, { "name", f4cf::game::getFormName(*faction) }, { "rank", actor.GetFactionRank(faction, false) } });
         }
         return answer;
     }
@@ -657,15 +638,15 @@ namespace
         if (!npc) {
             return { { "found", false } };
         }
-        const auto plugin = cheats_tools::areas::pluginOf(*npc);
+        const auto plugin = f4cf::game::getPluginForm(*npc);
         const auto facts = templateFacts(*npc);
         const auto stored = npc->fullName.c_str();
         const auto templateForm = npc->baseTemplateForm;
         return { { "found", true },
             { "formId", std::format("0x{:08X}", npc->formID) },
-            { "plugin", plugin ? json(plugin->first) : json() },
-            { "name", cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*npc, false)) },
-            { "storedName", stored ? cheats_tools::items::gameTextToUtf8(stored) : std::string() },
+            { "plugin", plugin ? json(plugin->plugin) : json() },
+            { "name", f4cf::game::getFormName(*npc) },
+            { "storedName", stored ? f4cf::game::gameTextToUtf8(stored) : std::string() },
             { "flags", std::format("0x{:08X}", npc->actorData.actorBaseFlags.underlying()) },
             { "templateUseFlags", std::format("0x{:04X}", npc->actorData.templateUseFlags.underlying()) },
             { "template", templateForm ? std::format("0x{:08X}", templateForm->formID) : std::string() },
@@ -673,7 +654,7 @@ namespace
             { "preset", npc->IsPreset() },
             { "unique", npc->IsUnique() },
             { "leveled", facts.leveled },
-            { "race", facts.race ? cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*facts.race, false)) : std::string() } };
+            { "race", facts.race ? f4cf::game::getFormName(*facts.race) : std::string() } };
     }
 }
 
@@ -707,7 +688,7 @@ namespace cheats_tools::areas::actors
      */
     int addPlaced(cheats_tools::actors::Spawn spawn, const std::vector<RE::ObjectRefHandle>& placed)
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!g_spawns || !player) {
             return 0;
         }
@@ -780,7 +761,7 @@ namespace cheats_tools::areas::actors
      */
     void onFrameUpdate()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return;
         }
@@ -871,9 +852,9 @@ namespace cheats_tools::areas::actors
                 { "preset", entry.preset },
                 { "sameName", index->sameNameCount(place) },
                 { "listed", !oneOfEachName || index->isFirstOfName(place) },
-                { "race", race ? items::gameTextToUtf8(RE::TESFullName::GetFullName(*race, false)) : std::string() } };
+                { "race", race ? f4cf::game::getFormName(*race) : std::string() } };
             if (withKeywords && race) {
-                item["raceKeywords"] = keywordIds(*race);
+                item["raceKeywords"] = f4cf::game::getKeywordEditorIds(*race);
             }
             npcs.push_back(std::move(item));
         }
@@ -906,7 +887,7 @@ namespace cheats_tools::areas::actors
     {
         constexpr float METERS_PER_UNIT = 0.01428f;
         cheats_tools::actors::SpawnStates states;
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return states;
         }
@@ -941,7 +922,7 @@ namespace cheats_tools::areas::actors
      */
     json readSpawned()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (!player) {
             return { { "loaded", false } };
         }
@@ -960,7 +941,7 @@ namespace cheats_tools::areas::actors
                 }
                 const auto base = reference->GetObjectReference();
                 entry["base"] = base ? std::format("0x{:08X}", base->formID) : std::string();
-                entry["name"] = base ? items::gameTextToUtf8(RE::TESFullName::GetFullName(*base, false)) : std::string();
+                entry["name"] = base ? f4cf::game::getFormName(*base) : std::string();
                 entry["disabled"] = reference->IsDisabled();
                 entry["deleted"] = reference->IsDeleted();
                 entry["worn"] = formId == worn;

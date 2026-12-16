@@ -6,6 +6,7 @@
 #include "Config.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
 
@@ -27,12 +28,6 @@ namespace
     RE::TESFaction* playerFaction()
     {
         return RE::TESForm::GetFormByID<RE::TESFaction>(PLAYER_FACTION);
-    }
-
-    bool playerLoaded()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData;
     }
 
     RE::TESFaction* factionOf(const FormRef& ref)
@@ -74,7 +69,7 @@ namespace
      */
     ActionResult setRelation(const Params& params)
     {
-        if (!playerLoaded()) {
+        if (!f4cf::game::isPlayerLoaded()) {
             return ActionResult::refused(common::text("player.noGame"));
         }
         const auto& ref = params.getForm("faction");
@@ -173,7 +168,7 @@ namespace cheats_tools::areas::player
     {
         const auto form = factionOf({ .plugin = faction.plugin, .localId = faction.localId });
         const auto player = playerFaction();
-        if (!form || !player || !playerLoaded()) {
+        if (!form || !player || !f4cf::game::isPlayerLoaded()) {
             return std::nullopt;
         }
         return relationNow(*form, *player);

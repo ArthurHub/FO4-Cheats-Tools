@@ -12,8 +12,10 @@
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
+#include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
+using f4cf::game::getLoadedPlayer;
 
 namespace
 {
@@ -173,12 +175,6 @@ namespace
     std::mutex g_eventsLock;
     std::vector<std::uint32_t> g_usedItems;
 
-    RE::PlayerCharacter* loadedPlayer()
-    {
-        const auto player = RE::PlayerCharacter::GetSingleton();
-        return player && player->loadedData ? player : nullptr;
-    }
-
     /**
      * Unlocks a locked terminal, as a hacked one is.
      */
@@ -305,7 +301,7 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    return loadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
+                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
                 },
             .isOn =
                 [=] {
@@ -360,7 +356,7 @@ namespace
             .run =
                 [=](const Params& params) {
                     const bool on = params.getBool("on");
-                    return loadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
+                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
                 },
             .isOn =
                 [=] {
@@ -416,7 +412,7 @@ namespace cheats_tools::areas::player
         }));
 
         auto noNeeds = globalsCheat(NO_SURVIVAL_NEEDS, g_survivalNeedsGlobals, [] {
-            if (const auto player = loadedPlayer()) {
+            if (const auto player = getLoadedPlayer()) {
                 cureSurvivalNeeds(*player);
             }
         });
@@ -428,7 +424,7 @@ namespace cheats_tools::areas::player
             return run(params);
         };
         noNeeds.check = [](const Params&) {
-            return g_holds->isOn(NO_SURVIVAL_NEEDS) || !loadedPlayer() || developer::isSurvival() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
+            return g_holds->isOn(NO_SURVIVAL_NEEDS) || !getLoadedPlayer() || developer::isSurvival() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
         };
         registry.add(std::move(noNeeds));
     }
@@ -438,7 +434,7 @@ namespace cheats_tools::areas::player
      */
     void onGameplayFrameUpdate()
     {
-        const auto player = loadedPlayer();
+        const auto player = getLoadedPlayer();
         if (player && g_infiniteItems) {
             giveBackUsedItems(*player);
         }

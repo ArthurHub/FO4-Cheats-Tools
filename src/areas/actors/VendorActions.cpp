@@ -4,6 +4,7 @@
 
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Forms.h"
 
 using json = nlohmann::json;
 
@@ -75,7 +76,7 @@ namespace cheats_tools::areas::actors
         const auto& read = vendors();
         VendorList list{ .error = read.error };
         for (const auto& entry : read.vendors) {
-            if (!fileOf(entry.plugin)) {
+            if (!f4cf::game::findPlugin(entry.plugin)) {
                 ++list.notLoaded;
                 continue;
             }
@@ -86,7 +87,7 @@ namespace cheats_tools::areas::actors
                 .sells = entry.sells,
                 .actor = ref,
                 .inMemory = actor != nullptr,
-                .hasPlace = entry.place.has_value() && fileOf(entry.place->plugin) != nullptr,
+                .hasPlace = entry.place.has_value() && f4cf::game::findPlugin(entry.place->plugin) != nullptr,
                 .why = actor ? whyNot(*actor) : std::string() });
         }
         return list;
