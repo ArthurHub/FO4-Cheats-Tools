@@ -34,7 +34,7 @@ namespace cheats_tools::areas::actors
                 _context.panel.runRow(actionId, params, std::move(onResult));
             } });
         _spawnView = std::make_shared<NpcSpawnView>(NpcSpawnHost{ .index = []() -> const cheats_tools::actors::NpcIndex* {
-                                                                     return npcIndex();
+                                                                     return npcIndex(Await::No);
                                                                  },
             .run =
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
@@ -147,11 +147,11 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * Reads the NPC records, so the search finds them.
+     * Starts reading the NPC records on a worker, so the search finds them.
      */
     void ActorsModule::onSearchStarted()
     {
-        npcIndex();
+        npcIndex(Await::No);
     }
 
     /**

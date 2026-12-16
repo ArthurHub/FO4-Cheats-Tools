@@ -16,6 +16,7 @@
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::areas::items;
+using cheats_tools::areas::Await;
 using cheats_tools::items::ItemIndex;
 
 namespace
@@ -71,7 +72,7 @@ namespace
     Ready ready()
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
-        const auto index = itemIndex();
+        const auto index = itemIndex(Await::Yes);
         return player && player->loadedData && index ? Ready{ .player = player, .index = index } : Ready{};
     }
 
@@ -368,7 +369,7 @@ namespace
         int missing = 0;
         int modsSkipped = 0;
         int namesSkipped = 0;
-        const auto mods = modIndex();
+        const auto mods = modIndex(Await::Yes);
         // the items whose copies with mods have brought their ammo in this run
         std::set<std::uint32_t> withAmmo;
         for (const auto& item : kit->items) {

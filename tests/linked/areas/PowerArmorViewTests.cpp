@@ -175,6 +175,21 @@ TEST_CASE("PowerArmorView: the search finds a set by its name, and counts it")
     CHECK(setup.view->search(search::SearchQuery("tesla")) == 1);
 }
 
+TEST_CASE("PowerArmorView: sets read while the page shows are listed as they come, with no other show")
+{
+    TestSetup setup;
+    setup.sets.reset();
+    setup.view->shown(false);
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->shownSets().empty());
+
+    // the worker's read done
+    setup.sets = testSets();
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->shownSets() == std::vector<std::string>{ "Raider", "T45", "T51", "T60", "Tesla", "X01" });
+    CHECK(targetAt(ROW, "T45"));
+}
+
 TEST_CASE("PowerArmorView: with no game loaded, and with no set in the load order, it lists none")
 {
     TestSetup setup;

@@ -92,7 +92,7 @@ namespace cheats_tools::areas::items
             return { { "ref", recordOf(*found) }, { "stacks", inventoryOf(*found) } };
         }
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        const auto sets = powerArmorSets();
+        const auto sets = powerArmorSets(Await::Yes);
         if (!dataHandler || !sets) {
             return { { "error", "the game's data is not loaded" } };
         }

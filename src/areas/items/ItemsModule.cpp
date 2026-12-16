@@ -66,7 +66,7 @@ namespace cheats_tools::areas::items
         registerPowerArmorActions(context.registry);
         _browserView = std::make_shared<ItemBrowserView>(ItemBrowserHost{ .index =
                                                                               [] {
-                                                                                  return itemIndex();
+                                                                                  return itemIndex(Await::No);
                                                                               },
             .inventoryCount =
                 [](const std::uint32_t formId) {
@@ -106,7 +106,7 @@ namespace cheats_tools::areas::items
                 } });
         _modsView = std::make_shared<ModsView>(ModsHost{ .index =
                                                              [] {
-                                                                 return modIndex();
+                                                                 return modIndex(Await::No);
                                                              },
             .stacks =
                 [] {
@@ -127,7 +127,7 @@ namespace cheats_tools::areas::items
                 } });
         _powerArmorView = std::make_shared<PowerArmorView>(PowerArmorHost{ .sets =
                                                                                [] {
-                                                                                   return powerArmorSets();
+                                                                                   return powerArmorSets(Await::No);
                                                                                },
             .run =
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
@@ -166,7 +166,7 @@ namespace cheats_tools::areas::items
     {
         const ItemQueriesHost host{ .index =
                                         [] {
-                                            return itemIndex();
+                                            return itemIndex(Await::Yes);
                                         },
             .inventoryCount =
                 [](const std::uint32_t formId) {
@@ -226,7 +226,7 @@ namespace cheats_tools::areas::items
             } });
         const ModQueriesHost modsHost{ .index =
                                            [] {
-                                               return modIndex();
+                                               return modIndex(Await::Yes);
                                            },
             .stacks =
                 [] {
@@ -276,12 +276,12 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * Reads the items and the mods, so the search finds them.
+     * Starts reading the items and the mods on a worker, so the search finds them.
      */
     void ItemsModule::onSearchStarted()
     {
-        itemIndex();
-        modIndex();
+        itemIndex(Await::No);
+        modIndex(Await::No);
     }
 
     /**

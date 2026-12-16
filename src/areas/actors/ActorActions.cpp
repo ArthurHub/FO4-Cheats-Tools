@@ -17,6 +17,7 @@
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
+#include "core/perf/Perf.h"
 #include "items/GameText.h"
 #include "search/Search.h"
 #include "tool/QueryArgs.h"
@@ -60,7 +61,7 @@ namespace
     };
 
     bool g_gameDataLoaded = false;
-    std::optional<NpcIndex> g_npcs;
+    // set once as the actions register, before any read
     std::filesystem::path g_commonNpcsFile;
     // the session's spawns, the session tracker's, set at load
     cheats_tools::actors::SpawnRegistry* g_spawns = nullptr;
@@ -288,12 +289,13 @@ namespace
     }
 
     /**
-     * Reads the load order's NPC records from the data handler, leaving out runtime forms, records with no name or no
+     * A worker: reads the load order's NPC records (copied on the game thread), leaving out records with no name or no
      * file, the player, and the character generation face presets (PresetFemale1...): a record flagged a preset and
      * not Unique. A Unique one is kept and marked, as the game's companions (Piper, Preston Garvey) carry the flag.
      */
-    NpcIndex scanNpcs()
+    NpcIndex scanNpcs(const cheats_tools::areas::FormArrays& forms)
     {
+        F4CF_PERF_FUNCTION();
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
             logger::warn("NPCs: no data handler, no NPCs read");
@@ -307,7 +309,7 @@ namespace
         std::vector<NpcEntry> npcs;
         std::size_t presets = 0;
         std::size_t unnamed = 0;
-        for (const auto npc : dataHandler->GetFormArray<RE::TESNPC>()) {
+        for (const auto npc : forms.of<RE::TESNPC>()) {
             if (!npc || npc->formID == PLAYER_NPC) {
                 continue;
             }
@@ -348,6 +350,7 @@ namespace
      */
     void readCommonGroups(NpcIndex& index)
     {
+        F4CF_PERF_FUNCTION();
         const auto read = cheats_tools::areas::actors::readCommonNpcs(g_commonNpcsFile);
         if (!read.error.empty()) {
             logger::warn("Common NPCs: {}", read.error);
@@ -358,6 +361,15 @@ namespace
             index.commonMissing(),
             read.skipped);
     }
+
+    // the load order's NPCs with the Common NPCs, read on a worker from the first ask on
+    cheats_tools::areas::LoadOrderIndex<NpcIndex> g_npcs([] {
+        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kNPC_ })] {
+            auto index = scanNpcs(forms);
+            readCommonGroups(index);
+            return index;
+        };
+    });
 
     /**
      * Adds the factions an NPC record gives its actors: its own, and while it takes its factions from its template,
@@ -414,9 +426,9 @@ namespace
     /**
      * A record of the index by its plugin and local form ID; null where the index is not read or lacks it.
      */
-    const NpcEntry* findNpc(const FormRef& ref)
+    const NpcEntry* findNpc(const FormRef& ref, const cheats_tools::areas::Await await)
     {
-        const auto index = cheats_tools::areas::actors::npcIndex();
+        const auto index = cheats_tools::areas::actors::npcIndex(await);
         const auto place = index ? index->findForm(ref.plugin, ref.localId) : std::nullopt;
         return place ? &index->entries()[*place] : nullptr;
     }
@@ -429,7 +441,7 @@ namespace
     {
         const auto& ref = params.getForm("npc");
         std::string name;
-        if (const auto record = findNpc(ref)) {
+        if (const auto record = findNpc(ref, cheats_tools::areas::Await::No)) {
             name = record->name;
         } else if (const auto npc = cheats_tools::areas::formOf(ref)) {
             name = cheats_tools::items::gameTextToUtf8(RE::TESFullName::GetFullName(*npc, false));
@@ -477,7 +489,7 @@ namespace
             return ActionResult::refused(common::text("actors.spawn.noGame"));
         }
         const auto& ref = params.getForm("npc");
-        const auto record = findNpc(ref);
+        const auto record = findNpc(ref, cheats_tools::areas::Await::Yes);
         const auto npc = record ? RE::TESForm::GetFormByID<RE::TESNPC>(record->formId) : nullptr;
         if (!npc) {
             return ActionResult::refused(common::formatText("actors.spawn.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
@@ -520,7 +532,7 @@ namespace
         if (placed == 0) {
             return ActionResult::failed(common::formatText("actors.spawn.failed", record->name));
         }
-        const auto index = cheats_tools::areas::actors::npcIndex();
+        const auto index = cheats_tools::areas::actors::npcIndex(cheats_tools::areas::Await::Yes);
         const auto number = g_spawns->add({ .record = record->formId,
             .name = record->name,
             .plugin = index->plugins()[record->plugin],
@@ -729,29 +741,27 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * The NPC records of the load order, read on the first ask once the game's data is loaded, with the Common NPCs;
-     * its options set from the config at each ask, so a change shows on the next. Null before the data is loaded. Game
-     * thread only.
+     * The NPC records of the load order, read on a worker from the first ask once the game's data is loaded, with the
+     * Common NPCs; its options set from the config at each ask, so a change shows on the next. Null before the data is
+     * loaded, and while the worker reads them unless the ask waits. Game thread only.
      */
-    NpcIndex* npcIndex()
+    NpcIndex* npcIndex(const Await await)
     {
-        if (!g_npcs && g_gameDataLoaded) {
-            g_npcs = scanNpcs();
-            readCommonGroups(*g_npcs);
+        const auto index = g_gameDataLoaded ? g_npcs.get(await) : nullptr;
+        if (index) {
+            index->setOptions({ .oneOfEachName = g_config.oneNpcOfEachName });
         }
-        if (g_npcs) {
-            g_npcs->setOptions({ .oneOfEachName = g_config.oneNpcOfEachName });
-        }
-        return g_npcs ? &*g_npcs : nullptr;
+        return index;
     }
 
     /**
-     * Reads the Common NPCs file again into the index, as the Spawn page opens; nothing before the NPCs are read.
+     * Reads the Common NPCs file again into the index, as the Spawn page opens; nothing while the NPCs are not read yet,
+     * as their read reads it too.
      */
     void reloadCommonNpcs()
     {
-        if (g_npcs) {
-            readCommonGroups(*g_npcs);
+        if (const auto index = g_gameDataLoaded ? g_npcs.get(Await::No) : nullptr) {
+            readCommonGroups(*index);
         }
     }
 
@@ -814,7 +824,7 @@ namespace cheats_tools::areas::actors
      */
     json readNpcs(const json& args)
     {
-        const auto index = npcIndex();
+        const auto index = npcIndex(Await::Yes);
         if (!index) {
             return { { "loaded", false } };
         }

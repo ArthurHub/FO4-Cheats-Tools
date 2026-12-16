@@ -27,7 +27,7 @@ namespace cheats_tools::areas::player
         registerReputationActions(context.registry);
         _perksView = std::make_shared<PerksView>(PerksHost{ .chart =
                                                                 [] {
-                                                                    return perkChart();
+                                                                    return perkChart(Await::No);
                                                                 },
             .rank =
                 [](const cheats_tools::player::Perk& perk) {
@@ -224,11 +224,11 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Reads the perk chart, so the search finds its perks.
+     * Starts reading the perk chart on a worker, so the search finds its perks.
      */
     void PlayerModule::onSearchStarted()
     {
-        perkChart();
+        perkChart(Await::No);
     }
 
     /**

@@ -16,6 +16,7 @@
 #include "PageView.h"
 #include "Rows.h"
 #include "Theme.h"
+#include "core/common/BackgroundRead.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Dialogs.h"
@@ -1185,11 +1186,16 @@ namespace cheats_tools::ui
     }
 
     /**
-     * Searches the areas again as the query changed, or the areas did: the names as the panel shows them, of the rows
-     * whose action is registered, and the entries of each page's view, which keeps the query to show what matches.
+     * Searches the areas again as the query changed, the areas did, or a read on a worker finished, which may be an index
+     * the search counts: the names as the panel shows them, of the rows whose action is registered, and the entries of
+     * each page's view, which keeps the query to show what matches.
      */
     void ToolPanel::updateSearch()
     {
+        if (const auto finished = f4cf::common::backgroundReadsFinished(); finished != _readsFinished) {
+            _readsFinished = finished;
+            _searchStale = true;
+        }
         if (_query == _searchedText && !_searchStale) {
             return;
         }

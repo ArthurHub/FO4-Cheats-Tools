@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 
 #include "actions/ActionRegistry.h"
+#include "areas/LoadOrderIndex.h"
 #include "player/PerkChart.h"
 
 namespace cheats_tools::areas::player
@@ -16,7 +17,7 @@ namespace cheats_tools::areas::player
 
     void registerPerkActions(actions::ActionRegistry& registry);
     void setGameDataLoaded();
-    const cheats_tools::player::PerkChart* perkChart();
+    const cheats_tools::player::PerkChart* perkChart(Await await);
     std::optional<int> perkRank(const cheats_tools::player::Perk& perk);
     std::string perkRankText(std::uint32_t formId);
     nlohmann::json readPerks(const nlohmann::json& args);

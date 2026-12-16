@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "actions/ActionRegistry.h"
+#include "areas/LoadOrderIndex.h"
 #include "items/ItemIndex.h"
 
 namespace cheats_tools::areas::items
@@ -17,6 +18,6 @@ namespace cheats_tools::areas::items
     void registerItemActions(actions::ActionRegistry& registry);
     void setGameDataLoaded();
     bool gameDataLoaded();
-    const cheats_tools::items::ItemIndex* itemIndex();
+    const cheats_tools::items::ItemIndex* itemIndex(Await await);
     int inventoryCount(std::uint32_t formId);
 }

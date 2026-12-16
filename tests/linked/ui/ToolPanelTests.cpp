@@ -1,16 +1,20 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <chrono>
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "../strings/TestTexts.h"
 #include "TestPanel.h"
 #include "areas/developer/SessionActions.h"
+#include "core/common/BackgroundRead.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
@@ -538,6 +542,40 @@ TEST_CASE("ToolPanel: a query with no focus before starts the search before the 
     drawFrames(setup.panel, 2);
     CHECK(setup.starts == 1);
     CHECK(setup.view->reads == 2);
+}
+
+TEST_CASE("ToolPanel: a read on a worker that finishes has the views count the search again, with the same query")
+{
+    SearchStartSetup setup;
+    setup.panel.setSearchQuery("molerat");
+    drawFrames(setup.panel, 2);
+    const auto reads = setup.view->reads;
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->reads == reads);
+
+    std::promise<void> release;
+    auto released = release.get_future().share();
+    f4cf::common::BackgroundRead<int> read([released] {
+        return [released] {
+            released.wait();
+            return 1;
+        };
+    });
+    const auto before = f4cf::common::backgroundReadsFinished();
+    CHECK(read.get() == nullptr);
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->reads == reads);
+
+    release.set_value();
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while (f4cf::common::backgroundReadsFinished() == before && std::chrono::steady_clock::now() < until) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    REQUIRE(f4cf::common::backgroundReadsFinished() > before);
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->reads == reads + 1);
+    drawFrames(setup.panel, 2);
+    CHECK(setup.view->reads == reads + 1);
 }
 
 namespace

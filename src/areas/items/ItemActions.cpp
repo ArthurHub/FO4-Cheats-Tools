@@ -23,7 +23,13 @@ namespace
     constexpr int MAX_COUNT = 1'000'000;
 
     bool g_gameDataLoaded = false;
-    std::optional<ItemIndex> g_itemIndex;
+
+    // the load order's items, read on a worker from the first ask on
+    cheats_tools::areas::LoadOrderIndex<ItemIndex> g_items([] {
+        return [forms = cheats_tools::areas::items::itemForms()] {
+            return cheats_tools::areas::items::scanItems(forms);
+        };
+    });
 
     /**
      * Adds an item of the index, by its plugin and local form ID, in an amount, a weapon with its ammo (addItem).
@@ -36,7 +42,7 @@ namespace
             return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
         const auto player = RE::PlayerCharacter::GetSingleton();
-        const auto index = cheats_tools::areas::items::itemIndex();
+        const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::Yes);
         if (!player || !player->loadedData || !index) {
             return ActionResult::refused(common::text("items.notRead"));
         }
@@ -70,7 +76,7 @@ namespace
     std::string describeItem(const Params& params)
     {
         const auto& ref = params.getForm("item");
-        const auto index = cheats_tools::areas::items::itemIndex();
+        const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::No);
         if (const auto place = index ? index->findForm(ref.plugin, ref.localId) : std::nullopt) {
             return std::string(index->name(*place));
         }
@@ -110,7 +116,7 @@ namespace
             return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
         const auto player = RE::PlayerCharacter::GetSingleton();
-        const auto index = cheats_tools::areas::items::itemIndex();
+        const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::Yes);
         if (!player || !player->loadedData || !index) {
             return ActionResult::refused(common::text("items.notRead"));
         }
@@ -186,24 +192,25 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * The items of the load order, read the first time they are asked for once the game's data is loaded, and kept for
-     * the run, as the load order does not change; listed as the config's [Items] says at each ask, so a change of it
-     * shows at once. Null before the data is loaded. Game thread only.
+     * The items of the load order, read on a worker from the first ask once the game's data is loaded, and kept for the
+     * run, as the load order does not change; listed as the config's [Items] says at each ask, so a change of it shows at
+     * once. Null before the data is loaded, and while the worker reads it unless the ask waits. Game thread only.
      */
-    const ItemIndex* itemIndex()
+    const ItemIndex* itemIndex(const Await await)
     {
-        if (!g_itemIndex && g_gameDataLoaded) {
-            g_itemIndex = scanItems();
-        }
-        if (!g_itemIndex) {
+        if (!g_gameDataLoaded) {
             return nullptr;
         }
-        g_itemIndex->setOptions({ .collapseSameNames = g_config.collapseSameNames,
+        const auto index = g_items.get(await);
+        if (!index) {
+            return nullptr;
+        }
+        index->setOptions({ .collapseSameNames = g_config.collapseSameNames,
             .hideData = g_config.hideDataItems,
             .hideTags = g_config.hideSortingTags,
             .obtainableOnly = g_config.obtainableOnly,
             .pluginsByName = g_config.pluginsByName });
-        return &*g_itemIndex;
+        return index;
     }
 
     /**

@@ -4,6 +4,7 @@
 #include <string_view>
 
 #include "actions/ActionRegistry.h"
+#include "areas/LoadOrderIndex.h"
 #include "items/PowerArmorSets.h"
 
 namespace cheats_tools::areas::items
@@ -19,5 +20,5 @@ namespace cheats_tools::areas::items
 
     bool hasKeywordId(const RE::BGSKeywordForm& keywords, std::string_view editorId);
     void registerPowerArmorActions(actions::ActionRegistry& registry);
-    const cheats_tools::items::PowerArmorSets* powerArmorSets();
+    const cheats_tools::items::PowerArmorSets* powerArmorSets(Await await);
 }

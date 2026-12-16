@@ -14,10 +14,12 @@
 #include "areas/GameForms.h"
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
+#include "core/perf/Perf.h"
 #include "items/GameText.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
+using cheats_tools::areas::Await;
 
 namespace
 {
@@ -32,14 +34,13 @@ namespace
     // health extra data is full
     constexpr std::uint32_t FUSION_CORE_FORM_ID = 0x00075FE4;
 
-    std::optional<PowerArmorSets> g_sets;
-
     /**
-     * Reads the load order's power armor pieces, the armor records with the ArmorTypePower keyword, runtime forms left
-     * out, each with its plugin's place in the load order and its keywords' editor IDs.
+     * A worker: reads the load order's power armor pieces, the armor records (copied on the game thread) with the
+     * ArmorTypePower keyword, each with its plugin's place in the load order and its keywords' editor IDs.
      */
-    PowerArmorSets scanPowerArmor()
+    PowerArmorSets scanPowerArmor(const cheats_tools::areas::FormArrays& forms)
     {
+        F4CF_PERF_FUNCTION();
         const auto started = std::chrono::steady_clock::now();
         std::vector<PowerArmorPiece> pieces;
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
@@ -47,7 +48,7 @@ namespace
             return {};
         }
         const auto ranks = cheats_tools::areas::pluginRanks(*dataHandler);
-        for (const auto armor : dataHandler->GetFormArray<RE::TESObjectARMO>()) {
+        for (const auto armor : forms.of<RE::TESObjectARMO>()) {
             if (!armor || armor->formID >= 0xFF000000 || !cheats_tools::areas::items::hasKeywordId(*armor, PIECE_KEYWORD)) {
                 continue;
             }
@@ -79,6 +80,13 @@ namespace
         return sets;
     }
 
+    // the load order's power armor, read on a worker from the first ask on
+    cheats_tools::areas::LoadOrderIndex<PowerArmorSets> g_sets([] {
+        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kARMO })] {
+            return scanPowerArmor(forms);
+        };
+    });
+
     /**
      * A set's name as the panel shows it ("T-45 power armor").
      */
@@ -90,9 +98,9 @@ namespace
     /**
      * The set a run names, null where the load order has no set of its id (a family missing a slot is none).
      */
-    const PowerArmorFamily* setOf(const Params& params)
+    const PowerArmorFamily* setOf(const Params& params, const Await await)
     {
-        const auto sets = cheats_tools::areas::items::powerArmorSets();
+        const auto sets = cheats_tools::areas::items::powerArmorSets(await);
         const auto family = sets ? sets->find(params.getString("set")) : nullptr;
         return family && family->complete() ? family : nullptr;
     }
@@ -162,10 +170,10 @@ namespace
     ActionResult placePowerArmor(const Params& params)
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
-        if (!player || !player->GetParentCell() || !cheats_tools::areas::items::powerArmorSets()) {
+        if (!player || !player->GetParentCell() || !cheats_tools::areas::items::powerArmorSets(Await::Yes)) {
             return ActionResult::refused(common::text("items.placePowerArmor.noGame"));
         }
-        const auto set = setOf(params);
+        const auto set = setOf(params, Await::Yes);
         if (!set) {
             return ActionResult::refused(common::formatText("items.placePowerArmor.unknown", params.getString("set")));
         }
@@ -187,7 +195,7 @@ namespace
         }
         frame->Disable();
         emptyInventory(*frame.get());
-        const auto& sets = *cheats_tools::areas::items::powerArmorSets();
+        const auto& sets = *cheats_tools::areas::items::powerArmorSets(Await::Yes);
         for (std::size_t slot = 0; slot < POWER_ARMOR_SLOTS; ++slot) {
             const auto& piece = sets.pieces()[*set->setPiece(static_cast<PowerArmorSlot>(slot))];
             if (const auto armor = RE::TESForm::GetFormByID<RE::TESBoundObject>(piece.formId)) {
@@ -233,10 +241,10 @@ namespace
      */
     std::string checkPlace(const Params& params)
     {
-        if (!cheats_tools::areas::items::powerArmorSets()) {
+        if (!cheats_tools::areas::items::powerArmorSets(Await::No)) {
             return {};
         }
-        return setOf(params) ? std::string() : common::formatText("items.placePowerArmor.unknown", params.getString("set"));
+        return setOf(params, Await::No) ? std::string() : common::formatText("items.placePowerArmor.unknown", params.getString("set"));
     }
 }
 
@@ -269,21 +277,19 @@ namespace cheats_tools::areas::items
             .pends = true,
             .describe =
                 [](const Params& params) {
-                    const auto set = setOf(params);
+                    const auto set = setOf(params, Await::No);
                     return set ? setName(*set) : std::string();
                 },
             .check = checkPlace });
     }
 
     /**
-     * The load order's power armor by family, read the first time it is asked for once the game's data is loaded, and
-     * kept for the run. Null before the data is loaded. Game thread only.
+     * The load order's power armor by family, read on a worker from the first ask once the game's data is loaded, and
+     * kept for the run. Null before the data is loaded, and while the worker reads it unless the ask waits. Game thread
+     * only.
      */
-    const PowerArmorSets* powerArmorSets()
+    const PowerArmorSets* powerArmorSets(const Await await)
     {
-        if (!g_sets && gameDataLoaded()) {
-            g_sets = scanPowerArmor();
-        }
-        return g_sets ? &*g_sets : nullptr;
+        return gameDataLoaded() ? g_sets.get(await) : nullptr;
     }
 }

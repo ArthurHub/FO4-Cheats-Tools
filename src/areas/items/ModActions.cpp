@@ -16,6 +16,7 @@
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
+using cheats_tools::areas::Await;
 using cheats_tools::areas::items::ModStack;
 
 namespace
@@ -23,7 +24,12 @@ namespace
     // the keyword of power armor pieces
     constexpr std::string_view POWER_ARMOR_KEYWORD = "ArmorTypePower";
 
-    std::optional<ModIndex> g_modIndex;
+    // the load order's object mods, read on a worker from the first ask on
+    cheats_tools::areas::LoadOrderIndex<ModIndex> g_mods([] {
+        return [forms = cheats_tools::areas::items::modForms()] {
+            return cheats_tools::areas::items::scanMods(forms);
+        };
+    });
 
     bool contains(const std::vector<std::uint32_t>& list, const std::uint32_t value)
     {
@@ -321,7 +327,7 @@ namespace
     ActionResult attachMod(const Params& params)
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
-        const auto index = cheats_tools::areas::items::modIndex();
+        const auto index = cheats_tools::areas::items::modIndex(Await::Yes);
         if (const auto why = notReady(player, index); !why.empty()) {
             return ActionResult::refused(why);
         }
@@ -424,7 +430,7 @@ namespace
             return {};
         }
         const auto player = RE::PlayerCharacter::GetSingleton();
-        const auto index = cheats_tools::areas::items::modIndex();
+        const auto index = cheats_tools::areas::items::modIndex(Await::No);
         if (auto why = notReady(player, index); !why.empty()) {
             return why;
         }
@@ -449,7 +455,7 @@ namespace
     ActionResult removeLegendary(const Params& params)
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
-        const auto index = cheats_tools::areas::items::modIndex();
+        const auto index = cheats_tools::areas::items::modIndex(Await::Yes);
         if (const auto why = notReady(player, index); !why.empty()) {
             return ActionResult::refused(why);
         }
@@ -539,7 +545,7 @@ namespace
     ActionResult equip(const Params& params)
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
-        const auto index = cheats_tools::areas::items::modIndex();
+        const auto index = cheats_tools::areas::items::modIndex(Await::Yes);
         if (const auto why = notReady(player, index); !why.empty()) {
             return ActionResult::refused(why);
         }
@@ -614,7 +620,7 @@ namespace
     std::string describeMod(const Params& params)
     {
         const auto& ref = params.getForm("mod");
-        const auto index = cheats_tools::areas::items::modIndex();
+        const auto index = cheats_tools::areas::items::modIndex(Await::No);
         if (const auto place = index ? index->findForm(ref.plugin, ref.localId) : std::nullopt) {
             return index->entries()[*place].name;
         }
@@ -733,15 +739,13 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * The object mods of the load order, read the first time they are asked for once the game's data is loaded, and kept
-     * for the run, as the load order does not change. Null before the data is loaded. Game thread only.
+     * The object mods of the load order, read on a worker from the first ask once the game's data is loaded, and kept for
+     * the run, as the load order does not change. Null before the data is loaded, and while the worker reads them unless
+     * the ask waits. Game thread only.
      */
-    const ModIndex* modIndex()
+    const ModIndex* modIndex(const Await await)
     {
-        if (!g_modIndex && gameDataLoaded()) {
-            g_modIndex = scanMods();
-        }
-        return g_modIndex ? &*g_modIndex : nullptr;
+        return gameDataLoaded() ? g_mods.get(await) : nullptr;
     }
 
     /**
@@ -767,7 +771,7 @@ namespace cheats_tools::areas::items
         const bool withAmmo)
     {
         KitCopies made;
-        const auto index = modIndex();
+        const auto index = modIndex(Await::Yes);
         for (int copy = 0; copy < count; ++copy) {
             const auto before = buildsOf(readStacks(player), object.formID);
             if (copy == 0 && withAmmo) {

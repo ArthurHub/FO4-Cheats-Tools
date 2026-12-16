@@ -432,7 +432,7 @@ $items.stats.list	{}, {}
 $items.stats.ammo	Ammo: {}.
 $items.stats.weightValue	Weight {}, value {}.
 $items.stats.mods	Comes with {}.
-$items.notReadYet	The items are read once a game is loaded.
+$items.notReadYet	Reading the items…
 $items.nothingHere	This plugin has no items of this type.
 $items.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
 $items.matchesElsewhere.one	{} item matches the search with every plugin and type, none with this From and Type. Press Browser in the area list to show it.
@@ -458,7 +458,7 @@ $items.mods.noForm	Not done: the game has no form {}.
 $items.mods.callFailed	Failed: the game did not take the call.
 $items.mods.notEquippedAgain	Done with {}, but the game did not equip {} again.
 $items.mods.notDrawn	Done with {}, but the game did not draw {} again: press the trigger.
-$items.mods.notReadYet	The mods are read once the game's data is loaded.
+$items.mods.notReadYet	Reading the mods…
 $items.mods.noItem	Nothing you hold, wear or carry takes mods. Pick up a weapon or a piece of armor.
 $items.mods.nothingFits	No mod of the load order fits {}. Pick another item.
 $items.mods.nothingMatches	No mod that fits {} matches the search.
@@ -580,7 +580,7 @@ $page.items.powerArmor	Power armor
 $page.items.powerArmor.help	Every power armor set of the load order, placed in front of you ready to enter. It stays in the save: Reset does not take it back.
 $items.powerArmor.section.sets	Sets
 $items.powerArmor.row.help	Places a frame 3 m in front of you with the six {} pieces and a fusion core, ready to enter. From {}. It stays in the save: Reset does not take it back.
-$items.powerArmor.noGame	No game loaded.
+$items.powerArmor.notReadYet	Reading the power armor…
 $items.powerArmor.none	No power armor sets in the load order.
 $items.powerArmor.nothingMatches	No power armor set matches the search.
 $page.items.kits	Kits
@@ -735,7 +735,7 @@ $reputation.done	{} now treat you as {}.
 $reputation.notTaken	Not changed: {} still treat you as {}, not {}.
 $reputation.notFound	Not changed: no faction {} in {}.
 $reputation.badRelation	Not changed: the relation is 0 (Enemy) to {} (Friend).
-$perks.notReadYet	The perks are read once a game is loaded.
+$perks.notReadYet	Reading the perks…
 $perks.none	The load order has no perks to show.
 $perks.nothingMatches	No perk matches the search.
 $perks.section.help.one	{} perk. A press folds the section.
@@ -1124,7 +1124,7 @@ $actors.removeSpawned.benches.one	Removed {} workbench.
 $actors.removeSpawned.benches.other	Removed {} workbenches.
 $page.world.quests	Quests
 $page.world.quests.help	Every quest of the load order by status, with Open, which shows its stage, objectives and stages. A search finds quests by name, editor ID or form ID.
-$quests.notReadYet	The quests are read once a game is loaded.
+$quests.notReadYet	Reading the quests…
 $quests.nothingHere	This plugin has no quests of this type.
 $quests.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
 $quests.matchesElsewhere.one	{} quest matches the search with every plugin and type, none with this From and Type. Press Quests in the area list to show it.
@@ -1264,7 +1264,7 @@ $weather.section.help.one	{} weather. A press folds the section.
 $weather.section.help.other	{} weathers. A press folds the section.
 $weather.section.helpFolded.one	{} weather, folded. A press opens the section.
 $weather.section.helpFolded.other	{} weathers, folded. A press opens the section.
-$weather.notReadYet	The weathers are read once a game is loaded.
+$weather.notReadYet	Reading the weathers…
 $weather.none	The load order has no weathers to show.
 $weather.nothingMatches	No weather matches the search.
 $weather.kind.clear	Clear
@@ -1650,7 +1650,7 @@ $vendors.dead	This vendor is dead.
 $vendors.disabled	This vendor is not in the world now.
 $vendors.notInMemory	{} is too far for the game to have them: go there first.
 $companions.noPlace	{} is in no cell to go to.
-$actors.notReadYet	The NPCs are read once a game is loaded.
+$actors.notReadYet	Reading the NPCs…
 $actors.nothingHere	This source has no NPCs of this type.
 $actors.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
 $actors.matchesElsewhere.one	{} NPC matches the search with every plugin and type, none with this From and Type. Press Spawn in the area list to show it.

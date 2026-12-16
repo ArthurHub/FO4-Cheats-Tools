@@ -1,15 +1,14 @@
 #include "GameFormOffers.h"
 
 #include <chrono>
-#include <future>
 #include <map>
-#include <memory>
 #include <optional>
 #include <utility>
 
 #include "Config.h"
 #include "FormIndex.h"
 #include "areas/GameForms.h"
+#include "core/common/BackgroundRead.h"
 #include "items/GameText.h"
 #include "items/ItemIndex.h"
 #include "tool/DevBenchTool.h"
@@ -206,28 +205,28 @@ namespace
      * game thread copied, with their names and plugins; then sorts it. It reads only the load order's forms, which stay
      * as they are once its data is loaded.
      */
-    std::shared_ptr<const BuiltIndex> buildIndex(const std::vector<const RE::TESNPC*>& npcs, const double npcsMs)
+    BuiltIndex buildIndex(const std::vector<const RE::TESNPC*>& npcs, const double npcsMs)
     {
-        auto built = std::make_shared<BuiltIndex>();
-        auto& stats = built->stats;
+        BuiltIndex built;
+        auto& stats = built.stats;
         stats.npcsMs = npcsMs;
         const auto entries = readEditorIds(stats);
 
         auto start = Clock::now();
         for (const auto& entry : entries) {
-            built->index.add(*kindOfType(entry.form->GetFormType()), entryOf(*entry.form, cheats_tools::items::gameTextToUtf8(entry.editorId ? entry.editorId : "")));
+            built.index.add(*kindOfType(entry.form->GetFormType()), entryOf(*entry.form, cheats_tools::items::gameTextToUtf8(entry.editorId ? entry.editorId : "")));
         }
         stats.fromMap = entries.size();
         for (const auto* npc : npcs) {
             if (!RE::TESFullName::GetFullName(*npc).empty()) {
-                built->index.add(ParamKind::ActorBase, entryOf(*npc, {}));
+                built.index.add(ParamKind::ActorBase, entryOf(*npc, {}));
                 ++stats.npcs;
             }
         }
         stats.namesMs = msSince(start);
 
         start = Clock::now();
-        built->index.sort();
+        built.index.sort();
         stats.sortMs = msSince(start);
         logger::info(
             "Console: form offers read: {} of the editor-ID map's {} entries, {} pointing to no form, and {} NPCs; {:.1f} ms on the game "
@@ -244,24 +243,23 @@ namespace
         return built;
     }
 
-    // the index as the worker builds it, from the first need on; set once, on the game thread
-    std::shared_future<std::shared_ptr<const BuiltIndex>> g_index;
+    // the index, read on a worker from the first need on: the NPCs copied on the game thread, the rest on the worker
+    f4cf::common::BackgroundRead<BuiltIndex> g_index([] {
+        const auto start = Clock::now();
+        auto npcs = readNpcs();
+        const auto npcsMs = msSince(start);
+        return [npcs = std::move(npcs), npcsMs] {
+            return buildIndex(npcs, npcsMs);
+        };
+    });
 
     /**
      * Game thread: the index of the forms the command line offers, none while a worker still builds it. The first call
-     * starts it: the NPCs copied here, the rest on the worker.
+     * starts it.
      */
     const BuiltIndex* readyIndex()
     {
-        if (!g_index.valid()) {
-            const auto start = Clock::now();
-            auto npcs = readNpcs();
-            const auto npcsMs = msSince(start);
-            g_index = std::async(std::launch::async, [npcs = std::move(npcs), npcsMs] {
-                return buildIndex(npcs, npcsMs);
-            }).share();
-        }
-        return g_index.wait_for(std::chrono::seconds(0)) == std::future_status::ready ? g_index.get().get() : nullptr;
+        return g_index.get();
     }
 
     /**

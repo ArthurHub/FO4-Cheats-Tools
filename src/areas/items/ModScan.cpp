@@ -6,6 +6,7 @@
 #include <unordered_set>
 
 #include "areas/GameForms.h"
+#include "core/perf/Perf.h"
 #include "items/GameText.h"
 
 using namespace cheats_tools::items;
@@ -65,14 +66,23 @@ namespace
 namespace cheats_tools::areas::items
 {
     /**
-     * Reads the load order's object mods of weapons and armor into the mod index: each mod's attach point and the slots
+     * Game thread: the data handler's object mods, which the mod scan reads.
+     */
+    FormArrays modForms()
+    {
+        return FormArrays::copy({ RE::ENUM_FORM_ID::kOMOD });
+    }
+
+    /**
+     * A worker: reads the load order's object mods of weapons and armor (modForms) into the mod index: each mod's attach point and the slots
      * it opens from its record, whether it has any property, its target keywords and its loose item from the game's maps
      * by mod, which keep them off the record (BGSMod::Attachment::GetAllModAssociations and GetAllLooseMods), and the
      * keywords they name with their editor IDs and the names the game gives them (a keyword's name is in the game's
      * sparse name map, TESFullName::GetFullName). Runtime forms are left out.
      */
-    ModIndex scanMods()
+    ModIndex scanMods(const FormArrays& forms)
     {
+        F4CF_PERF_FUNCTION();
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
             logger::warn("Mods: no data handler, no mods read");
@@ -93,7 +103,7 @@ namespace cheats_tools::areas::items
         std::vector<PluginSlot> slots;
         std::vector<ModEntry> entries;
         std::unordered_set<std::uint32_t> keywordIds;
-        for (const auto mod : dataHandler->GetFormArray<RE::BGSMod::Attachment::Mod>()) {
+        for (const auto mod : forms.of<RE::BGSMod::Attachment::Mod>()) {
             if (!mod || (mod->formID & 0xFF000000) == RUNTIME_PREFIX) {
                 continue;
             }

@@ -53,15 +53,16 @@ namespace cheats_tools::areas::items
 
     /**
      * The list in the height given, in a scrolling pane of its own: the Sets section, each set a row a gap apart. With
-     * no set it says the search found none, that the load order has none, or that no game is loaded.
+     * no set it says the search found none, that the load order has none, or that the sets are still read; the list is
+     * taken again as they come.
      */
     std::optional<ui::PointedRow> PowerArmorView::draw(const float width, const float height)
     {
         const auto pos = ImGui::GetCursorScreenPos();
-        if (_list.stale()) {
+        if (_list.stale() || (!_sets && _host.sets && _host.sets())) {
             refresh();
         }
-        const auto empty = !_sets ? "items.powerArmor.noGame" : !_list.query().empty() && !_sets->empty() ? "items.powerArmor.nothingMatches" : "items.powerArmor.none";
+        const auto empty = !_sets ? "items.powerArmor.notReadYet" : !_list.query().empty() && !_sets->empty() ? "items.powerArmor.nothingMatches" : "items.powerArmor.none";
         auto pointed = ui::drawSectionedList(_list,
             { .id = "PowerArmorRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),

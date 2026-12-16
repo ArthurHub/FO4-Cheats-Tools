@@ -9,6 +9,7 @@
 
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
 using json = nlohmann::json;
@@ -35,7 +36,6 @@ namespace
     constexpr std::size_t DAY_FOG_FAR = 1;
 
     // the load order's weathers, read on the first ask once the game's data is loaded
-    std::optional<cheats_tools::world::WeatherList> g_list;
     bool g_dataLoaded = false;
 
     /**
@@ -87,30 +87,36 @@ namespace
     }
 
     /**
-     * Reads the load order's weather records into the list: each one's plugin and form, editor ID, classification flags
-     * and how far its day fog reaches. A runtime form, with no plugin, is left out.
+     * A worker: reads the load order's weather records (copied on the game thread) into the list: each one's plugin and
+     * form, editor ID, classification flags and how far its day fog reaches. A form with no plugin is left out.
      */
-    cheats_tools::world::WeatherList scanWeathers()
+    cheats_tools::world::WeatherList scanWeathers(const cheats_tools::areas::FormArrays& forms)
     {
+        F4CF_PERF_FUNCTION();
         std::vector<cheats_tools::world::WeatherRecord> records;
-        if (const auto dataHandler = RE::TESDataHandler::GetSingleton()) {
-            for (const auto weather : dataHandler->GetFormArray<RE::TESWeather>()) {
-                const auto place = weather ? cheats_tools::areas::pluginOf(*weather) : std::nullopt;
-                if (!place) {
-                    continue;
-                }
-                const auto editorId = weather->GetFormEditorID();
-                records.push_back({ .plugin = place->first,
-                    .localId = place->second,
-                    .formId = weather->GetFormID(),
-                    .editorId = editorId ? editorId : "",
-                    .classification = static_cast<std::uint8_t>(weather->weatherData[CLASSIFICATION_BYTE]),
-                    .dayFogFar = weather->fogData[DAY_FOG_FAR] });
+        for (const auto weather : forms.of<RE::TESWeather>()) {
+            const auto place = weather ? cheats_tools::areas::pluginOf(*weather) : std::nullopt;
+            if (!place) {
+                continue;
             }
+            const auto editorId = weather->GetFormEditorID();
+            records.push_back({ .plugin = place->first,
+                .localId = place->second,
+                .formId = weather->GetFormID(),
+                .editorId = editorId ? editorId : "",
+                .classification = static_cast<std::uint8_t>(weather->weatherData[CLASSIFICATION_BYTE]),
+                .dayFogFar = weather->fogData[DAY_FOG_FAR] });
         }
         logger::info("World: {} weathers read", records.size());
         return cheats_tools::world::WeatherList(std::move(records));
     }
+
+    // the load order's weathers, read on a worker from the first ask on
+    cheats_tools::areas::LoadOrderIndex<cheats_tools::world::WeatherList> g_list([] {
+        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kWTHR })] {
+            return scanWeathers(forms);
+        };
+    });
 
     ActionResult noGame()
     {
@@ -242,15 +248,13 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The load order's weathers by kind, read on the first ask once the game's data is loaded and kept until the game
-     * quits. Null before the data is loaded. Game thread only.
+     * The load order's weathers by kind, read on a worker from the first ask once the game's data is loaded and kept
+     * until the game quits. Null before the data is loaded, and while the worker reads them unless the ask waits. Game
+     * thread only.
      */
-    const cheats_tools::world::WeatherList* weatherList()
+    const cheats_tools::world::WeatherList* weatherList(const Await await)
     {
-        if (!g_list && g_dataLoaded) {
-            g_list = scanWeathers();
-        }
-        return g_list ? &*g_list : nullptr;
+        return g_dataLoaded ? g_list.get(await) : nullptr;
     }
 
     /**
@@ -303,7 +307,7 @@ namespace cheats_tools::areas::world
             return { { "loaded", false } };
         }
         const auto query = tool::textArg(args, "query", "");
-        const auto list = weatherList();
+        const auto list = weatherList(Await::Yes);
         json weathers = json::array();
         for (const auto weather : dataHandler->GetFormArray<RE::TESWeather>()) {
             if (!weather) {

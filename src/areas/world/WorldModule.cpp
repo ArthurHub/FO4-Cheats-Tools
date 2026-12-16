@@ -61,7 +61,7 @@ namespace cheats_tools::areas::world
         registerQuestActions(context.registry);
         _weatherView = std::make_shared<WeatherView>(WeatherHost{ .list =
                                                                       [] {
-                                                                          return weatherList();
+                                                                          return weatherList(Await::No);
                                                                       },
             .now =
                 [] {
@@ -101,7 +101,7 @@ namespace cheats_tools::areas::world
                     overrideQuestsKey("bQuestStagesWithLogOnly", &Config::questStagesWithLogOnly, loggedOnly);
                 } });
         _questsView = std::make_shared<QuestsView>(QuestsHost{ .index = []() -> const cheats_tools::world::QuestIndex* {
-                                                                  return questIndex();
+                                                                  return questIndex(Await::No);
                                                               },
             .state =
                 [](const std::uint32_t formId) {
@@ -177,7 +177,7 @@ namespace cheats_tools::areas::world
      */
     bool WorldModule::openQuest(const std::uint32_t formId)
     {
-        const auto index = questIndex();
+        const auto index = questIndex(Await::Yes);
         const auto place = index ? index->byForm(formId) : std::nullopt;
         if (!place) {
             return false;
@@ -284,12 +284,12 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * Reads the weathers and the quests, so the search finds them.
+     * Starts reading the weathers and the quests on a worker, so the search finds them.
      */
     void WorldModule::onSearchStarted()
     {
-        weatherList();
-        questIndex();
+        weatherList(Await::No);
+        questIndex(Await::No);
     }
 
     /**

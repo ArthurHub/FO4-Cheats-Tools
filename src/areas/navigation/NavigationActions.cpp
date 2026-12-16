@@ -14,6 +14,7 @@
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
+#include "core/perf/Perf.h"
 #include "items/GameText.h"
 #include "navigation/TestCells.h"
 #include "tool/QueryArgs.h"
@@ -70,6 +71,7 @@ namespace
      */
     MarkerList scanMarkers()
     {
+        F4CF_PERF_FUNCTION();
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
             logger::warn("Markers: no data handler, no markers read");

@@ -87,6 +87,8 @@ namespace
                 { .formId = 0x000E27BC, .plugin = 0, .type = items::ItemType::Weapon, .groups = 2, .name = "Gatling Laser" },
                 { .formId = 0x00023736, .plugin = 0, .type = items::ItemType::Aid, .name = "Stimpak" },
                 { .formId = 0x01000800, .plugin = 1, .type = items::ItemType::Weapon, .groups = 2, .name = "Tesla Rifle" } } };
+        // false while a worker still reads the items, so the host gives none
+        bool read = true;
         std::shared_ptr<areas::items::ItemBrowserView> view;
 
         BrowserSetup()
@@ -94,7 +96,7 @@ namespace
             test_texts::loadEnglish();
             view = std::make_shared<areas::items::ItemBrowserView>(areas::items::ItemBrowserHost{ .index =
                                                                                                       [this] {
-                                                                                                          return &index;
+                                                                                                          return read ? &index : nullptr;
                                                                                                       },
                 .inventoryCount =
                     [](std::uint32_t) {
@@ -141,6 +143,14 @@ TEST_CASE("Panel render: Items » Browser, the ray on a row", "[.render]")
         test_panel::drawFrame(setup.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("items-browser"));
+}
+
+TEST_CASE("Panel render: Items » Browser while a worker still reads the items", "[.render]")
+{
+    BrowserSetup setup;
+    setup.read = false;
+    test_panel::drawFrames(setup.panel, 3);
+    WARN("Saved " << test_render::saveRender("items-browser-reading"));
 }
 
 TEST_CASE("Panel render: Items » Browser, the ray on an energy weapon whose stats fill the help line", "[.render]")

@@ -4,6 +4,7 @@
 
 #include "Config.h"
 #include "areas/GameForms.h"
+#include "core/perf/Perf.h"
 #include "items/GameText.h"
 
 using cheats_tools::world::AliasHolder;
@@ -24,7 +25,6 @@ namespace
     constexpr std::uint32_t NO_EVENT = 0xFFFFFFFF;
 
     bool g_dataLoaded = false;
-    std::optional<QuestIndex> g_index;
 
     /**
      * A game text as UTF-8, empty for a null pointer, which an empty BSStringT gives.
@@ -35,11 +35,12 @@ namespace
     }
 
     /**
-     * Reads the load order's quest records from the data handler, leaving out runtime forms (no file), each with its
-     * editor ID, which the game keeps for quests, its name and its type value.
+     * A worker: reads the load order's quest records (copied on the game thread), leaving out forms with no file, each
+     * with its editor ID, which the game keeps for quests, its name and its type value.
      */
-    QuestIndex scanQuests()
+    QuestIndex scanQuests(const cheats_tools::areas::FormArrays& forms)
     {
+        F4CF_PERF_FUNCTION();
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
             logger::warn("Quests: no data handler, no quests read");
@@ -52,7 +53,7 @@ namespace
         }
         std::vector<QuestEntry> quests;
         std::size_t unnamed = 0;
-        for (const auto quest : dataHandler->GetFormArray<RE::TESQuest>()) {
+        for (const auto quest : forms.of<RE::TESQuest>()) {
             if (!quest) {
                 continue;
             }
@@ -77,6 +78,13 @@ namespace
         logger::info("Quests: {} quests read, {} of them with no name", quests.size(), unnamed);
         return QuestIndex(std::move(plugins), std::move(quests));
     }
+
+    // the load order's quests, read on a worker from the first ask on
+    cheats_tools::areas::LoadOrderIndex<QuestIndex> g_index([] {
+        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kQUST })] {
+            return scanQuests(forms);
+        };
+    });
 
     /**
      * An objective's state as the page lists it: none for one the quest does not show (dormant, or completed or failed
@@ -247,19 +255,17 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The load order's quests, read on the first ask once the game's data is loaded and kept until the game quits, its
-     * options set from the config at each ask, so a change shows on the next. Null before the data is loaded. Game
-     * thread only.
+     * The load order's quests, read on a worker from the first ask once the game's data is loaded and kept until the game
+     * quits, its options set from the config at each ask, so a change shows on the next. Null before the data is
+     * loaded, and while the worker reads them unless the ask waits. Game thread only.
      */
-    QuestIndex* questIndex()
+    QuestIndex* questIndex(const Await await)
     {
-        if (!g_index && g_dataLoaded) {
-            g_index = scanQuests();
+        const auto index = g_dataLoaded ? g_index.get(await) : nullptr;
+        if (index) {
+            index->setOptions({ .pipBoyOnly = g_config.pipBoyQuestsOnly, .hideControl = g_config.hideControlQuests });
         }
-        if (g_index) {
-            g_index->setOptions({ .pipBoyOnly = g_config.pipBoyQuestsOnly, .hideControl = g_config.hideControlQuests });
-        }
-        return g_index ? &*g_index : nullptr;
+        return index;
     }
 
     /**

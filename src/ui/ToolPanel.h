@@ -263,6 +263,8 @@ namespace cheats_tools::ui
         search::SearchQuery _searchQuery;
         search::PanelFound _found;
         bool _searchStale = true;
+        // the reads on a worker finished as the search last looked (common::backgroundReadsFinished)
+        std::uint64_t _readsFinished = 0;
 
         // what is told as the search is first used, and whether it was told in this session
         std::function<void()> _searchStartedListener;

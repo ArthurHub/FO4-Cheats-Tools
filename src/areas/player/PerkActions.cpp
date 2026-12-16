@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "core/common/Texts.h"
+#include "core/perf/Perf.h"
 #include "items/GameText.h"
 #include "tool/QueryArgs.h"
 
@@ -32,12 +33,19 @@ namespace
     constexpr std::size_t MAX_LIMIT = 500;
 
     bool g_gameDataLoaded = false;
-    std::optional<PerkChart> g_chart;
     // each rank's text as the game gives it, by its form, read on the first ask
     std::unordered_map<std::uint32_t, std::string> g_rankTexts;
-    // the records the chart was built from, for devbench's perks with records, and each one's conditions as read
-    std::vector<PerkRecord> g_records;
-    std::unordered_map<std::uint32_t, json> g_conditions;
+
+    /**
+     * What the perk read gives: the chart, and the records it was built from with each one's conditions as read, for
+     * devbench's perks with records.
+     */
+    struct PerksRead
+    {
+        PerkChart chart;
+        std::vector<PerkRecord> records;
+        std::unordered_map<std::uint32_t, json> conditions;
+    };
 
     RE::PlayerCharacter* loadedPlayer()
     {
@@ -107,12 +115,13 @@ namespace
     }
 
     /**
-     * Reads every perk record of the load order, as the game's data has them, and builds the chart (`PerkChart`). A
-     * perk's plugin is the file that defines it, ranked by the data handler's file list as the item scan ranks its
-     * plugins; its local form ID is its form ID less the plugin's index.
+     * A worker: reads every perk record of the load order (copied on the game thread), as the game's data has them,
+     * and builds the chart (`PerkChart`). A perk's plugin is the file that defines it, ranked by the data handler's file
+     * list as the item scan ranks its plugins; its local form ID is its form ID less the plugin's index.
      */
-    PerkChart scanPerks()
+    PerksRead scanPerks(const cheats_tools::areas::FormArrays& forms)
     {
+        F4CF_PERF_FUNCTION();
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
             logger::warn("Perks: no data handler, no perks read");
@@ -132,8 +141,9 @@ namespace
         const std::array<const RE::ActorValueInfo*, SPECIAL_COUNT>
             specials{ values.strength, values.perception, values.endurance, values.charisma, values.intelligence, values.agility, values.luck };
 
-        std::vector<PerkRecord> records;
-        for (const auto perk : dataHandler->GetFormArray<RE::BGSPerk>()) {
+        PerksRead read;
+        auto& records = read.records;
+        for (const auto perk : forms.of<RE::BGSPerk>()) {
             if (!perk || (perk->formID & 0xFF000000) == RUNTIME_PREFIX) {
                 continue;
             }
@@ -156,13 +166,27 @@ namespace
                 record.special = special->first;
                 record.specialValue = special->second;
             }
-            g_conditions[perk->formID] = conditionsJson(*perk, specials);
+            read.conditions[perk->formID] = conditionsJson(*perk, specials);
             records.push_back(std::move(record));
         }
-        PerkChart chart(records);
-        logger::info("Perks: {} perks in the chart from {} records", chart.perks().size(), records.size());
-        g_records = std::move(records);
-        return chart;
+        read.chart = PerkChart(records);
+        logger::info("Perks: {} perks in the chart from {} records", read.chart.perks().size(), records.size());
+        return read;
+    }
+
+    // the load order's perks, read on a worker from the first ask on
+    cheats_tools::areas::LoadOrderIndex<PerksRead> g_perks([] {
+        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kPERK })] {
+            return scanPerks(forms);
+        };
+    });
+
+    /**
+     * The perk read, null before the game's data is loaded and, unless the ask waits, while the worker reads it.
+     */
+    PerksRead* perksRead(const cheats_tools::areas::Await await)
+    {
+        return g_gameDataLoaded ? g_perks.get(await) : nullptr;
     }
 
     /**
@@ -188,11 +212,11 @@ namespace
      * read of each (form, flags, level, next rank, the SPECIAL its conditions require), to check a perk the chart
      * leaves out.
      */
-    json recordsJson(const cheats_tools::search::SearchQuery& query, const std::size_t limit)
+    json recordsJson(const PerksRead& read, const cheats_tools::search::SearchQuery& query, const std::size_t limit)
     {
         auto list = json::array();
         std::size_t total = 0;
-        for (const auto& record : g_records) {
+        for (const auto& record : read.records) {
             if (!query.empty() && !cheats_tools::search::matches(query, cheats_tools::search::FoldedName(record.name))) {
                 continue;
             }
@@ -209,7 +233,7 @@ namespace
                 { "next", record.next ? json(std::format("0x{:08X}", *record.next)) : json() },
                 { "special", record.special ? json(SECTION_IDS[*record.special]) : json() },
                 { "needs", record.specialValue },
-                { "conditions", g_conditions.contains(record.formId) ? g_conditions.at(record.formId) : json::array() } });
+                { "conditions", read.conditions.contains(record.formId) ? read.conditions.at(record.formId) : json::array() } });
         }
         return { { "loaded", true }, { "total", total }, { "records", std::move(list) } };
     }
@@ -220,7 +244,7 @@ namespace
     std::string describePerkRank(const Params& params)
     {
         const auto& form = params.getForm("perk");
-        const auto chart = cheats_tools::areas::player::perkChart();
+        const auto chart = cheats_tools::areas::player::perkChart(cheats_tools::areas::Await::No);
         const auto perk = chart ? chart->findPerk(form.plugin, form.localId) : nullptr;
         return perk ? common::formatText("favorites.describe.perkRank", perk->name, params.getInt("rank"), perk->ranks.size()) : std::string();
     }
@@ -238,7 +262,7 @@ namespace
             return ActionResult::refused(common::text("player.noGame"));
         }
         const auto& form = params.getForm("perk");
-        const auto chart = cheats_tools::areas::player::perkChart();
+        const auto chart = cheats_tools::areas::player::perkChart(cheats_tools::areas::Await::Yes);
         const auto perk = chart ? chart->findPerk(form.plugin, form.localId) : nullptr;
         if (!perk) {
             return ActionResult::refused(common::formatText("player.perk.notFound", localIdText(form.localId), form.plugin));
@@ -290,15 +314,14 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * The perk chart of the load order, read on the first ask once the game's data is loaded, and kept until the game
-     * quits, as the load order does not change. Null before the data is loaded. Game thread only.
+     * The perk chart of the load order, read on a worker from the first ask once the game's data is loaded, and kept
+     * until the game quits, as the load order does not change. Null before the data is loaded, and while the worker
+     * reads it unless the ask waits. Game thread only.
      */
-    const PerkChart* perkChart()
+    const PerkChart* perkChart(const Await await)
     {
-        if (!g_chart && g_gameDataLoaded) {
-            g_chart = scanPerks();
-        }
-        return g_chart ? &*g_chart : nullptr;
+        const auto read = perksRead(await);
+        return read ? &read->chart : nullptr;
     }
 
     /**
@@ -362,13 +385,13 @@ namespace cheats_tools::areas::player
         const auto query = search::SearchQuery(tool::textArg(args, "query", ""));
         const auto limit = tool::limitArg(args, MAX_LIMIT);
 
-        const auto chartRead = perkChart();
-        if (!chartRead) {
+        const auto read = perksRead(Await::Yes);
+        if (!read) {
             return { { "loaded", false } };
         }
-        const auto& chart = *chartRead;
+        const auto& chart = read->chart;
         if (tool::flagArg(args, "records")) {
-            return recordsJson(query, limit);
+            return recordsJson(*read, query, limit);
         }
         const auto places = chart.find(section, query);
         auto list = json::array();

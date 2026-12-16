@@ -59,6 +59,7 @@ namespace cheats_tools
             _sessionTracker.markUsed();
         });
         _toolPanel.setSearchStartedListener([this] {
+            F4CF_PERF_SCOPE("searchStarted");
             for (const auto& module : _modules) {
                 module->onSearchStarted();
             }

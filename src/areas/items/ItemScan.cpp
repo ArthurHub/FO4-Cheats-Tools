@@ -5,6 +5,7 @@
 #include <unordered_set>
 
 #include "core/common/CommonUtils.h"
+#include "core/perf/Perf.h"
 #include "items/GameText.h"
 #include "items/ItemParts.h"
 #include "items/ItemRules.h"
@@ -69,10 +70,10 @@ namespace
      * Reads the load order's facts. Keywords keep their editor IDs in the game (BGSKeyword::formEditorID), which the
      * rules find a keyword's groups and traits by.
      */
-    LoadOrderFacts loadOrderFacts(RE::TESDataHandler& dataHandler)
+    LoadOrderFacts loadOrderFacts(const cheats_tools::areas::FormArrays& forms)
     {
         LoadOrderFacts facts;
-        for (const auto keyword : dataHandler.GetFormArray<RE::BGSKeyword>()) {
+        for (const auto keyword : forms.of<RE::BGSKeyword>()) {
             if (!keyword) {
                 continue;
             }
@@ -86,17 +87,17 @@ namespace
         }
         const auto playerBase = RE::TESForm::GetFormByID<RE::TESNPC>(PLAYER_BASE);
         facts.playerRace = playerBase ? playerBase->formRace : nullptr;
-        for (const auto race : dataHandler.GetFormArray<RE::TESRace>()) {
+        for (const auto race : forms.of<RE::TESRace>()) {
             if (race && race->formSkin) {
                 facts.skins.insert(race->formSkin);
             }
         }
-        for (const auto npc : dataHandler.GetFormArray<RE::TESNPC>()) {
+        for (const auto npc : forms.of<RE::TESNPC>()) {
             if (npc && npc->formSkin) {
                 facts.skins.insert(npc->formSkin);
             }
         }
-        for (const auto component : dataHandler.GetFormArray<RE::BGSComponent>()) {
+        for (const auto component : forms.of<RE::BGSComponent>()) {
             if (component && component->scrapItem) {
                 facts.scrapItems.insert(component->scrapItem);
             }
@@ -207,24 +208,24 @@ namespace
      * Containers and NPCs are read through TESContainer's array, which Robco Patcher VR edits on VR through
      * FO4-CommonLib (Modding-Reference: F4VR/Analysis/gold/Robco-Patcher-VR_RE_REFERENCE.md).
      */
-    std::unordered_set<const RE::TESForm*> obtainableItems(RE::TESDataHandler& dataHandler)
+    std::unordered_set<const RE::TESForm*> obtainableItems(const cheats_tools::areas::FormArrays& forms)
     {
         std::unordered_set<const RE::TESForm*> reachable;
         std::unordered_set<const RE::TESForm*> visited;
-        for (const auto list : dataHandler.GetFormArray<RE::TESLevItem>()) {
+        for (const auto list : forms.of<RE::TESLevItem>()) {
             addReachable(list, reachable, visited);
         }
-        for (const auto container : dataHandler.GetFormArray<RE::TESObjectCONT>()) {
+        for (const auto container : forms.of<RE::TESObjectCONT>()) {
             if (container) {
                 addContainerItems(*container, reachable, visited);
             }
         }
-        for (const auto npc : dataHandler.GetFormArray<RE::TESNPC>()) {
+        for (const auto npc : forms.of<RE::TESNPC>()) {
             if (npc) {
                 addContainerItems(*npc, reachable, visited);
             }
         }
-        for (const auto recipe : dataHandler.GetFormArray<RE::BGSConstructibleObject>()) {
+        for (const auto recipe : forms.of<RE::BGSConstructibleObject>()) {
             if (recipe) {
                 addReachable(recipe->GetCreatedItem(), reachable, visited);
             }
@@ -263,13 +264,14 @@ namespace
 namespace cheats_tools::areas::items
 {
     /**
-     * Reads every item of the load order into an index, on the game thread, once the game's data is loaded, as RPS UI
-     * Framework's Spawner does on VR: the data handler's form arrays of the item types, leaving out runtime forms, forms
-     * with no file, and those the rules do not take as an item (items/ItemRules.h), which each record's facts are
-     * read for. A form's plugin is its form ID's (the high byte, or FE and the
-     * light plugin's index), named by the file that defines it and ranked by the data handler's own file list, as
-     * FO4-CommonLib's compiled collection does not read Daytripper's.
+     * Game thread: the data handler's form arrays the item scan reads, the item types' and those it reads facts from.
      */
+    FormArrays itemForms()
+    {
+        using enum RE::ENUM_FORM_ID;
+        return FormArrays::copy({ kWEAP, kARMO, kAMMO, kALCH, kBOOK, kNOTE, kMISC, kKEYM, kLVLI, kCONT, kNPC_, kCOBJ, kKYWD, kRACE, kCMPO });
+    }
+
     /**
      * Whether a form's record flags it non-playable: an armor's record flag, a weapon's data flag or an ammo's data flag.
      * Forms of other types have no such flag.
@@ -288,8 +290,16 @@ namespace cheats_tools::areas::items
         }
     }
 
-    ItemIndex scanItems()
+    /**
+     * A worker: reads every item of the load order into an index, as RPS UI Framework's Spawner does on VR: the item
+     * types' forms copied by itemForms(), leaving out forms with no file and those the rules do not take as an item
+     * (items/ItemRules.h), which each record's facts are read for. A form's plugin is its form ID's (the high byte, or
+     * FE and the light plugin's index), named by the file that defines it and ranked by the data handler's own file
+     * list, as FO4-CommonLib's compiled collection does not read Daytripper's.
+     */
+    ItemIndex scanItems(const FormArrays& forms)
     {
+        F4CF_PERF_FUNCTION();
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
             logger::warn("Items: no data handler, no items read");
@@ -308,8 +318,8 @@ namespace cheats_tools::areas::items
             rankByName.insert_or_assign(active->filename, rankByName.size());
         }
 
-        const auto loadOrder = loadOrderFacts(*dataHandler);
-        const auto obtainable = obtainableItems(*dataHandler);
+        const auto loadOrder = loadOrderFacts(forms);
+        const auto obtainable = obtainableItems(forms);
 
         struct PluginSlot
         {
@@ -322,7 +332,7 @@ namespace cheats_tools::areas::items
         std::vector<ItemEntry> entries;
         std::size_t unranked = 0;
         for (const auto& scanned : SCANNED_TYPES) {
-            for (const auto form : dataHandler->formArrays[std::to_underlying(scanned.formType)]) {
+            for (const auto form : forms.of(scanned.formType)) {
                 if (!form || (form->formID & 0xFF000000) == RUNTIME_PREFIX) {
                     continue;
                 }
