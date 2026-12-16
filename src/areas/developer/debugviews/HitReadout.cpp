@@ -3,13 +3,14 @@
 #include <atomic>
 #include <chrono>
 #include <format>
-#include <mutex>
+#include <span>
 #include <vector>
 
 #include "Config.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/Hits.h"
 #include "items/ItemIndex.h"
 
 #ifdef ENABLE_FALLOUT_VR
@@ -28,99 +29,17 @@ namespace
     // the height of a billboard label's capitals per unit of distance at size 1, as the framework's overlay lays it out
     constexpr float LABEL_HEIGHT_PER_DISTANCE = 0.0056f;
 
-    /**
-     * A hit as the sink saw it, kept for the next frame: the hit's data, and the attacker, the target and the weapon,
-     * whose names are read on the game thread.
-     */
-    struct PendingHit
-    {
-        Hit hit;
-        RE::ObjectRefHandle attacker;
-        RE::ObjectRefHandle target;
-        const RE::TESForm* weapon = nullptr;
-    };
-
-    // set on the game thread, read by the sink on the threads the game raises hits on
+    // set on the game thread
     std::atomic_bool g_on = false;
     HitLog g_log;
 
-    std::mutex g_pendingLock;
-    std::vector<PendingHit> g_pending;
+    // the readout's subscription to the framework's hits
+    constexpr auto HITS_KEY = "HitReadout";
 
     double nowSeconds()
     {
         return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
-
-    /**
-     * The readout's sink: a hit on an actor that the player dealt or took, kept for the next frame while the readout is
-     * on. The game raises the event on its worker threads before it fills the event's target and cause, so the target
-     * and attacker are the hit data's handles, which it fills first; a hit on what is not an actor (a car, a sign) has no
-     * target there and is left out. It reads only the event.
-     */
-    class HitSink : public RE::BSTEventSink<RE::TESHitEvent>
-    {
-    public:
-        RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent& event, RE::BSTEventSource<RE::TESHitEvent>*) override
-        {
-            if (!g_on) {
-                return RE::BSEventNotifyControl::kContinue;
-            }
-            const auto& data = event.hitData;
-            const auto target = data.target.get();
-            if (!target) {
-                return RE::BSEventNotifyControl::kContinue;
-            }
-            const auto player = RE::PlayerCharacter::GetSingleton();
-            const auto aggressor = data.aggressor.get();
-            const RE::TESObjectREFR* attacker = aggressor ? static_cast<RE::TESObjectREFR*>(aggressor.get()) : event.cause.get();
-            const bool dealt = player && attacker == player;
-            const bool taken = player && target.get() == player;
-            if (!dealt && !taken) {
-                return RE::BSEventNotifyControl::kContinue;
-            }
-            const auto& at = data.impactData.location;
-            const bool hasLocation = at.x != 0.0f || at.y != 0.0f || at.z != 0.0f;
-            const auto& targetAt = target->data.location;
-            const auto weapon = data.weapon.object;
-            Hit hit{ .attacker = attacker ? attacker->formID : 0,
-                .target = target->formID,
-                .dealt = dealt,
-                .taken = taken,
-                .hasData = event.usesHitData,
-                .health = data.healthDamage,
-                .total = data.totalDamage,
-                .resisted = data.resistedPhysicalDamage + data.resistedTypedDamage,
-                .blocked = data.percentBlocked,
-                .physical = data.physicalDamage,
-                .limbDamage = data.targetedLimbDamage,
-                .criticalMult = data.criticalDamageMult,
-                .sneakMult = data.sneakAttackBonus,
-                .weapon = weapon ? weapon->formID : 0,
-                .limb = static_cast<int>(static_cast<std::int32_t>(data.damageLimb.underlying())),
-                .critical = data.flags.all(RE::HitData::Flag::kCritical),
-                .sneak = data.flags.all(RE::HitData::Flag::kSneakAttack),
-                .x = hasLocation ? at.x : targetAt.x,
-                .y = hasLocation ? at.y : targetAt.y,
-                .z = hasLocation ? at.z : targetAt.z + 60.0f,
-                .time = nowSeconds() };
-            if (data.damageTypes) {
-                for (const auto& [type, value] : *data.damageTypes) {
-                    if (type) {
-                        hit.damageTypes.emplace_back(type->GetFormEditorID());
-                    }
-                }
-            }
-            std::scoped_lock lock(g_pendingLock);
-            g_pending.push_back({ .hit = std::move(hit),
-                .attacker = attacker ? const_cast<RE::TESObjectREFR*>(attacker)->GetHandle() : RE::ObjectRefHandle(),
-                .target = target->GetHandle(),
-                .weapon = weapon });
-            return RE::BSEventNotifyControl::kContinue;
-        }
-    };
-
-    HitSink g_sink;
 
     std::string nameOf(const RE::ObjectRefHandle& handle)
     {
@@ -199,23 +118,63 @@ namespace
 #endif
 
     /**
-     * Takes the hits the sink kept into the log, with the names read now, and shows each hit the player dealt once no
-     * more pellets can join it.
+     * A hit the framework copied, as Last hits keeps it: the names read now, on the game thread; the position where it
+     * struck, or for an explosion's, which strikes at no point, above where the target stood.
      */
-    void takePendingHits()
+    Hit toLogHit(const f4cf::game::Hit& hit)
     {
-        std::vector<PendingHit> pending;
-        {
-            std::scoped_lock lock(g_pendingLock);
-            pending.swap(g_pending);
-        }
-        for (auto& [hit, attacker, target, weapon] : pending) {
-            hit.attackerName = nameOf(attacker);
-            hit.targetName = nameOf(target);
+        using Flag = RE::HitData::Flag;
+        const auto at = hit.impact.value_or(hit.targetPosition + RE::NiPoint3(0.0f, 0.0f, 60.0f));
+        const auto weapon = hit.weapon;
+        Hit logHit{ .attacker = hit.attackerId,
+            .target = hit.targetId,
+            .attackerName = nameOf(hit.attacker),
+            .targetName = nameOf(hit.target),
+            .dealt = hit.byPlayer,
+            .taken = hit.onPlayer,
+            .hasData = hit.usesHitData,
+            .health = hit.healthDamage,
+            .total = hit.totalDamage,
+            .resisted = hit.resistedPhysicalDamage + hit.resistedTypedDamage,
+            .blocked = hit.percentBlocked,
+            .physical = hit.physicalDamage,
+            .limbDamage = hit.targetedLimbDamage,
+            .criticalMult = hit.criticalDamageMult,
+            .sneakMult = hit.sneakAttackBonus,
+            .weapon = weapon ? weapon->formID : 0,
             // without an item-sorting mod's tag ("[Grenade] Molotov Cocktail"), as the item lists show names
-            hit.weaponName = weapon ? std::string(cheats_tools::items::withoutTag(f4cf::game::getFormName(*weapon))) : std::string();
-            g_log.add(std::move(hit));
+            .weaponName = weapon ? std::string(cheats_tools::items::withoutTag(f4cf::game::getFormName(*weapon))) : std::string(),
+            .limb = static_cast<int>(hit.damageLimb),
+            .critical = hit.flags.all(Flag::kCritical),
+            .sneak = hit.flags.all(Flag::kSneakAttack),
+            .x = at.x,
+            .y = at.y,
+            .z = at.z,
+            .time = std::chrono::duration<double>(hit.time.time_since_epoch()).count() };
+        for (const auto& [type, value] : hit.damageTypes) {
+            logHit.damageTypes.emplace_back(type->GetFormEditorID());
         }
+        return logHit;
+    }
+
+    /**
+     * The framework's hits since the last frame, those the player dealt or took: each on an actor goes into Last hits; a
+     * hit on what is not an actor (a car, a sign) is left out.
+     */
+    void takeHits(const std::span<const f4cf::game::Hit> hits)
+    {
+        for (const auto& hit : hits) {
+            if (hit.targetIsActor) {
+                g_log.add(toLogHit(hit));
+            }
+        }
+    }
+
+    /**
+     * Shows each hit the player dealt once no more pellets can join it.
+     */
+    void showLabels()
+    {
         const double now = nowSeconds();
         for (auto& hit : g_log.hits()) {
             if (hit.labelShown || !mergeWindowClosed(hit, now)) {
@@ -231,21 +190,17 @@ namespace
     }
 
     /**
-     * Turns the readout on or off. The sink is registered the first time it turns on, so the game's hits call nothing of
-     * the mod's until the readout is used, and it stays registered after, keeping nothing while off.
+     * Turns the readout on or off: on, it takes the framework's hits, which the game's hits reach only once a mod asks
+     * for them; off, it takes none and the hits waiting for it are dropped.
      */
     void turn(const bool on)
     {
-        static bool registered = false;
-        if (on && !registered) {
-            RE::TESHitEvent::GetEventSource()->RegisterSink(&g_sink);
-            registered = true;
+        if (!on) {
+            f4cf::game::unsubscribeFromHits(HITS_KEY);
+        } else if (!f4cf::game::subscribeToHits(HITS_KEY, f4cf::game::HitFilter::Player, takeHits)) {
+            logger::warn("Debug views: {} takes no hits, the game's hits could not be watched", DAMAGE);
         }
         g_on = on;
-        if (!on) {
-            std::scoped_lock lock(g_pendingLock);
-            g_pending.clear();
-        }
         logger::info("Debug views: {} {}", DAMAGE, on ? "on" : "off");
     }
 
@@ -289,12 +244,12 @@ namespace cheats_tools::areas::developer::debugviews
     }
 
     /**
-     * Each frame while the readout is on: the hits since the last frame taken into Last hits, their labels shown.
+     * Each frame while the readout is on: the labels of the hits no more pellets can join shown.
      */
     void onHitReadoutFrameUpdate()
     {
         if (g_on) {
-            takePendingHits();
+            showLabels();
         }
     }
 
