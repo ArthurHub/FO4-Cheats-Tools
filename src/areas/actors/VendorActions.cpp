@@ -5,6 +5,7 @@
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
+#include "core/game/GameUtils.h"
 
 using json = nlohmann::json;
 
@@ -47,7 +48,7 @@ namespace
      */
     std::string whyNot(RE::Actor& actor)
     {
-        if (const auto life = actor.GetLifeState(); life == RE::LIFE_STATE::kDying || life == RE::LIFE_STATE::kDead) {
+        if (f4cf::game::isDead(actor)) {
             return common::text("vendors.dead");
         }
         if (actor.IsDisabled() || actor.IsDeleted()) {

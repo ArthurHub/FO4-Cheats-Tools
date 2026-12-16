@@ -175,8 +175,7 @@ namespace
             cheats_tools::areas::items::PLACE_POWER_ARMOR_TIMEOUT,
             [handle, name] {
                 if (const auto placed = handle.get()) {
-                    placed->Disable();
-                    placed->SetWantsDelete(true);
+                    f4cf::game::deleteReference(*placed);
                 }
                 return ActionResult::failed(common::formatText("items.placePowerArmor.timedOut", name));
             });

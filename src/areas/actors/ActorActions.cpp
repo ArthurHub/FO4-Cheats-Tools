@@ -16,10 +16,14 @@
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Factions.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
+#include "core/game/Hostility.h"
 #include "core/game/LoadOrder.h"
+#include "core/game/NpcTemplates.h"
+#include "core/game/Placing.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/PowerArmor.h"
 #include "core/perf/Perf.h"
@@ -38,16 +42,8 @@ namespace
 {
     using namespace cheats_tools::actions;
 
-    // PlayerFaction, Fallout4.esm 0x1C21C: the faction an ally joins
-    constexpr std::uint32_t PLAYER_FACTION = 0x0001C21C;
-    // RaiderFaction, Fallout4.esm 0x1CBED: the faction a foe joins, hostile to the player and the player's allies
-    constexpr std::uint32_t RAIDER_FACTION = 0x0001CBED;
     // the player's own record, Fallout4.esm 0x7, left out of the NPCs
     constexpr std::uint32_t PLAYER_NPC = 0x00000007;
-    // a template chain is followed this deep at most, as a mod's chain may loop
-    constexpr int MAX_TEMPLATE_DEPTH = 16;
-    // Aggressive: attacks the enemies it sees, the least a foe has
-    constexpr float FOE_AGGRESSION = 1.0f;
     // how many frames a foe waits for its AI process before it is let be, about 10 s at 90 frames a second
     constexpr int FOE_WAIT_FRAMES = 900;
 
@@ -56,12 +52,12 @@ namespace
     constexpr std::size_t MAX_LIMIT = 1000;
 
     /**
-     * A foe waiting for its AI process, which a newly placed actor gets on a later frame, to start combat with the
-     * player.
+     * A foe whose attack on the player has not started yet, by its form ID.
      */
     struct PendingFoe
     {
-        RE::ObjectRefHandle handle;
+        f4cf::game::DelayedAttack attack;
+        std::uint32_t formId = 0;
         int framesLeft = FOE_WAIT_FRAMES;
     };
 
@@ -141,9 +137,8 @@ namespace
     std::function<void(SpawnKind, RE::TESObjectREFR&)> g_beforeRemove;
 
     /**
-     * Removes spawned references, as the console's disable and markfordelete: disabled at once, and deleted by the game
-     * when it can; one already gone is skipped. A kind another area placed has its own step first (setBeforeRemove).
-     * Answers how many were removed.
+     * Removes spawned references (deleteReference); one already gone is skipped. A kind another area placed has its own
+     * step first (setBeforeRemove). Answers how many were removed.
      */
     int removeReferences(const std::vector<std::uint32_t>& formIds, const SpawnKind kind = SpawnKind::Npc)
     {
@@ -157,8 +152,7 @@ namespace
             if (g_beforeRemove && (kind == SpawnKind::Settler || kind == SpawnKind::Workbench)) {
                 g_beforeRemove(kind, *reference);
             }
-            reference->Disable();
-            reference->SetWantsDelete(true);
+            f4cf::game::deleteReference(*reference);
             ++removed;
         }
         return removed;
@@ -208,61 +202,6 @@ namespace
     }
 
     /**
-     * What an NPC's template chain gives it: whether it is leveled (the chain reaches a leveled list, from which the
-     * game picks the variant for the player's level) and its race (the record's own, or its template's while the
-     * template gives its traits, a leveled list's first NPC standing for the list).
-     */
-    struct TemplateFacts
-    {
-        bool leveled = false;
-        RE::TESRace* race = nullptr;
-    };
-
-    /**
-     * A template form as an NPC: itself, or a leveled list's first NPC entry, lists followed into lists.
-     */
-    RE::TESNPC* templateNpc(RE::TESForm* form, int depth = 0)
-    {
-        if (!form || depth >= MAX_TEMPLATE_DEPTH) {
-            return nullptr;
-        }
-        if (const auto npc = form->As<RE::TESNPC>()) {
-            return npc;
-        }
-        if (!form->Is(RE::ENUM_FORM_ID::kLVLN)) {
-            return nullptr;
-        }
-        const auto list = static_cast<RE::TESLevCharacter*>(form);
-        for (std::int32_t i = 0; list->leveledLists && i < list->baseListCount; ++i) {
-            if (const auto npc = templateNpc(list->leveledLists[i].form, depth + 1)) {
-                return npc;
-            }
-        }
-        return nullptr;
-    }
-
-    TemplateFacts templateFacts(RE::TESNPC& npc)
-    {
-        using UseFlag = RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG;
-        TemplateFacts facts{ .race = npc.formRace };
-        bool traitsFromTemplate = true;
-        RE::TESNPC* current = &npc;
-        for (int depth = 0; depth < MAX_TEMPLATE_DEPTH && current; ++depth) {
-            const auto next = current->baseTemplateForm;
-            if (!next || current->actorData.templateUseFlags.underlying() == 0) {
-                break;
-            }
-            traitsFromTemplate = traitsFromTemplate && current->actorData.templateUseFlags.all(UseFlag::kTraits);
-            facts.leveled = facts.leveled || next->Is(RE::ENUM_FORM_ID::kLVLN);
-            current = templateNpc(next);
-            if (current && traitsFromTemplate && current->formRace) {
-                facts.race = current->formRace;
-            }
-        }
-        return facts;
-    }
-
-    /**
      * A worker: reads the load order's NPC records (copied on the game thread), leaving out records with no name or no
      * file, the player, and the character generation face presets (PresetFemale1...): a record flagged a preset and
      * not Unique. A Unique one is kept and marked, as the game's companions (Piper, Preston Garvey) carry the flag.
@@ -303,7 +242,7 @@ namespace
             if (rank == ranks.end()) {
                 continue;
             }
-            const auto facts = templateFacts(*npc);
+            const auto facts = f4cf::game::getNpcTemplateFacts(*npc);
             npcs.push_back({ .formId = npc->formID,
                 .plugin = rank->second,
                 .localId = plugin->localId,
@@ -345,58 +284,6 @@ namespace
     });
 
     /**
-     * Adds the factions an NPC record gives its actors: its own, and while it takes its factions from its template,
-     * the template's, a leveled list's every NPC standing for the variant the game may pick.
-     */
-    void collectFactions(RE::TESForm* form, std::vector<RE::TESFaction*>& factions, std::vector<RE::TESForm*>& visited, const int depth = 0)
-    {
-        if (!form || depth >= MAX_TEMPLATE_DEPTH || std::ranges::find(visited, form) != visited.end()) {
-            return;
-        }
-        visited.push_back(form);
-        if (form->Is(RE::ENUM_FORM_ID::kLVLN)) {
-            const auto list = static_cast<RE::TESLevCharacter*>(form);
-            for (std::int32_t i = 0; list->leveledLists && i < list->baseListCount; ++i) {
-                collectFactions(list->leveledLists[i].form, factions, visited, depth + 1);
-            }
-            return;
-        }
-        const auto npc = form->As<RE::TESNPC>();
-        if (!npc) {
-            return;
-        }
-        for (const auto& rank : npc->factions) {
-            if (rank.faction && std::ranges::find(factions, rank.faction) == factions.end()) {
-                factions.push_back(rank.faction);
-            }
-        }
-        if (npc->actorData.templateUseFlags.all(RE::ACTOR_BASE_DATA::TEMPLATE_USE_FLAG::kFactions)) {
-            collectFactions(npc->baseTemplateForm, factions, visited, depth + 1);
-        }
-    }
-
-    /**
-     * Takes a spawned actor out of every faction its record gives it, and puts it in one faction at rank 0: the game
-     * settles a faction conflict for the friendliest relation, so the actor keeps none of its own.
-     */
-    void joinOnly(RE::Actor& actor, const std::uint32_t factionId)
-    {
-        std::vector<RE::TESFaction*> factions;
-        std::vector<RE::TESForm*> visited;
-        collectFactions(actor.GetObjectReference(), factions, visited);
-        for (const auto faction : factions) {
-            if (faction->formID != factionId) {
-                actor.SetFactionRank(faction, -1);
-            }
-        }
-        if (const auto faction = RE::TESForm::GetFormByID<RE::TESFaction>(factionId)) {
-            actor.SetFactionRank(faction, 0);
-        } else {
-            logger::warn("Spawn: no faction {:08X} to join", factionId);
-        }
-    }
-
-    /**
      * A record of the index by its plugin and local form ID; null where the index is not read or lacks it.
      */
     const NpcEntry* findNpc(const FormRef& ref, const common::Await await)
@@ -429,31 +316,29 @@ namespace
     }
 
     /**
-     * Sets a spawned actor's disposition on the actor alone, never on a base record (the caller leaves a Unique NPC
-     * as it is, whose faction changes the game writes to its record). Ally: out of its record's factions and into
-     * PlayerFaction. Foe: out of its record's factions and into RaiderFaction, hostile to the player and the player's
-     * allies and not to other foes, with Aggression raised to Aggressive so one that would flee comes at the player,
-     * and combat with the player started once its AI process is up (onFrameUpdate). Default: nothing.
+     * Sets a spawned actor's disposition: an Ally joins the player's faction, a Foe becomes the player's enemy, which
+     * attacks once it can (onFrameUpdate), Default is left as its record has it. False for a Unique NPC, which keeps
+     * its own.
      */
-    void applyDisposition(RE::Actor& actor, const Disposition disposition)
+    bool applyDisposition(RE::Actor& actor, const Disposition disposition)
     {
         if (disposition == Disposition::Ally) {
-            joinOnly(actor, PLAYER_FACTION);
-        } else if (disposition == Disposition::Foe) {
-            joinOnly(actor, RAIDER_FACTION);
-            const auto aggression = RE::ActorValue::GetSingleton()->aggression;
-            if (aggression && actor.GetActorValue(*aggression) < FOE_AGGRESSION) {
-                actor.SetBaseActorValue(*aggression, FOE_AGGRESSION);
-            }
-            g_pendingFoes.push_back({ .handle = actor.GetHandle() });
+            return f4cf::game::makePlayerAlly(actor);
         }
+        if (disposition == Disposition::Foe) {
+            const auto attack = f4cf::game::makePlayerEnemy(actor);
+            if (attack) {
+                g_pendingFoes.push_back({ .attack = *attack, .formId = actor.formID });
+            }
+            return attack.has_value();
+        }
+        return true;
     }
 
     /**
      * Spawns `count` of an NPC record in front of the player, in rows facing the player (actors::spawnSpots), each
-     * placed as the console's placeatme places it (ScriptUtil::PlaceAtMeFunctionBase) at its own spot, on the
-     * player's height for the game to set on the ground, and given the disposition. A Unique NPC is a copy, and keeps
-     * its record's disposition.
+     * placed at its own spot, on the player's height for the game to set on the ground, and given the disposition. A
+     * Unique NPC is a copy, and keeps its record's disposition.
      */
     ActionResult spawn(const Params& params)
     {
@@ -478,24 +363,21 @@ namespace
 
         const auto origin = player->GetPosition();
         const float heading = player->data.angle.z;
-        RE::NiPoint3 facing(0.0f, 0.0f, heading + std::numbers::pi_v<float>);
         int placed = 0;
         std::uint32_t first = 0;
         std::vector<std::uint32_t> references;
         for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
             const auto offset = cheats_tools::actors::worldOffset(spot, heading);
-            RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
-            const auto handle = RE::ScriptUtil::PlaceAtMeFunctionBase(player, npc, 1, position, facing, 1.0f, false, false);
+            const RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
+            const auto handle = f4cf::game::placeInWorld(*npc, position, heading + std::numbers::pi_v<float>);
             const auto reference = handle.get();
             const auto actor = reference ? reference->As<RE::Actor>() : nullptr;
             if (!actor) {
                 logger::warn("Spawn: {} not placed at {:.0f}, {:.0f}, {:.0f}", record->name, position.x, position.y, position.z);
                 continue;
             }
-            if (actor->GetNPC() && actor->GetNPC()->IsUnique() && !unique) {
-                logger::warn("Spawn: {} placed as the Unique {:08X}, its disposition left", record->name, actor->GetNPC()->formID);
-            } else {
-                applyDisposition(*actor, disposition);
+            if (!applyDisposition(*actor, disposition)) {
+                logger::warn("Spawn: {} placed as a Unique NPC, {:08X}, its disposition left", record->name, actor->formID);
             }
             g_handles.insert_or_assign(actor->formID, handle);
             references.push_back(actor->formID);
@@ -600,10 +482,9 @@ namespace
      */
     json factionsJson(RE::Actor& actor)
     {
-        std::vector<RE::TESFaction*> factions;
-        std::vector<RE::TESForm*> visited;
-        collectFactions(actor.GetObjectReference(), factions, visited);
-        for (const auto id : { PLAYER_FACTION, RAIDER_FACTION }) {
+        const auto record = actor.GetObjectReference();
+        auto factions = record ? f4cf::game::getNpcFactions(*record) : std::vector<RE::TESFaction*>();
+        for (const auto id : { f4cf::game::PLAYER_FACTION_FORM_ID, f4cf::game::RAIDER_FACTION_FORM_ID }) {
             const auto faction = RE::TESForm::GetFormByID<RE::TESFaction>(id);
             if (faction && std::ranges::find(factions, faction) == factions.end()) {
                 factions.push_back(faction);
@@ -630,7 +511,7 @@ namespace
             return { { "found", false } };
         }
         const auto plugin = f4cf::game::getPluginForm(*npc);
-        const auto facts = templateFacts(*npc);
+        const auto facts = f4cf::game::getNpcTemplateFacts(*npc);
         const auto stored = npc->fullName.c_str();
         const auto templateForm = npc->baseTemplateForm;
         return { { "found", true },
@@ -748,12 +629,12 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * Every frame: a foe whose AI process is up starts combat with the player; one gone, or waiting too long, is let be.
+     * Every frame: the references that are gone leave the registry, and the foes waiting to attack the player are asked
+     * again; one gone, or waiting too long, is let be.
      */
     void onFrameUpdate()
     {
-        const auto player = getLoadedPlayer();
-        if (!player) {
+        if (!getLoadedPlayer()) {
             return;
         }
         if (g_spawns && !g_handles.empty()) {
@@ -766,22 +647,12 @@ namespace cheats_tools::areas::actors
                 return gone(entry.first);
             });
         }
-        if (g_pendingFoes.empty()) {
-            return;
-        }
-        std::erase_if(g_pendingFoes, [&](PendingFoe& foe) {
-            const auto reference = foe.handle.get();
-            const auto actor = reference ? reference->As<RE::Actor>() : nullptr;
-            if (!actor || actor->IsDeleted() || actor->IsDisabled()) {
-                return true;
-            }
-            if (actor->currentProcess && actor->currentProcess->high) {
-                f4cf::game::startCombat(actor, player);
-                logger::info("Spawn: foe {:08X} attacks the player", actor->formID);
+        std::erase_if(g_pendingFoes, [](PendingFoe& foe) {
+            if (foe.attack.poll()) {
                 return true;
             }
             if (--foe.framesLeft <= 0) {
-                logger::warn("Spawn: foe {:08X} got no AI process, no combat started", actor->formID);
+                logger::warn("Spawn: foe {:08X} got no AI process, no combat started", foe.formId);
                 return true;
             }
             return false;
@@ -893,7 +764,7 @@ namespace cheats_tools::areas::actors
                 continue;
             }
             if (const auto actor = reference->As<RE::Actor>()) {
-                if (const auto life = actor->GetLifeState(); life == RE::LIFE_STATE::kDying || life == RE::LIFE_STATE::kDead) {
+                if (f4cf::game::isDead(*actor)) {
                     ++states.dead;
                 } else if (actor->IsInActiveCombat()) {
                     ++states.inCombat;

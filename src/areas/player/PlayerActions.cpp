@@ -19,6 +19,7 @@
 #include "areas/developer/SessionActions.h"
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/ActorValues.h"
 #include "core/game/Equipping.h"
 #include "core/game/Forms.h"
 #include "core/game/Inventory.h"
@@ -30,6 +31,7 @@
 
 using json = nlohmann::json;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::setCurrentActorValue;
 
 namespace
 {
@@ -177,17 +179,6 @@ namespace
     }
 
     /**
-     * Carry weight is derived from its game setting and Strength, and the engine keeps the result as the value's
-     * stored base until Strength changes. Dropping that base and the cached values has it computed again, as
-     * Actor::ResetDerivedActorValues does for every derived value.
-     */
-    void refreshCarryWeight(RE::PlayerCharacter& player)
-    {
-        player.avStorage.RemoveBaseActorValue(*actorValues().carryWeight);
-        player.ClearCachedActorValues(false);
-    }
-
-    /**
      * Holds a game setting in the session tracker, which puts it back at a load; `onPutBack` runs after it goes back.
      * False, logged, where the game has no such setting of the value's kind.
      */
@@ -198,40 +189,6 @@ namespace
         }
         logger::warn("Player: no {} setting {} to hold", std::holds_alternative<float>(value) ? "float" : "binary", name);
         return false;
-    }
-
-    /**
-     * Brings radiation to a target. The game keeps rads as damage that counts up from a maximum of 0, so both ways
-     * go through the damage modifier: restoring would clamp it to 0.
-     */
-    void setRads(RE::PlayerCharacter& player, const float target)
-    {
-        const auto& rads = *actorValues().rads;
-        player.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, rads, target - player.GetActorValue(rads));
-    }
-
-    /**
-     * Brings an actor value's current value to a target through its damage: restoring raises it toward its maximum,
-     * damage lowers it.
-     */
-    void setCurrent(RE::PlayerCharacter& player, const RE::ActorValueInfo& info, const float target)
-    {
-        const float delta = target - player.GetActorValue(info);
-        if (delta > 0.0f) {
-            player.RestoreActorValue(info, delta);
-        } else if (delta < 0.0f) {
-            player.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kDamage, info, delta);
-        }
-    }
-
-    /**
-     * Brings an actor value's current value to a target through its base value, so its modifiers (perks, chems) stay
-     * on top of it.
-     */
-    void setThroughBase(RE::PlayerCharacter& player, const RE::ActorValueInfo& info, const float target)
-    {
-        const float delta = target - player.GetActorValue(info);
-        player.SetBaseActorValue(info, player.GetBaseActorValue(info) + delta);
     }
 
     ActionResult noGame()
@@ -332,7 +289,7 @@ namespace
             if (carryWeight) {
                 onPutBack = [] {
                     if (const auto player = getLoadedPlayer()) {
-                        refreshCarryWeight(*player);
+                        f4cf::game::refreshDerivedActorValue(*player, *actorValues().carryWeight);
                     }
                 };
             }
@@ -340,7 +297,7 @@ namespace
                 return ActionResult::failed(common::formatText("player.noSetting", setting));
             }
             if (carryWeight) {
-                refreshCarryWeight(*p);
+                f4cf::game::refreshDerivedActorValue(*p, *actorValues().carryWeight);
             }
             return switched(id, on);
         };
@@ -906,7 +863,7 @@ namespace cheats_tools::areas::player
             1000000.0f,
             [](RE::PlayerCharacter& p, const float value) {
                 const auto& health = *actorValues().health;
-                setCurrent(p, health, (std::min)(value, p.GetPermanentActorValue(health)));
+                setCurrentActorValue(p, health, (std::min)(value, p.GetPermanentActorValue(health)));
             },
             [](RE::PlayerCharacter& p) {
                 const auto& health = *actorValues().health;
@@ -918,7 +875,7 @@ namespace cheats_tools::areas::player
             1000000.0f,
             [](RE::PlayerCharacter& p, const float value) {
                 const auto& ap = *actorValues().actionPoints;
-                setCurrent(p, ap, (std::min)(value, p.GetPermanentActorValue(ap)));
+                setCurrentActorValue(p, ap, (std::min)(value, p.GetPermanentActorValue(ap)));
             },
             [](RE::PlayerCharacter& p) {
                 const auto& ap = *actorValues().actionPoints;
@@ -929,7 +886,7 @@ namespace cheats_tools::areas::player
             0.0f,
             MAX_RADIATION,
             [](RE::PlayerCharacter& p, const float value) {
-                setRads(p, value);
+                setCurrentActorValue(p, *actorValues().rads, value);
                 g_refills.radsHeld = (std::min)(g_refills.radsHeld, value);
             },
             [](RE::PlayerCharacter& p) {
@@ -941,10 +898,10 @@ namespace cheats_tools::areas::player
                               return noGame();
                           }
                           // radiation first: rads lower the health a restore reaches
-                          setRads(*p, 0.0f);
+                          setCurrentActorValue(*p, *actorValues().rads, 0.0f);
                           p->RestoreFullHealthAndConditions();
                           const auto& ap = *actorValues().actionPoints;
-                          setCurrent(*p, ap, p->GetPermanentActorValue(ap));
+                          setCurrentActorValue(*p, ap, p->GetPermanentActorValue(ap));
                           logger::info("Player: restored");
                           return ActionResult::done(common::text("player.restore.done"));
                       } });
@@ -953,8 +910,7 @@ namespace cheats_tools::areas::player
             -MAX_CARRY_WEIGHT_BONUS,
             MAX_CARRY_WEIGHT_BONUS,
             [](RE::PlayerCharacter& p, const float value) {
-                const auto& carryWeight = *actorValues().carryWeight;
-                p.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kPermanent, carryWeight, value - p.GetModifier(RE::ACTOR_VALUE_MODIFIER::kPermanent, carryWeight));
+                f4cf::game::setPermanentModifier(p, *actorValues().carryWeight, value);
             },
             [](RE::PlayerCharacter& p) {
                 return ValueSpec{ .value = p.GetModifier(RE::ACTOR_VALUE_MODIFIER::kPermanent, *actorValues().carryWeight),
@@ -968,7 +924,7 @@ namespace cheats_tools::areas::player
             MIN_MULT,
             MAX_MULT,
             [](RE::PlayerCharacter& p, const float value) {
-                setThroughBase(p, *actorValues().speedMult, value * PERCENT_SCALE);
+                f4cf::game::setActorValueThroughBase(p, *actorValues().speedMult, value * PERCENT_SCALE);
             },
             [](RE::PlayerCharacter& p) {
                 return multiple(p, *actorValues().speedMult);
@@ -978,7 +934,7 @@ namespace cheats_tools::areas::player
             MIN_MULT,
             MAX_MULT,
             [](RE::PlayerCharacter& p, const float value) {
-                setThroughBase(p, *actorValues().animationMult, value * PERCENT_SCALE);
+                f4cf::game::setActorValueThroughBase(p, *actorValues().animationMult, value * PERCENT_SCALE);
             },
             [](RE::PlayerCharacter& p) {
                 return multiple(p, *actorValues().animationMult);
@@ -1104,12 +1060,12 @@ namespace cheats_tools::areas::player
         if (g_refills.infiniteAP && !p->IsGodMode()) {
             const auto& ap = *actorValues().actionPoints;
             if (const float max = p->GetPermanentActorValue(ap); p->GetActorValue(ap) < max) {
-                setCurrent(*p, ap, max);
+                setCurrentActorValue(*p, ap, max);
             }
         }
         if (g_refills.noRadiation) {
             if (p->GetActorValue(*actorValues().rads) > g_refills.radsHeld) {
-                setRads(*p, g_refills.radsHeld);
+                setCurrentActorValue(*p, *actorValues().rads, g_refills.radsHeld);
             }
         }
     }

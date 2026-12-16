@@ -125,26 +125,3 @@ TEST_CASE("PerkChart: finds a perk by its first rank's form, and by name in a se
     CHECK(names(chart, chart.find(LUCK, search::SearchQuery("lea"))).empty());
     CHECK(chart.find(STRENGTH, search::SearchQuery()).size() == 3);
 }
-
-TEST_CASE("PerkChart: the rank held is the last rank the player has")
-{
-    const PerkChart chart(records());
-    const auto& ironFist = chart.perks()[chart.section(STRENGTH)[0]];
-
-    CHECK(PerkChart::rankOf(ironFist, { false, false, false }) == 0);
-    CHECK(PerkChart::rankOf(ironFist, { true, true, false }) == 2);
-    CHECK(PerkChart::rankOf(ironFist, { false, false, true }) == 3);
-}
-
-TEST_CASE("PerkChart: a rank adds the ranks up to it and removes those above it, the highest first")
-{
-    const PerkChart chart(records());
-    const auto& ironFist = chart.perks()[chart.section(STRENGTH)[0]];
-
-    CHECK(PerkChart::changeTo(ironFist, { false, false, false }, 2) == RankChange{ .add = { 0x201, 0x202 } });
-    CHECK(PerkChart::changeTo(ironFist, { true, true, true }, 1) == RankChange{ .remove = { 0x203, 0x202 } });
-    CHECK(PerkChart::changeTo(ironFist, { false, true, false }, 3) == RankChange{ .add = { 0x201, 0x203 } });
-    CHECK(PerkChart::changeTo(ironFist, { true, true, true }, 0) == RankChange{ .remove = { 0x203, 0x202, 0x201 } });
-    // a rank past the last is the last
-    CHECK(PerkChart::changeTo(ironFist, { true, false, false }, 9) == RankChange{ .add = { 0x202, 0x203 } });
-}

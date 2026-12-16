@@ -6,6 +6,7 @@
 #include "Config.h"
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
+#include "core/game/Factions.h"
 #include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
@@ -17,17 +18,13 @@ namespace
     using cheats_tools::player::RELATION_COUNT;
     using cheats_tools::player::RELATION_IDS;
 
-    // Fallout4.esm's PlayerFaction, which a faction's reaction toward is how it treats the player (Cheat Terminal's
-    // SetFactionLevel sets it against this one)
-    constexpr std::uint32_t PLAYER_FACTION = 0x0001C21C;
-
     // every faction's relation to the player as its plugin has it, read once the game's data is loaded and before a save
     // can change it, by form ID
     std::unordered_map<std::uint32_t, Relation> g_defaults;
 
     RE::TESFaction* playerFaction()
     {
-        return RE::TESForm::GetFormByID<RE::TESFaction>(PLAYER_FACTION);
+        return RE::TESForm::GetFormByID<RE::TESFaction>(f4cf::game::PLAYER_FACTION_FORM_ID);
     }
 
     RE::TESFaction* factionOf(const FormRef& ref)
@@ -37,14 +34,11 @@ namespace
     }
 
     /**
-     * A faction's relation to the player now: its fight reaction toward the player's faction, read from its own data
-     * (Papyrus GetFactionReaction reports Friend as Neutral), Enemy wherever it holds the player an enemy or expelled.
-     * GetPCAnEnemy is the engine's own read, which also lets an enemy flag whose time is up go.
+     * A faction's relation to the player now.
      */
-    Relation relationNow(RE::TESFaction& faction, const RE::TESFaction& player)
+    Relation relationNow(RE::TESFaction& faction)
     {
-        const bool enemy = faction.GetPCAnEnemy() || faction.IsPlayerExpelled();
-        return cheats_tools::player::relationOf(static_cast<int>(faction.GetFightReaction(&player)), enemy);
+        return cheats_tools::player::relationOf(static_cast<int>(f4cf::game::getReactionToPlayer(faction)), false);
     }
 
     /**
@@ -62,10 +56,8 @@ namespace
     }
 
     /**
-     * Sets how a faction treats the player as Cheat Terminal's SetFactionLevel does, through the engine calls behind
-     * Papyrus: the reaction both ways (Faction.SetEnemy / SetAlly: TESFaction::SetFactionFightReaction), the player
-     * an enemy and expelled for Enemy and neither otherwise (SetPlayerEnemy, SetPlayerExpelled), then the actors' cached
-     * reactions dropped, so it shows at once. The game saves it.
+     * Sets how a faction treats the player (setReactionToPlayer), as Cheat Terminal's SetFactionLevel does. The game saves
+     * it.
      */
     ActionResult setRelation(const Params& params)
     {
@@ -74,27 +66,18 @@ namespace
         }
         const auto& ref = params.getForm("faction");
         const auto faction = factionOf(ref);
-        const auto player = playerFaction();
-        if (!faction || !player) {
+        if (!faction || !playerFaction()) {
             return ActionResult::refused(common::formatText("reputation.notFound", std::format("{:06X}", ref.localId), ref.plugin));
         }
         const auto relation = cheats_tools::player::relationAt(params.getInt("relation"));
         if (!relation) {
             return ActionResult::refused(common::formatText("reputation.badRelation", static_cast<int>(RELATION_COUNT) - 1));
         }
-        const auto reaction = static_cast<RE::FIGHT_REACTION>(cheats_tools::player::fightReactionOf(*relation));
-        faction->SetFactionFightReaction(player, reaction);
-        player->SetFactionFightReaction(faction, reaction);
-        const bool enemy = *relation == Relation::Enemy;
-        faction->SetPCAnEnemy(enemy, true);
-        faction->SetFlag(RE::FACTION_DATA::kPlayerExpelled, enemy);
-        if (const auto processLists = RE::ProcessLists::GetSingleton()) {
-            processLists->ClearCachedFactionFightReactions();
-        }
+        const bool taken = f4cf::game::setReactionToPlayer(*faction, static_cast<RE::FIGHT_REACTION>(cheats_tools::player::fightReactionOf(*relation)));
         const auto name = cheats_tools::areas::player::factionName(*faction);
-        const auto now = relationNow(*faction, *player);
+        const auto now = relationNow(*faction);
         logger::info("Reputation: {} set to {}, reads {}", name, RELATION_IDS[static_cast<std::size_t>(*relation)], RELATION_IDS[static_cast<std::size_t>(now)]);
-        if (now != *relation) {
+        if (!taken) {
             return ActionResult::failed(common::formatText("reputation.notTaken", name, relationText(now), relationText(*relation)));
         }
         auto result = ActionResult::done(common::formatText("reputation.done", name, relationText(*relation)));
@@ -167,11 +150,10 @@ namespace cheats_tools::areas::player
     std::optional<Relation> readRelation(const ReputationFaction& faction)
     {
         const auto form = factionOf({ .plugin = faction.plugin, .localId = faction.localId });
-        const auto player = playerFaction();
-        if (!form || !player || !f4cf::game::isPlayerLoaded()) {
+        if (!form || !playerFaction() || !f4cf::game::isPlayerLoaded()) {
             return std::nullopt;
         }
-        return relationNow(*form, *player);
+        return relationNow(*form);
     }
 
     /**

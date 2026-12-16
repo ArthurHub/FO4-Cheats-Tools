@@ -139,40 +139,4 @@ namespace cheats_tools::player
         });
         return found == _perks.end() ? nullptr : &*found;
     }
-
-    /**
-     * The rank the player has: the last of the perk's ranks held, 0 for none. `held` says of each rank whether the
-     * player has its form.
-     */
-    int PerkChart::rankOf(const Perk& perk, const std::vector<bool>& held)
-    {
-        for (std::size_t rank = (std::min)(perk.ranks.size(), held.size()); rank > 0; --rank) {
-            if (held[rank - 1]) {
-                return static_cast<int>(rank);
-            }
-        }
-        return 0;
-    }
-
-    /**
-     * What gives the player a rank, from 0 to the perk's ranks: every rank up to it that is not held is added, and
-     * every one above it that is held is removed, first the highest, so the chain stays whole.
-     */
-    RankChange PerkChart::changeTo(const Perk& perk, const std::vector<bool>& held, const int rank)
-    {
-        RankChange change;
-        const auto target = static_cast<std::size_t>((std::clamp)(rank, 0, static_cast<int>(perk.ranks.size())));
-        for (std::size_t place = 0; place < perk.ranks.size(); ++place) {
-            const bool has = place < held.size() && held[place];
-            if (place < target && !has) {
-                change.add.push_back(perk.ranks[place]);
-            }
-        }
-        for (std::size_t place = perk.ranks.size(); place > target; --place) {
-            if (place - 1 < held.size() && held[place - 1]) {
-                change.remove.push_back(perk.ranks[place - 1]);
-            }
-        }
-        return change;
-    }
 }

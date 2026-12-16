@@ -12,12 +12,17 @@
 #include "areas/navigation/NavigationActions.h"
 #include "areas/player/ReputationActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Companions.h"
 #include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
+#include "core/game/Hostility.h"
 #include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
+using f4cf::game::getCompanions;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::isDead;
+using f4cf::game::isHostileToPlayer;
 
 namespace
 {
@@ -29,12 +34,6 @@ namespace
     using cheats_tools::areas::actors::COMPANION_MAKE_FRIENDLY;
     using cheats_tools::areas::actors::COMPANION_NEXT_AFFINITY;
     using cheats_tools::areas::actors::COMPANION_POWER_ARMOR_NEVER_BREAKS;
-
-    // Fallout4.esm's Followers quest, whose aliases hold the companion with the player (Companion, id 0) and Dogmeat
-    // with them (DogmeatCompanion, id 5), as the plugin's alias IDs are
-    constexpr std::uint32_t FOLLOWERS_QUEST = 0x0289E4;
-    constexpr std::uint32_t COMPANION_ALIAS = 0;
-    constexpr std::uint32_t DOGMEAT_ALIAS = 5;
 
     // Fallout4.esm's keywords the engine reads on a teammate: one that fires with no ammo spent, and one whose power
     // armor takes no damage
@@ -109,74 +108,12 @@ namespace
     std::map<std::string, Held, std::less<>> g_held;
 
     /**
-     * Whether an actor is dying or dead, by its life state, as the spawns read it.
-     */
-    bool isDead(const RE::Actor& actor)
-    {
-        const auto life = actor.GetLifeState();
-        return life == RE::LIFE_STATE::kDying || life == RE::LIFE_STATE::kDead;
-    }
-
-    /**
-     * The actor a quest's alias holds, or null.
-     */
-    RE::Actor* aliasActor(RE::TESQuest& quest, const std::uint32_t aliasId)
-    {
-        RE::BSPointerHandle<RE::TESObjectREFR> handle;
-        quest.GetAliasedRef(&handle, aliasId);
-        const auto reference = handle.get();
-        return reference ? reference->As<RE::Actor>() : nullptr;
-    }
-
-    /**
-     * Who is with the player: the Followers quest's Companion and DogmeatCompanion, and the route that found them. With
-     * neither filled, the player's teammates among the actors the game processes, the first as the companion, for a
-     * companion of a mod that does not use the vanilla quest.
-     */
-    struct WithPlayer
-    {
-        RE::Actor* companion = nullptr;
-        RE::Actor* dogmeat = nullptr;
-        std::vector<RE::Actor*> teammates;
-        const char* route = "none";
-    };
-
-    WithPlayer withPlayer()
-    {
-        WithPlayer with;
-        if (!getLoadedPlayer()) {
-            return with;
-        }
-        if (const auto quest = RE::TESForm::GetFormByID<RE::TESQuest>(FOLLOWERS_QUEST)) {
-            with.companion = aliasActor(*quest, COMPANION_ALIAS);
-            with.dogmeat = aliasActor(*quest, DOGMEAT_ALIAS);
-        }
-        if (with.companion || with.dogmeat) {
-            with.route = "followers";
-            return with;
-        }
-        if (const auto lists = RE::ProcessLists::GetSingleton()) {
-            for (const auto& handle : lists->highActorHandles) {
-                const auto actor = handle.get();
-                if (actor && RE::IsPlayerTeammate(*actor) && !isDead(*actor)) {
-                    with.teammates.push_back(actor.get());
-                }
-            }
-        }
-        if (!with.teammates.empty()) {
-            with.companion = with.teammates.front();
-            with.route = "teammates";
-        }
-        return with;
-    }
-
-    /**
      * The actor Your companion acts on: the companion with the player, else Dogmeat where he is the only one.
      */
     RE::Actor* yourActor()
     {
-        const auto with = withPlayer();
-        return with.companion ? with.companion : with.dogmeat;
+        const auto with = getCompanions();
+        return with.companion ? with.companion.get() : with.dogmeat.get();
     }
 
     std::string nameOf(RE::TESObjectREFR& reference)
@@ -221,16 +158,6 @@ namespace
             return common::text("companions.disabled");
         }
         return {};
-    }
-
-    /**
-     * Whether an actor, alive and not the player, is hostile to the player as the engine reads it: its anger at the
-     * player's attacks, its relationship and its factions' reactions to the player.
-     */
-    bool hostileToPlayer(RE::Actor& actor)
-    {
-        const auto player = getLoadedPlayer();
-        return player && &actor != player && !isDead(actor) && actor.GetHostileToActor(player);
     }
 
     /**
@@ -420,7 +347,7 @@ namespace
             return ActionResult::refused(common::text("companions.dead"));
         }
         const auto value = affinityValue();
-        const auto quest = RE::TESForm::GetFormByID<RE::TESQuest>(FOLLOWERS_QUEST);
+        const auto quest = RE::TESForm::GetFormByID<RE::TESQuest>(f4cf::game::FOLLOWERS_QUEST_FORM_ID);
         if (!value || !quest) {
             return ActionResult::failed(common::formatText("items.mods.noForm", "Fallout4.esm"));
         }
@@ -458,11 +385,9 @@ namespace
     }
 
     /**
-     * Make friendly: what the player's assault on the actor did undone. Its crime faction (a companion's own) no longer
-     * holds the player an enemy, as Papyrus Faction.SetPlayerEnemy(false) does, the cached fight reactions dropped so the
-     * actor reads it again; then, as Papyrus Actor.StopCombatAlarm does, its combat and its alarm ended and its anger at
-     * the player cleared. Pending until the actor reads as no longer hostile; one still hostile after `FRIENDLY_TIMEOUT`
-     * is so by its relationship or its other factions, which this leaves alone.
+     * Make friendly: what the player's assault on the actor did undone (makePeaceWithPlayer). Pending until the actor reads
+     * as no longer hostile; one still hostile after `FRIENDLY_TIMEOUT` is so by its relationship or its other factions,
+     * which this leaves alone.
      */
     ActionResult makeFriendly(const Params& params)
     {
@@ -474,23 +399,11 @@ namespace
         if (isDead(*actor)) {
             return ActionResult::refused(common::text("companions.dead"));
         }
-        if (!hostileToPlayer(*actor)) {
+        if (!isHostileToPlayer(*actor)) {
             return ActionResult::refused(common::formatText("companions.friendly.notHostile", name));
         }
-        const auto lists = RE::ProcessLists::GetSingleton();
-        const auto crimeFaction = actor->GetCrimeTrackingFaction();
-        const bool wasEnemy = crimeFaction && crimeFaction->GetPCAnEnemy();
-        if (wasEnemy) {
-            crimeFaction->SetPCAnEnemy(false, true);
-            if (lists) {
-                lists->ClearCachedFactionFightReactions();
-            }
-        }
-        if (lists) {
-            lists->StopCombatAndAlarmOnActor(actor, false);
-        }
-        actor->StopCombat();
-        actor->SetAngryAtPlayer(false);
+        const bool wasEnemy = crimeFactionOf(*actor).playerEnemy;
+        f4cf::game::makePeaceWithPlayer(*actor);
         logger::info("Companions: made {:08X} {} friendly{}", actor->formID, name, wasEnemy ? ", its crime faction no longer an enemy" : "");
         const auto handle = actor->GetHandle();
         return ActionResult::pendingUntil(
@@ -498,7 +411,7 @@ namespace
             [handle, name]() -> std::optional<ActionResult> {
                 const auto reference = handle.get();
                 const auto current = reference ? reference->As<RE::Actor>() : nullptr;
-                if (current && hostileToPlayer(*current)) {
+                if (current && isHostileToPlayer(*current)) {
                     return std::nullopt;
                 }
                 return ActionResult::done(common::formatText("companions.friendly.done", name));
@@ -631,7 +544,7 @@ namespace cheats_tools::areas::actors
      */
     std::string withYouText()
     {
-        const auto with = withPlayer();
+        const auto with = getCompanions();
         if (with.companion && with.dogmeat) {
             return common::formatText("companions.withYou.both", nameOf(*with.companion), nameOf(*with.dogmeat));
         }
@@ -650,7 +563,7 @@ namespace cheats_tools::areas::actors
         if (!actor) {
             return std::nullopt;
         }
-        YourCompanion companion{ .actor = refOf(*actor), .name = nameOf(*actor), .hostile = hostileToPlayer(*actor), .crimeFaction = crimeFactionOf(*actor) };
+        YourCompanion companion{ .actor = refOf(*actor), .name = nameOf(*actor), .hostile = isHostileToPlayer(*actor), .crimeFaction = crimeFactionOf(*actor) };
         if (const auto value = affinityValue()) {
             const float affinity = actor->GetActorValue(*value);
             if (const auto step = nextStep(affinity)) {
@@ -686,7 +599,7 @@ namespace cheats_tools::areas::actors
             readFile();
         }
         CompanionList list{ .error = g_companions.error };
-        const auto with = withPlayer();
+        const auto with = getCompanions();
         for (const auto& entry : g_companions.companions) {
             if (!f4cf::game::findPlugin(entry.plugin)) {
                 ++list.notLoaded;
@@ -697,8 +610,8 @@ namespace cheats_tools::areas::actors
             const auto actor = form ? form->As<RE::Actor>() : nullptr;
             list.companions.push_back({ .name = entry.name,
                 .actor = ref,
-                .withYou = actor && (actor == with.companion || actor == with.dogmeat),
-                .hostile = actor && hostileToPlayer(*actor),
+                .withYou = actor && (actor == with.companion.get() || actor == with.dogmeat.get()),
+                .hostile = actor && isHostileToPlayer(*actor),
                 .crimeFaction = actor ? crimeFactionOf(*actor) : CrimeFaction{},
                 .why = actor ? whyNotMove(actor) : common::text("companions.missing") });
         }
@@ -738,7 +651,7 @@ namespace cheats_tools::areas::actors
                 { "teammate", RE::IsPlayerTeammate(*actor) },
                 { "lifeState", std::to_underlying(actor->GetLifeState()) },
                 { "disabled", actor->IsDisabled() },
-                { "hostileToPlayer", hostileToPlayer(*actor) },
+                { "hostileToPlayer", isHostileToPlayer(*actor) },
                 { "inCombat", actor->IsInActiveCombat() } };
             if (const auto crime = actor->GetCrimeTrackingFaction()) {
                 entry["crimeFaction"] = { { "formId", std::format("{:08X}", crime->formID) },
@@ -761,10 +674,10 @@ namespace cheats_tools::areas::actors
             entry["carryWeight"] = actor->GetActorValue(*RE::ActorValue::GetSingleton()->carryWeight);
             return entry;
         };
-        const auto with = withPlayer();
+        const auto with = getCompanions();
         json teammates = json::array();
-        for (const auto actor : with.teammates) {
-            teammates.push_back(describe(actor));
+        for (const auto& actor : with.teammates) {
+            teammates.push_back(describe(actor.get()));
         }
         json held = json::object();
         for (const auto& [id, cheat] : g_held) {
@@ -784,9 +697,12 @@ namespace cheats_tools::areas::actors
                 { "why", line.why },
                 { "actor", describe(actor) } });
         }
-        return { { "route", with.route },
-            { "companion", describe(with.companion) },
-            { "dogmeat", describe(with.dogmeat) },
+        return { { "route",
+                     !with.teammates.empty()          ? "teammates"
+                     : with.companion || with.dogmeat ? "followers"
+                                                      : "none" },
+            { "companion", describe(with.companion.get()) },
+            { "dogmeat", describe(with.dogmeat.get()) },
             { "teammates", teammates },
             { "withYou", withYouText() },
             { "held", held },

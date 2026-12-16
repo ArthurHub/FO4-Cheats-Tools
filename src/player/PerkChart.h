@@ -59,19 +59,8 @@ namespace cheats_tools::player
     };
 
     /**
-     * What setting a perk's rank does: the ranks' forms to add and to remove.
-     */
-    struct RankChange
-    {
-        std::vector<std::uint32_t> add;
-        std::vector<std::uint32_t> remove;
-
-        bool operator==(const RankChange&) const = default;
-    };
-
-    /**
      * The perk chart of the load order, built once from its perk records: the perks by section in the chart's order,
-     * found by name or by form, and what a rank asks of the player's perks.
+     * found by name or by form.
      */
     class PerkChart
     {
@@ -87,9 +76,6 @@ namespace cheats_tools::player
         [[nodiscard]] std::vector<std::size_t> section(std::size_t section) const;
         [[nodiscard]] std::vector<std::size_t> find(std::optional<std::size_t> section, const search::SearchQuery& query) const;
         [[nodiscard]] const Perk* findPerk(std::string_view plugin, std::uint32_t localId) const;
-
-        static int rankOf(const Perk& perk, const std::vector<bool>& held);
-        static RankChange changeTo(const Perk& perk, const std::vector<bool>& held, int rank);
 
     private:
         std::vector<Perk> _perks;

@@ -12,6 +12,7 @@
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/LoadOrder.h"
+#include "core/game/Perks.h"
 #include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
@@ -170,16 +171,20 @@ namespace
     }
 
     /**
-     * Whether the player has each rank of a perk: a rank's record is in the player's perks at any rank.
+     * A perk's first rank in the game, by which the framework reads and sets the perk's rank; null where it is gone.
      */
-    std::vector<bool> heldRanks(RE::PlayerCharacter& player, const Perk& perk)
+    RE::BGSPerk* firstRankOf(const Perk& perk)
     {
-        std::vector<bool> held;
-        for (const auto formId : perk.ranks) {
-            const auto rank = RE::TESForm::GetFormByID<RE::BGSPerk>(formId);
-            held.push_back(rank && player.GetPerkRank(rank) > 0);
-        }
-        return held;
+        return perk.ranks.empty() ? nullptr : RE::TESForm::GetFormByID<RE::BGSPerk>(perk.ranks.front());
+    }
+
+    /**
+     * The player's rank of a perk, 0 for none.
+     */
+    int rankOf(RE::PlayerCharacter& player, const Perk& perk)
+    {
+        const auto first = firstRankOf(perk);
+        return first ? f4cf::game::getPerkRank(player, *first) : 0;
     }
 
     std::string localIdText(const std::uint32_t localId)
@@ -230,10 +235,8 @@ namespace
     }
 
     /**
-     * Sets a perk's rank, from 0 to its ranks: the ranks above it removed, the highest first, then the ranks up to it
-     * added, at no perk points (Actor::RemovePerk, Actor::AddPerk). Refused for a perk the chart does not have. A
-     * removal takes effect on a later frame (seen in the game: GetPerkRank still has the rank right after), so the
-     * result tells the rank set, not one read back.
+     * Sets a perk's rank, from 0 to its ranks, at no perk points. Refused for a perk the chart does not have. The game does
+     * a removal on a later frame, so the result tells the rank set, not one read back.
      */
     ActionResult setPerkRank(const Params& params)
     {
@@ -252,18 +255,10 @@ namespace
         if (rank < 0 || rank > ranks) {
             return ActionResult::refused(common::formatText("player.perk.range", perk->name, ranks));
         }
-        const auto change = PerkChart::changeTo(*perk, heldRanks(*player, *perk), rank);
-        for (const auto formId : change.remove) {
-            if (const auto record = RE::TESForm::GetFormByID<RE::BGSPerk>(formId)) {
-                player->RemovePerk(record);
-            }
+        if (const auto first = firstRankOf(*perk)) {
+            f4cf::game::setPerkRank(*player, *first, rank);
         }
-        for (const auto formId : change.add) {
-            if (const auto record = RE::TESForm::GetFormByID<RE::BGSPerk>(formId)) {
-                player->AddPerk(record, 0);
-            }
-        }
-        logger::info("Perks: {} set to rank {} ({} added, {} removed)", perk->name, rank, change.add.size(), change.remove.size());
+        logger::info("Perks: {} set to rank {}", perk->name, rank);
         auto result = ActionResult::done(common::formatText("player.perk.done", perk->name, rank, ranks));
         result.data = { { "rank", rank } };
         return result;
@@ -310,7 +305,7 @@ namespace cheats_tools::areas::player
     std::optional<int> perkRank(const Perk& perk)
     {
         const auto player = getLoadedPlayer();
-        return player ? std::optional(PerkChart::rankOf(perk, heldRanks(*player, perk))) : std::nullopt;
+        return player ? std::optional(rankOf(*player, perk)) : std::nullopt;
     }
 
     /**
@@ -380,7 +375,7 @@ namespace cheats_tools::areas::player
                 break;
             }
             const auto& perk = chart.perks()[place];
-            const int rank = PerkChart::rankOf(perk, heldRanks(*player, perk));
+            const int rank = rankOf(*player, perk);
             const auto about = static_cast<std::size_t>((std::min)(rank + 1, static_cast<int>(perk.ranks.size())));
             list.push_back({ { "name", perk.name },
                 { "plugin", perk.plugin },
