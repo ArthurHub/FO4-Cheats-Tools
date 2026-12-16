@@ -636,8 +636,7 @@ namespace cheats_tools::areas::items
      * build that grew after the add, then after each write. A mod is skipped and counted where it is not in the load order
      * (no place), does not fit the copy as built so far (KitMod), or is not seen written; one its build has already is
      * left. A name is skipped and counted where the copy is no weapon or armor, which are the stacks read, or it is not
-     * seen written. A mod goes on a spare copy (StackCopy::Spare): what is held stays held, but a copy
-     * split off an equipped stack reads as equipped too, as the engine copies the flags.
+     * seen written. A mod goes on a spare copy (StackCopy::Spare), so what is held stays held.
      */
     KitCopies addKitCopies(RE::PlayerCharacter& player, RE::TESBoundObject& object, const int count, const std::vector<std::optional<std::size_t>>& mods, const std::string& name,
         const bool withAmmo)
