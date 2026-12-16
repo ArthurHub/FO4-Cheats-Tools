@@ -6,6 +6,7 @@
 
 using json = nlohmann::json;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::getPlayer;
 using f4cf::game::HoldSteps;
 using f4cf::game::SaveHolds;
 
@@ -36,13 +37,14 @@ namespace
     }
 
     /**
-     * The steps of never breaks' hold: the keyword put on the player, where the player is loaded, and taken off.
+     * The steps of never breaks' hold: the keyword put on the player and taken off. A keyword is on the player's reference,
+     * which needs no 3D, so both run whether its 3D is loaded or not, and a save made while it is not keeps no keyword.
      */
     HoldSteps keywordSteps()
     {
         return { .apply =
                      [] {
-                         const auto player = getLoadedPlayer();
+                         const auto player = getPlayer();
                          const auto keyword = preventDamageKeyword();
                          if (!player || !keyword) {
                              return false;
@@ -52,7 +54,7 @@ namespace
                      },
             .putBack =
                 [] {
-                    const auto player = getLoadedPlayer();
+                    const auto player = getPlayer();
                     const auto keyword = preventDamageKeyword();
                     if (player && keyword) {
                         player->RemoveKeyword(keyword);
