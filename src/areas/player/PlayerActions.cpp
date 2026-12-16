@@ -25,6 +25,7 @@
 #include "core/game/GameUtils.h"
 #include "core/game/Inventory.h"
 #include "core/game/ItemFacts.h"
+#include "core/game/PerkEntryPoints.h"
 #include "core/game/PlayerNodes.h"
 #include "game/EntryPointHook.h"
 #include "tool/QueryArgs.h"
@@ -475,14 +476,14 @@ namespace
                     if (on && !getLoadedPlayer()) {
                         return noGame();
                     }
-                    if (on && !entry_points::install()) {
+                    if (on && !f4cf::game::installPerkEntryPointHook()) {
                         return ActionResult::refused(common::text("player.hook.unavailable"));
                     }
                     return turn(on);
                 },
             .check =
                 [](const Params&) {
-                    return entry_points::whyNotInstall().empty() ? std::string() : common::text("player.hook.unavailable");
+                    return f4cf::game::getPerkEntryPointHookState().whyNot.empty() ? std::string() : common::text("player.hook.unavailable");
                 },
             .isOn =
                 [&cheat] {

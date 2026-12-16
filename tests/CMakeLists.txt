@@ -26,7 +26,6 @@ add_executable(${PROJECT_NAME}_tests
   debugviews/ReferenceSelectionTests.cpp
   favorites/FavoritesTests.cpp
   files/ModFilesTests.cpp
-  hooks/HotPatchTests.cpp
   items/ItemPartsTests.cpp
   items/ItemIndexTests.cpp
   items/ItemRulesTests.cpp
@@ -62,7 +61,6 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp
-  ${SOURCE_DIR}/hooks/HotPatch.cpp
   ${SOURCE_DIR}/items/ItemParts.cpp
   ${SOURCE_DIR}/items/ItemIndex.cpp
   ${SOURCE_DIR}/items/ItemRules.cpp

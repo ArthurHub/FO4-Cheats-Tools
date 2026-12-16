@@ -4,17 +4,13 @@
 
 #include "player/HookCheats.h"
 
+// The hook cheats' results and the devbench `cheats` query, on the framework's perk entry-point hook
+// (core/game/PerkEntryPoints).
 namespace cheats_tools::game::entry_points
 {
     using EntryPoint = RE::BGSEntryPoint::ENTRY_POINT;
     using cheats_tools::player::ResultCondition;
     using cheats_tools::player::ResultMode;
-
-    void onGameDataLoaded();
-    bool install();
-    bool installed();
-    std::string whyNotInstall();
-    std::string failure();
 
     void setPlayerResult(EntryPoint entryPoint, float value, ResultMode mode = ResultMode::Set, ResultCondition condition = ResultCondition::Always);
     void clearPlayerResult(EntryPoint entryPoint);
