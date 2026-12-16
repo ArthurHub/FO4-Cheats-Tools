@@ -18,6 +18,7 @@
 #include "core/game/Inventory.h"
 #include "core/game/ObjectMods.h"
 #include "core/game/PlayerNodes.h"
+#include "core/game/PowerArmor.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
@@ -29,9 +30,6 @@ using f4cf::game::WeaponRedraw;
 
 namespace
 {
-    // the keyword of power armor pieces
-    constexpr std::string_view POWER_ARMOR_KEYWORD = "ArmorTypePower";
-
     // the load order's object mods, read on a worker from the first ask on
     f4cf::common::BackgroundRead<ModIndex> g_mods([] {
         return [forms = cheats_tools::areas::items::modForms()] {
@@ -51,13 +49,12 @@ namespace
     {
         const bool armor = object.Is(RE::ENUM_FORM_ID::kARMO);
         const auto plugin = f4cf::game::getPluginForm(object);
-        const auto keywords = object.As<RE::BGSKeywordForm>();
         return { .formId = object.formID,
             .plugin = plugin ? plugin->plugin : std::string(),
             .localId = plugin ? plugin->localId : 0,
             .baseName = f4cf::game::getFormName(object),
             .bipedSlots = armor ? cheats_tools::areas::items::bipedSlots(object) : std::vector<int>(),
-            .powerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD),
+            .powerArmor = f4cf::game::isPowerArmorPiece(object),
             .target = { .kind = armor ? ItemType::Armor : ItemType::Weapon,
                 .slots = cheats_tools::areas::items::recordSlots(object),
                 .keywords = cheats_tools::areas::items::recordKeywords(object) } };

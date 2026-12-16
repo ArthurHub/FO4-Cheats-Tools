@@ -15,27 +15,19 @@
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
-#include "core/game/Inventory.h"
 #include "core/game/LoadOrder.h"
+#include "core/game/Placing.h"
+#include "core/game/PowerArmor.h"
 #include "core/perf/Perf.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
 using f4cf::common::Await;
+using f4cf::game::FUSION_CORE_FORM_ID;
+using f4cf::game::POWER_ARMOR_FRAME_FORM_ID;
 
 namespace
 {
-    // the keyword of power armor pieces
-    constexpr std::string_view PIECE_KEYWORD = "ArmorTypePower";
-
-    // Fallout4.esm's power armor frame the set is placed in (the furniture the Sanctuary frame is, 0x19DED9), emptied
-    // of the T-45 set it comes with; read in the game with devbench's powerArmor
-    constexpr std::uint32_t FRAME_FORM_ID = 0x0019DED9;
-
-    // Fallout4.esm's Fusion Core (AmmoFusionCore), a frame's battery while it is in the frame's inventory; one with no
-    // health extra data is full
-    constexpr std::uint32_t FUSION_CORE_FORM_ID = 0x00075FE4;
-
     /**
      * A worker: reads the load order's power armor pieces, the armor records (copied on the game thread) with the
      * ArmorTypePower keyword, each with its plugin's place in the load order and its keywords' editor IDs.
@@ -50,7 +42,7 @@ namespace
             return {};
         }
         for (const auto armor : forms.of<RE::TESObjectARMO>()) {
-            if (!armor || armor->formID >= 0xFF000000 || !armor->HasKeywordString(PIECE_KEYWORD)) {
+            if (!armor || armor->formID >= 0xFF000000 || !f4cf::game::isPowerArmorPiece(*armor)) {
                 continue;
             }
             const auto plugin = f4cf::game::getPluginForm(*armor);
@@ -102,9 +94,8 @@ namespace
     }
 
     /**
-     * The power armor frames standing in the player's cell, each as a world offset from the player: the references of
-     * furniture with the frame keyword, enabled (the frame the player is in is disabled), read under the cell's lock. A
-     * frame of a neighboring exterior cell is not seen.
+     * The power armor frames standing in the player's cell, each as a world offset from the player. A frame of a
+     * neighboring exterior cell is not seen.
      */
     std::vector<cheats_tools::actors::WorldOffset> framesNear(RE::PlayerCharacter& player)
     {
@@ -114,27 +105,18 @@ namespace
             return frames;
         }
         const auto origin = player.GetPosition();
-        cell->CellRefLockEnter();
-        for (const auto& ref : cell->references) {
-            const auto base = ref ? ref->GetObjectReference() : nullptr;
-            const auto furniture = base ? base->As<RE::TESFurniture>() : nullptr;
-            if (!furniture || ref->IsDisabled() || ref->IsDeleted() || !furniture->HasKeywordString(cheats_tools::areas::items::FRAME_KEYWORD)) {
-                continue;
-            }
-            frames.push_back({ .x = ref->data.location.x - origin.x, .y = ref->data.location.y - origin.y });
+        for (const auto& frame : f4cf::game::findPowerArmorFrames(*cell)) {
+            frames.push_back({ .x = frame->data.location.x - origin.x, .y = frame->data.location.y - origin.y });
         }
-        cell->CellRefLockLeave();
         return frames;
     }
 
     /**
-     * Places a power armor set ready to enter, as the game's own placed power armor holds one: Fallout4.esm's frame
-     * placed as the console's placeatme places it, 3 m ahead of the player, or to a side where a frame stands there
-     * already (actors::freeFrameSpot over framesNear), facing as the player does so its back is to the player, and
-     * persistent as a frame the player leaves is; disabled at once, its preset set taken out, the set's six pieces and
-     * a fusion core added to its inventory, then enabled on a later frame (TESObjectREFR::Enable, as the console's
-     * enable does), so its 3D loads from the set. Pending until its 3D loads, then kept as a spawn of the session named
-     * by its set, which the front page lists with Remove; a frame the game never shows is deleted, as it stays disabled.
+     * Places a power armor set ready to enter, as the game's own placed power armor holds one: a frame with the set's six
+     * pieces and a fusion core, 3 m ahead of the player, or to a side where a frame stands there already
+     * (actors::freeFrameSpot over framesNear), facing as the player does so its back is to the player. Pending until its
+     * 3D loads, then kept as a spawn of the session named by its set, which the front page lists with Remove; a frame the
+     * game never shows is deleted, as it stays disabled.
      */
     ActionResult placePowerArmor(const Params& params)
     {
@@ -146,50 +128,45 @@ namespace
         if (!set) {
             return ActionResult::refused(common::formatText("items.placePowerArmor.unknown", params.getString("set")));
         }
-        const auto frameBase = RE::TESForm::GetFormByID<RE::TESFurniture>(FRAME_FORM_ID);
+        const auto frameBase = RE::TESForm::GetFormByID<RE::TESFurniture>(POWER_ARMOR_FRAME_FORM_ID);
         const auto core = RE::TESForm::GetFormByID<RE::TESBoundObject>(FUSION_CORE_FORM_ID);
         if (!frameBase || !core) {
-            return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", frameBase ? FUSION_CORE_FORM_ID : FRAME_FORM_ID)));
+            return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", frameBase ? FUSION_CORE_FORM_ID : POWER_ARMOR_FRAME_FORM_ID)));
         }
         const auto name = setName(*set);
         const auto origin = player->GetPosition();
         const float heading = player->data.angle.z;
         const auto offset = cheats_tools::actors::worldOffset(cheats_tools::actors::freeFrameSpot(framesNear(*player), heading), heading);
-        RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
-        RE::NiPoint3 facing(0.0f, 0.0f, heading);
-        const auto handle = RE::ScriptUtil::PlaceAtMeFunctionBase(player, frameBase, 1, position, facing, 1.0f, true, false);
-        const auto frame = handle.get();
-        if (!frame) {
-            return ActionResult::failed(common::formatText("items.placePowerArmor.failed", name));
-        }
-        frame->Disable();
-        f4cf::game::emptyInventory(*frame.get());
+        const RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
+        std::vector<RE::TESBoundObject*> contents;
         const auto& sets = *cheats_tools::areas::items::powerArmorSets(Await::Yes);
         for (std::size_t slot = 0; slot < POWER_ARMOR_SLOTS; ++slot) {
             const auto& piece = sets.pieces()[*set->setPiece(static_cast<PowerArmorSlot>(slot))];
             if (const auto armor = RE::TESForm::GetFormByID<RE::TESBoundObject>(piece.formId)) {
-                frame->AddInventoryItem(armor, nullptr, 1, nullptr, nullptr, nullptr);
+                contents.push_back(armor);
             }
         }
-        frame->AddInventoryItem(core, nullptr, 1, nullptr, nullptr, nullptr);
+        contents.push_back(core);
+        const auto handle = f4cf::game::placePowerArmor(position, heading, contents);
+        const auto frame = handle.get();
+        if (!frame) {
+            return ActionResult::failed(common::formatText("items.placePowerArmor.failed", name));
+        }
         const auto frameId = frame->formID;
         logger::info("Power armor: placed {} as {:08X} at {:.0f}, {:.0f}, {:.0f}", name, frameId, position.x, position.y, position.z);
-        // the polls so far: the frame is enabled on the second, a frame after it was disabled at the earliest, as an
-        // enable in the frame of the disable clears the flag but never loads its 3D
-        const auto polls = std::make_shared<int>(0);
+        const auto enable = std::make_shared<f4cf::game::DelayedEnable>(handle);
         return ActionResult::pendingUntil(
             common::formatText("items.placePowerArmor.placing", name),
-            [handle, name, frameId, polls]() -> std::optional<ActionResult> {
-                const auto placed = handle.get();
-                if (placed && ++*polls == 2) {
-                    // true as the console's enable passes it (Script::RunDelayedScriptActionsOnReferences)
-                    placed->Enable(true);
-                }
-                if (!placed || placed->IsDisabled() || !placed->Get3D()) {
+            [handle, name, frameId, enable]() -> std::optional<ActionResult> {
+                if (!enable->poll()) {
                     return std::nullopt;
                 }
-                const auto spawn = cheats_tools::areas::actors::addPlaced(
-                    { .kind = cheats_tools::actors::SpawnKind::PowerArmor, .record = FRAME_FORM_ID, .name = name, .plugin = "Fallout4.esm", .localId = FRAME_FORM_ID, .count = 1 },
+                const auto spawn = cheats_tools::areas::actors::addPlaced({ .kind = cheats_tools::actors::SpawnKind::PowerArmor,
+                                                                              .record = POWER_ARMOR_FRAME_FORM_ID,
+                                                                              .name = name,
+                                                                              .plugin = "Fallout4.esm",
+                                                                              .localId = POWER_ARMOR_FRAME_FORM_ID,
+                                                                              .count = 1 },
                     { handle });
                 auto result = ActionResult::done(common::formatText("items.placePowerArmor.done", name));
                 result.data = { { "frame", std::format("{:08X}", frameId) }, { "spawn", spawn } };

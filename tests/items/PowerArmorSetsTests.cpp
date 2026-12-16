@@ -105,15 +105,4 @@ TEST_CASE("PowerArmorSets: a family's name puts a hyphen between a letter and th
     CHECK(powerArmorFamilyName("X01") == "X-01");
     CHECK(powerArmorFamilyName("Raider") == "Raider");
     CHECK(powerArmorFamilyName("MkII2") == "MkII-2");
-    CHECK(powerArmorSlotId(PowerArmorSlot::LeftArm) == "LeftArm");
-}
-
-TEST_CASE("PowerArmorSets: a slot keyword names its slot, any case; a family's keyword and another kind name none")
-{
-    CHECK(powerArmorSlotOfKeyword("dn_PowerArmor_Helmet") == PowerArmorSlot::Helmet);
-    CHECK(powerArmorSlotOfKeyword("dn_PowerArmor_LeftArm") == PowerArmorSlot::LeftArm);
-    CHECK(powerArmorSlotOfKeyword("DN_POWERARMOR_rightleg") == PowerArmorSlot::RightLeg);
-    CHECK_FALSE(powerArmorSlotOfKeyword("dn_PowerArmor_T45"));
-    CHECK_FALSE(powerArmorSlotOfKeyword("dn_PowerArmor_"));
-    CHECK_FALSE(powerArmorSlotOfKeyword("ArmorTypePower"));
 }

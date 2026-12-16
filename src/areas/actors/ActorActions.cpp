@@ -21,6 +21,7 @@
 #include "core/game/GameUtils.h"
 #include "core/game/LoadOrder.h"
 #include "core/game/PlayerNodes.h"
+#include "core/game/PowerArmor.h"
 #include "core/perf/Perf.h"
 #include "search/Search.h"
 #include "tool/QueryArgs.h"
@@ -85,22 +86,12 @@ namespace
     }
 
     /**
-     * The form ID of the power armor frame the player is in, 0 for none: the frame's handle in the player's
-     * ExtraPowerArmor while the engine says the player is in power armor. Entering disables the frame's reference, and
-     * the player's lastUsedPowerArmor stays empty while it is worn, so neither tells it.
+     * The form ID of the power armor frame the player is in, 0 for none.
      */
     std::uint32_t wornFrameId()
     {
-        // ExtraPowerArmor is what PowerArmor::ActorInPowerArmor looks for on the actor (VR 0x1409BF5D0)
         const auto player = getLoadedPlayer();
-        if (!player || !player->extraList || !RE::PowerArmor::ActorInPowerArmor(*player)) {
-            return 0;
-        }
-        const auto extra = player->extraList->GetByType<RE::ExtraPowerArmor>();
-        if (!extra) {
-            return 0;
-        }
-        const auto frame = extra->frame.get();
+        const auto frame = player ? f4cf::game::getWornPowerArmorFrame(*player) : nullptr;
         return frame ? frame->formID : 0;
     }
 

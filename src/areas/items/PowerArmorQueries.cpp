@@ -7,6 +7,7 @@
 #include "PowerArmorActions.h"
 #include "core/game/Forms.h"
 #include "core/game/Inventory.h"
+#include "core/game/PowerArmor.h"
 
 using json = nlohmann::json;
 
@@ -83,8 +84,8 @@ namespace cheats_tools::areas::items
         for (const auto& family : sets->families()) {
             auto slots = json::object();
             auto missing = json::array();
-            for (std::size_t slot = 0; slot < cheats_tools::items::POWER_ARMOR_SLOTS; ++slot) {
-                const auto id = std::string(cheats_tools::items::powerArmorSlotId(static_cast<cheats_tools::items::PowerArmorSlot>(slot)));
+            for (std::size_t slot = 0; slot < f4cf::game::POWER_ARMOR_SLOTS; ++slot) {
+                const auto id = std::string(f4cf::game::powerArmorSlotId(static_cast<f4cf::game::PowerArmorSlot>(slot)));
                 auto pieces = json::array();
                 for (const auto place : family.pieces[slot]) {
                     pieces.push_back(pieceOf(place));
@@ -102,7 +103,7 @@ namespace cheats_tools::areas::items
         }
         auto frames = json::array();
         for (const auto furniture : dataHandler->GetFormArray<RE::TESFurniture>()) {
-            if (!furniture || furniture->formID >= 0xFF000000 || !furniture->HasKeywordString(FRAME_KEYWORD)) {
+            if (!furniture || furniture->formID >= 0xFF000000 || !f4cf::game::isPowerArmorFrame(*furniture)) {
                 continue;
             }
             auto frame = recordOf(*furniture);

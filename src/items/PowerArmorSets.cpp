@@ -7,12 +7,6 @@
 
 namespace
 {
-    using cheats_tools::items::POWER_ARMOR_SLOTS;
-    using cheats_tools::items::PowerArmorSlot;
-
-    // the slots' tokens in their keywords (dn_PowerArmor_Helmet), in the slots' order
-    constexpr std::array<std::string_view, POWER_ARMOR_SLOTS> SLOT_TOKENS{ "Helmet", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" };
-
     /**
      * Whether two texts are the same, ignoring ASCII case.
      */
@@ -21,31 +15,6 @@ namespace
         return std::ranges::equal(a, b, [](const char x, const char y) {
             return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
         });
-    }
-
-    /**
-     * The token of a power armor keyword (dn_PowerArmor_T45 is T45), empty for a keyword of another kind.
-     */
-    std::string_view tokenOf(const std::string_view keyword)
-    {
-        const auto prefix = cheats_tools::items::POWER_ARMOR_KEYWORD_PREFIX;
-        if (keyword.size() <= prefix.size() || !sameIgnoringCase(keyword.substr(0, prefix.size()), prefix)) {
-            return {};
-        }
-        return keyword.substr(prefix.size());
-    }
-
-    /**
-     * The slot a token names, none for a family's token.
-     */
-    std::optional<PowerArmorSlot> slotOf(const std::string_view token)
-    {
-        for (std::size_t slot = 0; slot < POWER_ARMOR_SLOTS; ++slot) {
-            if (sameIgnoringCase(token, SLOT_TOKENS[slot])) {
-                return static_cast<PowerArmorSlot>(slot);
-            }
-        }
-        return std::nullopt;
     }
 }
 
@@ -68,24 +37,6 @@ namespace cheats_tools::items
     {
         const auto& slotPieces = pieces[static_cast<std::size_t>(slot)];
         return slotPieces.empty() ? std::nullopt : std::optional(slotPieces.front());
-    }
-
-    /**
-     * A slot's id, as its keyword names it (`Helmet`, `LeftArm`).
-     */
-    std::string_view powerArmorSlotId(const PowerArmorSlot slot)
-    {
-        return SLOT_TOKENS[static_cast<std::size_t>(slot)];
-    }
-
-    /**
-     * The slot a keyword names (dn_PowerArmor_LeftArm is the left arm), none for a family's keyword (dn_PowerArmor_T45)
-     * or a keyword of another kind.
-     */
-    std::optional<PowerArmorSlot> powerArmorSlotOfKeyword(const std::string_view keyword)
-    {
-        const auto token = tokenOf(keyword);
-        return token.empty() ? std::nullopt : slotOf(token);
     }
 
     /**
@@ -116,11 +67,11 @@ namespace cheats_tools::items
             std::string_view family;
             std::optional<PowerArmorSlot> slot;
             for (const auto& keyword : _pieces[place].keywords) {
-                const auto token = tokenOf(keyword);
+                const auto token = f4cf::game::powerArmorKeywordToken(keyword);
                 if (token.empty()) {
                     continue;
                 }
-                if (const auto named = slotOf(token)) {
+                if (const auto named = f4cf::game::powerArmorSlotOfKeyword(keyword)) {
                     slot = slot ? slot : named;
                 } else if (family.empty()) {
                     family = token;

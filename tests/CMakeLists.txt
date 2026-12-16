@@ -92,6 +92,7 @@ add_executable(${PROJECT_NAME}_tests
   # the framework's plain-std sources they build on
   ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/imgui/controls/TextSearch.cpp
   ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/common/LineBreaks.cpp
+  ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src/core/game/PowerArmorSlots.cpp
 )
 
 # No link-time optimization, which the framework's test pieces are not compiled for

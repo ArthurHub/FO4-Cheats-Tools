@@ -8,27 +8,14 @@
 #include <string_view>
 #include <vector>
 
+#include "core/game/PowerArmorSlots.h"
+
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
 
 namespace cheats_tools::items
 {
-    // the prefix of the keywords that name a power armor piece's family (dn_PowerArmor_T45) and its slot (dn_PowerArmor_Helmet)
-    inline constexpr std::string_view POWER_ARMOR_KEYWORD_PREFIX = "dn_PowerArmor_";
-
-    /**
-     * The six slots of a power armor set, in the order a set lists them.
-     */
-    enum class PowerArmorSlot : std::uint8_t
-    {
-        Helmet,
-        Torso,
-        LeftArm,
-        RightArm,
-        LeftLeg,
-        RightLeg,
-    };
-
-    inline constexpr std::size_t POWER_ARMOR_SLOTS = 6;
+    using f4cf::game::POWER_ARMOR_SLOTS;
+    using f4cf::game::PowerArmorSlot;
 
     /**
      * A power armor piece as the game's scan gives it: its form ID, its plugin's file name and place in the load order,
@@ -59,8 +46,6 @@ namespace cheats_tools::items
         [[nodiscard]] std::optional<std::size_t> setPiece(PowerArmorSlot slot) const;
     };
 
-    std::string_view powerArmorSlotId(PowerArmorSlot slot);
-    std::optional<PowerArmorSlot> powerArmorSlotOfKeyword(std::string_view keyword);
     std::string powerArmorFamilyName(std::string_view id);
 
     /**

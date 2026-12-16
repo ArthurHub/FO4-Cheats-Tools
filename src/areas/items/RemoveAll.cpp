@@ -11,6 +11,7 @@
 #include "core/game/Forms.h"
 #include "core/game/Inventory.h"
 #include "core/game/ItemFacts.h"
+#include "core/game/PowerArmor.h"
 
 namespace
 {
@@ -19,9 +20,6 @@ namespace
 
     // the Pip-Boy, Fallout4.esm's armor 0x21B3B
     constexpr std::uint32_t PIP_BOY = 0x00021B3B;
-
-    // the keyword of power armor pieces
-    constexpr std::string_view POWER_ARMOR_KEYWORD = "ArmorTypePower";
 
     /**
      * A stack of the player's inventory and why Remove every item keeps it.
@@ -42,13 +40,12 @@ namespace
         std::vector<ReadStack> stacks;
         for (auto& stack : f4cf::game::getInventoryStacks(player)) {
             const auto& object = *stack.object;
-            const auto keywords = object.As<RE::BGSKeywordForm>();
             const auto keep = cheats_tools::items::keepReason({ .pipBoy = object.GetFormID() == PIP_BOY,
                 .quest = stack.isQuestItem(),
                 .playable = !f4cf::game::isNonPlayable(object) && !RE::TESFullName::GetFullName(object, false).empty(),
                 .holotape = object.GetFormType() == RE::ENUM_FORM_ID::kNOTE,
                 .worn = stack.isEquipped(),
-                .powerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD) });
+                .powerArmor = f4cf::game::isPowerArmorPiece(object) });
             stacks.push_back({ .stack = std::move(stack), .keep = keep });
         }
         return stacks;
