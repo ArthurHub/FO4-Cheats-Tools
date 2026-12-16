@@ -12,5 +12,4 @@ namespace cheats_tools::areas::items
     cheats_tools::items::ItemIndex scanItems(const f4cf::game::FormArrays& forms);
     std::vector<int> bipedSlots(const RE::TESForm& form);
     std::string armorRace(const RE::TESForm& form);
-    bool flaggedNotPlayable(const RE::TESForm& form);
 }

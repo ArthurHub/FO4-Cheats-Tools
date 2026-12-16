@@ -6,11 +6,11 @@
 #include <vector>
 
 #include "Inventory.h"
-#include "ItemScan.h"
 #include "core/common/Texts.h"
 #include "core/game/FormIds.h"
 #include "core/game/Forms.h"
 #include "core/game/Inventory.h"
+#include "core/game/ItemFacts.h"
 
 namespace
 {
@@ -45,7 +45,7 @@ namespace
             const auto keywords = object.As<RE::BGSKeywordForm>();
             const auto keep = cheats_tools::items::keepReason({ .pipBoy = object.GetFormID() == PIP_BOY,
                 .quest = stack.isQuestItem(),
-                .playable = !cheats_tools::areas::items::flaggedNotPlayable(object) && !RE::TESFullName::GetFullName(object, false).empty(),
+                .playable = !f4cf::game::isNonPlayable(object) && !RE::TESFullName::GetFullName(object, false).empty(),
                 .holotape = object.GetFormType() == RE::ENUM_FORM_ID::kNOTE,
                 .worn = stack.isEquipped(),
                 .powerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD) });

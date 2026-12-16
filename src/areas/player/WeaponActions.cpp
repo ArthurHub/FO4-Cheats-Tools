@@ -6,9 +6,12 @@
 
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/Equipping.h"
 #include "core/game/PlayerNodes.h"
 
 using json = nlohmann::json;
+using f4cf::game::EquippedWeapon;
+using f4cf::game::getHeldWeapon;
 using f4cf::game::getLoadedPlayer;
 
 namespace
@@ -27,29 +30,13 @@ namespace
 #endif
 
     /**
-     * The weapon in the player's hand as the game has it equipped: its record, its instance data (none where it has
-     * none of its own), and its equipped data, which holds the aim model built as it was equipped. Held, so neither
-     * goes while the cheats keep their changes.
-     */
-    struct HeldWeapon
-    {
-        RE::TESObjectWEAP* weapon = nullptr;
-        RE::BSTSmartPointer<RE::TBO_InstanceData> instance;
-        RE::NiPointer<RE::EquippedItemData> equipped;
-
-        [[nodiscard]] bool sameAs(const HeldWeapon& other) const
-        {
-            return weapon == other.weapon && instance.get() == other.instance.get() && equipped.get() == other.equipped.get();
-        }
-    };
-
-    /**
      * What the cheats changed of the held weapon, and what it was: its data (the instance's, else the record's), and on
-     * flat the recoil of the aim model built as it was equipped.
+     * flat the recoil of the aim model built as it was equipped. The held weapon keeps both alive while the cheats keep
+     * their changes.
      */
     struct Changed
     {
-        HeldWeapon held;
+        EquippedWeapon held;
         RE::TESObjectWEAP::InstanceData* data = nullptr;
         WeaponValues original;
         RE::AimModel* aimModel = nullptr;
@@ -66,33 +53,19 @@ namespace
     std::optional<Changed> g_changed;
 
     /**
-     * The gun or melee weapon in the player's hand, none for fists, a grenade or a mine. Read under the equipped items'
-     * lock, AIProcess::middleHigh's.
+     * Whether the two are one weapon as the game equipped it: not another copy of it, nor the same one equipped again.
      */
-    std::optional<HeldWeapon> heldWeapon(RE::PlayerCharacter& player)
+    bool isSameEquipped(const EquippedWeapon& one, const EquippedWeapon& other)
     {
-        const auto middleHigh = player.currentProcess ? player.currentProcess->middleHigh : nullptr;
-        if (!middleHigh) {
-            return std::nullopt;
-        }
-        const RE::BSAutoLock lock{ middleHigh->equippedItemsLock };
-        for (const auto& equipped : middleHigh->equippedItems) {
-            const auto weapon = equipped.item.object ? equipped.item.object->As<RE::TESObjectWEAP>() : nullptr;
-            if (weapon && weapon->weaponData.type != RE::WEAPON_TYPE::kGrenade && weapon->weaponData.type != RE::WEAPON_TYPE::kMine) {
-                return HeldWeapon{ .weapon = weapon, .instance = equipped.item.instanceData, .equipped = equipped.data };
-            }
-        }
-        return std::nullopt;
+        return one.weapon == other.weapon && one.instance.get() == other.instance.get() && one.equipped.get() == other.equipped.get();
     }
 
     /**
-     * The aim model the game built as the held weapon was equipped, with its own copy of the aim model's data, none
-     * where it has none.
+     * The aim model the game built as the held weapon was equipped, null where it has none.
      */
-    RE::AimModel* equippedAimModel(const HeldWeapon& held)
+    RE::AimModel* equippedAimModel(const EquippedWeapon& held)
     {
-        const auto data = held.equipped ? static_cast<RE::EquippedWeaponData*>(held.equipped.get()) : nullptr;
-        return data ? data->aimModel : nullptr;
+        return held.equipped ? held.equipped->aimModel : nullptr;
     }
 
     /**
@@ -100,11 +73,11 @@ namespace
      * record, which every copy shares; on flat, No recoil sets the recoil per shot of the aim model the game built as it
      * was equipped to nothing, that aim model the equipped weapon's own.
      */
-    Changed applyTo(HeldWeapon held)
+    Changed applyTo(EquippedWeapon held)
     {
         Changed changed{ .held = std::move(held), .applied = g_on };
         const auto& weapon = *changed.held.weapon;
-        changed.data = changed.held.instance ? static_cast<RE::TESObjectWEAP::InstanceData*>(changed.held.instance.get()) : &changed.held.weapon->weaponData;
+        changed.data = &changed.held.getData();
         changed.original = { .speed = changed.data->speed, .flags = changed.data->flags.underlying() };
         const auto values = cheats_tools::player::changedWeapon(changed.original, weapon.IsGunWeapon(), g_on);
         changed.data->speed = values.speed;
@@ -160,8 +133,8 @@ namespace
     void syncHeldWeapon()
     {
         const auto player = getLoadedPlayer();
-        const auto held = player ? heldWeapon(*player) : std::nullopt;
-        if (g_changed && (!held || !held->sameAs(g_changed->held) || g_changed->applied != g_on)) {
+        const auto held = player ? getHeldWeapon(*player) : std::nullopt;
+        if (g_changed && (!held || !isSameEquipped(*held, g_changed->held) || g_changed->applied != g_on)) {
             putBackChanged();
         }
         if (held && !g_changed && g_on.any()) {
@@ -317,23 +290,23 @@ namespace cheats_tools::areas::player
     json readHeldWeapon()
     {
         const auto player = getLoadedPlayer();
-        const auto held = player ? heldWeapon(*player) : std::nullopt;
+        const auto held = player ? getHeldWeapon(*player) : std::nullopt;
         if (!held) {
             return json();
         }
-        const auto data = held->instance ? static_cast<RE::TESObjectWEAP::InstanceData*>(held->instance.get()) : &held->weapon->weaponData;
+        const auto& data = held->getData();
         json weapon{ { "name", cheats_tools::areas::items::itemName(*held->weapon) },
             { "form", std::format("{:08X}", held->weapon->GetFormID()) },
             { "ownInstance", static_cast<bool>(held->instance) },
             { "gun", held->weapon->IsGunWeapon() },
-            { "speed", data->speed },
-            { "flags", std::format("{:X}", data->flags.underlying()) },
-            { "automatic", (data->flags.underlying() & cheats_tools::player::AUTOMATIC_FLAG) != 0 },
+            { "speed", data.speed },
+            { "flags", std::format("{:X}", data.flags.underlying()) },
+            { "automatic", (data.flags.underlying() & cheats_tools::player::AUTOMATIC_FLAG) != 0 },
             { "changed", json() } };
         if (const auto aimModel = equippedAimModel(*held)) {
             weapon["recoil"] = { { "min", aimModel->aimModelData.aimModelRecoilMinDegPerShot }, { "max", aimModel->aimModelData.aimModelRecoilMaxDegPerShot } };
         }
-        if (g_changed && g_changed->held.sameAs(*held)) {
+        if (g_changed && isSameEquipped(g_changed->held, *held)) {
             weapon["changed"] = { { "speed", g_changed->original.speed }, { "flags", std::format("{:X}", g_changed->original.flags) } };
         }
         return weapon;

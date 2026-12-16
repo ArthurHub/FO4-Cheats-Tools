@@ -22,6 +22,7 @@
 #include "core/game/Equipping.h"
 #include "core/game/Forms.h"
 #include "core/game/Inventory.h"
+#include "core/game/ItemFacts.h"
 #include "core/game/PlayerNodes.h"
 #include "game/EntryPointHook.h"
 #include "game/GameSettings.h"
@@ -745,11 +746,10 @@ namespace
     }
 
     /**
-     * The equipped weapons the refills look at: each one's form, its ammo (the weapon itself for a grenade or mine),
-     * its magazine as built, and where it is equipped. Read under the equipped items' lock (AIProcess::middleHigh's
-     * equippedItems, as Items » Bulk adds reads the held weapon).
+     * An equipped weapon the refills look at: its ammo (the weapon itself for a grenade or mine), its magazine as built, and
+     * where it is equipped.
      */
-    struct EquippedWeapon
+    struct RefilledWeapon
     {
         RE::BGSEquipIndex equipIndex;
         RE::TESBoundObject* ammo = nullptr;
@@ -757,26 +757,20 @@ namespace
         bool thrown = false;
     };
 
-    std::vector<EquippedWeapon> equippedWeapons(RE::PlayerCharacter& player)
+    /**
+     * The player's equipped weapons that use something up, a grenade or a mine too.
+     */
+    std::vector<RefilledWeapon> refilledWeapons(const RE::PlayerCharacter& player)
     {
-        std::vector<EquippedWeapon> weapons;
-        const auto middleHigh = player.currentProcess ? player.currentProcess->middleHigh : nullptr;
-        if (!middleHigh) {
-            return weapons;
-        }
-        const RE::BSAutoLock lock{ middleHigh->equippedItemsLock };
-        for (const auto& equipped : middleHigh->equippedItems) {
-            const auto weapon = equipped.item.object ? equipped.item.object->As<RE::TESObjectWEAP>() : nullptr;
-            if (!weapon) {
+        std::vector<RefilledWeapon> weapons;
+        for (const auto& equipped : f4cf::game::getEquippedWeapons(player)) {
+            if (equipped.weapon->IsThrownWeapon()) {
+                weapons.push_back({ .equipIndex = equipped.equipIndex, .ammo = equipped.weapon, .magazine = 1, .thrown = true });
                 continue;
             }
-            if (weapon->weaponData.type == RE::WEAPON_TYPE::kGrenade || weapon->weaponData.type == RE::WEAPON_TYPE::kMine) {
-                weapons.push_back({ .equipIndex = equipped.equipIndex, .ammo = weapon, .magazine = 1, .thrown = true });
-                continue;
-            }
-            const auto [ammo, magazine] = cheats_tools::areas::items::weaponAmmo(*weapon, equipped.item.instanceData.get());
-            if (ammo) {
-                weapons.push_back({ .equipIndex = equipped.equipIndex, .ammo = ammo, .magazine = (std::max)(magazine, 1), .thrown = false });
+            const auto takes = f4cf::game::getWeaponAmmo(*equipped.weapon, equipped.instance.get());
+            if (takes.ammo) {
+                weapons.push_back({ .equipIndex = equipped.equipIndex, .ammo = takes.ammo, .magazine = (std::max)(takes.capacity, 1), .thrown = false });
             }
         }
         return weapons;
@@ -786,7 +780,7 @@ namespace
      * Infinite ammo: each ammo, grenade or mine equipped is held at the count it had when first seen while the cheat
      * is on, and at least one magazine.
      */
-    void refillAmmo(RE::PlayerCharacter& player, const std::vector<EquippedWeapon>& weapons)
+    void refillAmmo(RE::PlayerCharacter& player, const std::vector<RefilledWeapon>& weapons)
     {
         for (const auto& weapon : weapons) {
             const auto have = player.GetInventoryObjectCount(weapon.ammo);
@@ -801,7 +795,7 @@ namespace
     /**
      * No reload: the rounds loaded in each weapon equipped set back to its magazine, as many as the player has.
      */
-    void refillMagazine(RE::PlayerCharacter& player, const std::vector<EquippedWeapon>& weapons)
+    void refillMagazine(RE::PlayerCharacter& player, const std::vector<RefilledWeapon>& weapons)
     {
         for (const auto& weapon : weapons) {
             if (weapon.thrown) {
@@ -1099,7 +1093,7 @@ namespace cheats_tools::areas::player
             return;
         }
         if (g_refills.infiniteAmmo || g_refills.noReload) {
-            const auto weapons = equippedWeapons(*p);
+            const auto weapons = refilledWeapons(*p);
             if (g_refills.infiniteAmmo) {
                 refillAmmo(*p, weapons);
             }

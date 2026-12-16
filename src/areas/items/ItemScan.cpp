@@ -5,9 +5,11 @@
 #include <unordered_set>
 
 #include "core/common/CommonUtils.h"
+#include "core/game/BipedSlots.h"
 #include "core/game/FormIds.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/ItemFacts.h"
 #include "core/game/LoadOrder.h"
 #include "core/perf/Perf.h"
 #include "items/ItemParts.h"
@@ -17,11 +19,6 @@ using namespace cheats_tools::items;
 
 namespace
 {
-    // the non-playable flags: an armor's record flag, a weapon's data flag (WEAPON_FLAGS::kNotPlayable) and an ammo's
-    // data flag, which RPS UI Framework's Spawner reads on VR too
-    constexpr std::uint32_t ARMOR_NON_PLAYABLE = RE::TESObjectARMO::RecordFlags::kNonPlayable;
-    constexpr auto AMMO_NON_PLAYABLE = std::to_underlying(RE::AMMO_DATA::Flag::kNonPlayable);
-
     // a book's data flag that it gives a perk as it is read: a magazine
     constexpr auto BOOK_ADDS_PERK = std::to_underlying(RE::OBJ_BOOK::Flag::kAddPerk);
 
@@ -110,7 +107,7 @@ namespace
      */
     ItemFacts factsOf(const RE::TESForm& form, const ItemType type, const std::string_view name, const LoadOrderFacts& loadOrder)
     {
-        ItemFacts facts{ .type = type, .name = name, .flaggedNotPlayable = cheats_tools::areas::items::flaggedNotPlayable(form) };
+        ItemFacts facts{ .type = type, .name = name, .flaggedNotPlayable = f4cf::game::isNonPlayable(form) };
         if (const auto keywords = form.As<RE::BGSKeywordForm>()) {
             facts.keywords = keywords->GetNumKeywords();
             keywords->ForEachKeyword([&](RE::BGSKeyword* keyword) {
@@ -240,8 +237,7 @@ namespace
         if (form.GetFormType() != RE::ENUM_FORM_ID::kARMO) {
             return 0;
         }
-        // TESBipedModelForm has a GetFilledSlots too: the slots are BGSBipedObjectForm's
-        return static_cast<const RE::BGSBipedObjectForm&>(static_cast<const RE::TESObjectARMO&>(form)).GetFilledSlots();
+        return static_cast<const RE::TESObjectARMO&>(form).GetSlotMask();
     }
 
     struct ScannedType
@@ -269,24 +265,6 @@ namespace cheats_tools::areas::items
     {
         using enum RE::ENUM_FORM_ID;
         return f4cf::game::FormArrays::copy({ kWEAP, kARMO, kAMMO, kALCH, kBOOK, kNOTE, kMISC, kKEYM, kLVLI, kCONT, kNPC_, kCOBJ, kKYWD, kRACE, kCMPO });
-    }
-
-    /**
-     * Whether a form's record flags it non-playable: an armor's record flag, a weapon's data flag or an ammo's data flag.
-     * Forms of other types have no such flag.
-     */
-    bool flaggedNotPlayable(const RE::TESForm& form)
-    {
-        switch (form.GetFormType()) {
-        case RE::ENUM_FORM_ID::kWEAP:
-            return static_cast<const RE::TESObjectWEAP&>(form).weaponData.flags.any(RE::WEAPON_FLAGS::kNotPlayable);
-        case RE::ENUM_FORM_ID::kARMO:
-            return (form.formFlags & ARMOR_NON_PLAYABLE) != 0;
-        case RE::ENUM_FORM_ID::kAMMO:
-            return (static_cast<const RE::TESAmmo&>(form).data.flags & AMMO_NON_PLAYABLE) != 0;
-        default:
-            return false;
-        }
     }
 
     /**
@@ -391,19 +369,11 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * An armor's biped slots as the Creation Kit numbers them (the slot mask's bit 0 is slot 30), for devbench to check
-     * the apparel subgroups in the game; none for a form that is not an armor.
+     * An armor's biped slots as the Creation Kit numbers them; none for a form that is not an armor.
      */
     std::vector<int> bipedSlots(const RE::TESForm& form)
     {
-        std::vector<int> slots;
-        const auto mask = slotMask(form);
-        for (int bit = 0; bit < 32; ++bit) {
-            if ((mask >> bit & 1) != 0) {
-                slots.push_back(30 + bit);
-            }
-        }
-        return slots;
+        return f4cf::game::bipedSlotsOf(slotMask(form));
     }
 
     /**

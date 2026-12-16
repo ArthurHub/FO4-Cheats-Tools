@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <string>
-#include <utility>
 
 namespace cheats_tools::areas::items
 {
@@ -19,6 +18,4 @@ namespace cheats_tools::areas::items
 
     std::string itemName(const RE::TESForm& form);
     Added addItem(RE::PlayerCharacter& player, RE::TESBoundObject& object, std::uint32_t count);
-    std::pair<RE::TESAmmo*, int> weaponAmmo(const RE::TESObjectWEAP& weapon, const RE::TBO_InstanceData* instance);
-    int roundsOf(const RE::TESAmmo& ammo, int magazine, int magazines);
 }

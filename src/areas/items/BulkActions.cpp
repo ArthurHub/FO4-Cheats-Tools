@@ -12,7 +12,9 @@
 #include "ItemKits.h"
 #include "ModActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Equipping.h"
 #include "core/game/Inventory.h"
+#include "core/game/ItemFacts.h"
 #include "core/game/PlayerNodes.h"
 
 using namespace cheats_tools::actions;
@@ -244,29 +246,8 @@ namespace
     }
 
     /**
-     * The weapon in the player's hand and its instance, read under the equipped items' lock, as the framework reads
-     * the equipped weapon (AIProcess::middleHigh->equippedItems at 0x290 on VR).
-     */
-    std::pair<RE::TESObjectWEAP*, RE::TESAmmo*> heldWeaponAmmo(RE::PlayerCharacter& player, int& magazine)
-    {
-        const auto middleHigh = player.currentProcess ? player.currentProcess->middleHigh : nullptr;
-        if (!middleHigh) {
-            return {};
-        }
-        const RE::BSAutoLock lock{ middleHigh->equippedItemsLock };
-        for (const auto& equipped : middleHigh->equippedItems) {
-            if (const auto weapon = equipped.item.object ? equipped.item.object->As<RE::TESObjectWEAP>() : nullptr) {
-                const auto [ammo, size] = weaponAmmo(*weapon, equipped.item.instanceData.get());
-                magazine = size;
-                return { weapon, ammo };
-            }
-        }
-        return {};
-    }
-
-    /**
-     * Each ammo of the weapons the player carries, with the largest magazine of a weapon that takes it: each stack's
-     * instance data, as the game built the weapon, else the base weapon's.
+     * Each ammo of the weapons the player carries, with how many of it fill the largest magazine of a weapon that takes
+     * it: each stack's instance data, as the game built the weapon, else the base weapon's.
      */
     std::map<RE::TESAmmo*, int> carriedAmmo(RE::PlayerCharacter& player, int& weapons)
     {
@@ -280,10 +261,10 @@ namespace
             if (stack.index == 0) {
                 ++weapons;
             }
-            const auto [kind, magazine] = weaponAmmo(*weapon, stack.getInstanceData().get());
-            if (kind) {
-                auto& largest = ammo[kind];
-                largest = (std::max)(largest, magazine);
+            const auto takes = f4cf::game::getWeaponAmmo(*weapon, stack.getInstanceData().get());
+            if (takes.ammo) {
+                auto& largest = ammo[takes.ammo];
+                largest = (std::max)(largest, takes.perMagazine);
             }
         }
         return ammo;
@@ -305,18 +286,20 @@ namespace
             return ActionResult::refused(common::text("items.notRead"));
         }
         if (weapons == AMMO_HELD) {
-            int magazine = 0;
-            const auto [weapon, ammo] = heldWeaponAmmo(*player, magazine);
-            if (!weapon) {
+            // the first weapon equipped, whatever it is: a grenade there is a weapon that takes no ammo
+            const auto equipped = f4cf::game::getEquippedWeapons(*player);
+            if (equipped.empty()) {
                 return ActionResult::refused(common::text("items.bulk.ammoNoWeapon"));
             }
-            if (!ammo) {
-                return ActionResult::refused(common::formatText("items.bulk.ammoNone", itemName(*weapon)));
+            const auto& held = equipped.front();
+            const auto takes = f4cf::game::getWeaponAmmo(*held.weapon, held.instance.get());
+            if (!takes.ammo) {
+                return ActionResult::refused(common::formatText("items.bulk.ammoNone", itemName(*held.weapon)));
             }
-            const int rounds = (std::min)(roundsOf(*ammo, magazine, magazines), MAX_COUNT);
-            const auto have = addToInventory(*player, *ammo, static_cast<std::uint32_t>(rounds));
-            const auto ammoName = itemName(*ammo);
-            logger::info("Items: added {} x {} ({:08X}) for the held weapon", rounds, ammoName, ammo->GetFormID());
+            const int rounds = (std::min)(takes.perMagazine * magazines, MAX_COUNT);
+            const auto have = addToInventory(*player, *takes.ammo, static_cast<std::uint32_t>(rounds));
+            const auto ammoName = itemName(*takes.ammo);
+            logger::info("Items: added {} x {} ({:08X}) for the held weapon", rounds, ammoName, takes.ammo->GetFormID());
             auto result = ActionResult::done(common::formatText("items.bulk.ammoHeldDone", rounds, ammoName, have));
             result.data = { { "ammo", ammoName }, { "count", rounds }, { "have", static_cast<int>(have) } };
             return result;
@@ -329,8 +312,8 @@ namespace
         if (ammo.empty()) {
             return ActionResult::refused(common::text("items.bulk.ammoNoWeapons"));
         }
-        for (const auto& [kind, magazine] : ammo) {
-            addToInventory(*player, *kind, static_cast<std::uint32_t>((std::min)(roundsOf(*kind, magazine, magazines), MAX_COUNT)));
+        for (const auto& [kind, perMagazine] : ammo) {
+            addToInventory(*player, *kind, static_cast<std::uint32_t>((std::min)(perMagazine * magazines, MAX_COUNT)));
         }
         logger::info("Items: added {} magazines of {} ammo for {} weapons", magazines, ammo.size(), carried);
         auto result = ActionResult::done(common::formatText("items.bulk.ammoCarriedDone",

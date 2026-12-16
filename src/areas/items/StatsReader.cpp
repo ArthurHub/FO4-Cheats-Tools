@@ -1,6 +1,7 @@
 #include "StatsReader.h"
 
 #include "areas/items/Inventory.h"
+#include "core/game/ItemFacts.h"
 #include "debugviews/HitLog.h"
 
 namespace
@@ -44,36 +45,14 @@ namespace
     }
 
     /**
-     * The template an item comes with: the one its record marks default, else its first; null for an item with none.
-     */
-    const RE::BGSMod::Template::Item* defaultTemplate(const RE::TESBoundObject& object)
-    {
-        const auto& items = object.objectTemplate.items;
-        for (const auto item : items) {
-            if (item && item->isDefault) {
-                return item;
-            }
-        }
-        return items.empty() ? nullptr : items[0];
-    }
-
-    /**
-     * The names of the mods an item's default template attaches, in its order, leaving out those with no name. A
-     * template's first block holds them as BGSMod::Attachment::Instance (16 bytes, the mod's pointer first), not as
-     * the ObjectIndexData of an instance's BGSObjectInstanceExtra.
+     * The names of the mods an item comes with, in their order, leaving out those with no name.
      */
     std::vector<std::string> defaultModNames(const RE::TESBoundObject& object)
     {
         std::vector<std::string> names;
-        const auto item = defaultTemplate(object);
-        if (!item) {
-            return names;
-        }
-        for (const auto& attachment : item->GetBuffer<RE::BGSMod::Attachment::Instance>(0)) {
-            if (attachment.mod) {
-                if (auto name = cheats_tools::areas::items::itemName(*attachment.mod); !name.empty()) {
-                    names.push_back(std::move(name));
-                }
+        for (const auto mod : f4cf::game::getDefaultMods(object)) {
+            if (auto name = cheats_tools::areas::items::itemName(*mod); !name.empty()) {
+                names.push_back(std::move(name));
             }
         }
         return names;
