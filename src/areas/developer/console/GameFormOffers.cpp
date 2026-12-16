@@ -9,7 +9,7 @@
 #include "FormIndex.h"
 #include "core/common/BackgroundRead.h"
 #include "core/game/Forms.h"
-#include "core/game/GameText.h"
+#include "core/game/LoadOrder.h"
 #include "items/ItemIndex.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
@@ -80,26 +80,11 @@ namespace
     struct BuildStats
     {
         double npcsMs = 0.0;
-        double mapMs = 0.0;
-        double checkMs = 0.0;
+        f4cf::game::EditorIdStats map;
         double namesMs = 0.0;
         double sortMs = 0.0;
-        std::size_t mapEntries = 0;
         std::size_t fromMap = 0;
-        std::size_t notForms = 0;
         std::size_t npcs = 0;
-    };
-
-    /**
-     * An entry of the editor-ID map of a kind offered, as read under its lock: the form it points to, which is used only
-     * once the form-by-ID map has that very form for its ID, that ID, and the editor ID, the game's string pool's, which
-     * lives as long as the form keeps it.
-     */
-    struct MapEntry
-    {
-        const RE::TESForm* form = nullptr;
-        std::uint32_t formId = 0;
-        const char* editorId = nullptr;
     };
 
     /**
@@ -120,15 +105,6 @@ namespace
     }
 
     /**
-     * Whether a form ID is the game's, made in the session (FF): such a form can be deleted at any time, as a leveled
-     * NPC's is, so the worker leaves it; nor can a command take it in another session.
-     */
-    bool isMadeInSession(const std::uint32_t formId)
-    {
-        return formId >= 0xFF000000;
-    }
-
-    /**
      * A form as an entry of the index: its name and plugin in UTF-8, the editor ID given.
      */
     FormEntry entryOf(const RE::TESForm& form, std::string editorId)
@@ -138,83 +114,26 @@ namespace
     }
 
     /**
-     * Game thread: the data handler's NPCs of the load order, whose editor IDs the editor-ID map does not keep. Copied
-     * here, as the game adds to its array as it makes NPCs, which a worker cannot read under a lock.
+     * A worker thread: builds the index of the forms the command line offers, from the editor-ID map and the NPCs, which
+     * that map lacks, copied on the game thread; with their names and plugins; then sorts it.
      */
-    std::vector<const RE::TESNPC*> readNpcs()
-    {
-        std::vector<const RE::TESNPC*> npcs;
-        if (const auto dataHandler = RE::TESDataHandler::GetSingleton()) {
-            for (const auto* npc : dataHandler->GetFormArray<RE::TESNPC>()) {
-                if (npc && !isMadeInSession(npc->GetFormID())) {
-                    npcs.push_back(npc);
-                }
-            }
-        }
-        return npcs;
-    }
-
-    /**
-     * A worker thread: the editor-ID map's entries of the kinds offered, copied under its read lock (the VR address
-     * library's 642758, 0x59357F0, and its lock 910917, 0x5936258). Of those, only the ones whose form the form-by-ID
-     * map (422985, under its own read lock, not both at once) has for its ID: the editor-ID map also holds entries that
-     * point to no form (seen in VR: GetFile faults on one).
-     */
-    std::vector<MapEntry> readEditorIds(BuildStats& stats)
-    {
-        std::vector<MapEntry> entries;
-        auto start = Clock::now();
-        {
-            const auto [map, lock] = RE::TESForm::GetAllFormsByEditorID();
-            const RE::BSAutoReadLock guard{ lock.get() };
-            if (map) {
-                stats.mapEntries = map->size();
-                entries.reserve(map->size() / 2);
-                for (const auto& [editorId, form] : *map) {
-                    if (form && !isMadeInSession(form->GetFormID()) && kindOfType(form->GetFormType())) {
-                        entries.push_back({ .form = form, .formId = form->GetFormID(), .editorId = editorId.c_str() });
-                    }
-                }
-            }
-        }
-        stats.mapMs = msSince(start);
-
-        start = Clock::now();
-        const auto before = entries.size();
-        {
-            const auto [forms, lock] = RE::TESForm::GetAllForms();
-            const RE::BSAutoReadLock guard{ lock.get() };
-            std::erase_if(entries, [forms](const MapEntry& entry) {
-                if (!forms) {
-                    return true;
-                }
-                const auto found = forms->find(entry.formId);
-                return found == forms->end() || found->second != entry.form;
-            });
-        }
-        stats.notForms = before - entries.size();
-        stats.checkMs = msSince(start);
-        return entries;
-    }
-
-    /**
-     * A worker thread: builds the index of the forms the command line offers, from the editor-ID map and the NPCs the
-     * game thread copied, with their names and plugins; then sorts it. It reads only the load order's forms, which stay
-     * as they are once its data is loaded.
-     */
-    BuiltIndex buildIndex(const std::vector<const RE::TESNPC*>& npcs, const double npcsMs)
+    BuiltIndex buildIndex(const f4cf::game::FormArrays& npcs, const double npcsMs)
     {
         BuiltIndex built;
         auto& stats = built.stats;
         stats.npcsMs = npcsMs;
-        const auto entries = readEditorIds(stats);
+        auto entries = f4cf::game::readEditorIds(
+            [](const RE::ENUM_FORM_ID type) {
+                return kindOfType(type).has_value();
+            },
+            &stats.map);
 
         auto start = Clock::now();
-        for (const auto& entry : entries) {
-            built.index.add(*kindOfType(entry.form->GetFormType()), entryOf(*entry.form, f4cf::game::gameTextToUtf8(entry.editorId ? entry.editorId : "")));
+        for (auto& entry : entries) {
+            built.index.add(*kindOfType(entry.form->GetFormType()), entryOf(*entry.form, std::move(entry.editorId)));
         }
         stats.fromMap = entries.size();
-        for (const auto* npc : npcs) {
+        for (const auto* npc : npcs.of<RE::TESNPC>()) {
             if (!RE::TESFullName::GetFullName(*npc).empty()) {
                 built.index.add(ParamKind::ActorBase, entryOf(*npc, {}));
                 ++stats.npcs;
@@ -229,12 +148,12 @@ namespace
             "Console: form offers read: {} of the editor-ID map's {} entries, {} pointing to no form, and {} NPCs; {:.1f} ms on the game "
             "thread, on a worker {:.1f} ms under the map's lock, {:.1f} ms checking, {:.1f} ms of names and {:.1f} ms sorting",
             stats.fromMap,
-            stats.mapEntries,
-            stats.notForms,
+            stats.map.mapEntries,
+            stats.map.notForms,
             stats.npcs,
             stats.npcsMs,
-            stats.mapMs,
-            stats.checkMs,
+            stats.map.mapMs,
+            stats.map.checkMs,
             stats.namesMs,
             stats.sortMs);
         return built;
@@ -243,7 +162,7 @@ namespace
     // the index, read on a worker from the first need on: the NPCs copied on the game thread, the rest on the worker
     f4cf::common::BackgroundRead<BuiltIndex> g_index([] {
         const auto start = Clock::now();
-        auto npcs = readNpcs();
+        auto npcs = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kNPC_ });
         const auto npcsMs = msSince(start);
         return [npcs = std::move(npcs), npcsMs] {
             return buildIndex(npcs, npcsMs);
@@ -316,13 +235,13 @@ namespace
         }
         const auto& stats = built->stats;
         result["build"] = { { "npcsMs", stats.npcsMs },
-            { "mapMs", stats.mapMs },
-            { "checkMs", stats.checkMs },
+            { "mapMs", stats.map.mapMs },
+            { "checkMs", stats.map.checkMs },
             { "namesMs", stats.namesMs },
             { "sortMs", stats.sortMs },
-            { "mapEntries", stats.mapEntries },
+            { "mapEntries", stats.map.mapEntries },
             { "fromMap", stats.fromMap },
-            { "notForms", stats.notForms },
+            { "notForms", stats.map.notForms },
             { "npcs", stats.npcs } };
         result["kinds"] = std::move(kinds);
         if (const auto kindId = cheats_tools::tool::textArg(args, "kind", ""); !kindId.empty()) {

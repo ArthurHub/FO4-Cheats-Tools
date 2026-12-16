@@ -7,7 +7,7 @@
 #include <string>
 
 #include "actions/ActionRegistry.h"
-#include "areas/LoadOrderIndex.h"
+#include "core/common/BackgroundRead.h"
 #include "world/WeatherList.h"
 
 namespace cheats_tools::areas::world
@@ -34,7 +34,7 @@ namespace cheats_tools::areas::world
 
     void registerWeatherActions(actions::ActionRegistry& registry);
     void setWeatherDataLoaded();
-    const cheats_tools::world::WeatherList* weatherList(Await await);
+    const cheats_tools::world::WeatherList* weatherList(f4cf::common::Await await);
     std::optional<WeatherNow> weatherNow();
     bool weatherHeld();
     void onWeatherFrameUpdate();

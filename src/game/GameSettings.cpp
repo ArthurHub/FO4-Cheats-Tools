@@ -5,25 +5,11 @@
 namespace cheats_tools::game
 {
     /**
-     * A game setting, else an INI setting, by its name ("fJumpHeightMin", "bForceGodMode:VR"); null where the game has
-     * neither.
-     */
-    RE::Setting* findSetting(const char* name)
-    {
-        if (const auto collection = RE::GameSettingCollection::GetSingleton()) {
-            if (const auto setting = collection->GetSetting(name)) {
-                return setting;
-            }
-        }
-        return f4cf::game::getIniSetting(name);
-    }
-
-    /**
      * A float setting's value now, 0 where the game has none.
      */
     float floatSetting(const char* name)
     {
-        const auto setting = findSetting(name);
+        const auto setting = f4cf::game::findSetting(name);
         return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kFloat ? setting->GetFloat() : 0.0f;
     }
 
@@ -32,7 +18,7 @@ namespace cheats_tools::game
      */
     std::optional<int> intSetting(const char* name)
     {
-        const auto setting = findSetting(name);
+        const auto setting = f4cf::game::findSetting(name);
         if (!setting || setting->GetType() != RE::Setting::SETTING_TYPE::kInt) {
             return std::nullopt;
         }
@@ -45,7 +31,7 @@ namespace cheats_tools::game
     actions::SettingAccess settingAccess()
     {
         return { .read = [](const std::string& name) -> std::optional<actions::SettingValue> {
-                    const auto setting = findSetting(name.c_str());
+                    const auto setting = f4cf::game::findSetting(name.c_str());
                     if (!setting) {
                         logger::warn("Settings: no setting {}", name);
                         return std::nullopt;
@@ -62,7 +48,7 @@ namespace cheats_tools::game
                 },
             .write =
                 [](const std::string& name, const actions::SettingValue& value) {
-                    const auto setting = findSetting(name.c_str());
+                    const auto setting = f4cf::game::findSetting(name.c_str());
                     if (!setting) {
                         return;
                     }

@@ -273,7 +273,7 @@ namespace cheats_tools::areas::world
             const auto call = cheats_tools::tool::textArg(args, "try", "");
             return call.empty() ? questRaw(*quest) : tryCall(*quest, call, args);
         }
-        const auto index = questIndex(Await::Yes);
+        const auto index = questIndex(common::Await::Yes);
         if (!index) {
             return { { "loaded", false } };
         }

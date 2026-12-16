@@ -18,8 +18,8 @@
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
-using cheats_tools::areas::Await;
 using cheats_tools::areas::items::ModStack;
+using f4cf::common::Await;
 
 namespace
 {
@@ -27,7 +27,7 @@ namespace
     constexpr std::string_view POWER_ARMOR_KEYWORD = "ArmorTypePower";
 
     // the load order's object mods, read on a worker from the first ask on
-    cheats_tools::areas::LoadOrderIndex<ModIndex> g_mods([] {
+    f4cf::common::BackgroundRead<ModIndex> g_mods([] {
         return [forms = cheats_tools::areas::items::modForms()] {
             return cheats_tools::areas::items::scanMods(forms);
         };

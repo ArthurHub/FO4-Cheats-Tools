@@ -15,11 +15,12 @@
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
+#include "core/game/LoadOrder.h"
 #include "core/perf/Perf.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
-using cheats_tools::areas::Await;
+using f4cf::common::Await;
 
 namespace
 {
@@ -38,16 +39,15 @@ namespace
      * A worker: reads the load order's power armor pieces, the armor records (copied on the game thread) with the
      * ArmorTypePower keyword, each with its plugin's place in the load order and its keywords' editor IDs.
      */
-    PowerArmorSets scanPowerArmor(const cheats_tools::areas::FormArrays& forms)
+    PowerArmorSets scanPowerArmor(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
         const auto started = std::chrono::steady_clock::now();
         std::vector<PowerArmorPiece> pieces;
-        const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        if (!dataHandler) {
+        const auto ranks = f4cf::game::getPluginRanks();
+        if (ranks.empty()) {
             return {};
         }
-        const auto ranks = cheats_tools::areas::pluginRanks(*dataHandler);
         for (const auto armor : forms.of<RE::TESObjectARMO>()) {
             if (!armor || armor->formID >= 0xFF000000 || !armor->HasKeywordString(PIECE_KEYWORD)) {
                 continue;
@@ -76,8 +76,8 @@ namespace
     }
 
     // the load order's power armor, read on a worker from the first ask on
-    cheats_tools::areas::LoadOrderIndex<PowerArmorSets> g_sets([] {
-        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kARMO })] {
+    f4cf::common::BackgroundRead<PowerArmorSets> g_sets([] {
+        return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kARMO })] {
             return scanPowerArmor(forms);
         };
     });

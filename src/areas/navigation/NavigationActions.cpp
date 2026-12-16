@@ -16,13 +16,13 @@
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
+#include "core/game/LoadOrder.h"
 #include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
 #include "navigation/TestCells.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::areas::formOf;
-using cheats_tools::areas::pluginRanks;
 using cheats_tools::navigation::headingDegrees;
 using cheats_tools::navigation::headingRadians;
 using cheats_tools::navigation::MarkerList;
@@ -72,7 +72,7 @@ namespace
             logger::warn("Markers: no data handler, no markers read");
             return {};
         }
-        const auto ranks = pluginRanks(*dataHandler);
+        const auto ranks = f4cf::game::getPluginRanks();
         std::vector<WorldspaceRecord> worldspaces;
         std::vector<MarkerRecord> markers;
         for (const auto world : dataHandler->GetFormArray<RE::TESWorldSpace>()) {

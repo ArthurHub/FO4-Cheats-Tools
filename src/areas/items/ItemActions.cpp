@@ -25,7 +25,7 @@ namespace
     bool g_gameDataLoaded = false;
 
     // the load order's items, read on a worker from the first ask on
-    cheats_tools::areas::LoadOrderIndex<ItemIndex> g_items([] {
+    f4cf::common::BackgroundRead<ItemIndex> g_items([] {
         return [forms = cheats_tools::areas::items::itemForms()] {
             return cheats_tools::areas::items::scanItems(forms);
         };
@@ -42,7 +42,7 @@ namespace
             return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
         const auto player = f4cf::game::getLoadedPlayer();
-        const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::Yes);
+        const auto index = cheats_tools::areas::items::itemIndex(common::Await::Yes);
         if (!player || !index) {
             return ActionResult::refused(common::text("items.notRead"));
         }
@@ -76,7 +76,7 @@ namespace
     std::string describeItem(const Params& params)
     {
         const auto& ref = params.getForm("item");
-        const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::No);
+        const auto index = cheats_tools::areas::items::itemIndex(common::Await::No);
         if (const auto place = index ? index->findForm(ref.plugin, ref.localId) : std::nullopt) {
             return std::string(index->name(*place));
         }
@@ -116,7 +116,7 @@ namespace
             return ActionResult::refused(common::formatText("items.add.badCount", MAX_COUNT));
         }
         const auto player = f4cf::game::getLoadedPlayer();
-        const auto index = cheats_tools::areas::items::itemIndex(cheats_tools::areas::Await::Yes);
+        const auto index = cheats_tools::areas::items::itemIndex(common::Await::Yes);
         if (!player || !index) {
             return ActionResult::refused(common::text("items.notRead"));
         }
@@ -196,7 +196,7 @@ namespace cheats_tools::areas::items
      * run, as the load order does not change; listed as the config's [Items] says at each ask, so a change of it shows at
      * once. Null before the data is loaded, and while the worker reads it unless the ask waits. Game thread only.
      */
-    const ItemIndex* itemIndex(const Await await)
+    const ItemIndex* itemIndex(const common::Await await)
     {
         if (!g_gameDataLoaded) {
             return nullptr;

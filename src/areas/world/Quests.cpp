@@ -1,9 +1,9 @@
 #include "Quests.h"
 
 #include "Config.h"
-#include "areas/GameForms.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/LoadOrder.h"
 #include "core/perf/Perf.h"
 
 using cheats_tools::world::AliasHolder;
@@ -37,15 +37,14 @@ namespace
      * A worker: reads the load order's quest records (copied on the game thread), leaving out forms with no file, each
      * with its editor ID, which the game keeps for quests, its name and its type value.
      */
-    QuestIndex scanQuests(const cheats_tools::areas::FormArrays& forms)
+    QuestIndex scanQuests(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        if (!dataHandler) {
+        const auto ranks = f4cf::game::getPluginRanks();
+        if (ranks.empty()) {
             logger::warn("Quests: no data handler, no quests read");
             return {};
         }
-        const auto ranks = cheats_tools::areas::pluginRanks(*dataHandler);
         std::vector<std::string> plugins(ranks.size());
         for (const auto& [name, rank] : ranks) {
             plugins[rank] = name;
@@ -79,8 +78,8 @@ namespace
     }
 
     // the load order's quests, read on a worker from the first ask on
-    cheats_tools::areas::LoadOrderIndex<QuestIndex> g_index([] {
-        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kQUST })] {
+    f4cf::common::BackgroundRead<QuestIndex> g_index([] {
+        return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kQUST })] {
             return scanQuests(forms);
         };
     });
@@ -231,7 +230,7 @@ namespace cheats_tools::areas::world
      * quits, its options set from the config at each ask, so a change shows on the next. Null before the data is
      * loaded, and while the worker reads them unless the ask waits. Game thread only.
      */
-    QuestIndex* questIndex(const Await await)
+    QuestIndex* questIndex(const common::Await await)
     {
         const auto index = g_dataLoaded ? g_index.get(await) : nullptr;
         if (index) {

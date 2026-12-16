@@ -1,12 +1,15 @@
 #pragma once
 
-#include <string>
-#include <unordered_map>
-
 #include "actions/Action.h"
+#include "core/game/Forms.h"
 
 namespace cheats_tools::areas
 {
-    std::unordered_map<std::string, std::size_t> pluginRanks(RE::TESDataHandler& dataHandler);
-    RE::TESForm* formOf(const actions::FormRef& ref);
+    /**
+     * The form a parameter names, as the load order numbers it now; null where its plugin or the form is not loaded.
+     */
+    inline RE::TESForm* formOf(const actions::FormRef& ref)
+    {
+        return f4cf::game::findForm(ref.plugin, ref.localId);
+    }
 }

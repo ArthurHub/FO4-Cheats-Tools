@@ -4,7 +4,7 @@
 #include <string_view>
 
 #include "actions/ActionRegistry.h"
-#include "areas/LoadOrderIndex.h"
+#include "core/common/BackgroundRead.h"
 #include "items/PowerArmorSets.h"
 
 namespace cheats_tools::areas::items
@@ -19,5 +19,5 @@ namespace cheats_tools::areas::items
     inline constexpr std::chrono::milliseconds PLACE_POWER_ARMOR_TIMEOUT{ 5000 };
 
     void registerPowerArmorActions(actions::ActionRegistry& registry);
-    const cheats_tools::items::PowerArmorSets* powerArmorSets(Await await);
+    const cheats_tools::items::PowerArmorSets* powerArmorSets(f4cf::common::Await await);
 }

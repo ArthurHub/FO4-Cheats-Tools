@@ -4,13 +4,13 @@
 #include <optional>
 #include <vector>
 
-#include "areas/LoadOrderIndex.h"
+#include "core/common/BackgroundRead.h"
 #include "world/QuestIndex.h"
 
 namespace cheats_tools::areas::world
 {
     void setQuestDataLoaded();
-    cheats_tools::world::QuestIndex* questIndex(Await await);
+    cheats_tools::world::QuestIndex* questIndex(f4cf::common::Await await);
     RE::TESQuest* questForm(std::uint32_t formId);
     cheats_tools::world::QuestState questState(RE::TESQuest& quest);
     std::optional<cheats_tools::world::QuestState> readQuestState(std::uint32_t formId);

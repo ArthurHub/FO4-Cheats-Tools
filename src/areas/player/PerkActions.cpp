@@ -11,6 +11,7 @@
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/LoadOrder.h"
 #include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
@@ -26,10 +27,6 @@ using f4cf::game::getLoadedPlayer;
 namespace
 {
     using namespace cheats_tools::actions;
-
-    // a light plugin's forms start with FE, then its 12-bit index; runtime forms start with FF and have no plugin
-    constexpr std::uint32_t LIGHT_PREFIX = 0xFE000000;
-    constexpr std::uint32_t RUNTIME_PREFIX = 0xFF000000;
 
     // devbench's perks: how many it lists by default, and at most
     // the most perks one perks call lists
@@ -113,25 +110,15 @@ namespace
 
     /**
      * A worker: reads every perk record of the load order (copied on the game thread), as the game's data has them,
-     * and builds the chart (`PerkChart`). A perk's plugin is the file that defines it, ranked by the data handler's file
-     * list as the item scan ranks its plugins; its local form ID is its form ID less the plugin's index.
+     * and builds the chart (`PerkChart`).
      */
-    PerksRead scanPerks(const cheats_tools::areas::FormArrays& forms)
+    PerksRead scanPerks(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        if (!dataHandler) {
+        const auto ranks = f4cf::game::getPluginRanks();
+        if (ranks.empty()) {
             logger::warn("Perks: no data handler, no perks read");
             return {};
-        }
-        std::unordered_map<std::string, std::size_t> rankByName;
-        for (const auto file : dataHandler->files) {
-            if (file && file != dataHandler->activeFile && file->filename[0] != '\0') {
-                rankByName.try_emplace(file->filename, rankByName.size());
-            }
-        }
-        if (const auto active = dataHandler->activeFile; active && active->filename[0] != '\0') {
-            rankByName.insert_or_assign(active->filename, rankByName.size());
         }
 
         const auto& values = *RE::ActorValue::GetSingleton();
@@ -141,19 +128,15 @@ namespace
         PerksRead read;
         auto& records = read.records;
         for (const auto perk : forms.of<RE::BGSPerk>()) {
-            if (!perk || (perk->formID & 0xFF000000) == RUNTIME_PREFIX) {
+            const auto plugin = f4cf::game::getPluginForm(*perk);
+            if (!plugin) {
                 continue;
             }
-            const auto owner = perk->GetFile(0);
-            if (!owner || owner->filename[0] == '\0') {
-                continue;
-            }
-            const bool light = (perk->formID & 0xFF000000) == LIGHT_PREFIX;
-            const auto rank = rankByName.find(owner->filename);
+            const auto rank = ranks.find(plugin->plugin);
             PerkRecord record{ .formId = perk->formID,
-                .plugin = f4cf::game::gameTextToUtf8(owner->filename),
-                .localId = perk->formID & (light ? 0x00000FFFu : 0x00FFFFFFu),
-                .pluginRank = rank == rankByName.end() ? rankByName.size() : rank->second,
+                .plugin = plugin->plugin,
+                .localId = plugin->localId,
+                .pluginRank = rank == ranks.end() ? ranks.size() : rank->second,
                 .name = f4cf::game::getFormName(*perk),
                 .playable = perk->data.playable,
                 .hidden = perk->data.hidden,
@@ -172,8 +155,8 @@ namespace
     }
 
     // the load order's perks, read on a worker from the first ask on
-    cheats_tools::areas::LoadOrderIndex<PerksRead> g_perks([] {
-        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kPERK })] {
+    f4cf::common::BackgroundRead<PerksRead> g_perks([] {
+        return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kPERK })] {
             return scanPerks(forms);
         };
     });
@@ -181,7 +164,7 @@ namespace
     /**
      * The perk read, null before the game's data is loaded and, unless the ask waits, while the worker reads it.
      */
-    PerksRead* perksRead(const cheats_tools::areas::Await await)
+    PerksRead* perksRead(const common::Await await)
     {
         return g_gameDataLoaded ? g_perks.get(await) : nullptr;
     }
@@ -241,7 +224,7 @@ namespace
     std::string describePerkRank(const Params& params)
     {
         const auto& form = params.getForm("perk");
-        const auto chart = cheats_tools::areas::player::perkChart(cheats_tools::areas::Await::No);
+        const auto chart = cheats_tools::areas::player::perkChart(common::Await::No);
         const auto perk = chart ? chart->findPerk(form.plugin, form.localId) : nullptr;
         return perk ? common::formatText("favorites.describe.perkRank", perk->name, params.getInt("rank"), perk->ranks.size()) : std::string();
     }
@@ -259,7 +242,7 @@ namespace
             return ActionResult::refused(common::text("player.noGame"));
         }
         const auto& form = params.getForm("perk");
-        const auto chart = cheats_tools::areas::player::perkChart(cheats_tools::areas::Await::Yes);
+        const auto chart = cheats_tools::areas::player::perkChart(common::Await::Yes);
         const auto perk = chart ? chart->findPerk(form.plugin, form.localId) : nullptr;
         if (!perk) {
             return ActionResult::refused(common::formatText("player.perk.notFound", localIdText(form.localId), form.plugin));
@@ -315,7 +298,7 @@ namespace cheats_tools::areas::player
      * until the game quits, as the load order does not change. Null before the data is loaded, and while the worker
      * reads it unless the ask waits. Game thread only.
      */
-    const PerkChart* perkChart(const Await await)
+    const PerkChart* perkChart(const common::Await await)
     {
         const auto read = perksRead(await);
         return read ? &read->chart : nullptr;
@@ -382,7 +365,7 @@ namespace cheats_tools::areas::player
         const auto query = search::SearchQuery(tool::textArg(args, "query", ""));
         const auto limit = tool::limitArg(args, MAX_LIMIT);
 
-        const auto read = perksRead(Await::Yes);
+        const auto read = perksRead(common::Await::Yes);
         if (!read) {
             return { { "loaded", false } };
         }

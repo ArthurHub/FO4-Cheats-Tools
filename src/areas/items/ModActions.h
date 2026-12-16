@@ -8,7 +8,7 @@
 
 #include "ModStack.h"
 #include "actions/ActionRegistry.h"
-#include "areas/LoadOrderIndex.h"
+#include "core/common/BackgroundRead.h"
 
 namespace cheats_tools::areas::items
 {
@@ -31,7 +31,7 @@ namespace cheats_tools::areas::items
     };
 
     void registerModActions(actions::ActionRegistry& registry);
-    const cheats_tools::items::ModIndex* modIndex(Await await);
+    const cheats_tools::items::ModIndex* modIndex(f4cf::common::Await await);
     std::vector<ModStack> modStacks();
     KitCopies addKitCopies(RE::PlayerCharacter& player, RE::TESBoundObject& object, int count, const std::vector<std::optional<std::size_t>>& mods, const std::string& name,
         bool withAmmo);

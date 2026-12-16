@@ -16,8 +16,8 @@
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::areas::items;
-using cheats_tools::areas::Await;
 using cheats_tools::items::ItemIndex;
+using f4cf::common::Await;
 
 namespace
 {

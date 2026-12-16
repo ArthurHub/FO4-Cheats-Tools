@@ -5,19 +5,15 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "areas/GameForms.h"
+#include "core/game/FormIds.h"
 #include "core/game/Forms.h"
-#include "core/game/GameText.h"
+#include "core/game/LoadOrder.h"
 #include "core/perf/Perf.h"
 
 using namespace cheats_tools::items;
 
 namespace
 {
-    // a light plugin's forms start with FE, then its 12-bit index; runtime forms start with FF and have no plugin
-    constexpr std::uint32_t LIGHT_PREFIX = 0xFE000000;
-    constexpr std::uint32_t RUNTIME_PREFIX = 0xFF000000;
-
     // the block of a mod's data that holds its properties, as BGSMod::Container::GetData (the VR address library's
     // 659507) reads it; block 0 holds the mods it includes
     constexpr std::uint8_t PROPERTY_BLOCK = 1;
@@ -69,9 +65,9 @@ namespace cheats_tools::areas::items
     /**
      * Game thread: the data handler's object mods, which the mod scan reads.
      */
-    FormArrays modForms()
+    f4cf::game::FormArrays modForms()
     {
-        return FormArrays::copy({ RE::ENUM_FORM_ID::kOMOD });
+        return f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kOMOD });
     }
 
     /**
@@ -81,16 +77,15 @@ namespace cheats_tools::areas::items
      * keywords they name with their editor IDs and the names the game gives them (a keyword's name is in the game's
      * sparse name map, TESFullName::GetFullName). Runtime forms are left out.
      */
-    ModIndex scanMods(const FormArrays& forms)
+    ModIndex scanMods(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        if (!dataHandler) {
+        const auto start = std::chrono::steady_clock::now();
+        const auto ranks = f4cf::game::getPluginRanks();
+        if (ranks.empty()) {
             logger::warn("Mods: no data handler, no mods read");
             return {};
         }
-        const auto start = std::chrono::steady_clock::now();
-        const auto rankByName = pluginRanks(*dataHandler);
         const auto& looseMods = RE::BGSMod::Attachment::GetAllLooseMods();
         const auto& associations = RE::BGSMod::Attachment::GetAllModAssociations();
 
@@ -105,22 +100,24 @@ namespace cheats_tools::areas::items
         std::vector<ModEntry> entries;
         std::unordered_set<std::uint32_t> keywordIds;
         for (const auto mod : forms.of<RE::BGSMod::Attachment::Mod>()) {
-            if (!mod || (mod->formID & 0xFF000000) == RUNTIME_PREFIX) {
-                continue;
-            }
             const auto kind = kindOf(*mod);
-            const auto owner = mod->GetFile(0);
-            if (!kind || !owner || owner->filename[0] == '\0') {
+            if (!kind || !mod->GetFile(0)) {
                 continue;
             }
-            const bool light = (mod->formID & 0xFF000000) == LIGHT_PREFIX;
-            const auto key = light ? LIGHT_PREFIX | ((mod->formID & 0x00FFF000) >> 12) : mod->formID >> 24;
-            auto [slot, inserted] = slotByKey.try_emplace(key, slots.size());
-            if (inserted) {
-                const auto name = f4cf::game::gameTextToUtf8(owner->filename);
-                const auto rank = rankByName.find(name);
-                slots.push_back({ .plugin = { .name = name, .light = light, .index = static_cast<std::uint16_t>(key & 0xFFF) },
-                    .rank = rank == rankByName.end() ? rankByName.size() + slots.size() : rank->second });
+            // the plugin's name is read once, for its first mod: the form ID less its local ID tells the plugin
+            const auto key = mod->formID - f4cf::game::localFormId(mod->formID);
+            auto slot = slotByKey.find(key);
+            if (slot == slotByKey.end()) {
+                auto plugin = f4cf::game::getPluginForm(*mod);
+                if (!plugin) {
+                    continue;
+                }
+                const auto rank = ranks.find(plugin->plugin);
+                slot = slotByKey.emplace(key, slots.size()).first;
+                slots.push_back({ .plugin = { .name = std::move(plugin->plugin),
+                                      .light = f4cf::game::isLightFormId(mod->formID),
+                                      .index = static_cast<std::uint16_t>(f4cf::game::pluginIndexOf(mod->formID)) },
+                    .rank = rank == ranks.end() ? ranks.size() + slots.size() : rank->second });
             }
 
             const auto loose = looseMods.find(mod);

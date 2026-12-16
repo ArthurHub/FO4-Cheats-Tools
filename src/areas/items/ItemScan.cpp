@@ -5,8 +5,10 @@
 #include <unordered_set>
 
 #include "core/common/CommonUtils.h"
+#include "core/game/FormIds.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/LoadOrder.h"
 #include "core/perf/Perf.h"
 #include "items/ItemParts.h"
 #include "items/ItemRules.h"
@@ -15,10 +17,6 @@ using namespace cheats_tools::items;
 
 namespace
 {
-    // a light plugin's forms start with FE, then its 12-bit index; runtime forms start with FF and have no plugin
-    constexpr std::uint32_t LIGHT_PREFIX = 0xFE000000;
-    constexpr std::uint32_t RUNTIME_PREFIX = 0xFF000000;
-
     // the non-playable flags: an armor's record flag, a weapon's data flag (WEAPON_FLAGS::kNotPlayable) and an ammo's
     // data flag, which RPS UI Framework's Spawner reads on VR too
     constexpr std::uint32_t ARMOR_NON_PLAYABLE = RE::TESObjectARMO::RecordFlags::kNonPlayable;
@@ -71,7 +69,7 @@ namespace
      * Reads the load order's facts. Keywords keep their editor IDs in the game (BGSKeyword::formEditorID), which the
      * rules find a keyword's groups and traits by.
      */
-    LoadOrderFacts loadOrderFacts(const cheats_tools::areas::FormArrays& forms)
+    LoadOrderFacts loadOrderFacts(const f4cf::game::FormArrays& forms)
     {
         LoadOrderFacts facts;
         for (const auto keyword : forms.of<RE::BGSKeyword>()) {
@@ -209,7 +207,7 @@ namespace
      * Containers and NPCs are read through TESContainer's array, which Robco Patcher VR edits on VR through
      * FO4-CommonLib (Modding-Reference: F4VR/Analysis/gold/Robco-Patcher-VR_RE_REFERENCE.md).
      */
-    std::unordered_set<const RE::TESForm*> obtainableItems(const cheats_tools::areas::FormArrays& forms)
+    std::unordered_set<const RE::TESForm*> obtainableItems(const f4cf::game::FormArrays& forms)
     {
         std::unordered_set<const RE::TESForm*> reachable;
         std::unordered_set<const RE::TESForm*> visited;
@@ -267,10 +265,10 @@ namespace cheats_tools::areas::items
     /**
      * Game thread: the data handler's form arrays the item scan reads, the item types' and those it reads facts from.
      */
-    FormArrays itemForms()
+    f4cf::game::FormArrays itemForms()
     {
         using enum RE::ENUM_FORM_ID;
-        return FormArrays::copy({ kWEAP, kARMO, kAMMO, kALCH, kBOOK, kNOTE, kMISC, kKEYM, kLVLI, kCONT, kNPC_, kCOBJ, kKYWD, kRACE, kCMPO });
+        return f4cf::game::FormArrays::copy({ kWEAP, kARMO, kAMMO, kALCH, kBOOK, kNOTE, kMISC, kKEYM, kLVLI, kCONT, kNPC_, kCOBJ, kKYWD, kRACE, kCMPO });
     }
 
     /**
@@ -294,29 +292,16 @@ namespace cheats_tools::areas::items
     /**
      * A worker: reads every item of the load order into an index, as RPS UI Framework's Spawner does on VR: the item
      * types' forms copied by itemForms(), leaving out forms with no file and those the rules do not take as an item
-     * (items/ItemRules.h), which each record's facts are read for. A form's plugin is its form ID's (the high byte, or
-     * FE and the light plugin's index), named by the file that defines it and ranked by the data handler's own file
-     * list, as FO4-CommonLib's compiled collection does not read Daytripper's.
+     * (items/ItemRules.h), which each record's facts are read for.
      */
-    ItemIndex scanItems(const FormArrays& forms)
+    ItemIndex scanItems(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        if (!dataHandler) {
+        const auto start = std::chrono::steady_clock::now();
+        const auto ranks = f4cf::game::getPluginRanks();
+        if (ranks.empty()) {
             logger::warn("Items: no data handler, no items read");
             return {};
-        }
-        const auto start = std::chrono::steady_clock::now();
-
-        // the load order by file name, the active file last
-        std::unordered_map<std::string, std::size_t> rankByName;
-        for (const auto file : dataHandler->files) {
-            if (file && file != dataHandler->activeFile && file->filename[0] != '\0') {
-                rankByName.try_emplace(file->filename, rankByName.size());
-            }
-        }
-        if (const auto active = dataHandler->activeFile; active && active->filename[0] != '\0') {
-            rankByName.insert_or_assign(active->filename, rankByName.size());
         }
 
         const auto loadOrder = loadOrderFacts(forms);
@@ -334,28 +319,31 @@ namespace cheats_tools::areas::items
         std::size_t unranked = 0;
         for (const auto& scanned : SCANNED_TYPES) {
             for (const auto form : forms.of(scanned.formType)) {
-                if (!form || (form->formID & 0xFF000000) == RUNTIME_PREFIX) {
+                if (!form->GetFile(0)) {
                     continue;
                 }
                 const auto name = RE::TESFullName::GetFullName(*form, false);
-                const auto owner = form->GetFile(0);
-                if (!owner || owner->filename[0] == '\0') {
-                    continue;
-                }
                 const auto item = classify(factsOf(*form, scanned.type, name, loadOrder));
                 if (!item) {
                     continue;
                 }
-                const bool light = (form->formID & 0xFF000000) == LIGHT_PREFIX;
-                const auto key = light ? LIGHT_PREFIX | ((form->formID & 0x00FFF000) >> 12) : form->formID >> 24;
-                auto [slot, inserted] = slotByKey.try_emplace(key, slots.size());
-                if (inserted) {
-                    const auto rank = rankByName.find(owner->filename);
-                    if (rank == rankByName.end()) {
+                // the plugin's name is read once, for its first item: the form ID less its local ID tells the plugin
+                const auto key = form->formID - f4cf::game::localFormId(form->formID);
+                auto slot = slotByKey.find(key);
+                if (slot == slotByKey.end()) {
+                    auto plugin = f4cf::game::getPluginForm(*form);
+                    if (!plugin) {
+                        continue;
+                    }
+                    const auto rank = ranks.find(plugin->plugin);
+                    if (rank == ranks.end()) {
                         ++unranked;
                     }
-                    slots.push_back({ .plugin = { .name = f4cf::game::gameTextToUtf8(owner->filename), .light = light, .index = static_cast<std::uint16_t>(key & 0xFFF) },
-                        .rank = rank == rankByName.end() ? rankByName.size() + slots.size() : rank->second });
+                    slot = slotByKey.emplace(key, slots.size()).first;
+                    slots.push_back({ .plugin = { .name = std::move(plugin->plugin),
+                                          .light = f4cf::game::isLightFormId(form->formID),
+                                          .index = static_cast<std::uint16_t>(f4cf::game::pluginIndexOf(form->formID)) },
+                        .rank = rank == ranks.end() ? ranks.size() + slots.size() : rank->second });
                 }
 
                 entries.push_back({ .formId = form->formID,

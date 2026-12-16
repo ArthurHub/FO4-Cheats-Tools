@@ -10,6 +10,7 @@
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
+#include "core/game/LoadOrder.h"
 #include "core/game/PlayerNodes.h"
 #include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
@@ -92,7 +93,7 @@ namespace
      * A worker: reads the load order's weather records (copied on the game thread) into the list: each one's plugin and
      * form, editor ID, classification flags and how far its day fog reaches. A form with no plugin is left out.
      */
-    cheats_tools::world::WeatherList scanWeathers(const cheats_tools::areas::FormArrays& forms)
+    cheats_tools::world::WeatherList scanWeathers(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
         std::vector<cheats_tools::world::WeatherRecord> records;
@@ -114,8 +115,8 @@ namespace
     }
 
     // the load order's weathers, read on a worker from the first ask on
-    cheats_tools::areas::LoadOrderIndex<cheats_tools::world::WeatherList> g_list([] {
-        return [forms = cheats_tools::areas::FormArrays::copy({ RE::ENUM_FORM_ID::kWTHR })] {
+    f4cf::common::BackgroundRead<cheats_tools::world::WeatherList> g_list([] {
+        return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kWTHR })] {
             return scanWeathers(forms);
         };
     });
@@ -254,7 +255,7 @@ namespace cheats_tools::areas::world
      * until the game quits. Null before the data is loaded, and while the worker reads them unless the ask waits. Game
      * thread only.
      */
-    const cheats_tools::world::WeatherList* weatherList(const Await await)
+    const cheats_tools::world::WeatherList* weatherList(const common::Await await)
     {
         return g_dataLoaded ? g_list.get(await) : nullptr;
     }
@@ -309,7 +310,7 @@ namespace cheats_tools::areas::world
             return { { "loaded", false } };
         }
         const auto query = tool::textArg(args, "query", "");
-        const auto list = weatherList(Await::Yes);
+        const auto list = weatherList(common::Await::Yes);
         json weathers = json::array();
         for (const auto weather : dataHandler->GetFormArray<RE::TESWeather>()) {
             if (!weather) {

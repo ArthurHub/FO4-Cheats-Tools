@@ -8,7 +8,7 @@
 #include "actions/ActionRegistry.h"
 #include "actors/NpcIndex.h"
 #include "actors/SpawnRegistry.h"
-#include "areas/LoadOrderIndex.h"
+#include "core/common/BackgroundRead.h"
 
 namespace cheats_tools::areas::actors
 {
@@ -23,7 +23,7 @@ namespace cheats_tools::areas::actors
     void registerActorActions(actions::ActionRegistry& registry, const std::filesystem::path& commonNpcsFile, cheats_tools::actors::SpawnRegistry& spawns);
     void setGameDataLoaded();
     void onSessionLoaded();
-    cheats_tools::actors::NpcIndex* npcIndex(Await await);
+    cheats_tools::actors::NpcIndex* npcIndex(f4cf::common::Await await);
     void reloadCommonNpcs();
     void onFrameUpdate();
     nlohmann::json readNpcs(const nlohmann::json& args);

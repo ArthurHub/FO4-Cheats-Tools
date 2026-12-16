@@ -34,7 +34,7 @@ namespace cheats_tools::areas::actors
                 _context.panel.runRow(actionId, params, std::move(onResult));
             } });
         _spawnView = std::make_shared<NpcSpawnView>(NpcSpawnHost{ .index = []() -> const cheats_tools::actors::NpcIndex* {
-                                                                     return npcIndex(Await::No);
+                                                                     return npcIndex(common::Await::No);
                                                                  },
             .run =
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
@@ -151,7 +151,7 @@ namespace cheats_tools::areas::actors
      */
     void ActorsModule::onSearchStarted()
     {
-        npcIndex(Await::No);
+        npcIndex(common::Await::No);
     }
 
     /**
