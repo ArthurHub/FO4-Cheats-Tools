@@ -707,14 +707,15 @@ namespace
     }
 
     /**
-     * An equipped weapon the refills look at: its ammo (the weapon itself for a grenade or mine), its magazine as built, and
-     * where it is equipped.
+     * An equipped weapon the refills look at: its ammo (the weapon itself for a grenade or mine), the shots in its magazine
+     * as built, how many of the ammo fill one (a fusion core is one, whatever its shots), and where it is equipped.
      */
     struct RefilledWeapon
     {
         RE::BGSEquipIndex equipIndex;
         RE::TESBoundObject* ammo = nullptr;
         int magazine = 0;
+        int perMagazine = 0;
         bool thrown = false;
     };
 
@@ -726,12 +727,13 @@ namespace
         std::vector<RefilledWeapon> weapons;
         for (const auto& equipped : f4cf::game::getEquippedWeapons(player)) {
             if (equipped.weapon->IsThrownWeapon()) {
-                weapons.push_back({ .equipIndex = equipped.equipIndex, .ammo = equipped.weapon, .magazine = 1, .thrown = true });
+                weapons.push_back({ .equipIndex = equipped.equipIndex, .ammo = equipped.weapon, .magazine = 1, .perMagazine = 1, .thrown = true });
                 continue;
             }
             const auto takes = f4cf::game::getWeaponAmmo(*equipped.weapon, equipped.instance.get());
             if (takes.ammo) {
-                weapons.push_back({ .equipIndex = equipped.equipIndex, .ammo = takes.ammo, .magazine = (std::max)(takes.capacity, 1), .thrown = false });
+                weapons.push_back(
+                    { .equipIndex = equipped.equipIndex, .ammo = takes.ammo, .magazine = (std::max)(takes.capacity, 1), .perMagazine = takes.perMagazine, .thrown = false });
             }
         }
         return weapons;
@@ -745,7 +747,7 @@ namespace
     {
         for (const auto& weapon : weapons) {
             const auto have = player.GetInventoryObjectCount(weapon.ammo);
-            const auto held = g_refills.ammoHeld.try_emplace(weapon.ammo, (std::max)(have, static_cast<std::uint32_t>(weapon.magazine))).first->second;
+            const auto held = g_refills.ammoHeld.try_emplace(weapon.ammo, (std::max)(have, static_cast<std::uint32_t>(weapon.perMagazine))).first->second;
             if (have < held) {
                 const auto after = f4cf::game::addToInventory(player, *weapon.ammo, held - have);
                 logger::debug("Player: infinite ammo added {} of {:08X}: {} -> {}", held - have, weapon.ammo->GetFormID(), have, after);
@@ -754,7 +756,8 @@ namespace
     }
 
     /**
-     * No reload: the rounds loaded in each weapon equipped set back to its magazine, as many as the player has.
+     * No reload: the shots loaded in each weapon equipped set back to its magazine, as many as the player's ammo gives: a
+     * round is one, a fusion core a whole magazine.
      */
     void refillMagazine(RE::PlayerCharacter& player, const std::vector<RefilledWeapon>& weapons)
     {
@@ -763,7 +766,8 @@ namespace
                 continue;
             }
             const auto have = player.GetInventoryObjectCount(weapon.ammo);
-            const auto full = (std::min)(static_cast<std::uint32_t>(weapon.magazine), have);
+            const auto magazine = static_cast<std::uint32_t>(weapon.magazine);
+            const auto full = have >= static_cast<std::uint32_t>(weapon.perMagazine) ? magazine : (std::min)(magazine, have);
             if (player.GetCurrentAmmoCount(weapon.equipIndex) < full) {
                 player.SetCurrentAmmoCount(weapon.equipIndex, full);
             }
