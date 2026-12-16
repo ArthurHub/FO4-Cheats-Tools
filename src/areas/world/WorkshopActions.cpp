@@ -214,12 +214,13 @@ namespace
     }
 
     /**
-     * Halves or doubles the settlement's build size, as Cheat Terminal does.
+     * Halves or doubles the settlement's build size, as Cheat Terminal does: the limit in force, the game's default where
+     * the settlement has none of its own.
      */
     ActionResult scaleBuildSize(const float factor)
     {
         return onSettlement([&](RE::TESObjectREFR& workshop, const std::string& settlement) {
-            const auto limit = f4cf::game::getBuildLimit(workshop);
+            const auto limit = f4cf::game::getBuildLimitInForce(workshop);
             f4cf::game::setBuildLimit(workshop, { .triangles = limit.triangles * factor, .draws = limit.draws * factor });
             logger::info("Workshop: {} build size times {}", settlement, factor);
             return ActionResult::done(common::formatText(factor > 1.0f ? "workshop.buildSize.doubled" : "workshop.buildSize.halved", settlement));
