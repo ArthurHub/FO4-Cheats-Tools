@@ -7,6 +7,7 @@
 #include "areas/navigation/NavigationActions.h"
 #include "areas/player/PlayerActions.h"
 #include "areas/world/QuestActions.h"
+#include "core/common/CommonUtils.h"
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
 #include "core/game/PlayerNodes.h"
@@ -222,14 +223,14 @@ namespace cheats_tools
 
     /**
      * F4SE's messages beyond the lifecycle: a load's start, whose data is the save it loads, marks whether it is a
-     * checkpoint the mod asked for.
+     * checkpoint the mod asked for. The name is in the game's ANSI code page, so it is made UTF-8 to compare.
      */
     void CheatsToolsFO4::onF4SEMessage(const F4SE::MessagingInterface::Message& msg)
     {
         if (msg.type != F4SE::MessagingInterface::kPreLoadGame) {
             return;
         }
-        const auto loading = msg.data ? std::string(static_cast<const char*>(msg.data), msg.dataLen) : std::string();
+        const auto loading = msg.data ? f4cf::common::ansiToUtf8({ static_cast<const char*>(msg.data), msg.dataLen }) : std::string();
         auto own = areas::developer::takeOwnLoad(loading);
         std::scoped_lock lock(_loadMutex);
         _ownLoad = std::move(own);

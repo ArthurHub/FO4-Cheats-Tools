@@ -10,6 +10,7 @@
 
 #include "areas/navigation/NavigationActions.h"
 #include "areas/world/WorldActions.h"
+#include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameText.h"
 #include "core/game/GameTime.h"
@@ -261,8 +262,9 @@ namespace cheats_tools::areas::developer
      * Deletes a checkpoint's save by its file's name with the game's own delete, BGSSaveLoadManager::DeleteSaveFile,
      * which the Load menu's Delete calls and F4SE hooks to delete the co-save too; then its entry in the checkpoints
      * file. The game's list of saves (saveGameList) needs no change: the Load menu builds it as it opens and frees it as
-     * it closes, and a game menu refuses the delete. Refused where the saves folder has no such save, a game menu takes
-     * the input or a save waits to be done; failed where the file is still there after.
+     * it closes, and a game menu refuses the delete. It takes the name in the game's ANSI code page. Refused where the
+     * saves folder has no such save, a game menu takes the input or a save waits to be done; failed where the file is
+     * still there after.
      */
     actions::ActionResult deleteCheckpoint(const actions::ActionRegistry& registry, const std::string& file)
     {
@@ -282,7 +284,7 @@ namespace cheats_tools::areas::developer
             return ActionResult::failed(common::text("session.delete.noGame"));
         }
         logger::info("Session: delete '{}'", *save);
-        manager->DeleteSaveFile(save->c_str());
+        manager->DeleteSaveFile(common::utf8ToAnsi(*save).c_str());
         if (saveOnDisk(*save)) {
             logger::warn("Session: '{}' is still in the saves folder after its delete", *save);
             return ActionResult::failed(common::formatText("session.delete.failed", f4cf::game::saveNameOf(*save)));
@@ -304,7 +306,7 @@ namespace cheats_tools::areas::developer
 
     /**
      * At F4SE's pre-load message: the save's name where the load starting is the one the mod asked for, the save of
-     * that name (the message's, where it has one) within OWN_LOAD_START of asking; none for another load. The mark is dropped either way, so a load the engine
+     * that name (the message's, in UTF-8, where it has one) within OWN_LOAD_START of asking; none for another load. The mark is dropped either way, so a load the engine
      * dropped never makes a later one the mod's.
      */
     std::optional<std::string> takeOwnLoad(const std::string_view loading)
