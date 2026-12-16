@@ -1,9 +1,7 @@
 #include "MarkerList.h"
 
 #include <algorithm>
-#include <cmath>
 #include <format>
-#include <numbers>
 #include <tuple>
 #include <unordered_map>
 
@@ -160,26 +158,5 @@ namespace cheats_tools::navigation
         default:
             return true;
         }
-    }
-
-    /**
-     * A heading as the panel, devbench and the bookmarks have it: degrees from 0 to under 360, from the game's radians
-     * about the Z axis, 0 north.
-     */
-    float headingDegrees(const float radians)
-    {
-        auto degrees = std::fmod(radians * 180.0f / std::numbers::pi_v<float>, 360.0f);
-        if (degrees < 0.0f) {
-            degrees += 360.0f;
-        }
-        return degrees >= 360.0f ? 0.0f : degrees;
-    }
-
-    /**
-     * A heading in degrees as the game takes it: radians from 0 to under 2 pi.
-     */
-    float headingRadians(const float degrees)
-    {
-        return headingDegrees(degrees * std::numbers::pi_v<float> / 180.0f) * std::numbers::pi_v<float> / 180.0f;
     }
 }

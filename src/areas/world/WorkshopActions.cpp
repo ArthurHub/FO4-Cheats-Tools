@@ -7,13 +7,15 @@
 
 #include <nlohmann/json.hpp>
 
-#include "Workshops.h"
 #include "actors/Spawning.h"
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
+#include "core/game/Inventory.h"
+#include "core/game/Placing.h"
 #include "core/game/PlayerNodes.h"
+#include "core/game/Settlements.h"
 
 using f4cf::game::getLoadedPlayer;
 
@@ -23,20 +25,12 @@ namespace
     using cheats_tools::areas::world::BenchKind;
     using cheats_tools::areas::world::SettlerKind;
 
-    // the vanilla quest whose script, WorkshopParentScript, keeps every workshop and its settlers
-    constexpr std::uint32_t WORKSHOP_PARENT_QUEST = 0x0002058E;
-    constexpr std::uint32_t WORKSHOP_ITEM_KEYWORD = 0x00054BA6;
     constexpr int MAX_SETTLERS = 10;
 
-    // the workshop's build size, which Halve and Double change, as Cheat Terminal does
-    constexpr std::array<std::uint32_t, 2> BUILD_SIZE_VALUES{ 0x00000349, 0x0000034B };
-    // its happiness and what feeds it, which Happiness to 100 sets as Cheat Terminal does: the happiness values to 100,
+    // a settlement's happiness and what feeds it, which Happiness to 100 sets as Cheat Terminal does: the happiness values to 100,
     // the days since the last attack to 99, the damage and missing ratings to 0
     constexpr std::array<std::uint32_t, 5> HAPPINESS_VALUES{ 0x00127238, 0x0012722C, 0x00129157, 0x00127242, 0x00127237 };
     constexpr std::uint32_t DAYS_SINCE_ATTACK = 0x00127239;
-    // a workshop actor's wounded flag, WorkshopParentScript's WorkshopActorWounded: an engine actor value, no record of
-    // Fallout4.esm, which HandleDeath sets and HandleRepair clears
-    constexpr std::uint32_t WORKSHOP_ACTOR_WOUNDED = 0x0000033B;
     constexpr std::array<std::uint32_t, 11>
         TROUBLE_VALUES{ 0x0012722F, 0x00127231, 0x00127230, 0x00127235, 0x00127234, 0x00127233, 0x00127232, 0x0012723C, 0x0012723D, 0x0012723B, 0x001E3272 };
     constexpr float FULL_HAPPINESS = 100.0f;
@@ -100,7 +94,7 @@ namespace
         if (!getLoadedPlayer()) {
             return common::text("world.noGame");
         }
-        return cheats_tools::areas::world::settlementWorkshop() ? std::string() : common::text("workshop.notInSettlement");
+        return f4cf::game::getSettlementWorkshop() ? std::string() : common::text("workshop.notInSettlement");
     }
 
     /**
@@ -112,8 +106,8 @@ namespace
         if (const auto why = whyNotInSettlement(); !why.empty()) {
             return ActionResult::refused(why);
         }
-        auto& workshop = *cheats_tools::areas::world::settlementWorkshop();
-        return run(workshop, cheats_tools::areas::world::settlementName(workshop));
+        auto& workshop = *f4cf::game::getSettlementWorkshop();
+        return run(workshop, f4cf::game::getSettlementName(workshop));
     }
 
     RE::ActorValueInfo* valueOf(const std::uint32_t formId)
@@ -122,48 +116,43 @@ namespace
     }
 
     /**
-     * The spot in front of the player for the n-th thing placed, and the angle it faces the player at.
+     * Places one of an object on a spot in front of the player, facing the player.
      */
-    std::pair<RE::NiPoint3, RE::NiPoint3> spotInFront(RE::PlayerCharacter& player, const cheats_tools::actors::SpawnSpot& spot)
+    RE::ObjectRefHandle placeInFront(RE::TESBoundObject& object, const RE::PlayerCharacter& player, const cheats_tools::actors::SpawnSpot& spot, const bool persistent = false)
     {
         const auto origin = player.GetPosition();
         const float heading = player.data.angle.z;
         const auto offset = cheats_tools::actors::worldOffset(spot, heading);
-        return { RE::NiPoint3(origin.x + offset.x, origin.y + offset.y, origin.z), RE::NiPoint3(0.0f, 0.0f, heading + std::numbers::pi_v<float>) };
+        const RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
+        return f4cf::game::placeInWorld(object, position, heading + std::numbers::pi_v<float>, persistent);
     }
 
     /**
-     * Spawns settlers in front of the player and gives them to the settlement through the vanilla workshop script, as
-     * Cheat Terminal does but by its locked call (WorkshopParentScript.AddActorToWorkshopPUBLIC, then
-     * TryToAutoAssignActor where the kind works), so they count in its population and take jobs. Kept as a spawn of the
-     * session, which Remove takes out of the settlement again.
+     * Spawns settlers in front of the player and gives them to the settlement (addSettler), with work where the kind
+     * works, so they count in its population and take jobs, as Cheat Terminal does. Kept as a spawn of the session, which
+     * Remove takes out of the settlement again.
      */
     ActionResult spawnSettlers(const SettlerKind& settler, const Params& params)
     {
         return onSettlement([&](RE::TESObjectREFR& workshop, const std::string& settlement) {
             const auto player = getLoadedPlayer();
-            const auto manager = RE::TESForm::GetFormByID<RE::TESQuest>(WORKSHOP_PARENT_QUEST);
             const auto record = f4cf::game::findForm(settler.plugin, settler.localId);
             const auto alt = settler.altLocalId ? f4cf::game::findForm(settler.plugin, settler.altLocalId) : nullptr;
-            if (!record || !manager) {
+            if (!record) {
                 return ActionResult::refused(common::formatText("workshop.settler.notLoaded", settlerName(settler), settler.plugin));
             }
             const int count = std::clamp(params.getInt("count"), 1, MAX_SETTLERS);
             static std::mt19937 random{ std::random_device{}() };
             std::vector<RE::ObjectRefHandle> placed;
             for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
-                const auto base = alt && (random() & 1) ? alt : record;
-                auto [position, facing] = spotInFront(*player, spot);
-                const auto handle = RE::ScriptUtil::PlaceAtMeFunctionBase(player, base->As<RE::TESBoundObject>(), 1, position, facing, 1.0f, false, false);
+                const auto base = (alt && (random() & 1) ? alt : record)->As<RE::TESBoundObject>();
+                const auto handle = base ? placeInFront(*base, *player, spot) : RE::ObjectRefHandle();
                 const auto reference = handle.get();
                 const auto actor = reference ? reference->As<RE::Actor>() : nullptr;
                 if (!actor) {
                     continue;
                 }
-                f4cf::game::callPapyrusMethod(manager, "AddActorToWorkshopPUBLIC", actor, &workshop, false);
-                if (settler.autoAssign) {
-                    f4cf::game::callPapyrusMethod(manager, "TryToAutoAssignActor", &workshop, actor);
-                }
+                f4cf::game::addSettler(workshop, *actor, settler.autoAssign);
                 placed.push_back(handle);
             }
             if (placed.empty()) {
@@ -184,11 +173,9 @@ namespace
     }
 
     /**
-     * Places a workbench in front of the player. In a settlement it is built there, as anything built there is: the
-     * vanilla workshop script's BuildObjectPUBLIC, and linked to the workshop by WorkshopItemKeyword, which the script
-     * leaves to a scripted workshop object, so the settlement counts it and it can be scrapped. Outside one, a plain
-     * reference the game deletes once its cell unloads, as Cheat Terminal places it; the trade caravan post only in a
-     * settlement. Kept as a spawn of the session with Remove.
+     * Places a workbench in front of the player. In a settlement it is built there (addBuiltObject), so the settlement
+     * counts it and it can be scrapped. Outside one, a plain reference the game deletes once its cell unloads, as Cheat
+     * Terminal places it; the trade caravan post only in a settlement. Kept as a spawn of the session with Remove.
      */
     ActionResult placeBench(const BenchKind& bench)
     {
@@ -196,7 +183,7 @@ namespace
         if (!player || !player->GetParentCell()) {
             return ActionResult::refused(common::text("world.noGame"));
         }
-        const auto workshop = cheats_tools::areas::world::settlementWorkshop();
+        const auto workshop = f4cf::game::getSettlementWorkshop();
         if (bench.settlementOnly && !workshop) {
             return ActionResult::refused(common::text("workshop.notInSettlement"));
         }
@@ -204,19 +191,15 @@ namespace
         if (!furniture) {
             return ActionResult::failed(common::formatText("workshop.bench.notPlaced", benchName(bench)));
         }
-        auto [position, facing] = spotInFront(*player, cheats_tools::actors::spawnSpots(1).front());
-        const auto handle = RE::ScriptUtil::PlaceAtMeFunctionBase(player, furniture, 1, position, facing, 1.0f, workshop != nullptr, false);
+        const auto handle = placeInFront(*furniture, *player, cheats_tools::actors::spawnSpots(1).front(), workshop != nullptr);
         const auto reference = handle.get();
         if (!reference) {
             return ActionResult::failed(common::formatText("workshop.bench.notPlaced", benchName(bench)));
         }
         std::string settlement;
         if (workshop) {
-            settlement = cheats_tools::areas::world::settlementName(*workshop);
-            reference->SetLinkedRef(workshop, RE::TESForm::GetFormByID<RE::BGSKeyword>(WORKSHOP_ITEM_KEYWORD));
-            if (const auto manager = RE::TESForm::GetFormByID<RE::TESQuest>(WORKSHOP_PARENT_QUEST)) {
-                f4cf::game::callPapyrusMethod(manager, "BuildObjectPUBLIC", reference.get(), workshop);
-            }
+            settlement = f4cf::game::getSettlementName(*workshop);
+            f4cf::game::addBuiltObject(*workshop, *reference);
         } else {
             reference->SetWantsDelete(true);
         }
@@ -231,16 +214,13 @@ namespace
     }
 
     /**
-     * Halves or doubles the settlement's build size, its base values, as Cheat Terminal does.
+     * Halves or doubles the settlement's build size, as Cheat Terminal does.
      */
     ActionResult scaleBuildSize(const float factor)
     {
         return onSettlement([&](RE::TESObjectREFR& workshop, const std::string& settlement) {
-            for (const auto formId : BUILD_SIZE_VALUES) {
-                if (const auto value = valueOf(formId)) {
-                    workshop.SetBaseActorValue(*value, workshop.GetBaseActorValue(*value) * factor);
-                }
-            }
+            const auto limit = f4cf::game::getBuildLimit(workshop);
+            f4cf::game::setBuildLimit(workshop, { .triangles = limit.triangles * factor, .draws = limit.draws * factor });
             logger::info("Workshop: {} build size times {}", settlement, factor);
             return ActionResult::done(common::formatText(factor > 1.0f ? "workshop.buildSize.doubled" : "workshop.buildSize.halved", settlement));
         });
@@ -268,46 +248,17 @@ namespace
     }
 
     /**
-     * Repairs a workshop actor (a turret, a settler) as its workshopObjectActorScript.HandleRepair does, through the engine
-     * calls behind it: a dead one resurrected as Papyrus Actor.Resurrect does (its inventory reset, its 3D attached where
-     * it has it), its wounded flag cleared, then the engine's repair task.
-     */
-    void repairActor(RE::Actor& actor, RE::TaskQueueInterface& tasks)
-    {
-        if (actor.IsDead(false)) {
-            actor.Resurrect(true, actor.Get3D() != nullptr);
-        }
-        if (const auto wounded = valueOf(WORKSHOP_ACTOR_WOUNDED)) {
-            actor.SetActorValue(*wounded, 0.0f);
-        }
-        tasks.QueueWorkshopItemRepair(&actor);
-    }
-
-    /**
-     * Repairs the settlement's damaged objects, as Cheat Terminal does: a workshop actor as its script's HandleRepair
-     * does, any other through the engine's repair task, as Papyrus ObjectReference.Repair queues it.
+     * Repairs the settlement's damaged objects, turrets and settlers, as Cheat Terminal does.
      */
     ActionResult repair(const Params&)
     {
         return onSettlement([](RE::TESObjectREFR& workshop, const std::string& settlement) {
-            const auto tasks = RE::TaskQueueInterface::GetSingleton();
-            if (!tasks) {
+            const auto repaired = f4cf::game::repairSettlement(workshop);
+            if (!repaired) {
                 return ActionResult::failed(common::text("workshop.repair.failed"));
             }
-            int repaired = 0;
-            for (const auto& [reference, damaged] : cheats_tools::areas::world::workshopResources(workshop)) {
-                if (!damaged) {
-                    continue;
-                }
-                if (const auto actor = reference->As<RE::Actor>()) {
-                    repairActor(*actor, *tasks);
-                } else {
-                    tasks->QueueWorkshopItemRepair(reference.get());
-                }
-                ++repaired;
-            }
-            logger::info("Workshop: {} damaged objects repaired at {}", repaired, settlement);
-            return ActionResult::done(common::pluralText("workshop.repair.done", repaired, repaired, settlement));
+            logger::info("Workshop: {} damaged objects repaired at {}", *repaired, settlement);
+            return ActionResult::done(common::pluralText("workshop.repair.done", *repaired, *repaired, settlement));
         });
     }
 
@@ -318,7 +269,7 @@ namespace
             int added = 0;
             for (const auto formId : COMPONENTS_LIST) {
                 if (const auto component = RE::TESForm::GetFormByID<RE::TESBoundObject>(formId)) {
-                    workshop.AddInventoryItem(component, nullptr, count, nullptr, nullptr, nullptr);
+                    f4cf::game::addToInventory(workshop, *component, static_cast<std::uint32_t>(count));
                     ++added;
                 }
             }
@@ -371,24 +322,15 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * Before a settler or a workbench the page placed is removed: a settler taken out of its settlement by the vanilla
-     * workshop script's locked call (RemoveActorFromWorkshopPUBLIC), a workbench linked to a workshop taken out of it
-     * (RemoveObjectPUBLIC), so the settlement's population and resources count them no more.
+     * Before a settler or a workbench the page placed is removed: taken out of its settlement, so the settlement's
+     * population and resources count them no more. A workbench placed outside one is in none.
      */
     void removeFromSettlement(const bool settler, RE::TESObjectREFR& reference)
     {
-        const auto manager = RE::TESForm::GetFormByID<RE::TESQuest>(WORKSHOP_PARENT_QUEST);
-        if (!manager) {
-            return;
-        }
-        if (settler) {
-            if (const auto actor = reference.As<RE::Actor>()) {
-                f4cf::game::callPapyrusMethod(manager, "RemoveActorFromWorkshopPUBLIC", actor);
-            }
-            return;
-        }
-        if (const auto workshop = reference.GetLinkedRef(RE::TESForm::GetFormByID<RE::BGSKeyword>(WORKSHOP_ITEM_KEYWORD))) {
-            f4cf::game::callPapyrusMethod(manager, "RemoveObjectPUBLIC", &reference, workshop);
+        if (!settler) {
+            f4cf::game::removeBuiltObject(reference);
+        } else if (const auto actor = reference.As<RE::Actor>()) {
+            f4cf::game::removeSettler(*actor);
         }
     }
 

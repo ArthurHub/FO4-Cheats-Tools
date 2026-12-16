@@ -1,4 +1,3 @@
-#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <string>
@@ -137,14 +136,4 @@ TEST_CASE("A marker is found by plugin and local form ID, and keeps the flags se
     list.setFlags(0, true, true);
     CHECK(list.markers()[0].record.shown);
     CHECK(list.markers()[0].record.fastTravel);
-}
-
-TEST_CASE("A heading turns between radians and degrees from 0 to under 360", "[MarkerList]")
-{
-    CHECK(headingDegrees(0.0f) == Catch::Approx(0.0f));
-    CHECK(headingDegrees(3.14159265f) == Catch::Approx(180.0f));
-    CHECK(headingDegrees(-1.57079633f) == Catch::Approx(270.0f));
-    CHECK(headingRadians(90.0f) == Catch::Approx(1.57079633f));
-    CHECK(headingRadians(-90.0f) == Catch::Approx(4.71238898f));
-    CHECK(headingRadians(450.0f) == Catch::Approx(1.57079633f));
 }

@@ -14,8 +14,9 @@
 #include "areas/GameForms.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
-#include "core/game/GameText.h"
+#include "core/game/Headings.h"
 #include "core/game/LoadOrder.h"
+#include "core/game/MapMarkers.h"
 #include "core/game/Places.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/PlayerTravel.h"
@@ -24,23 +25,20 @@
 #include "tool/QueryArgs.h"
 
 using cheats_tools::areas::formOf;
-using cheats_tools::navigation::headingDegrees;
-using cheats_tools::navigation::headingRadians;
 using cheats_tools::navigation::MarkerList;
 using cheats_tools::navigation::MarkerRecord;
 using cheats_tools::navigation::TEST_CELLS;
 using cheats_tools::navigation::WorldspaceRecord;
 using json = nlohmann::json;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::headingDegrees;
+using f4cf::game::headingRadians;
+using f4cf::game::MapMarkerReveal;
 
 namespace
 {
     using namespace cheats_tools::actions;
     using Flag = RE::MapMarkerData::Flag;
-
-    // the change flag that has the save keep a marker's flags, as the console's tmm and AddToMap set it after they
-    // change them (Fallout4VR.exe 0x500BF3, 0x4E3333): the reference's game-only extra data, where its marker is
-    constexpr std::uint32_t CHANGE_MAP_MARKER_FLAGS = RE::CHANGE_TYPE::kRefrExtraGameOnly;
 
     // devbench's markers: how many it lists by default, and at most
     // the most markers one markers call lists
@@ -51,60 +49,49 @@ namespace
     std::filesystem::path g_bookmarksFile;
 
     /**
-     * Reads every map marker of the load order: each worldspace's persistent references that have map marker data, as
-     * the game's own list of a worldspace's markers walks them (TESObjectCELL::AddMapMarkersToList), its references
-     * locked meanwhile. A marker is kept under the worldspace whose persistent cell holds it.
+     * The list of every map marker of the load order (getMapMarkers), those of a plugin, each under its worldspace.
      */
     MarkerList scanMarkers()
     {
         F4CF_PERF_FUNCTION();
-        const auto dataHandler = RE::TESDataHandler::GetSingleton();
-        if (!dataHandler) {
+        if (!RE::TESDataHandler::GetSingleton()) {
             logger::warn("Markers: no data handler, no markers read");
             return {};
         }
         const auto ranks = f4cf::game::getPluginRanks();
         std::vector<WorldspaceRecord> worldspaces;
+        std::unordered_map<std::uint32_t, bool> listed; // a worldspace by its form ID: whether it is a plugin's, and in the list
         std::vector<MarkerRecord> markers;
-        for (const auto world : dataHandler->GetFormArray<RE::TESWorldSpace>()) {
-            const auto worldPlugin = world ? f4cf::game::getPluginForm(*world) : std::nullopt;
-            if (!worldPlugin) {
+        for (auto& marker : f4cf::game::getMapMarkers()) {
+            const auto& world = *marker.worldspace;
+            const auto [place, isNew] = listed.try_emplace(world.formID, false);
+            if (const auto worldPlugin = isNew ? f4cf::game::getPluginForm(world) : std::nullopt) {
+                const auto rank = ranks.find(worldPlugin->plugin);
+                worldspaces.push_back({ .formId = world.formID,
+                    .plugin = worldPlugin->plugin,
+                    .localId = worldPlugin->localId,
+                    .pluginRank = rank == ranks.end() ? ranks.size() : rank->second,
+                    .name = f4cf::game::getFormName(world) });
+                place->second = true;
+            }
+            auto& ref = *marker.reference;
+            const auto refPlugin = place->second ? f4cf::game::getPluginForm(ref) : std::nullopt;
+            if (!refPlugin) {
                 continue;
             }
-            const auto rank = ranks.find(worldPlugin->plugin);
-            worldspaces.push_back({ .formId = world->formID,
-                .plugin = worldPlugin->plugin,
-                .localId = worldPlugin->localId,
-                .pluginRank = rank == ranks.end() ? ranks.size() : rank->second,
-                .name = f4cf::game::getFormName(*world) });
-
-            const auto cell = world->persistentCell;
-            if (!cell) {
-                continue;
-            }
-            cell->CellRefLockEnter();
-            for (const auto& ref : cell->references) {
-                const auto data = ref ? ref->GetMapMarkerData() : nullptr;
-                const auto refPlugin = data ? f4cf::game::getPluginForm(*ref) : std::nullopt;
-                if (!refPlugin) {
-                    continue;
-                }
-                const auto name = data->fullName.c_str();
-                markers.push_back({ .formId = ref->formID,
-                    .plugin = refPlugin->plugin,
-                    .localId = refPlugin->localId,
-                    .name = name ? f4cf::game::gameTextToUtf8(name) : std::string(),
-                    .worldspace = world->formID,
-                    .shown = data->flags.all(Flag::kVisible),
-                    .fastTravel = data->flags.all(Flag::kCanTravelTo),
-                    .hidden = data->flags.all(Flag::kHidden),
-                    .disabled = ref->IsDisabled(),
-                    .x = ref->data.location.x,
-                    .y = ref->data.location.y,
-                    .z = ref->data.location.z,
-                    .heading = headingDegrees(ref->data.angle.z) });
-            }
-            cell->CellRefLockLeave();
+            markers.push_back({ .formId = ref.formID,
+                .plugin = refPlugin->plugin,
+                .localId = refPlugin->localId,
+                .name = std::move(marker.name),
+                .worldspace = world.formID,
+                .shown = marker.shown,
+                .fastTravel = marker.fastTravel,
+                .hidden = marker.hidden,
+                .disabled = ref.IsDisabled(),
+                .x = ref.data.location.x,
+                .y = ref.data.location.y,
+                .z = ref.data.location.z,
+                .heading = headingDegrees(ref.data.angle.z) });
         }
         MarkerList list(worldspaces, std::move(markers));
         logger::info("Markers: {} markers in {} worldspaces, {} with no name left out", list.markers().size(), list.worldspaces().size(), list.unnamed());
@@ -205,46 +192,20 @@ namespace
     }
 
     /**
-     * What a marker's flag change did: changed, already as asked, hidden from the map by the game, or no reference.
+     * Shows a marker of the list on the map, and with `fastTravel` makes it a fast travel target too (revealMapMarker). The
+     * list keeps the flags set. A marker whose reference is gone is no marker.
      */
-    enum class FlagChange : std::uint8_t
-    {
-        Changed,
-        Unchanged,
-        Hidden,
-        Missing,
-    };
-
-    /**
-     * Shows a marker of the list on the map, and with `fastTravel` makes it a fast travel target too, as the console's
-     * tmm does for every marker: the flags set, the change kept for the save (CHANGE_MAP_MARKER_FLAGS) and the map told
-     * (TravelMarkerStateChange::NotifyOfChange). No discovery's message or experience. A marker the game hides from
-     * the map is left, as tmm leaves it. The list keeps the flags set.
-     */
-    FlagChange setMarkerFlags(MarkerList& list, const std::size_t place, const bool fastTravel)
+    MapMarkerReveal revealMarker(MarkerList& list, const std::size_t place, const bool fastTravel)
     {
         const auto reference = RE::TESForm::GetFormByID<RE::TESObjectREFR>(list.markers()[place].record.formId);
-        const auto data = reference ? reference->GetMapMarkerData() : nullptr;
-        if (!data) {
-            return FlagChange::Missing;
+        if (!reference) {
+            return MapMarkerReveal::NotMarker;
         }
-        if (data->flags.all(Flag::kHidden)) {
-            return FlagChange::Hidden;
+        const auto done = f4cf::game::revealMapMarker(*reference, fastTravel);
+        if (done == MapMarkerReveal::Revealed) {
+            list.setFlags(place, true, reference->GetMapMarkerData()->flags.all(Flag::kCanTravelTo));
         }
-        const bool wasShown = data->flags.all(Flag::kVisible);
-        const bool wasTravel = data->flags.all(Flag::kCanTravelTo);
-        if (wasShown && (wasTravel || !fastTravel)) {
-            return FlagChange::Unchanged;
-        }
-        data->flags.set(Flag::kVisible);
-        if (fastTravel) {
-            data->flags.set(Flag::kCanTravelTo);
-        }
-        reference->AddChange(CHANGE_MAP_MARKER_FLAGS);
-        auto handle = reference->GetHandle();
-        RE::TravelMarkerStateChange::NotifyOfChange(handle, data, 0, true);
-        list.setFlags(place, true, data->flags.all(Flag::kCanTravelTo));
-        return FlagChange::Changed;
+        return done;
     }
 
     /**
@@ -265,12 +226,12 @@ namespace
         }
         const auto place = static_cast<std::size_t>(marker - list->markers().data());
         const auto name = marker->record.name;
-        switch (setMarkerFlags(*list, place, fastTravel)) {
-        case FlagChange::Missing:
+        switch (revealMarker(*list, place, fastTravel)) {
+        case MapMarkerReveal::NotMarker:
             return ActionResult::refused(notFound);
-        case FlagChange::Hidden:
+        case MapMarkerReveal::Hidden:
             return ActionResult::refused(common::formatText("navigation.marker.hidden", name));
-        case FlagChange::Unchanged:
+        case MapMarkerReveal::AlreadyRevealed:
             return ActionResult::done(common::formatText(fastTravel ? "navigation.visitMarker.already" : "navigation.discoverMarker.already", name));
         default:
             logger::info("Navigation: marker {} {}", name, fastTravel ? "visited" : "discovered");
@@ -280,7 +241,7 @@ namespace
 
     /**
      * Shows each marker listed (a worldspace's or all, the filter and the query) on the map, and with `fastTravel` makes
-     * it a fast travel target too, each as setMarkerFlags does.
+     * it a fast travel target too, each as revealMarker does.
      */
     ActionResult setMarkersFlags(const Params& params, const bool fastTravel)
     {
@@ -306,9 +267,9 @@ namespace
         std::size_t listed = 0;
         for (const auto place : list->find(*worldspace, cheats_tools::search::SearchQuery(params.getString("query")), *filter)) {
             ++listed;
-            const auto change = setMarkerFlags(*list, place, fastTravel);
-            changed += change == FlagChange::Changed ? 1 : 0;
-            hidden += change == FlagChange::Hidden ? 1 : 0;
+            const auto done = revealMarker(*list, place, fastTravel);
+            changed += done == MapMarkerReveal::Revealed ? 1 : 0;
+            hidden += done == MapMarkerReveal::Hidden ? 1 : 0;
         }
         logger::info("Navigation: {} of {} markers {} ({} hidden skipped)", changed, listed, fastTravel ? "enabled" : "shown", hidden);
         auto result = ActionResult::done(common::pluralText(fastTravel ? "navigation.enableMarkers.done" : "navigation.showMarkers.done", listed, changed, listed));

@@ -12,6 +12,7 @@
 #include "WorkshopsView.h"
 #include "WorldActions.h"
 #include "areas/actors/ActorActions.h"
+#include "core/game/Settlements.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
@@ -55,8 +56,8 @@ namespace cheats_tools::areas::world
             removeFromSettlement(kind == cheats_tools::actors::SpawnKind::Settler, reference);
         });
         _workshopsView = std::make_shared<WorkshopsView>([]() -> std::optional<std::string> {
-            const auto workshop = settlementWorkshop();
-            return workshop ? std::optional(settlementName(*workshop)) : std::nullopt;
+            const auto workshop = f4cf::game::getSettlementWorkshop();
+            return workshop ? std::optional(f4cf::game::getSettlementName(*workshop)) : std::nullopt;
         });
         registerQuestActions(context.registry);
         _weatherView = std::make_shared<WeatherView>(WeatherHost{ .list =

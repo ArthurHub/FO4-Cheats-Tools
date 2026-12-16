@@ -132,6 +132,4 @@ namespace cheats_tools::navigation
 
     std::optional<MarkerFilter> markerFilterById(std::string_view id);
     bool keeps(MarkerFilter filter, const MarkerRecord& record);
-    float headingDegrees(float radians);
-    float headingRadians(float degrees);
 }
