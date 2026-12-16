@@ -12,6 +12,7 @@
 #include "ItemKits.h"
 #include "ModActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Inventory.h"
 #include "core/game/PlayerNodes.h"
 
 using namespace cheats_tools::actions;
@@ -263,29 +264,25 @@ namespace
     }
 
     /**
-     * Each ammo of the weapons the player carries, with the largest magazine of a weapon that takes it, read under the
-     * inventory's lock: each stack's instance data, as the game built the weapon, else the base weapon's.
+     * Each ammo of the weapons the player carries, with the largest magazine of a weapon that takes it: each stack's
+     * instance data, as the game built the weapon, else the base weapon's.
      */
-    std::map<RE::TESAmmo*, int> carriedAmmo(const RE::PlayerCharacter& player, int& weapons)
+    std::map<RE::TESAmmo*, int> carriedAmmo(RE::PlayerCharacter& player, int& weapons)
     {
         std::map<RE::TESAmmo*, int> ammo;
-        if (!player.inventoryList) {
-            return ammo;
-        }
-        const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-        for (const auto& item : player.inventoryList->data) {
-            const auto weapon = item.object ? item.object->As<RE::TESObjectWEAP>() : nullptr;
+        for (const auto& stack : f4cf::game::getInventoryStacks(player)) {
+            const auto weapon = stack.object->As<RE::TESObjectWEAP>();
             if (!weapon) {
                 continue;
             }
-            ++weapons;
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
-                const auto extra = stack->extra ? stack->extra->GetByType<RE::ExtraInstanceData>() : nullptr;
-                const auto [kind, magazine] = weaponAmmo(*weapon, extra && extra->data ? extra->data.get() : nullptr);
-                if (kind) {
-                    auto& largest = ammo[kind];
-                    largest = (std::max)(largest, magazine);
-                }
+            // a weapon once, whatever its stacks
+            if (stack.index == 0) {
+                ++weapons;
+            }
+            const auto [kind, magazine] = weaponAmmo(*weapon, stack.getInstanceData().get());
+            if (kind) {
+                auto& largest = ammo[kind];
+                largest = (std::max)(largest, magazine);
             }
         }
         return ammo;

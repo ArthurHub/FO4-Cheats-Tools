@@ -2,6 +2,7 @@
 
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
+#include "core/game/Inventory.h"
 #include "core/game/PlayerNodes.h"
 #include "items/PowerArmorSets.h"
 
@@ -92,62 +93,42 @@ namespace
     }
 
     /**
-     * Each equipped stack of a power armor piece in the player's inventory, with its slot and item, under the inventory's lock:
-     * while the player is in power armor, the frame's pieces are the player's, worn. A write lock where `write`, as
-     * a stack's extra data is changed under it.
-     */
-    template <class OnPiece>
-    void forEachWornPiece(RE::PlayerCharacter& player, const bool write, OnPiece&& onPiece)
-    {
-        if (!player.inventoryList) {
-            return;
-        }
-        const auto walk = [&] {
-            for (auto& item : player.inventoryList->data) {
-                const auto slot = item.object ? slotOfItem(*item.object) : std::nullopt;
-                for (auto stack = item.stackData.get(); slot && stack; stack = stack->nextStack.get()) {
-                    if (stack->IsEquipped()) {
-                        onPiece(*slot, *item.object, *stack);
-                    }
-                }
-            }
-        };
-        if (write) {
-            const RE::BSAutoWriteLock lock{ player.inventoryList->rwLock };
-            walk();
-        } else {
-            const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-            walk();
-        }
-    }
-
-    /**
-     * The slots the player wears a power armor piece in.
+     * The slots the player wears a power armor piece in: while the player is in power armor, the frame's pieces are the
+     * player's, worn.
      */
     std::array<bool, cheats_tools::items::POWER_ARMOR_SLOTS> wornSlots(RE::PlayerCharacter& player)
     {
         std::array<bool, cheats_tools::items::POWER_ARMOR_SLOTS> worn{};
-        forEachWornPiece(player, false, [&](const cheats_tools::items::PowerArmorSlot slot, RE::TESBoundObject&, RE::BGSInventoryItem::Stack&) {
-            worn[static_cast<std::size_t>(slot)] = true;
-        });
+        for (const auto& stack : f4cf::game::getInventoryStacks(player)) {
+            if (const auto slot = stack.isEquipped() ? slotOfItem(*stack.object) : std::nullopt) {
+                worn[static_cast<std::size_t>(*slot)] = true;
+            }
+        }
         return worn;
     }
 
     /**
-     * The worn pieces' own health set back to full, their stacks' ExtraHealth (a fraction, none where full): the game
-     * lowers it as the piece is hit and keeps it when the player steps out, whatever the condition value says. The
-     * pieces that had lost health, by slot, null for the others.
+     * The worn pieces' own health set back to full, their stacks' ExtraHealth (a fraction, none where full), under the
+     * inventory's write lock: the game lowers it as the piece is hit and keeps it when the player steps out, whatever the
+     * condition value says. The pieces that had lost health, by slot, null for the others.
      */
     std::array<RE::TESBoundObject*, cheats_tools::items::POWER_ARMOR_SLOTS> repairWornItems(RE::PlayerCharacter& player)
     {
         std::array<RE::TESBoundObject*, cheats_tools::items::POWER_ARMOR_SLOTS> repaired{};
-        forEachWornPiece(player, true, [&](const cheats_tools::items::PowerArmorSlot slot, RE::TESBoundObject& object, RE::BGSInventoryItem::Stack& stack) {
-            const auto health = stack.extra ? stack.extra->GetByType<RE::ExtraHealth>() : nullptr;
-            if (health && health->health < 1.0f) {
-                health->health = 1.0f;
-                repaired[static_cast<std::size_t>(slot)] = &object;
+        if (!player.inventoryList) {
+            return repaired;
+        }
+        const RE::BSAutoWriteLock lock{ player.inventoryList->rwLock };
+        for (auto& item : player.inventoryList->data) {
+            const auto slot = item.object ? slotOfItem(*item.object) : std::nullopt;
+            for (auto stack = item.stackData.get(); slot && stack; stack = stack->nextStack.get()) {
+                const auto health = stack->IsEquipped() && stack->extra ? stack->extra->GetByType<RE::ExtraHealth>() : nullptr;
+                if (health && health->health < 1.0f) {
+                    health->health = 1.0f;
+                    repaired[static_cast<std::size_t>(*slot)] = item.object;
+                }
             }
-        });
+        }
         return repaired;
     }
 

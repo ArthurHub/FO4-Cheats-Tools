@@ -5,7 +5,11 @@
 
 #include "Config.h"
 #include "core/game/Forms.h"
+#include "core/game/Inventory.h"
 #include "items/ItemIndex.h"
+
+using f4cf::game::getInventoryStacks;
+using f4cf::game::InventoryStack;
 
 namespace
 {
@@ -16,54 +20,22 @@ namespace
     // after the weapon's last switch settled
     constexpr std::chrono::milliseconds DRAW_RETRY{ 250 };
 
-    using StackCounts = std::vector<std::pair<const RE::BGSInventoryItem::Stack*, std::uint32_t>>;
-
-    /**
-     * Each stack of an item in the player's inventory with its count, read under the inventory's lock, as RobCo PALM
-     * reads it on VR (TESObjectREFR::inventoryList at 0xF8).
-     */
-    StackCounts stackCounts(const RE::PlayerCharacter& player, const RE::TESBoundObject& object)
-    {
-        StackCounts counts;
-        if (!player.inventoryList) {
-            return counts;
-        }
-        const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-        for (const auto& item : player.inventoryList->data) {
-            if (item.object != &object) {
-                continue;
-            }
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
-                counts.emplace_back(stack, stack->GetCount());
-            }
-        }
-        return counts;
-    }
-
     /**
      * The ammo and magazine of a weapon as the game built it, with the mods of its default template that may change
      * either (Combined Arms' rifles get their caliber from a receiver): the instance data of the stack an add made or
-     * grew, by the counts from before it. The base weapon's where no stack has instance data.
+     * grew, by the stacks from before it. The base weapon's where no stack has instance data.
      */
-    std::pair<RE::TESAmmo*, int> addedWeaponAmmo(const RE::PlayerCharacter& player, const RE::TESObjectWEAP& weapon, const StackCounts& before)
+    std::pair<RE::TESAmmo*, int> addedWeaponAmmo(RE::PlayerCharacter& player, const RE::TESObjectWEAP& weapon, const std::vector<InventoryStack>& before)
     {
-        if (!player.inventoryList) {
-            return cheats_tools::areas::items::weaponAmmo(weapon, nullptr);
-        }
-        const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-        for (const auto& item : player.inventoryList->data) {
-            if (item.object != &weapon) {
+        for (const auto& stack : getInventoryStacks(player, weapon)) {
+            const auto old = std::ranges::find_if(before, [&](const InventoryStack& was) {
+                return was.isSameStack(stack);
+            });
+            if (old != before.end() && old->count >= stack.count) {
                 continue;
             }
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get()) {
-                const auto old = std::ranges::find(before, stack, &StackCounts::value_type::first);
-                if (old != before.end() && old->second >= stack->GetCount()) {
-                    continue;
-                }
-                const auto extra = stack->extra ? stack->extra->GetByType<RE::ExtraInstanceData>() : nullptr;
-                if (extra && extra->data) {
-                    return cheats_tools::areas::items::weaponAmmo(weapon, extra->data.get());
-                }
+            if (const auto data = stack.getInstanceData()) {
+                return cheats_tools::areas::items::weaponAmmo(weapon, data.get());
             }
         }
         return cheats_tools::areas::items::weaponAmmo(weapon, nullptr);
@@ -123,7 +95,7 @@ namespace cheats_tools::areas::items
     Added addItem(RE::PlayerCharacter& player, RE::TESBoundObject& object, const std::uint32_t count)
     {
         const auto weapon = object.As<RE::TESObjectWEAP>();
-        const auto before = weapon ? stackCounts(player, object) : StackCounts();
+        const auto before = weapon ? getInventoryStacks(player, object) : std::vector<InventoryStack>();
         Added added{ .have = addToPlayer(player, object, count) };
         const int magazines = g_config.magazinesWithWeapon;
         if (weapon && magazines > 0) {
@@ -143,19 +115,9 @@ namespace cheats_tools::areas::items
      */
     std::optional<std::uint32_t> equippedStack(RE::PlayerCharacter& player, const RE::TESBoundObject& object)
     {
-        if (!player.inventoryList) {
-            return std::nullopt;
-        }
-        const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-        for (auto& item : player.inventoryList->data) {
-            if (item.object != &object) {
-                continue;
-            }
-            std::uint32_t index = 0;
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
-                if (stack->IsEquipped()) {
-                    return index;
-                }
+        for (const auto& stack : getInventoryStacks(player, object)) {
+            if (stack.isEquipped()) {
+                return stack.index;
             }
         }
         return std::nullopt;

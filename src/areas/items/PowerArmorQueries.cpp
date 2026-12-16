@@ -6,6 +6,7 @@
 
 #include "PowerArmorActions.h"
 #include "core/game/Forms.h"
+#include "core/game/Inventory.h"
 
 using json = nlohmann::json;
 
@@ -27,31 +28,21 @@ namespace
 namespace
 {
     /**
-     * Every stack of a reference's inventory, read under its lock: the item, the stack's count, its flags (the low three
-     * bits the equip slot), and its health extra data, a fusion core's charge, null where it has none.
+     * Every stack of a reference's inventory: the item, the stack's count, its flags (the low three bits the equip slot),
+     * and its health extra data, a fusion core's charge, null where it has none.
      */
     json inventoryOf(RE::TESObjectREFR& ref)
     {
         auto stacks = json::array();
-        if (!ref.inventoryList) {
-            return stacks;
-        }
-        const RE::BSAutoReadLock lock{ ref.inventoryList->rwLock };
-        for (auto& item : ref.inventoryList->data) {
-            if (!item.object) {
-                continue;
-            }
-            std::uint32_t index = 0;
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
-                auto read = recordOf(*item.object);
-                read["stack"] = index;
-                read["count"] = stack->GetCount();
-                read["flags"] = stack->flags.underlying();
-                read["equipped"] = stack->IsEquipped();
-                const auto health = stack->extra ? stack->extra->GetByType<RE::ExtraHealth>() : nullptr;
-                read["health"] = health ? json(health->health) : json(nullptr);
-                stacks.push_back(std::move(read));
-            }
+        for (const auto& stack : f4cf::game::getInventoryStacks(ref)) {
+            auto read = recordOf(*stack.object);
+            read["stack"] = stack.index;
+            read["count"] = stack.count;
+            read["flags"] = stack.flags.underlying();
+            read["equipped"] = stack.isEquipped();
+            const auto health = stack.getHealth();
+            read["health"] = health ? json(*health) : json(nullptr);
+            stacks.push_back(std::move(read));
         }
         return stacks;
     }

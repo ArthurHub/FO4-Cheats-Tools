@@ -15,6 +15,7 @@
 #include "areas/actors/ActorActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
+#include "core/game/Inventory.h"
 #include "core/game/LoadOrder.h"
 #include "core/perf/Perf.h"
 
@@ -106,22 +107,10 @@ namespace
      */
     void emptyInventory(RE::TESObjectREFR& reference)
     {
-        std::vector<std::pair<RE::TESBoundObject*, std::pair<std::uint32_t, std::uint32_t>>> stacks;
-        if (!reference.inventoryList) {
-            return;
-        }
-        {
-            const RE::BSAutoReadLock lock{ reference.inventoryList->rwLock };
-            for (auto& item : reference.inventoryList->data) {
-                std::uint32_t index = 0;
-                for (auto stack = item.stackData.get(); item.object && stack; stack = stack->nextStack.get(), ++index) {
-                    stacks.push_back({ item.object, { index, stack->GetCount() } });
-                }
-            }
-        }
+        const auto stacks = f4cf::game::getInventoryStacks(reference);
         for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
-            RE::TESObjectREFR::RemoveItemData data(it->first, static_cast<std::int32_t>(it->second.second));
-            data.stackData.push_back(it->second.first);
+            RE::TESObjectREFR::RemoveItemData data(it->object, static_cast<std::int32_t>(it->count));
+            data.stackData.push_back(it->index);
             data.reason = RE::ITEM_REMOVE_REASON::kNone;
             reference.RemoveItem(data);
         }

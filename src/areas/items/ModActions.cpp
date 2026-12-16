@@ -14,12 +14,14 @@
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/Inventory.h"
 #include "core/game/PlayerNodes.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
 using cheats_tools::areas::items::ModStack;
 using f4cf::common::Await;
+using f4cf::game::isLiveMod;
 
 namespace
 {
@@ -39,71 +41,62 @@ namespace
     }
 
     /**
-     * Every weapon and armor stack of the player's inventory, read under the inventory's lock as Remove every item reads
-     * it: the held weapon first, then the worn pieces, then the others in the inventory's order. A stack's name is the
-     * instance's as the game shows it (BGSInventoryItem::GetDisplayFullName, the VR address library's 277641), its mods
-     * its instance's (BGSObjectInstanceExtra's index data, a disabled one not attached), its keywords its instance's
-     * where it has its own, as the game's BGSKeywordForm::GetInstanceKeywordData takes them (its instance from
-     * BGSInventoryItem::GetInstanceData, 491493), else its record's, its legendary effect the extra data's
-     * (ExtraDataList::GetLegendaryMod, 178075), and its dead mods those the game does not find as a mod by form ID.
+     * What the stacks of a weapon or an armor have in common, which its record tells.
+     */
+    ModStack recordStack(RE::TESBoundObject& object)
+    {
+        const bool armor = object.Is(RE::ENUM_FORM_ID::kARMO);
+        const auto plugin = f4cf::game::getPluginForm(object);
+        const auto keywords = object.As<RE::BGSKeywordForm>();
+        return { .formId = object.formID,
+            .plugin = plugin ? plugin->plugin : std::string(),
+            .localId = plugin ? plugin->localId : 0,
+            .baseName = f4cf::game::getFormName(object),
+            .bipedSlots = armor ? cheats_tools::areas::items::bipedSlots(object) : std::vector<int>(),
+            .powerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD),
+            .target = { .kind = armor ? ItemType::Armor : ItemType::Weapon,
+                .slots = cheats_tools::areas::items::recordSlots(object),
+                .keywords = cheats_tools::areas::items::recordKeywords(object) } };
+    }
+
+    /**
+     * Every weapon and armor stack of the player's inventory: the held weapon first, then the worn pieces, then the others
+     * in the inventory's order. A stack's mods are its instance's, a disabled one not attached, and its keywords its
+     * instance's where it has its own, as the game's BGSKeywordForm::GetInstanceKeywordData takes them, else its record's.
      */
     std::vector<ModStack> readStacks(RE::PlayerCharacter& player)
     {
         std::vector<ModStack> stacks;
-        if (!player.inventoryList) {
-            return stacks;
-        }
-        const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-        for (auto& item : player.inventoryList->data) {
-            if (!item.object) {
+        ModStack record;
+        for (const auto& stack : f4cf::game::getInventoryStacks(player)) {
+            if (!stack.object->Is(RE::ENUM_FORM_ID::kWEAP) && !stack.object->Is(RE::ENUM_FORM_ID::kARMO)) {
                 continue;
             }
-            const auto type = item.object->GetFormType();
-            if (type != RE::ENUM_FORM_ID::kWEAP && type != RE::ENUM_FORM_ID::kARMO) {
-                continue;
+            if (stack.index == 0) {
+                record = recordStack(*stack.object);
             }
-            const auto plugin = f4cf::game::getPluginForm(*item.object);
-            const auto keywords = item.object->As<RE::BGSKeywordForm>();
-            const ModStack base{ .formId = item.object->formID,
-                .plugin = plugin ? plugin->plugin : std::string(),
-                .localId = plugin ? plugin->localId : 0,
-                .baseName = f4cf::game::getFormName(*item.object),
-                .bipedSlots = type == RE::ENUM_FORM_ID::kARMO ? cheats_tools::areas::items::bipedSlots(*item.object) : std::vector<int>(),
-                .powerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD),
-                .target = { .kind = type == RE::ENUM_FORM_ID::kWEAP ? ItemType::Weapon : ItemType::Armor,
-                    .slots = cheats_tools::areas::items::recordSlots(*item.object),
-                    .keywords = cheats_tools::areas::items::recordKeywords(*item.object) } };
-            std::uint32_t index = 0;
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
-                auto read = base;
-                read.stack = index;
-                read.count = stack->GetCount();
-                read.equipped = stack->IsEquipped();
-                if (const auto instanceData = item.GetInstanceData(index)) {
-                    if (const auto own = instanceData->GetKeywordData()) {
-                        read.target.keywords = cheats_tools::areas::items::keywordsOf(*own);
-                    }
-                }
-                const auto shown = item.GetDisplayFullName(index);
-                read.name = f4cf::game::gameTextToUtf8(shown && shown[0] != '\0' ? std::string_view(shown) : RE::TESFullName::GetFullName(*item.object, false));
-                if (const auto extra = stack->extra.get()) {
-                    if (const auto instance = extra->GetByType<RE::BGSObjectInstanceExtra>(); instance && instance->values) {
-                        for (const auto& data : instance->GetIndexData()) {
-                            read.instance.push_back({ .formId = data.objectID, .index = data.index, .rank = data.rank, .disabled = data.disabled != 0 });
-                            if (!RE::TESForm::GetFormByID<RE::BGSMod::Attachment::Mod>(data.objectID)) {
-                                ++read.deadMods;
-                            }
-                            if (data.disabled == 0 && data.objectID != 0) {
-                                read.target.attached.push_back(data.objectID);
-                            }
-                        }
-                    }
-                    if (const auto legendary = extra->GetLegendaryMod()) {
-                        read.legendary = legendary->formID;
-                    }
-                }
-                stacks.push_back(std::move(read));
+            auto read = record;
+            read.stack = stack.index;
+            read.count = stack.count;
+            read.equipped = stack.isEquipped();
+            read.name = stack.getName();
+            const auto instanceData = stack.getInstanceData();
+            if (const auto own = instanceData ? instanceData->GetKeywordData() : nullptr) {
+                read.target.keywords = cheats_tools::areas::items::keywordsOf(*own);
             }
+            for (const auto& mod : stack.getMods()) {
+                read.instance.push_back({ .formId = mod.objectID, .index = mod.index, .rank = mod.rank, .disabled = mod.disabled != 0 });
+                if (!isLiveMod(mod)) {
+                    ++read.deadMods;
+                }
+                if (mod.disabled == 0 && mod.objectID != 0) {
+                    read.target.attached.push_back(mod.objectID);
+                }
+            }
+            if (const auto legendary = stack.getLegendaryMod()) {
+                read.legendary = legendary->formID;
+            }
+            stacks.push_back(std::move(read));
         }
         std::ranges::stable_sort(stacks, {}, [](const ModStack& stack) {
             return stack.held() ? 0 : stack.worn() ? 1 : 2;
@@ -197,15 +190,6 @@ namespace
         return static_cast<std::size_t>(std::ranges::count_if(stacks, [&](const ModStack& stack) {
             return stack.formId == formId && contains(stack.target.attached, mod);
         }));
-    }
-
-    /**
-     * Whether a mod of an instance's list is one the game finds as a mod, as its own BGSObjectInstanceExtra functions
-     * take it; a dead one (a form ID of 0, as a plugin no longer loaded leaves one) applies nothing.
-     */
-    bool isLiveMod(const RE::BGSMod::ObjectIndexData& data)
-    {
-        return RE::TESForm::GetFormByID<RE::BGSMod::Attachment::Mod>(data.objectID) != nullptr;
     }
 
     /**
@@ -518,10 +502,10 @@ namespace
 
     /**
      * Equips a weapon or an armor the player carries, in place of what is held or worn in its slots, through
-     * ActorEquipManager::EquipObject with RobCo PALM's arguments on VR (the VR address library's 988029, the stack's
-     * instance from BGSInventoryItem::GetInstanceData, 491493). With -1, the first stack of the item not equipped.
-     * Refused with no item, for a stack equipped already and for a power armor piece, which goes on a frame. Pending
-     * until a stack of the item named as the one picked is equipped.
+     * ActorEquipManager::EquipObject with RobCo PALM's arguments on VR (the VR address library's 988029) and the
+     * stack's instance data. With -1, the first stack of the item not equipped. Refused with no item, for a stack
+     * equipped already and for a power armor piece, which goes on a frame. Pending until a stack of the item named as the
+     * one picked is equipped.
      */
     ActionResult equip(const Params& params)
     {
@@ -555,21 +539,18 @@ namespace
             return ActionResult::refused(common::formatText(target->held() ? "items.equip.held" : "items.equip.worn", target->name));
         }
 
-        std::optional<RE::BGSObjectInstance> instance;
-        if (player->inventoryList) {
-            const RE::BSAutoReadLock lock{ player->inventoryList->rwLock };
-            for (auto& item : player->inventoryList->data) {
-                if (item.object && item.object->formID == target->formId) {
-                    instance.emplace(item.object, item.GetInstanceData(target->stack));
-                    break;
-                }
-            }
-        }
+        const auto object = RE::TESForm::GetFormByID<RE::TESBoundObject>(target->formId);
         const auto manager = RE::ActorEquipManager::GetSingleton();
-        if (!instance || !manager) {
+        if (!object || !manager) {
             return ActionResult::failed(common::text("items.mods.callFailed"));
         }
-        if (!manager->EquipObject(player, *instance, target->stack, 1, nullptr, false, false, true, true, false)) {
+        const auto objectStacks = f4cf::game::getInventoryStacks(*player, *object);
+        const auto stack = std::ranges::find(objectStacks, target->stack, &f4cf::game::InventoryStack::index);
+        if (stack == objectStacks.end()) {
+            return ActionResult::failed(common::text("items.mods.callFailed"));
+        }
+        const RE::BGSObjectInstance instance(object, stack->getInstanceData().get());
+        if (!manager->EquipObject(player, instance, target->stack, 1, nullptr, false, false, true, true, false)) {
             return ActionResult::failed(common::formatText("items.equip.refusedByGame", target->name));
         }
         logger::info("Mods: equipping {} ({:08X}, stack {})", target->name, target->formId, target->stack);

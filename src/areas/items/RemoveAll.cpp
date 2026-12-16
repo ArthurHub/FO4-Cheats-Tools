@@ -10,6 +10,7 @@
 #include "core/common/Texts.h"
 #include "core/game/FormIds.h"
 #include "core/game/Forms.h"
+#include "core/game/Inventory.h"
 
 namespace
 {
@@ -23,49 +24,32 @@ namespace
     constexpr std::string_view POWER_ARMOR_KEYWORD = "ArmorTypePower";
 
     /**
-     * A stack of the player's inventory as read: its item, its place in the item's chain of stacks, its count, whether
-     * it is worn, and why Remove every item keeps it.
+     * A stack of the player's inventory and why Remove every item keeps it.
      */
     struct ReadStack
     {
-        RE::TESBoundObject* object = nullptr;
-        std::uint32_t index = 0;
-        std::uint32_t count = 0;
-        bool worn = false;
+        f4cf::game::InventoryStack stack;
         KeepReason keep = KeepReason::None;
     };
 
     /**
-     * Every stack of the player's inventory, item by item and each item's stacks in their order, read under the
-     * inventory's lock as RobCo PALM reads it on VR (TESObjectREFR::inventoryList at 0xF8). A quest item is told by
-     * BGSInventoryItem::IsQuestObject with the stack's place (the VR address library's 823447 at 0x1AE3F0), not
-     * playable by its record's flag or by having no name, as scripts' tokens are, a holotape by its record type.
+     * Every stack of the player's inventory, item by item and each item's stacks in their order, with the keep rule's
+     * answer: an item is not playable by its record's flag or by having no name, as scripts' tokens are, a holotape by its
+     * record type.
      */
     std::vector<ReadStack> readStacks(RE::PlayerCharacter& player)
     {
         std::vector<ReadStack> stacks;
-        if (!player.inventoryList) {
-            return stacks;
-        }
-        const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
-        for (auto& item : player.inventoryList->data) {
-            if (!item.object) {
-                continue;
-            }
-            const auto keywords = item.object->As<RE::BGSKeywordForm>();
-            const bool isPowerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD);
-            const bool playable = !cheats_tools::areas::items::flaggedNotPlayable(*item.object) && !RE::TESFullName::GetFullName(*item.object, false).empty();
-            std::uint32_t index = 0;
-            for (auto stack = item.stackData.get(); stack; stack = stack->nextStack.get(), ++index) {
-                const bool worn = stack->IsEquipped();
-                const auto keep = cheats_tools::items::keepReason({ .pipBoy = item.object->GetFormID() == PIP_BOY,
-                    .quest = item.IsQuestObject(static_cast<std::int32_t>(index)),
-                    .playable = playable,
-                    .holotape = item.object->GetFormType() == RE::ENUM_FORM_ID::kNOTE,
-                    .worn = worn,
-                    .powerArmor = isPowerArmor });
-                stacks.push_back({ .object = item.object, .index = index, .count = stack->GetCount(), .worn = worn, .keep = keep });
-            }
+        for (auto& stack : f4cf::game::getInventoryStacks(player)) {
+            const auto& object = *stack.object;
+            const auto keywords = object.As<RE::BGSKeywordForm>();
+            const auto keep = cheats_tools::items::keepReason({ .pipBoy = object.GetFormID() == PIP_BOY,
+                .quest = stack.isQuestItem(),
+                .playable = !cheats_tools::areas::items::flaggedNotPlayable(object) && !RE::TESFullName::GetFullName(object, false).empty(),
+                .holotape = object.GetFormType() == RE::ENUM_FORM_ID::kNOTE,
+                .worn = stack.isEquipped(),
+                .powerArmor = keywords && keywords->HasKeywordString(POWER_ARMOR_KEYWORD) });
+            stacks.push_back({ .stack = std::move(stack), .keep = keep });
         }
         return stacks;
     }
@@ -118,21 +102,22 @@ namespace
         std::uint32_t removedItems = 0;
         std::array<std::uint32_t, 6> kept{};
         for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
+            const auto& stack = it->stack;
             if (it->keep != KeepReason::None) {
-                kept[std::to_underlying(it->keep)] += it->count;
+                kept[std::to_underlying(it->keep)] += stack.count;
                 continue;
             }
-            RE::TESObjectREFR::RemoveItemData data(it->object, static_cast<std::int32_t>(it->count));
-            data.stackData.push_back(it->index);
+            RE::TESObjectREFR::RemoveItemData data(stack.object, static_cast<std::int32_t>(stack.count));
+            data.stackData.push_back(stack.index);
             data.reason = RE::ITEM_REMOVE_REASON::kNone;
             player->RemoveItem(data);
             ++removedStacks;
-            removedItems += it->count;
+            removedItems += stack.count;
         }
 
         std::uint32_t left = 0;
-        for (const auto& stack : readStacks(*player)) {
-            if (stack.keep == KeepReason::None) {
+        for (const auto& [stack, keep] : readStacks(*player)) {
+            if (keep == KeepReason::None) {
                 logger::warn("Remove every item: {} x {} ({:08X}) is still there", stack.count, cheats_tools::areas::items::itemName(*stack.object), stack.object->GetFormID());
                 ++left;
             }
@@ -192,7 +177,7 @@ namespace cheats_tools::areas::items
         if (!player) {
             return listed;
         }
-        for (const auto& stack : readStacks(*player)) {
+        for (const auto& [stack, keep] : readStacks(*player)) {
             const auto formId = stack.object->GetFormID();
             const auto plugin = f4cf::game::getPluginForm(*stack.object);
             listed.push_back({ .name = itemName(*stack.object),
@@ -200,8 +185,8 @@ namespace cheats_tools::areas::items
                 .localId = f4cf::game::localFormId(formId),
                 .type = stack.object->GetFormTypeString(),
                 .count = stack.count,
-                .worn = stack.worn,
-                .keep = stack.keep });
+                .worn = stack.isEquipped(),
+                .keep = keep });
         }
         return listed;
     }
