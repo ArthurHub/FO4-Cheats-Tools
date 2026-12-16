@@ -32,6 +32,7 @@
 using json = nlohmann::json;
 using f4cf::game::getFloatSetting;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::getMaxActorValue;
 using f4cf::game::HeldSettings;
 using f4cf::game::isSurvivalMode;
 using f4cf::game::setCurrentActorValue;
@@ -774,9 +775,19 @@ namespace
         }
     }
 
+    /**
+     * Fills a value to the most it goes now, what a chem adds too, by taking its damage away; a value above it stays.
+     */
+    void fillActorValue(RE::PlayerCharacter& player, const RE::ActorValueInfo& value)
+    {
+        if (const float max = getMaxActorValue(player, value); player.GetActorValue(value) < max) {
+            setCurrentActorValue(player, value, max);
+        }
+    }
+
     json currentAndMax(RE::PlayerCharacter& player, const RE::ActorValueInfo* info)
     {
-        return info ? json{ { "current", player.GetActorValue(*info) }, { "max", player.GetPermanentActorValue(*info) }, { "base", player.GetBaseActorValue(*info) } } : json();
+        return info ? json{ { "current", player.GetActorValue(*info) }, { "max", getMaxActorValue(player, *info) }, { "base", player.GetBaseActorValue(*info) } } : json();
     }
 }
 
@@ -871,11 +882,11 @@ namespace cheats_tools::areas::player
             1000000.0f,
             [](RE::PlayerCharacter& p, const float value) {
                 const auto& health = *actorValues().health;
-                setCurrentActorValue(p, health, (std::min)(value, p.GetPermanentActorValue(health)));
+                setCurrentActorValue(p, health, (std::min)(value, getMaxActorValue(p, health)));
             },
             [](RE::PlayerCharacter& p) {
                 const auto& health = *actorValues().health;
-                return ofMaximum(p.GetActorValue(health), 1.0f, p.GetPermanentActorValue(health));
+                return ofMaximum(p.GetActorValue(health), 1.0f, getMaxActorValue(p, health));
             }));
         registry.add(valueAction(
             AP,
@@ -883,11 +894,11 @@ namespace cheats_tools::areas::player
             1000000.0f,
             [](RE::PlayerCharacter& p, const float value) {
                 const auto& ap = *actorValues().actionPoints;
-                setCurrentActorValue(p, ap, (std::min)(value, p.GetPermanentActorValue(ap)));
+                setCurrentActorValue(p, ap, (std::min)(value, getMaxActorValue(p, ap)));
             },
             [](RE::PlayerCharacter& p) {
                 const auto& ap = *actorValues().actionPoints;
-                return ofMaximum(p.GetActorValue(ap), 0.0f, p.GetPermanentActorValue(ap));
+                return ofMaximum(p.GetActorValue(ap), 0.0f, getMaxActorValue(p, ap));
             }));
         registry.add(valueAction(
             RADIATION,
@@ -908,8 +919,7 @@ namespace cheats_tools::areas::player
                           // radiation first: rads lower the health a restore reaches
                           setCurrentActorValue(*p, *actorValues().rads, 0.0f);
                           p->RestoreFullHealthAndConditions();
-                          const auto& ap = *actorValues().actionPoints;
-                          setCurrentActorValue(*p, ap, p->GetPermanentActorValue(ap));
+                          fillActorValue(*p, *actorValues().actionPoints);
                           logger::info("Player: restored");
                           return ActionResult::done(common::text("player.restore.done"));
                       } });
@@ -1066,10 +1076,7 @@ namespace cheats_tools::areas::player
             }
         }
         if (g_refills.infiniteAP && !p->IsGodMode()) {
-            const auto& ap = *actorValues().actionPoints;
-            if (const float max = p->GetPermanentActorValue(ap); p->GetActorValue(ap) < max) {
-                setCurrentActorValue(*p, ap, max);
-            }
+            fillActorValue(*p, *actorValues().actionPoints);
         }
         if (g_refills.noRadiation) {
             if (p->GetActorValue(*actorValues().rads) > g_refills.radsHeld) {
