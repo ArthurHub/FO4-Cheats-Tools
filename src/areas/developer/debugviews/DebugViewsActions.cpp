@@ -6,9 +6,9 @@
 #include <unordered_map>
 
 #include "Config.h"
-#include "NearbyReferences.h"
 #include "core/common/Texts.h"
 #include "core/game/GameText.h"
+#include "core/game/Places.h"
 #include "debugviews/ReferenceSelection.h"
 #include "items/ItemIndex.h"
 #include "ui/ActionRows.h"
@@ -89,14 +89,13 @@ namespace
             return;
         }
         const float within = static_cast<float>(g_within) * UNITS_PER_METER;
-        const auto scan = cheats_tools::areas::developer::debugviews::scanNearby(player->data.location, within);
-        g_scanMs = scan.ms;
+        const auto nearby = f4cf::game::findReferencesNear(player->data.location, within);
+        g_scanMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - *g_lastScan).count();
         std::vector<Candidate> candidates;
         std::unordered_map<std::uint32_t, RE::NiPointer<RE::TESObjectREFR>> refs;
-        candidates.reserve(scan.references.size());
-        for (const auto& [handle, distance] : scan.references) {
-            auto ref = handle.get();
-            const auto base = ref ? ref->GetObjectReference() : nullptr;
+        candidates.reserve(nearby.size());
+        for (const auto& [ref, distance] : nearby) {
+            const auto base = ref->GetObjectReference();
             if (!base) {
                 continue;
             }
@@ -105,7 +104,7 @@ namespace
                 .kind = kindOfRecordType(RE::TESForm::GetFormTypeString(base->GetFormType())),
                 .distance = distance,
                 .shown = !ref->IsDisabled() && !ref->IsDeleted() && node && !node->GetAppCulled() });
-            refs.emplace(ref->formID, std::move(ref));
+            refs.emplace(ref->formID, ref);
         }
         const auto selection = selectReferences(std::move(candidates), g_kinds, within);
         g_inRange = selection.inRange;

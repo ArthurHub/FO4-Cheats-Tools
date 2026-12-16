@@ -268,7 +268,7 @@ namespace cheats_tools::areas::world
             stop,
             _results,
             [&](const ui::ActionRowDrawn&) {
-                return common::formatText("weather.row.help", weather.record.plugin, common::text("weather.kind." + kindId(weather.kind) + ".a"));
+                return common::formatText("weather.row.help", weather.record.plugin, common::text("weather.kind." + kindId(weather.record.kind) + ".a"));
             });
         if (drawn.pressed) {
             _host.run(SET_WEATHER, favorite.params, _results.keeper(key));

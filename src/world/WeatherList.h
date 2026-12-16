@@ -8,42 +8,28 @@
 #include <string_view>
 #include <vector>
 
+#include "core/game/WeatherKinds.h"
 #include "search/Search.h"
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
 
 namespace cheats_tools::world
 {
-    /**
-     * A weather's kind, a section of World » Weather in the design's order.
-     */
-    enum class WeatherKind : std::uint8_t
-    {
-        Clear,
-        Rain,
-        Fog,
-        Storm,
-        Cloudy,
-        Other,
-    };
+    using f4cf::game::WeatherKind;
 
     inline constexpr std::size_t KIND_COUNT = 6;
 
-    // each kind's id, in the order of WeatherKind: its strings' keys ("weather.kind.rain")
+    // each kind's id, in the order of WeatherKind, which is the design's order of the page's sections: its strings' keys
+    // ("weather.kind.rain")
     inline constexpr std::array<std::string_view, KIND_COUNT> KIND_IDS{ "clear", "rain", "fog", "storm", "cloudy", "other" };
 
-    // the game's classification of a weather, the flags of byte 11 of its record's data
-    inline constexpr std::uint8_t CLASS_PLEASANT = 0x01;
-    inline constexpr std::uint8_t CLASS_CLOUDY = 0x02;
-    inline constexpr std::uint8_t CLASS_RAINY = 0x04;
-
-    // the farthest a weather's day fog may reach, in game units, for it to be a fog: the foggy weathers' end at 8,500 to
-    // 14,000, the misty ones' at 38,000 and further, a clear one's at 100,000 and further
-    inline constexpr float FOG_FAR_MAX = 15000.0f;
+    static_assert(KIND_IDS[static_cast<std::size_t>(WeatherKind::Clear)] == "clear" && KIND_IDS[static_cast<std::size_t>(WeatherKind::Rain)] == "rain" &&
+                  KIND_IDS[static_cast<std::size_t>(WeatherKind::Fog)] == "fog" && KIND_IDS[static_cast<std::size_t>(WeatherKind::Storm)] == "storm" &&
+                  KIND_IDS[static_cast<std::size_t>(WeatherKind::Cloudy)] == "cloudy" && KIND_IDS[static_cast<std::size_t>(WeatherKind::Other)] == "other");
 
     /**
      * A weather record as the game's data gives it: its plugin and form ID within it, its runtime form ID, its editor
-     * ID (empty where it has none), its classification flags, and how far its day fog reaches.
+     * ID (empty where it has none), and its kind.
      */
     struct WeatherRecord
     {
@@ -51,21 +37,18 @@ namespace cheats_tools::world
         std::uint32_t localId = 0;
         std::uint32_t formId = 0;
         std::string editorId;
-        std::uint8_t classification = 0;
-        float dayFogFar = 0.0f;
+        WeatherKind kind = WeatherKind::Other;
     };
 
     /**
-     * A weather of the list: its record, the name it is shown and found by, and its kind.
+     * A weather of the list: its record, and the name it is shown and found by.
      */
     struct Weather
     {
         WeatherRecord record;
         std::string name;
-        WeatherKind kind = WeatherKind::Other;
     };
 
-    WeatherKind kindOf(const WeatherRecord& record);
     std::string weatherName(const WeatherRecord& record);
 
     /**

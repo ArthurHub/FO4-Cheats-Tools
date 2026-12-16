@@ -6,6 +6,8 @@
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
+#include "core/game/Places.h"
+#include "core/game/PlayerTravel.h"
 
 using namespace cheats_tools::actions;
 
@@ -302,7 +304,7 @@ namespace
         if (!target) {
             return ActionResult::refused(common::formatText("quest.goToTarget.none", name));
         }
-        if (!cheats_tools::areas::navigation::moveToReference(*target)) {
+        if (!f4cf::game::movePlayerTo(*target)) {
             return ActionResult::failed(common::formatText("quest.goToTarget.failed", name));
         }
         logger::info("Quests: go to the target of {} ({:08X}), reference {:08X}", name, quest->GetFormID(), target->GetFormID());
@@ -466,13 +468,6 @@ namespace cheats_tools::areas::world
             return std::nullopt;
         }
         const auto cell = target->parentCell;
-        if (!cell) {
-            return std::string();
-        }
-        auto name = f4cf::game::getFormName(*cell);
-        if (name.empty() && !cell->IsInterior() && cell->worldSpace) {
-            name = f4cf::game::getFormName(*cell->worldSpace);
-        }
-        return name;
+        return cell ? f4cf::game::getCellName(*cell) : std::string();
     }
 }

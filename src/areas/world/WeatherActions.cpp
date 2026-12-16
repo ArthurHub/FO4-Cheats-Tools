@@ -1,6 +1,5 @@
 #include "WeatherActions.h"
 
-#include <algorithm>
 #include <format>
 #include <optional>
 #include <string>
@@ -11,7 +10,7 @@
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/LoadOrder.h"
-#include "core/game/PlayerNodes.h"
+#include "core/game/Weather.h"
 #include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
@@ -23,8 +22,7 @@ namespace
     using namespace cheats_tools::areas::world;
 
     /**
-     * Hold the weather while on: the weather held, forced back each frame the game's climate changes it. The sky's
-     * override weather does not hold it: the game clears it in a few hours, as it does the console's fw with override.
+     * Hold the weather while on: the weather held, forced back each frame the game's climate changes it.
      */
     struct Hold
     {
@@ -34,21 +32,8 @@ namespace
 
     Hold g_hold;
 
-    // the classification flags' byte in a weather's data, and the day fog's far distance in its fog data
-    constexpr std::size_t CLASSIFICATION_BYTE = 11;
-    constexpr std::size_t DAY_FOG_FAR = 1;
-
     // the load order's weathers, read on the first ask once the game's data is loaded
     bool g_dataLoaded = false;
-
-    /**
-     * The sky while a game is loaded, null otherwise.
-     */
-    RE::Sky* loadedSky()
-    {
-        const auto player = f4cf::game::getLoadedPlayer();
-        return player ? RE::Sky::GetSingleton() : nullptr;
-    }
 
     /**
      * A weather's name: its editor ID, as the game keeps weathers', else its plugin and form ID.
@@ -91,7 +76,7 @@ namespace
 
     /**
      * A worker: reads the load order's weather records (copied on the game thread) into the list: each one's plugin and
-     * form, editor ID, classification flags and how far its day fog reaches. A form with no plugin is left out.
+     * form, editor ID and kind. A form with no plugin is left out.
      */
     cheats_tools::world::WeatherList scanWeathers(const f4cf::game::FormArrays& forms)
     {
@@ -107,8 +92,7 @@ namespace
                 .localId = place->localId,
                 .formId = weather->GetFormID(),
                 .editorId = editorId ? editorId : "",
-                .classification = static_cast<std::uint8_t>(weather->weatherData[CLASSIFICATION_BYTE]),
-                .dayFogFar = weather->fogData[DAY_FOG_FAR] });
+                .kind = f4cf::game::getWeatherKind(*weather) });
         }
         logger::info("World: {} weathers read", records.size());
         return cheats_tools::world::WeatherList(std::move(records));
@@ -128,8 +112,7 @@ namespace
 
     ActionResult setWeather(const Params& params)
     {
-        const auto sky = loadedSky();
-        if (!sky) {
+        if (!f4cf::game::getSkyWeather()) {
             return noGame();
         }
         const auto& ref = params.getForm("weather");
@@ -139,18 +122,16 @@ namespace
             return ActionResult::refused(common::formatText("world.weather.notFound", ref.plugin, ref.localId));
         }
         const bool blend = params.getBool("blend");
-        if (blend) {
-            sky->SetWeather(weather, false, false);
-        } else {
-            sky->ForceWeather(weather, false);
-        }
+        f4cf::game::setWeather(*weather, blend);
         // held, the weather set is held in place of the one before: blending in, it is the current weather at once
         if (g_hold.on) {
             g_hold.weather = weather;
         }
         const auto name = weatherName(*weather);
         // a blend asked for during another is kept by the game as its next weather, and comes in once that one is done
-        const bool queued = blend && sky->currentWeather != weather;
+        const auto now = f4cf::game::getSkyWeather();
+        const auto current = now ? now->current : nullptr;
+        const bool queued = blend && current != weather;
         logger::info("World: weather {} ({:08X}) {}{}",
             name,
             weather->GetFormID(),
@@ -158,8 +139,8 @@ namespace
             : blend ? "blending in"
                     : "set",
             g_hold.on ? ", held" : "");
-        auto result = ActionResult::done(queued && sky->currentWeather ? common::formatText("world.weather.blendAfter", name, weatherName(*sky->currentWeather))
-                                                                       : common::formatText(blend ? "world.weather.blend" : "world.weather.set", name));
+        auto result = ActionResult::done(queued && current ? common::formatText("world.weather.blendAfter", name, weatherName(*current))
+                                                           : common::formatText(blend ? "world.weather.blend" : "world.weather.set", name));
         result.data = { { "weather", name }, { "blend", blend } };
         return result;
     }
@@ -169,12 +150,12 @@ namespace
      */
     ActionResult setHold(const bool on)
     {
-        const auto sky = loadedSky();
-        if (!sky) {
+        const auto now = f4cf::game::getSkyWeather();
+        if (!now) {
             return noGame();
         }
         if (on) {
-            const auto weather = sky->currentWeather;
+            const auto weather = now->current;
             if (!weather) {
                 return ActionResult::refused(common::text("world.weather.none"));
             }
@@ -193,9 +174,9 @@ namespace
 namespace cheats_tools::areas::world
 {
     /**
-     * Registers the weather's actions: Set, at once (Sky::ForceWeather) or blended in from the weather now
-     * (Sky::SetWeather, as Papyrus Weather.SetActive), persistent as the game's own weather; and Hold the weather,
-     * temporary, the weather forced back each frame the game changes it (`onWeatherFrameUpdate`).
+     * Registers the weather's actions: Set, at once or blended in from the weather now, persistent as the game's own
+     * weather; and Hold the weather, temporary, the weather forced back each frame the game changes it
+     * (`onWeatherFrameUpdate`).
      */
     void registerWeatherActions(ActionRegistry& registry)
     {
@@ -227,18 +208,12 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * Each frame while the player is loaded: a held weather forced back where the game's climate changed it. A change
-     * makes the new weather the current one as it starts to blend in, so it is taken back before it shows.
+     * Each frame while the player is loaded: a held weather forced back where the game's climate changed it.
      */
     void onWeatherFrameUpdate()
     {
-        if (!g_hold.on) {
-            return;
-        }
-        const auto sky = loadedSky();
-        if (sky && sky->currentWeather != g_hold.weather) {
-            logger::debug("World: weather {} taken back to the held {}", sky->currentWeather ? weatherName(*sky->currentWeather) : "none", weatherName(*g_hold.weather));
-            sky->ForceWeather(g_hold.weather, false);
+        if (g_hold.on && f4cf::game::holdWeather(*g_hold.weather)) {
+            logger::debug("World: weather taken back to the held {}", weatherName(*g_hold.weather));
         }
     }
 
@@ -266,20 +241,19 @@ namespace cheats_tools::areas::world
      */
     std::optional<WeatherNow> weatherNow()
     {
-        const auto sky = loadedSky();
-        if (!sky || !sky->currentWeather) {
+        const auto sky = f4cf::game::getSkyWeather();
+        if (!sky || !sky->current) {
             return std::nullopt;
         }
-        WeatherNow now{ .formId = sky->currentWeather->GetFormID(), .name = weatherName(*sky->currentWeather), .blended = std::clamp(sky->currentWeatherPct, 0.0f, 1.0f) };
-        if (const auto place = f4cf::game::getPluginForm(*sky->currentWeather)) {
+        WeatherNow now{ .formId = sky->current->GetFormID(), .name = weatherName(*sky->current), .blended = sky->blended };
+        if (const auto place = f4cf::game::getPluginForm(*sky->current)) {
             now.plugin = place->plugin;
         }
-        if (sky->lastWeather && now.blended < 1.0f) {
-            now.blendingFrom = weatherName(*sky->lastWeather);
-            // a blended Set during a blend is kept as the sky's default weather, which comes in once the blend is done
-            if (sky->defaultWeather && sky->defaultWeather != sky->currentWeather) {
-                now.next = weatherName(*sky->defaultWeather);
-            }
+        if (sky->blendingFrom) {
+            now.blendingFrom = weatherName(*sky->blendingFrom);
+        }
+        if (sky->next) {
+            now.next = weatherName(*sky->next);
         }
         return now;
     }
@@ -329,7 +303,7 @@ namespace cheats_tools::areas::world
             entry["precipitation"] = weather->precipitationData != nullptr;
             entry["spells"] = weather->weatherSpellData[0].spell != nullptr || weather->weatherSpellData[1].spell != nullptr;
             if (const auto place = list ? list->byForm(weather->GetFormID()) : std::nullopt) {
-                entry["kind"] = cheats_tools::world::KIND_IDS[static_cast<std::size_t>(list->weathers()[*place].kind)];
+                entry["kind"] = cheats_tools::world::KIND_IDS[static_cast<std::size_t>(list->weathers()[*place].record.kind)];
             }
             weathers.push_back(std::move(entry));
         }
@@ -342,7 +316,7 @@ namespace cheats_tools::areas::world
             }
             result["kinds"] = kinds;
         }
-        if (const auto sky = loadedSky()) {
+        if (const auto sky = f4cf::game::getSkyWeather() ? RE::Sky::GetSingleton() : nullptr) {
             result["sky"] = { { "current", weatherJson(sky->currentWeather) },
                 { "last", weatherJson(sky->lastWeather) },
                 { "default", weatherJson(sky->defaultWeather) },

@@ -15,9 +15,10 @@
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
-#include "core/game/GameUtils.h"
 #include "core/game/LoadOrder.h"
+#include "core/game/Places.h"
 #include "core/game/PlayerNodes.h"
+#include "core/game/PlayerTravel.h"
 #include "core/perf/Perf.h"
 #include "navigation/TestCells.h"
 #include "tool/QueryArgs.h"
@@ -48,16 +49,6 @@ namespace
     bool g_gameDataLoaded = false;
     std::optional<MarkerList> g_markers;
     std::filesystem::path g_bookmarksFile;
-
-    /**
-     * A form as a place a move goes to: the worldspace it is, or the interior cell it is; neither for anything else.
-     */
-    std::pair<RE::TESWorldSpace*, RE::TESObjectCELL*> placeOf(RE::TESForm* form)
-    {
-        const auto world = form ? form->As<RE::TESWorldSpace>() : nullptr;
-        const auto cell = form && !world ? form->As<RE::TESObjectCELL>() : nullptr;
-        return { world, cell && cell->IsInterior() ? cell : nullptr };
-    }
 
     /**
      * Reads every map marker of the load order: each worldspace's persistent references that have map marker data, as
@@ -121,60 +112,22 @@ namespace
     }
 
     /**
-     * Why Go may not move the player now, empty where it may: no game; a game menu taking the controllers, as the
-     * Pip-Boy, while which the game drops the queued move; or the player in furniture (a chair, a terminal, a
-     * vertibird), from which the game's move loads without end (seen with the console's moveto from a chair).
-     * Workshop mode is no reason: a move ends it, near and far.
+     * Why Go may not move the player now, as its refusal says it, empty where it may.
      */
     std::string goBlocked()
     {
-        const auto player = getLoadedPlayer();
-        if (!player) {
+        const auto block = f4cf::game::getPlayerMoveBlock();
+        if (!block) {
+            return {};
+        }
+        switch (*block) {
+        case f4cf::game::PlayerMoveBlock::NoGame:
             return common::text("navigation.go.noGame");
-        }
-        if (f4cf::game::isGameMenuTakingInput()) {
+        case f4cf::game::PlayerMoveBlock::GameMenu:
             return common::text("navigation.go.menu");
-        }
-        if (player->currentProcess && player->currentProcess->GetOccupiedFurniture()) {
+        default:
             return common::text("navigation.go.furniture");
         }
-        return {};
-    }
-
-    /**
-     * Queues the player's move to a position in a worldspace or an interior, facing a heading (radians): the player's
-     * queued target (PlayerCharacter::queuedTargetLoc), filled as the game's own moves fill it
-     * (PlayerCharacter::ReturnToLastKnownGoodPosition, CenterOnCell: Fallout4VR.exe 0xF09BEF, 0xF03A4C), the move
-     * made by the game on a later frame, through a loading screen where the place is not loaded.
-     */
-    void queueMove(RE::PlayerCharacter& player, RE::TESWorldSpace* world, RE::TESObjectCELL* interior, const RE::NiPoint3& position, const float heading)
-    {
-        auto& target = player.queuedTargetLoc;
-        target.world = world;
-        target.interior = interior;
-        target.transitionTel = nullptr;
-        target.location = position;
-        target.angle = RE::NiPoint3(0.0f, 0.0f, heading);
-        target.walkThroughDoor = nullptr;
-        target.arrivalFunc = nullptr;
-        target.arrivalFuncData = nullptr;
-        target.furnitureRef = {};
-        target.fastTravelMarker = {};
-        target.fastTravelDist = 0.0f;
-        target.resetWeather = true;
-        target.allowAutoSave = true;
-        target.preventLoadMenu = false;
-        target.skyTransition = false;
-        target.isValid = true;
-    }
-
-    /**
-     * The worldspace of an exterior cell, or none for an interior. Its worldspace shares a union with tempDataOffset,
-     * a pointer only for an exterior cell.
-     */
-    RE::TESWorldSpace* worldOf(const RE::TESObjectCELL& cell)
-    {
-        return cell.IsInterior() ? nullptr : cell.worldSpace;
     }
 
     /**
@@ -190,12 +143,15 @@ namespace
         const auto list = cheats_tools::areas::navigation::markerList();
         const auto marker = list ? list->findMarker(ref.plugin, ref.localId) : nullptr;
         const auto reference = marker ? RE::TESForm::GetFormByID<RE::TESObjectREFR>(marker->record.formId) : nullptr;
+        const auto notFound = common::formatText("navigation.goMarker.notFound", std::format("0x{:X}", ref.localId), ref.plugin);
         if (!reference) {
-            return ActionResult::refused(common::formatText("navigation.goMarker.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(notFound);
         }
         const auto& world = list->worldspaces()[marker->worldspace];
         const auto worldspace = RE::TESForm::GetFormByID<RE::TESWorldSpace>(world.formId);
-        queueMove(*getLoadedPlayer(), worldspace, nullptr, reference->data.location, reference->data.angle.z);
+        if (!worldspace || !f4cf::game::movePlayerTo(*worldspace, reference->data.location, reference->data.angle.z)) {
+            return ActionResult::refused(notFound);
+        }
         logger::info("Navigation: go to marker {} in {}", marker->record.name, world.name);
         auto result = ActionResult::done(common::formatText("navigation.goMarker.done", marker->record.name, world.name));
         result.data = { { "marker", marker->record.name }, { "worldspace", world.name } };
@@ -203,8 +159,8 @@ namespace
     }
 
     /**
-     * Moves the player into a test cell of the table, as the console's coc does with the cell: at its COC marker
-     * (PlayerCharacter::CenterOnCell). Refused for a cell the table does not have, or whose plugin is not loaded.
+     * Moves the player into a test cell of the table, as the console's coc does with the cell: at its COC marker. Refused
+     * for a cell the table does not have, or whose plugin is not loaded.
      */
     ActionResult goTestCell(const Params& params)
     {
@@ -221,7 +177,7 @@ namespace
         if (!interior) {
             return ActionResult::refused(common::formatText("navigation.goTestCell.notLoaded", editorId, entry->plugin));
         }
-        if (!getLoadedPlayer()->CenterOnCell(nullptr, interior)) {
+        if (!f4cf::game::movePlayerToCell(*interior)) {
             return ActionResult::failed(common::formatText("navigation.goTestCell.failed", editorId));
         }
         logger::info("Navigation: go to test cell {}", editorId);
@@ -238,12 +194,10 @@ namespace
         }
         const auto& ref = params.getForm("place");
         const auto form = formOf(ref);
-        const auto [world, cell] = placeOf(form);
-        if (!world && !cell) {
+        const RE::NiPoint3 position(params.getFloat("x"), params.getFloat("y"), params.getFloat("z"));
+        if (!form || !f4cf::game::movePlayerTo(*form, position, headingRadians(params.getFloat("heading")))) {
             return ActionResult::refused(common::formatText("navigation.goPosition.noPlace", std::format("0x{:X}", ref.localId), ref.plugin));
         }
-        const RE::NiPoint3 position(params.getFloat("x"), params.getFloat("y"), params.getFloat("z"));
-        queueMove(*getLoadedPlayer(), world, cell, position, headingRadians(params.getFloat("heading")));
         const auto name = f4cf::game::getFormName(*form);
         logger::info("Navigation: go to {} at {:.0f}, {:.0f}, {:.0f}", name, position.x, position.y, position.z);
         return ActionResult::done(
@@ -386,23 +340,22 @@ namespace
     }
 
     /**
-     * The name of where the player is, as a bookmark saved with no name has it: the location's, else the cell's, else
-     * the worldspace's, else the place's plugin and local form ID.
+     * The form a bookmark keeps of a cell: an exterior's worldspace, else the cell itself.
      */
-    std::string placeName(RE::PlayerCharacter& player, RE::TESObjectCELL& cell, RE::TESForm& place, const f4cf::game::PluginForm& ref)
+    const RE::TESForm& placeForm(const RE::TESObjectCELL& cell)
     {
-        if (const auto location = player.GetCurrentLocation()) {
-            if (auto name = f4cf::game::getFormName(*location); !name.empty()) {
-                return name;
-            }
-        }
-        if (auto name = f4cf::game::getFormName(cell); !name.empty()) {
-            return name;
-        }
-        if (auto name = f4cf::game::getFormName(place); !name.empty()) {
-            return name;
-        }
-        return std::format("{} 0x{:X}", ref.plugin, ref.localId);
+        const auto world = f4cf::game::getWorldspace(cell);
+        return world ? static_cast<const RE::TESForm&>(*world) : cell;
+    }
+
+    /**
+     * The name of where the player is, as a bookmark saved with no name has it: the game's, else the plugin and local
+     * form ID of the place (`ref`).
+     */
+    std::string placeName(const RE::PlayerCharacter& player, const f4cf::game::PluginForm& ref)
+    {
+        auto name = f4cf::game::getPlaceName(player);
+        return name.empty() ? std::format("{} 0x{:X}", ref.plugin, ref.localId) : name;
     }
 
     /**
@@ -421,14 +374,12 @@ namespace
         if (!read.error.empty()) {
             return ActionResult::refused(common::formatText("navigation.bookmarks.fileError", read.error));
         }
-        const auto world = worldOf(*cell);
-        RE::TESForm* place = world ? static_cast<RE::TESForm*>(world) : cell;
-        const auto ref = f4cf::game::getPluginForm(*place);
+        const auto ref = f4cf::game::getPluginForm(placeForm(*cell));
         if (!ref) {
             return ActionResult::refused(common::text("navigation.bookmark.noPlugin"));
         }
         const auto now = localNow();
-        const auto here = placeName(*player, *cell, *place, *ref);
+        const auto here = placeName(*player, *ref);
         const auto given = cheats_tools::navigation::cleanBookmarkName(params.getString("name"));
         const auto date = common::formatText("bookmarks.dateShort", now.tm_mday, common::text(std::format("bookmarks.monthShort.{}", now.tm_mon + 1)));
         const auto name =
@@ -472,12 +423,11 @@ namespace
             return ActionResult::refused(common::formatText("navigation.bookmark.notFound", name));
         }
         const auto& bookmark = read.bookmarks[*found];
-        const auto [world, cell] = placeOf(f4cf::game::findForm(bookmark.plugin, bookmark.localId));
-        if (!world && !cell) {
+        const auto place = f4cf::game::findForm(bookmark.plugin, bookmark.localId);
+        if (!place || !f4cf::game::movePlayerTo(*place, RE::NiPoint3(bookmark.x, bookmark.y, bookmark.z), headingRadians(bookmark.heading))) {
             return ActionResult::refused(
                 common::formatText(f4cf::game::findPlugin(bookmark.plugin) ? "navigation.goBookmark.noPlace" : "navigation.goBookmark.notLoaded", bookmark.name, bookmark.plugin));
         }
-        queueMove(*getLoadedPlayer(), world, cell, RE::NiPoint3(bookmark.x, bookmark.y, bookmark.z), headingRadians(bookmark.heading));
         logger::info("Navigation: go to bookmark '{}' ({} 0x{:X})", bookmark.name, bookmark.plugin, bookmark.localId);
         auto result = ActionResult::done(common::formatText("navigation.goBookmark.done", bookmark.name));
         result.data = { { "name", bookmark.name } };
@@ -548,8 +498,8 @@ namespace
             return common::formatText("favorites.check.bookmarkGone", name);
         }
         const auto& bookmark = read.bookmarks[*found];
-        const auto [world, cell] = placeOf(f4cf::game::findForm(bookmark.plugin, bookmark.localId));
-        if (!world && !cell) {
+        const auto place = f4cf::game::findForm(bookmark.plugin, bookmark.localId);
+        if (!place || !f4cf::game::isPlayerDestination(*place)) {
             return common::formatText(f4cf::game::findPlugin(bookmark.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", bookmark.name, bookmark.plugin);
         }
         return {};
@@ -565,37 +515,6 @@ namespace cheats_tools::areas::navigation
     std::string moveBlocked()
     {
         return goBlocked();
-    }
-
-    /**
-     * Queues the player's move to a reference, at its position and facing its rotation, in its cell's worldspace or in
-     * its interior, as the console's moveto; false where it has no cell. A persistent reference outside the loaded
-     * cells has no parent cell: the cell it is saved in is taken then, its worldspace's persistent cell for an exterior.
-     */
-    bool moveToReference(RE::TESObjectREFR& reference)
-    {
-        const auto player = getLoadedPlayer();
-        const auto cell = reference.parentCell ? reference.parentCell : reference.GetSaveParentCell();
-        if (!player || !cell) {
-            return false;
-        }
-        queueMove(*player, worldOf(*cell), cell->IsInterior() ? cell : nullptr, reference.data.location, reference.data.angle.z);
-        return true;
-    }
-
-    /**
-     * Queues the player's move to a position in a place, an interior cell or a worldspace by its plugin and form, as
-     * `navigation.goPosition` does, facing north; false where the place is neither.
-     */
-    bool moveToPlace(const actions::FormRef& place, const RE::NiPoint3& position)
-    {
-        const auto player = getLoadedPlayer();
-        const auto [world, cell] = placeOf(formOf(place));
-        if (!player || (!world && !cell)) {
-            return false;
-        }
-        queueMove(*player, world, cell, position, 0.0f);
-        return true;
     }
 
     /**
@@ -694,8 +613,8 @@ namespace cheats_tools::areas::navigation
         if (!g_gameDataLoaded || !f4cf::game::findPlugin(bookmark.plugin)) {
             return BookmarkPlace::PluginMissing;
         }
-        const auto [world, cell] = placeOf(f4cf::game::findForm(bookmark.plugin, bookmark.localId));
-        return world || cell ? BookmarkPlace::Available : BookmarkPlace::PlaceMissing;
+        const auto place = f4cf::game::findForm(bookmark.plugin, bookmark.localId);
+        return place && f4cf::game::isPlayerDestination(*place) ? BookmarkPlace::Available : BookmarkPlace::PlaceMissing;
     }
 
     /**
@@ -796,7 +715,7 @@ namespace cheats_tools::areas::navigation
             { "interior", cell->IsInterior() },
             { "position", { position.x, position.y, position.z } },
             { "heading", headingDegrees(player->data.angle.z) } };
-        if (const auto world = worldOf(*cell)) {
+        if (const auto world = f4cf::game::getWorldspace(*cell)) {
             answer["worldspace"] = placeJson(*world);
         }
         if (const auto location = player->GetCurrentLocation()) {
@@ -820,9 +739,7 @@ namespace cheats_tools::areas::navigation
         if (!cell) {
             return {};
         }
-        const auto world = worldOf(*cell);
-        RE::TESForm* place = world ? static_cast<RE::TESForm*>(world) : cell;
-        const auto ref = f4cf::game::getPluginForm(*place);
-        return placeName(*player, *cell, *place, ref ? *ref : f4cf::game::PluginForm{ .plugin = "Runtime", .localId = place->GetFormID() });
+        const auto& place = placeForm(*cell);
+        return placeName(*player, f4cf::game::getPluginForm(place).value_or(f4cf::game::PluginForm{ .plugin = "Runtime", .localId = place.GetFormID() }));
     }
 }

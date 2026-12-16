@@ -48,7 +48,6 @@ add_executable(${PROJECT_NAME}_tests
   ui/FavoriteStarsTests.cpp
   ui/NavigationTests.cpp
   ui/SectionedListTests.cpp
-  world/GameDateTests.cpp
   world/QuestIndexTests.cpp
   world/WeatherListTests.cpp
   # the plain-std sources under test, as ${SOURCE_DIR}/<area>/<file>.cpp
@@ -86,7 +85,6 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/ui/FavoriteStars.cpp
   ${SOURCE_DIR}/ui/Navigation.cpp
   ${SOURCE_DIR}/ui/SectionedList.cpp
-  ${SOURCE_DIR}/world/GameDate.cpp
   ${SOURCE_DIR}/world/QuestIndex.cpp
   ${SOURCE_DIR}/world/WeatherList.cpp
   # the framework's plain-std sources they build on

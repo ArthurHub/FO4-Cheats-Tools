@@ -837,17 +837,15 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        world::WeatherList list{
-            { { .plugin = "Fallout4.esm", .localId = 0x2B52A, .formId = 0x2B52A, .editorId = "CommonwealthClear", .classification = 1, .dayFogFar = 100000.0f },
-                { .plugin = "Fallout4.esm", .localId = 0x1D670E, .formId = 0x1D670E, .editorId = "CommonwealthSunny", .classification = 1, .dayFogFar = 125000.0f },
-                { .plugin = "Fallout4.esm", .localId = 0x1CA7E4, .formId = 0x1CA7E4, .editorId = "CommonwealthRain", .classification = 4, .dayFogFar = 100000.0f },
-                { .plugin = "Fallout4.esm", .localId = 0x1CD096, .formId = 0x1CD096, .editorId = "CommonwealthMistyRain", .classification = 6, .dayFogFar = 38000.0f },
-                { .plugin = "DLCCoast.esm", .localId = 0x1A3AC, .formId = 0x0301A3AC, .editorId = "DLC03FarHarborFog", .classification = 2, .dayFogFar = 9000.0f },
-                { .plugin = "Fallout4.esm", .localId = 0x1C3473, .formId = 0x1C3473, .editorId = "CommonwealthFoggy", .classification = 2, .dayFogFar = 10000.0f },
-                { .plugin = "Fallout4.esm", .localId = 0x1C3D5E, .formId = 0x1C3D5E, .editorId = "CommonwealthRadstorm", .classification = 0x18, .dayFogFar = 50000.0f },
-                { .plugin = "Fallout4.esm", .localId = 0x1C8556, .formId = 0x1C8556, .editorId = "CommonwealthOvercast", .classification = 2, .dayFogFar = 150000.0f },
-                { .plugin = "Fallout4.esm", .localId = 0x1F61A1, .formId = 0x1F61A1, .editorId = "CommonwealthDusty", .classification = 1, .dayFogFar = 20000.0f } }
-        };
+        world::WeatherList list{ { { .plugin = "Fallout4.esm", .localId = 0x2B52A, .formId = 0x2B52A, .editorId = "CommonwealthClear", .kind = world::WeatherKind::Clear },
+            { .plugin = "Fallout4.esm", .localId = 0x1D670E, .formId = 0x1D670E, .editorId = "CommonwealthSunny", .kind = world::WeatherKind::Clear },
+            { .plugin = "Fallout4.esm", .localId = 0x1CA7E4, .formId = 0x1CA7E4, .editorId = "CommonwealthRain", .kind = world::WeatherKind::Rain },
+            { .plugin = "Fallout4.esm", .localId = 0x1CD096, .formId = 0x1CD096, .editorId = "CommonwealthMistyRain", .kind = world::WeatherKind::Rain },
+            { .plugin = "DLCCoast.esm", .localId = 0x1A3AC, .formId = 0x0301A3AC, .editorId = "DLC03FarHarborFog", .kind = world::WeatherKind::Fog },
+            { .plugin = "Fallout4.esm", .localId = 0x1C3473, .formId = 0x1C3473, .editorId = "CommonwealthFoggy", .kind = world::WeatherKind::Fog },
+            { .plugin = "Fallout4.esm", .localId = 0x1C3D5E, .formId = 0x1C3D5E, .editorId = "CommonwealthRadstorm", .kind = world::WeatherKind::Storm },
+            { .plugin = "Fallout4.esm", .localId = 0x1C8556, .formId = 0x1C8556, .editorId = "CommonwealthOvercast", .kind = world::WeatherKind::Cloudy },
+            { .plugin = "Fallout4.esm", .localId = 0x1F61A1, .formId = 0x1F61A1, .editorId = "CommonwealthDusty", .kind = world::WeatherKind::Clear } } };
         bool held = true;
         std::shared_ptr<areas::world::WeatherView> view;
 

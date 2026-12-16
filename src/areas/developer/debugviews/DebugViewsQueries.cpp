@@ -9,8 +9,8 @@
 
 #include "DebugViewsActions.h"
 #include "HitReadout.h"
-#include "NearbyReferences.h"
 #include "core/game/GameText.h"
+#include "core/game/Places.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
@@ -236,17 +236,19 @@ namespace
         if (const auto found = args.find("within"); found != args.end() && found->is_number()) {
             within = found->get<float>();
         }
-        const auto scan = cheats_tools::areas::developer::debugviews::scanNearby(player->data.location, within * UNITS_PER_METER);
-        auto references = scan.references;
-        std::ranges::sort(references, {}, &cheats_tools::areas::developer::debugviews::NearbyReference::distance);
+        const auto start = std::chrono::steady_clock::now();
+        auto references = f4cf::game::findReferencesNear(player->data.location, within * UNITS_PER_METER);
+        const double scanMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        const auto cells = f4cf::game::getCellsAroundPlayer();
+        std::size_t walked = 0;
+        for (const auto cell : cells) {
+            walked += cell->references.size();
+        }
+        std::ranges::sort(references, {}, &f4cf::game::NearbyReference::distance);
         const auto limit = cheats_tools::tool::limitArg(args, 1000);
         json list = json::array();
         std::map<std::string, int> types;
-        for (const auto& [handle, distance] : references) {
-            const auto ref = handle.get();
-            if (!ref) {
-                continue;
-            }
+        for (const auto& [ref, distance] : references) {
             const auto base = ref->GetObjectReference();
             ++types[base ? RE::TESForm::GetFormTypeString(base->GetFormType()) : "?"];
             if (list.size() < limit) {
@@ -255,9 +257,9 @@ namespace
         }
         return { { "within", within },
             { "found", references.size() },
-            { "cells", scan.cells },
-            { "walked", scan.walked },
-            { "scanMs", scan.ms },
+            { "cells", cells.size() },
+            { "walked", walked },
+            { "scanMs", scanMs },
             { "types", types },
             { "references", list } };
     }

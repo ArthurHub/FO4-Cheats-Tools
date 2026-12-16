@@ -15,6 +15,7 @@
 #include "core/config/ConfigBase.h"
 #include "core/game/Console.h"
 #include "core/game/GameText.h"
+#include "core/game/GameTime.h"
 #include "core/game/GameUtils.h"
 #include "navigation/Bookmarks.h"
 #include "session/CheckpointsFile.h"
@@ -55,7 +56,7 @@ namespace
 
     /**
      * Where the player is and when: the cell, the worldspace of an exterior cell and the position, as devbench's
-     * position reads them (navigation::readPosition), and Calendar::GetSingleton's game hour and days passed.
+     * position reads them (navigation::readPosition), and the game's hour and days passed.
      */
     ActionResult whereAmI(const Params&)
     {
@@ -68,12 +69,9 @@ namespace
         const bool interior = place["interior"].get<bool>();
         const auto worldspace = place.contains("worldspace") ? placeLabel(place["worldspace"]) : std::string();
 
-        float hour = 0.0f;
-        float daysPassed = 0.0f;
-        if (const auto calendar = RE::Calendar::GetSingleton()) {
-            hour = calendar->gameHour ? calendar->gameHour->value : 0.0f;
-            daysPassed = calendar->gameDaysPassed ? calendar->gameDaysPassed->value : 0.0f;
-        }
+        const auto gameTime = f4cf::game::getGameTime();
+        const float hour = gameTime ? gameTime->hour : 0.0f;
+        const float daysPassed = gameTime ? gameTime->daysPassed : 0.0f;
         const int minutes = static_cast<int>(std::floor(hour * 60.0f));
         const auto time = std::format("{:02}:{:02}", (minutes / 60) % 24, minutes % 60);
 

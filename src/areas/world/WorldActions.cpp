@@ -14,8 +14,7 @@
 #include "DifficultyActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
-#include "core/game/PlayerNodes.h"
-#include "world/GameDate.h"
+#include "core/game/GameTime.h"
 
 using json = nlohmann::json;
 
@@ -23,7 +22,11 @@ namespace
 {
     using namespace cheats_tools::actions;
     using namespace cheats_tools::areas::world;
-    namespace date = cheats_tools::world;
+    using f4cf::game::clockText;
+    using f4cf::game::GameTime;
+    using f4cf::game::getGameSpeed;
+    using f4cf::game::getGameTime;
+    using f4cf::game::setGameSpeed;
 
     // the timescale's limits and the game's own; 0 is left to Freeze the time of day
     constexpr float MIN_TIMESCALE = 1.0f;
@@ -33,12 +36,7 @@ namespace
     // the timescale row's round stops, the game's own among them
     const std::vector<float> TIMESCALE_STOPS{ 1.0f, 2.0f, 5.0f, 10.0f, 20.0f, 30.0f, 60.0f, 120.0f, 200.0f, 300.0f, 400.0f, 500.0f };
 
-    // game speed: the engine's global time multiplier, the console's sgtm and the one VATS uses (FO4-CommonLib's BSTimer:
-    // the timer, ID 1256126, VR RVA 0x5BBC040; the multiplier, ID 365546, 0x3881630; SetGlobalTimeMultiplier, ID 1419977,
-    // 0x1B96320; VR address library version-1-2-72-0.csv). Checked in the game: the function writes the target at
-    // 0x3881634 and reads the multiplier at 0x3881630, the global ROCK reads for its physics. 1 is the game's own; 0
-    // stops the game's time while frames go on. It scales the physics step too, so the top is kept at 2, where the
-    // game was tried, past which fast bodies may pass through what they hit.
+    // the game speed's own, and its top, where the game was tried: past it fast bodies may pass through what they hit
     constexpr float NORMAL_SPEED = 1.0f;
     constexpr float MAX_SPEED = 2.0f;
     const std::vector<float> GAME_SPEED_STOPS{ 0.0f, 0.01f, 0.05f, 0.1f, 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f };
@@ -46,6 +44,10 @@ namespace
     // whether the game speed is one the mod set, so a load puts back only the mod's, not the console's sgtm or
     // another mod's
     bool g_ownSpeed = false;
+
+    // the years an action takes
+    constexpr int MIN_YEAR = 2287;
+    constexpr int MAX_YEAR = 2400;
 
     // the year row's last, unless the calendar is later
     constexpr int YEAR_ROW_MAX = 2300;
@@ -56,76 +58,31 @@ namespace
     constexpr float HOUR_STEP = 0.25f;
 
     /**
-     * The game's calendar: its globals, each the game's own form, which the game saves.
-     */
-    struct Calendar
-    {
-        RE::TESGlobal* year = nullptr;
-        RE::TESGlobal* month = nullptr;
-        RE::TESGlobal* day = nullptr;
-        RE::TESGlobal* hour = nullptr;
-        RE::TESGlobal* daysPassed = nullptr;
-        RE::TESGlobal* timeScale = nullptr;
-    };
-
-    /**
-     * The calendar values Freeze the time of day holds while on: those it had when turned on, or as set since.
+     * Freeze the time of day: whether it is on, and the date and time it holds then, those of when it was turned on or as
+     * set since.
      */
     struct Frozen
     {
         bool on = false;
-        float year = 0.0f;
-        float month = 0.0f;
-        float day = 0.0f;
-        float hour = 0.0f;
-        float daysPassed = 0.0f;
+        GameTime time;
     };
 
     Frozen g_frozen;
 
     /**
-     * The calendar while a game is loaded, the globals the game's own Calendar points to (Fallout4.esm's GameYear to
-     * TimeScale, 0x35 to 0x3A); empty with no player or where a global is missing.
-     */
-    std::optional<Calendar> calendar()
-    {
-        const auto player = f4cf::game::getLoadedPlayer();
-        const auto game = RE::Calendar::GetSingleton();
-        if (!player || !game) {
-            return std::nullopt;
-        }
-        Calendar found{ .year = game->gameYear,
-            .month = game->gameMonth,
-            .day = game->gameDay,
-            .hour = game->gameHour,
-            .daysPassed = game->gameDaysPassed,
-            .timeScale = game->timeScale };
-        if (!found.year || !found.month || !found.day || !found.hour || !found.daysPassed || !found.timeScale) {
-            logger::warn("World: a calendar global is missing");
-            return std::nullopt;
-        }
-        return found;
-    }
-
-    int wholeValue(const RE::TESGlobal& global)
-    {
-        return static_cast<int>(std::lround(global.value));
-    }
-
-    /**
      * The calendar's date written out: "23 October 2287".
      */
-    std::string dateText(const Calendar& c)
+    std::string dateText(const GameTime& time)
     {
-        return common::formatText("world.date", wholeValue(*c.day), common::text(std::format("world.month.{}", wholeValue(*c.month))), wholeValue(*c.year) + date::YEAR_OFFSET);
+        return common::formatText("world.date", time.day, common::text(std::format("world.month.{}", time.month)), time.year);
     }
 
     /**
      * The calendar's date and time, for the help line: "23 October 2287, 13:30".
      */
-    std::string nowText(const Calendar& c)
+    std::string nowText(const GameTime& time)
     {
-        return common::formatText("world.now", dateText(c), date::clockText(c.hour->value));
+        return common::formatText("world.now", dateText(time), clockText(time.hour));
     }
 
     /**
@@ -134,7 +91,7 @@ namespace
     std::vector<std::string> monthNames()
     {
         std::vector<std::string> names;
-        for (int month = 1; month <= date::MONTHS; ++month) {
+        for (int month = 1; month <= f4cf::game::MONTHS_PER_YEAR; ++month) {
             names.push_back(common::text(std::format("world.month.{}", month)));
         }
         return names;
@@ -163,93 +120,79 @@ namespace
     }
 
     /**
-     * Keeps a frozen calendar where a value is set while Freeze the time of day is on, so the set value is the one held.
+     * Holds the date and time as they are now where a value is set while Freeze the time of day is on, so the set value is
+     * the one held.
      */
-    void followFrozen(const Calendar& c)
+    void followFrozen()
     {
-        if (g_frozen.on) {
-            g_frozen = { .on = true, .year = c.year->value, .month = c.month->value, .day = c.day->value, .hour = c.hour->value, .daysPassed = c.daysPassed->value };
+        if (const auto time = g_frozen.on ? getGameTime() : std::nullopt) {
+            g_frozen.time = *time;
         }
     }
 
     /**
-     * A persistent calendar value: `value` in a range that may depend on the calendar, set by a handler that answers its
-     * message, and read for its row.
+     * A persistent value of the game's time: `value` in a range that may depend on the date, set by a handler that answers
+     * its message, and read for its row.
      */
-    Action calendarAction(const char* id, const ParamType type, std::function<std::pair<float, float>(const Calendar&)> range,
-        std::function<std::string(const Calendar&, float)> set, std::function<ValueSpec(const Calendar&)> read)
+    Action calendarAction(const char* id, const ParamType type, std::function<std::pair<float, float>(const GameTime&)> range,
+        std::function<std::string(const GameTime&, float)> set, std::function<ValueSpec(const GameTime&)> read)
     {
         return { .id = id,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "value", .type = type } },
             .run =
                 [=](const Params& params) {
-                    const auto c = calendar();
-                    if (!c) {
+                    const auto now = getGameTime();
+                    if (!now) {
                         return noGame();
                     }
                     const float value = type == ParamType::Int ? static_cast<float>(params.getInt("value")) : params.getFloat("value");
-                    const auto [min, max] = range(*c);
+                    const auto [min, max] = range(*now);
                     if (value < min || value > max) {
                         return outOfRange(id, min, max);
                     }
-                    const auto message = set(*c, value);
-                    followFrozen(*c);
+                    const auto message = set(*now, value);
+                    followFrozen();
                     logger::info("World: {} set to {}", id, value);
                     return changed(message, value);
                 },
             .readValue = [read = std::move(read)]() -> std::optional<ValueSpec> {
-                const auto c = calendar();
-                return c ? std::optional(read(*c)) : std::nullopt;
+                const auto now = getGameTime();
+                return now ? std::optional(read(*now)) : std::nullopt;
             } };
     }
 
     /**
      * A date value's row: whole steps in its range, the time and date in the help line.
      */
-    ValueSpec dateSpec(const Calendar& c, const float value, const float min, const float max)
+    ValueSpec dateSpec(const GameTime& time, const int value, const int min, const int max)
     {
-        return { .value = value, .min = min, .max = max, .detail = nowText(c) };
+        return { .value = static_cast<float>(value), .min = static_cast<float>(min), .max = static_cast<float>(max), .detail = nowText(time) };
     }
 
-    std::string dateSet(const Calendar& c)
+    /**
+     * Sets the date and answers its message, with the day brought into its month: the 31st of a month set to April is the
+     * 30th.
+     */
+    std::string setDate(GameTime time)
     {
-        return common::formatText("world.date.done", dateText(c));
+        time.day = f4cf::game::dayInMonth(time.day, time.month);
+        f4cf::game::setGameTime(time);
+        return common::formatText("world.date.done", dateText(time));
     }
 
     ActionResult setFrozen(const bool on)
     {
-        const auto c = calendar();
-        if (!c) {
+        const auto now = getGameTime();
+        if (!now) {
             return noGame();
         }
         g_frozen.on = on;
-        followFrozen(*c);
-        logger::info("World: time of day {} at {}", on ? "frozen" : "running", c->hour->value);
-        auto result = ActionResult::done(on ? common::formatText("world.freeze.on", date::clockText(c->hour->value)) : common::text("world.freeze.off"));
+        followFrozen();
+        logger::info("World: time of day {} at {}", on ? "frozen" : "running", now->hour);
+        auto result = ActionResult::done(on ? common::formatText("world.freeze.on", clockText(now->hour)) : common::text("world.freeze.off"));
         result.data = { { "on", on } };
         return result;
-    }
-
-    /**
-     * The game speed now: the global time multiplier, 1 for the game's own.
-     */
-    float gameSpeed()
-    {
-        return RE::BSTimer::QGlobalTimeMultiplier();
-    }
-
-    /**
-     * Sets the game speed at once, not eased in as VATS does; false where the game has no timer.
-     */
-    bool setGameSpeed(const float speed)
-    {
-        const auto timer = RE::BSTimer::GetSingleton();
-        if (!timer) {
-            return false;
-        }
-        timer->SetGlobalTimeMultiplier(speed, true);
-        return true;
     }
 
     /**
@@ -286,7 +229,7 @@ namespace
             .rerun = false,
             .isOn =
                 [] {
-                    return !common::fEqual(gameSpeed(), NORMAL_SPEED);
+                    return !common::fEqual(getGameSpeed(), NORMAL_SPEED);
                 },
             .turnOff =
                 [] {
@@ -299,11 +242,11 @@ namespace
                 },
             .onName =
                 [] {
-                    return common::formatText("world.gameSpeed.name", speedText(gameSpeed()));
+                    return common::formatText("world.gameSpeed.name", speedText(getGameSpeed()));
                 },
             .readValue =
                 [] {
-                    return std::optional(ValueSpec{ .value = gameSpeed(),
+                    return std::optional(ValueSpec{ .value = getGameSpeed(),
                         .min = 0.0f,
                         .max = MAX_SPEED,
                         .detail = common::formatText("world.value.default", speedText(NORMAL_SPEED)),
@@ -326,79 +269,77 @@ namespace cheats_tools::areas::world
         registry.add(calendarAction(
             HOUR,
             ParamType::Float,
-            [](const Calendar&) {
+            [](const GameTime&) {
                 return std::pair(0.0f, MAX_HOUR);
             },
-            [](const Calendar& c, const float value) {
-                c.hour->value = value;
-                return common::formatText("world.hour.done", date::clockText(value));
+            [](GameTime time, const float value) {
+                time.hour = value;
+                f4cf::game::setGameTime(time);
+                return common::formatText("world.hour.done", clockText(value));
             },
-            [](const Calendar& c) {
-                return ValueSpec{ .value = c.hour->value,
+            [](const GameTime& time) {
+                return ValueSpec{ .value = time.hour,
                     .min = 0.0f,
-                    .max = date::HOURS_PER_DAY - HOUR_STEP,
+                    .max = f4cf::game::HOURS_PER_DAY - HOUR_STEP,
                     .step = HOUR_STEP,
-                    .detail = nowText(c),
+                    .detail = nowText(time),
                     .text = [](const float hour) {
-                        return date::clockText(hour);
+                        return clockText(hour);
                     } };
             }));
         registry.add(calendarAction(
             DAY,
             ParamType::Int,
-            [](const Calendar& c) {
-                return std::pair(1.0f, static_cast<float>(date::daysInMonth(wholeValue(*c.month))));
+            [](const GameTime& time) {
+                return std::pair(1.0f, static_cast<float>(f4cf::game::daysInMonth(time.month)));
             },
-            [](const Calendar& c, const float value) {
-                c.day->value = value;
-                return dateSet(c);
+            [](GameTime time, const float value) {
+                time.day = static_cast<int>(value);
+                return setDate(time);
             },
-            [](const Calendar& c) {
-                return dateSpec(c, c.day->value, 1.0f, static_cast<float>(date::daysInMonth(wholeValue(*c.month))));
+            [](const GameTime& time) {
+                return dateSpec(time, time.day, 1, f4cf::game::daysInMonth(time.month));
             }));
         registry.add(calendarAction(
             MONTH,
             ParamType::Int,
-            [](const Calendar&) {
-                return std::pair(1.0f, static_cast<float>(date::MONTHS));
+            [](const GameTime&) {
+                return std::pair(1.0f, static_cast<float>(f4cf::game::MONTHS_PER_YEAR));
             },
-            [](const Calendar& c, const float value) {
-                // the 31st of a month set to April is the 30th
-                c.month->value = value;
-                c.day->value = static_cast<float>(date::dayInMonth(wholeValue(*c.day), static_cast<int>(value)));
-                return dateSet(c);
+            [](GameTime time, const float value) {
+                time.month = static_cast<int>(value);
+                return setDate(time);
             },
-            [](const Calendar& c) {
-                auto spec = dateSpec(c, c.month->value, 1.0f, static_cast<float>(date::MONTHS));
+            [](const GameTime& time) {
+                auto spec = dateSpec(time, time.month, 1, f4cf::game::MONTHS_PER_YEAR);
                 spec.choices = monthNames();
                 return spec;
             }));
         registry.add(calendarAction(
             YEAR,
             ParamType::Int,
-            [](const Calendar&) {
-                return std::pair(static_cast<float>(date::MIN_YEAR), static_cast<float>(date::MAX_YEAR));
+            [](const GameTime&) {
+                return std::pair(static_cast<float>(MIN_YEAR), static_cast<float>(MAX_YEAR));
             },
-            [](const Calendar& c, const float value) {
-                c.year->value = value - static_cast<float>(date::YEAR_OFFSET);
-                return dateSet(c);
+            [](GameTime time, const float value) {
+                time.year = static_cast<int>(value);
+                return setDate(time);
             },
-            [](const Calendar& c) {
-                const int year = wholeValue(*c.year) + date::YEAR_OFFSET;
-                return dateSpec(c, static_cast<float>(year), static_cast<float>(date::MIN_YEAR), static_cast<float>((std::max)(YEAR_ROW_MAX, year)));
+            [](const GameTime& time) {
+                return dateSpec(time, time.year, MIN_YEAR, (std::max)(YEAR_ROW_MAX, time.year));
             }));
         registry.add(calendarAction(
             TIMESCALE,
             ParamType::Float,
-            [](const Calendar&) {
+            [](const GameTime&) {
                 return std::pair(MIN_TIMESCALE, MAX_TIMESCALE);
             },
-            [](const Calendar& c, const float value) {
-                c.timeScale->value = value;
+            [](const GameTime&, const float value) {
+                f4cf::game::setTimescale(value);
                 return common::formatText("world.timescale.done", value);
             },
-            [](const Calendar& c) {
-                return ValueSpec{ .value = c.timeScale->value,
+            [](const GameTime&) {
+                return ValueSpec{ .value = f4cf::game::getTimescale().value_or(DEFAULT_TIMESCALE),
                     .min = MIN_TIMESCALE,
                     .max = MAX_TIMESCALE,
                     .detail = common::formatText("world.value.default", std::format("{:.0f}", DEFAULT_TIMESCALE)),
@@ -421,7 +362,7 @@ namespace cheats_tools::areas::world
                 },
             .onName =
                 [] {
-                    return common::formatText("world.freeze.name", date::clockText(g_frozen.hour));
+                    return common::formatText("world.freeze.name", clockText(g_frozen.time.hour));
                 },
             .isOverride = true });
         registry.add(gameSpeedAction());
@@ -433,18 +374,9 @@ namespace cheats_tools::areas::world
      */
     void onFrameUpdate()
     {
-        if (!g_frozen.on) {
-            return;
+        if (g_frozen.on) {
+            f4cf::game::setGameTime(g_frozen.time);
         }
-        const auto c = calendar();
-        if (!c) {
-            return;
-        }
-        c->year->value = g_frozen.year;
-        c->month->value = g_frozen.month;
-        c->day->value = g_frozen.day;
-        c->hour->value = g_frozen.hour;
-        c->daysPassed->value = g_frozen.daysPassed;
     }
 
     /**
@@ -455,7 +387,7 @@ namespace cheats_tools::areas::world
     void onSessionLoaded()
     {
         g_frozen = {};
-        if (std::exchange(g_ownSpeed, false) && !common::fEqual(gameSpeed(), NORMAL_SPEED)) {
+        if (std::exchange(g_ownSpeed, false) && !common::fEqual(getGameSpeed(), NORMAL_SPEED)) {
             setGameSpeed(NORMAL_SPEED);
             logger::info("World: game speed put back at a load");
         }
@@ -466,22 +398,22 @@ namespace cheats_tools::areas::world
      */
     json readWorld()
     {
-        const auto c = calendar();
-        if (!c) {
+        const auto now = getGameTime();
+        if (!now) {
             return { { "loaded", false } };
         }
         return { { "loaded", true },
             { "survival", readSurvival() },
-            { "hour", c->hour->value },
-            { "clock", date::clockText(c->hour->value) },
-            { "day", wholeValue(*c->day) },
-            { "month", wholeValue(*c->month) },
-            { "year", wholeValue(*c->year) + date::YEAR_OFFSET },
-            { "date", dateText(*c) },
-            { "daysPassed", c->daysPassed->value },
-            { "timescale", c->timeScale->value },
-            { "frozen", g_frozen.on ? json{ { "hour", g_frozen.hour }, { "daysPassed", g_frozen.daysPassed } } : json() },
-            { "gameSpeed", gameSpeed() },
+            { "hour", now->hour },
+            { "clock", clockText(now->hour) },
+            { "day", now->day },
+            { "month", now->month },
+            { "year", now->year },
+            { "date", dateText(*now) },
+            { "daysPassed", now->daysPassed },
+            { "timescale", f4cf::game::getTimescale().value_or(0.0f) },
+            { "frozen", g_frozen.on ? json{ { "hour", g_frozen.time.hour }, { "daysPassed", g_frozen.time.daysPassed } } : json() },
+            { "gameSpeed", getGameSpeed() },
             { "difficulty", readDifficulty() } };
     }
 }

@@ -17,6 +17,7 @@
 #include "core/game/GameUtils.h"
 #include "core/game/Hostility.h"
 #include "core/game/PlayerNodes.h"
+#include "core/game/PlayerTravel.h"
 
 using json = nlohmann::json;
 using f4cf::game::getCompanions;
@@ -424,7 +425,7 @@ namespace
     }
 
     /**
-     * Bring: the actor moved in front of the player, facing them, as Papyrus ObjectReference.MoveTo moves it.
+     * Bring: the actor moved in front of the player, facing them.
      */
     ActionResult bring(const Params& params)
     {
@@ -448,10 +449,9 @@ namespace
         const auto offset = cheats_tools::actors::worldOffset(cheats_tools::actors::spawnSpots(1).front(), heading);
         const auto& at = player->data.location;
         const RE::NiPoint3 position(at.x + offset.x, at.y + offset.y, at.z);
-        const RE::NiPoint3 angle(0.0f, 0.0f, heading + std::numbers::pi_v<float>);
-        const auto cell = player->parentCell;
-        auto target = player->GetHandle();
-        actor->MoveTo(target, cell, cell && !cell->IsInterior() ? cell->worldSpace : nullptr, position, angle);
+        if (!f4cf::game::moveToPlayer(*actor, position, heading + std::numbers::pi_v<float>)) {
+            return ActionResult::refused(common::text("player.noGame"));
+        }
         logger::info("Companions: brought {:08X} {}", actor->formID, nameOf(*actor));
         return ActionResult::done(common::formatText("companions.brought", nameOf(*actor)));
     }
@@ -470,7 +470,8 @@ namespace
         if (!actor && !ref.plugin.empty()) {
             if (const auto place = cheats_tools::areas::actors::vendorPlace(ref)) {
                 const auto name = cheats_tools::areas::actors::vendorName(ref);
-                if (!cheats_tools::areas::navigation::moveToPlace({ .plugin = place->plugin, .localId = place->localId }, RE::NiPoint3(place->x, place->y, place->z))) {
+                const auto form = f4cf::game::findForm(place->plugin, place->localId);
+                if (!form || !f4cf::game::movePlayerTo(*form, RE::NiPoint3(place->x, place->y, place->z), 0.0f)) {
                     return ActionResult::failed(common::formatText("companions.noPlace", name));
                 }
                 logger::info("Vendors: going to {} at its place {} 0x{:X}", name, place->plugin, place->localId);
@@ -480,7 +481,7 @@ namespace
         if (const auto why = whyNotMove(actor); !why.empty()) {
             return ActionResult::refused(why);
         }
-        if (!cheats_tools::areas::navigation::moveToReference(*actor)) {
+        if (!f4cf::game::movePlayerTo(*actor)) {
             return ActionResult::failed(common::formatText("companions.noPlace", nameOf(*actor)));
         }
         logger::info("Companions: going to {:08X} {}", actor->formID, nameOf(*actor));

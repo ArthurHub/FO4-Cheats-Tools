@@ -23,6 +23,7 @@
 #include "core/game/Hostility.h"
 #include "core/game/LoadOrder.h"
 #include "core/game/NpcTemplates.h"
+#include "core/game/Places.h"
 #include "core/game/Placing.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/PowerArmor.h"
@@ -100,26 +101,6 @@ namespace
     {
         const auto reference = spawnedReference(formId);
         return !reference || reference->IsDeleted() || (reference->IsDisabled() && formId != worn);
-    }
-
-    /**
-     * Where the player is, as a spawn's help line has it: the location's name, else the cell's, else the worldspace's.
-     */
-    std::string placeName(RE::PlayerCharacter& player)
-    {
-        if (const auto location = player.GetCurrentLocation()) {
-            if (auto name = f4cf::game::getFormName(*location); !name.empty()) {
-                return name;
-            }
-        }
-        const auto cell = player.GetParentCell();
-        if (!cell) {
-            return {};
-        }
-        if (auto name = f4cf::game::getFormName(*cell); !name.empty() || cell->IsInterior()) {
-            return name;
-        }
-        return cell->worldSpace ? f4cf::game::getFormName(*cell->worldSpace) : std::string();
     }
 
     /**
@@ -395,7 +376,7 @@ namespace
             .count = count,
             .disposition = disposition,
             .when = timeNow(),
-            .where = placeName(*player),
+            .where = f4cf::game::getPlaceName(*player),
             .references = std::move(references) });
         logger::info("Spawn {}: {} of {} x {} ({:08X}) as {}", number, placed, count, record->name, record->formId, cheats_tools::actors::dispositionId(disposition));
         const auto as = common::text(std::format("actors.as.{}", cheats_tools::actors::dispositionId(disposition)));
@@ -571,7 +552,7 @@ namespace cheats_tools::areas::actors
             }
         }
         spawn.when = timeNow();
-        spawn.where = placeName(*player);
+        spawn.where = f4cf::game::getPlaceName(*player);
         const auto number = g_spawns->add(std::move(spawn));
         logger::info("Spawn {}: {} placed", number, number ? g_spawns->find(number)->name : std::string());
         return number;

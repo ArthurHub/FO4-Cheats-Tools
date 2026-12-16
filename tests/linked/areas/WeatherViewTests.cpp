@@ -23,9 +23,9 @@ namespace
 {
     constexpr std::string_view ROW = "row";
 
-    world::WeatherRecord record(const std::string& editorId, const std::uint8_t classification, const std::uint32_t localId)
+    world::WeatherRecord record(const std::string& editorId, const world::WeatherKind kind, const std::uint32_t localId)
     {
-        return { .plugin = "Fallout4.esm", .localId = localId, .formId = localId, .editorId = editorId, .classification = classification, .dayFogFar = 100000.0f };
+        return { .plugin = "Fallout4.esm", .localId = localId, .formId = localId, .editorId = editorId, .kind = kind };
     }
 
     /**
@@ -38,10 +38,10 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        world::WeatherList list{ { record("CommonwealthClear", world::CLASS_PLEASANT, 0x2B52A),
-            record("CommonwealthRain", world::CLASS_RAINY, 0x1CA7E4),
-            record("CommonwealthMistyRainy", world::CLASS_RAINY, 0x1CD096),
-            record("CommonwealthGSRadstorm", 0x18, 0x1C3D5E) } };
+        world::WeatherList list{ { record("CommonwealthClear", world::WeatherKind::Clear, 0x2B52A),
+            record("CommonwealthRain", world::WeatherKind::Rain, 0x1CA7E4),
+            record("CommonwealthMistyRainy", world::WeatherKind::Rain, 0x1CD096),
+            record("CommonwealthGSRadstorm", world::WeatherKind::Storm, 0x1C3D5E) } };
         std::optional<areas::world::WeatherNow> now = areas::world::WeatherNow{ .formId = 0x1CA7E4, .name = "CommonwealthRain", .plugin = "Fallout4.esm" };
         bool held = false;
         std::vector<std::pair<std::string, bool>> sets;

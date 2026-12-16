@@ -20,32 +20,6 @@ namespace
 namespace cheats_tools::world
 {
     /**
-     * A weather's kind, the first that fits: a Storm where its editor ID says so ("storm" in any case: Radstorm,
-     * RadStorm, Thunderstorm), as no data of the record marks one; a Fog where its day fog ends within FOG_FAR_MAX, as
-     * no flag marks one either (CommonwealthFoggy is flagged cloudy); then by the game's flags, Rain (rainy), Cloudy and
-     * Clear (pleasant); else Other, as the snow flag the Glowing Sea's weathers have.
-     */
-    WeatherKind kindOf(const WeatherRecord& record)
-    {
-        if (lowered(record.editorId).contains("storm")) {
-            return WeatherKind::Storm;
-        }
-        if (record.dayFogFar > 0.0f && record.dayFogFar <= FOG_FAR_MAX) {
-            return WeatherKind::Fog;
-        }
-        if (record.classification & CLASS_RAINY) {
-            return WeatherKind::Rain;
-        }
-        if (record.classification & CLASS_CLOUDY) {
-            return WeatherKind::Cloudy;
-        }
-        if (record.classification & CLASS_PLEASANT) {
-            return WeatherKind::Clear;
-        }
-        return WeatherKind::Other;
-    }
-
-    /**
      * A weather's name: its editor ID, which Fallout 4 VR keeps for weathers, else its plugin and form ID
      * ("Fallout4.esm:0x1ca7e4").
      */
@@ -55,19 +29,18 @@ namespace cheats_tools::world
     }
 
     /**
-     * The list of the records given, each with its name and kind, by kind in the design's order, then by name ignoring
+     * The list of the records given, each with its name, by kind in the design's order, then by name ignoring
      * case, the same name in the order given.
      */
     WeatherList::WeatherList(std::vector<WeatherRecord> records)
     {
         for (auto& record : records) {
             auto name = weatherName(record);
-            const auto kind = kindOf(record);
-            _weathers.push_back({ .record = std::move(record), .name = std::move(name), .kind = kind });
+            _weathers.push_back({ .record = std::move(record), .name = std::move(name) });
         }
         std::ranges::stable_sort(_weathers, [](const Weather& a, const Weather& b) {
-            if (a.kind != b.kind) {
-                return a.kind < b.kind;
+            if (a.record.kind != b.record.kind) {
+                return a.record.kind < b.record.kind;
             }
             return lowered(a.name) < lowered(b.name);
         });
@@ -84,7 +57,7 @@ namespace cheats_tools::world
     {
         std::vector<std::size_t> places;
         for (std::size_t place = 0; place < _weathers.size(); ++place) {
-            if ((!kind || _weathers[place].kind == *kind) && (query.empty() || search::matches(query, _folded[place]))) {
+            if ((!kind || _weathers[place].record.kind == *kind) && (query.empty() || search::matches(query, _folded[place]))) {
                 places.push_back(place);
             }
         }
@@ -98,7 +71,7 @@ namespace cheats_tools::world
     {
         std::array<std::size_t, KIND_COUNT> counts{};
         for (const auto& weather : _weathers) {
-            ++counts[static_cast<std::size_t>(weather.kind)];
+            ++counts[static_cast<std::size_t>(weather.record.kind)];
         }
         return counts;
     }
