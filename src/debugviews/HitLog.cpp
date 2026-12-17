@@ -6,7 +6,7 @@ namespace cheats_tools::debugviews
 {
     /**
      * Adds a hit: to the newest entry where it is the same attacker's on the same target within MERGE_SECONDS of the
-     * entry's first hit (the damage summed, the flags kept, the limb kept only where every hit has the same), else as
+     * entry's first hit (the damage summed, the flags kept, the body part kept only where every hit has the same), else as
      * a new entry, the oldest dropped past HITS_KEPT.
      */
     void HitLog::add(Hit hit)
@@ -34,8 +34,10 @@ namespace cheats_tools::debugviews
                     newest.weapon = 0;
                     newest.weaponName.clear();
                 }
-                if (newest.limb != hit.limb) {
-                    newest.limb = NO_LIMB;
+                if (newest.bodyPart != hit.bodyPart || newest.limb != hit.limb) {
+                    newest.bodyPart = NO_BODY_PART;
+                    newest.limb.clear();
+                    newest.partName.clear();
                 }
                 ++newest.count;
                 return;
@@ -73,41 +75,6 @@ namespace cheats_tools::debugviews
             id.front() = static_cast<char>(id.front() - 'A' + 'a');
         }
         return id;
-    }
-
-    /**
-     * A body part type's limb, as the readout names it: head (the head, eyes and brain), torso, the arms and legs (a
-     * foot is its leg), empty for the parts that are no limb (the weapon, the root) and for none.
-     */
-    std::string_view limbId(const int limb)
-    {
-        switch (limb) {
-        case 0:
-            return "torso";
-        case 1:
-        case 2:
-        case 5:
-        case 16:
-            return "head";
-        case 6:
-        case 7:
-            return "leftArm";
-        case 8:
-        case 9:
-            return "rightArm";
-        case 10:
-        case 11:
-        case 12:
-        case 23:
-            return "leftLeg";
-        case 13:
-        case 14:
-        case 15:
-        case 24:
-            return "rightLeg";
-        default:
-            return {};
-        }
     }
 
     /**

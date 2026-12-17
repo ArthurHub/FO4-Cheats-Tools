@@ -6,9 +6,18 @@ using namespace cheats_tools::debugviews;
 
 namespace
 {
-    Hit pellet(const double time, const int limb = 0)
+    Hit pellet(const double time, const int bodyPart = 0, const std::string& limb = "torso")
     {
-        return { .attacker = 0x14, .target = 0xFF001567, .dealt = true, .health = 6.96f, .total = 7.03f, .resisted = 0.07f, .limb = limb, .time = time };
+        return { .attacker = 0x14,
+            .target = 0xFF001567,
+            .dealt = true,
+            .health = 6.96f,
+            .total = 7.03f,
+            .resisted = 0.07f,
+            .bodyPart = bodyPart,
+            .limb = limb,
+            .partName = "Torso",
+            .time = time };
     }
 }
 
@@ -23,19 +32,22 @@ TEST_CASE("HitLog: a shot's pellets within the window are one hit, their damage 
     CHECK(log.hits().front().count == 5);
     CHECK(log.hits().front().health > 34.7f);
     CHECK(log.hits().front().health < 34.9f);
-    CHECK(log.hits().front().limb == 0);
+    CHECK(log.hits().front().bodyPart == 0);
+    CHECK(log.hits().front().limb == "torso");
 }
 
 TEST_CASE("HitLog: pellets on different limbs keep no limb, and a critical one marks the hit")
 {
     HitLog log;
-    log.add(pellet(1.0, 1));
-    auto critical = pellet(1.02, 6);
+    log.add(pellet(1.0, 1, "head"));
+    auto critical = pellet(1.02, 6, "leftArm");
     critical.critical = true;
     log.add(critical);
 
     REQUIRE(log.hits().size() == 1);
-    CHECK(log.hits().front().limb == NO_LIMB);
+    CHECK(log.hits().front().bodyPart == NO_BODY_PART);
+    CHECK(log.hits().front().limb.empty());
+    CHECK(log.hits().front().partName.empty());
     CHECK(log.hits().front().critical);
 }
 
@@ -104,17 +116,6 @@ TEST_CASE("HitLog: the last 20 hits are kept")
 
     REQUIRE(log.hits().size() == HITS_KEPT);
     CHECK(log.hits().front().time == 24.0);
-}
-
-TEST_CASE("HitLog: a body part type is its limb, a foot its leg, the weapon none")
-{
-    CHECK(limbId(1) == "head");
-    CHECK(limbId(0) == "torso");
-    CHECK(limbId(6) == "leftArm");
-    CHECK(limbId(23) == "leftLeg");
-    CHECK(limbId(24) == "rightLeg");
-    CHECK(limbId(17).empty());
-    CHECK(limbId(NO_LIMB).empty());
 }
 
 TEST_CASE("HitLog: the merge window closes 0.1 seconds after a hit's first")

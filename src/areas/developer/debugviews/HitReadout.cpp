@@ -9,6 +9,7 @@
 #include "Config.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
+#include "core/game/BodyParts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/Hits.h"
@@ -50,12 +51,15 @@ namespace
     }
 
     /**
-     * A limb's name as the readout says it, empty for none.
+     * Where a hit landed as the readout says it: its limb, or for a part that is none of a human's limbs (a tail, a
+     * combat inhibitor) the part's name as VATS shows it; empty for none.
      */
-    std::string limbText(const int limb)
+    std::string limbText(const Hit& hit)
     {
-        const auto id = limbId(limb);
-        return id.empty() ? std::string() : common::text(std::format("debug.limb.{}", id));
+        if (hit.limb.empty()) {
+            return {};
+        }
+        return hit.limb == OTHER_LIMB ? hit.partName : common::text(std::format("debug.limb.{}", hit.limb));
     }
 
     /**
@@ -65,7 +69,7 @@ namespace
     {
         std::vector<std::string> tags;
         if (withLimb) {
-            if (auto limb = limbText(hit.limb); !limb.empty()) {
+            if (auto limb = limbText(hit); !limb.empty()) {
                 tags.push_back(std::move(limb));
             }
         }
@@ -120,8 +124,9 @@ namespace
 
     /**
      * A hit the framework copied, as Last hits keeps it: its damage to health, total, resisted and physical times the
-     * difficulty's multiplier, so they add up as the target takes them; the names read now, on the game thread; the
-     * position where it struck, or for an explosion's, which strikes at no point, above where the target stood.
+     * difficulty's multiplier, so they add up as the target takes them; the names and the limb read now, on the game
+     * thread, the limb by the target's race, as a dog's right legs are in a human's right arm's places; the position
+     * where it struck, or for an explosion's, which strikes at no point, above where the target stood.
      */
     Hit toLogHit(const f4cf::game::Hit& hit)
     {
@@ -149,7 +154,7 @@ namespace
             .weapon = weapon ? weapon->formID : 0,
             // without an item-sorting mod's tag ("[Grenade] Molotov Cocktail"), as the item lists show names
             .weaponName = weapon ? std::string(cheats_tools::items::withoutTag(f4cf::game::getFormName(*weapon))) : std::string(),
-            .limb = static_cast<int>(hit.damageLimb),
+            .bodyPart = static_cast<int>(hit.damageLimb),
             .critical = hit.flags.all(Flag::kCritical),
             .sneak = hit.flags.all(Flag::kSneakAttack),
             .x = at.x,
@@ -158,6 +163,13 @@ namespace
             .time = std::chrono::duration<double>(hit.time.time_since_epoch()).count() };
         for (const auto& [type, value] : hit.damageTypes) {
             logHit.damageTypes.emplace_back(type->GetFormEditorID());
+        }
+        const auto target = hit.target.get();
+        if (const auto actor = target ? target->As<RE::Actor>() : nullptr) {
+            if (const auto limb = f4cf::game::getLimb(*actor, hit.damageLimb)) {
+                logHit.limb = f4cf::game::limbId(*limb);
+                logHit.partName = f4cf::game::getBodyPartName(*actor, hit.damageLimb);
+            }
         }
         return logHit;
     }
@@ -284,7 +296,7 @@ namespace cheats_tools::areas::developer::debugviews
     std::string hitWho(const Hit& hit)
     {
         const auto who = hit.taken ? common::text("debug.hit.you") : (hit.targetName.empty() ? std::format("{:08X}", hit.target) : hit.targetName);
-        const auto limb = limbText(hit.limb);
+        const auto limb = limbText(hit);
         return limb.empty() ? who : common::formatText("debug.hit.where", who, limb);
     }
 
@@ -400,7 +412,9 @@ namespace cheats_tools::areas::developer::debugviews
                 { "weapon", std::format("{:08X}", hit.weapon) },
                 { "weaponName", hit.weaponName },
                 { "detail", hitDetail(hit) },
+                { "bodyPart", hit.bodyPart },
                 { "limb", hit.limb },
+                { "partName", hit.partName },
                 { "critical", hit.critical },
                 { "sneak", hit.sneak },
                 { "count", hit.count },

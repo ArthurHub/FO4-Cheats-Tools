@@ -15,8 +15,11 @@ namespace cheats_tools::debugviews
     inline constexpr std::size_t HITS_KEPT = 20;
     inline constexpr double MERGE_SECONDS = 0.1;
 
-    // the body part type the hit data has for no limb
-    inline constexpr int NO_LIMB = -1;
+    // the body part the hit data has for none, as an explosion's
+    inline constexpr int NO_BODY_PART = -1;
+
+    // the limb of a body part that is none of a human's, as a tail or a robot's combat inhibitor
+    inline constexpr std::string_view OTHER_LIMB = "other";
 
     /**
      * A hit the player dealt or took, as the hit data has it; several within MERGE_SECONDS of the first are one, their
@@ -26,6 +29,8 @@ namespace cheats_tools::debugviews
      * `physical` the part of `total` that is physical, the rest typed, of the `damageTypes` the hit data names by their
      * editor IDs (dtEnergy, dtRadiationExposure); `limbDamage` the damage
      * to the limb hit; `criticalMult` and `sneakMult` the multipliers a critical and a sneak attack applied (1 for none).
+     * `bodyPart` is the place in the target's race's body part data the hit names, `limb` the limb that part is of
+     * ("head", "leftArm", OTHER_LIMB; empty for none) and `partName` the part's name as VATS shows it.
      */
     struct Hit
     {
@@ -48,7 +53,9 @@ namespace cheats_tools::debugviews
         std::uint32_t weapon = 0;
         std::string weaponName;
         std::vector<std::string> damageTypes;
-        int limb = NO_LIMB;
+        int bodyPart = NO_BODY_PART;
+        std::string limb;
+        std::string partName;
         bool critical = false;
         bool sneak = false;
         float x = 0.0f;
@@ -75,7 +82,6 @@ namespace cheats_tools::debugviews
         std::deque<Hit> _hits;
     };
 
-    std::string_view limbId(int limb);
     std::string damageTypeId(std::string_view editorId);
     bool mergeWindowClosed(const Hit& hit, double now);
 }
