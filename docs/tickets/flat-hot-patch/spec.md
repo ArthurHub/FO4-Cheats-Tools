@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-The entry-point hook (`src/game/EntryPointHook.cpp`) goes in at its first use as a hot patch on VR and flat 1.10.163: the long jump to the detour is written into the `int3` padding right before `BGSEntryPoint::HandleEntryPoint`, then the function's first 2 bytes become a short jump back to it (`EB F9`) in one atomic store ([ADR 0003](../../adr/0003-cheats-without-a-plugin.md)). Flat 1.10.984 and 1.11.240 have a single `CC` before the function, after the previous function's `ret`, so there the hook is installed at game load and every perk entry point the game evaluates passes through it, panel opened or not. Those two are the runtimes most flat players are on.
+The perk entry-point hook (the framework's `core/game/PerkEntryPoints`, over `common::writeFunctionStartHook`) goes in at its first use as a hot patch on VR and flat 1.10.163: the long jump to the detour is written into the `int3` padding right before `BGSEntryPoint::HandleEntryPoint`, then the function's first 2 bytes become a short jump back to it (`EB F9`) in one atomic store ([ADR 0003](../../adr/0003-cheats-without-a-plugin.md)). Flat 1.10.984 and 1.11.240 have a single `CC` before the function, after the previous function's `ret`, so there the hook is installed at game load and every perk entry point the game evaluates passes through it, panel opened or not. Those two are the runtimes most flat players are on.
 
 Both have another run of `CC` within a short jump's reach: 9 bytes at the start minus 0x69, the alignment filler between two earlier functions. The short jump from the start to it is `EB 95` (-107 from the start plus 2, within -128). Putting the long jump there gives those runtimes the hot patch too.
 
@@ -13,7 +13,7 @@ On flat 1.10.984 or 1.11.240, a session with the panel never opened has the func
 ## Fix
 
 - **The padding has an offset per runtime.** FO4-CommonLib's `PatchSite` gains where its padding is, not only how many bytes (`FlatHookSites.h`; `HasPadding` checks there): right before the start on 1.10.163, at the start minus 0x69 on 1.10.984 and 1.11.240. VR's site (`VRHookSites.h`) stays right before the start. A framework commit for the bump.
-- **The short jump takes its offset.** `hooks::shortJumpBack()` (`src/hooks/HotPatch.h`) encodes `EB F9` only today; it becomes the short jump from the start to the padding's offset, refusing an offset out of a short jump's reach, unit tested with -5 and -0x69. `EntryPointHook` writes the long jump at the padding's address.
+- **The short jump takes its offset.** The framework's `common::shortJumpBack()` and `planFunctionStartHook` (`core/common/HookBytes.h`) know only the padding right before the start (`EB F9`) today; they take the padding's offset, the short jump refusing an offset out of a short jump's reach, unit tested with -5 and -0x69, and another plugin's hot patch there is recognized and chained onto the same way. `common::writeFunctionStartHook` writes the long jump at the padding's address, given by `PerkEntryPoints` from the site. A framework commit.
 - **ADR 0003, the hook site's comment and the code's comments** say every supported runtime hot patches, and which padding each uses.
 
 ## To verify first

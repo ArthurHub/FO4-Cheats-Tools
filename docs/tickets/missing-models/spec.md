@@ -14,7 +14,7 @@ Developer » Debug views: the references near the player whose model is missing,
 
 - **Why:** a mod with a wrong path or an archive not loaded places things that are not there: a door, a workbench, a container a quest needs, with nothing in the game saying why. xEdit can check the paths only with the files at hand; the game knows at a look.
 - **Not every reference without 3D lacks a model:** a precombined one (its geometry is the cell's combined mesh), a marker, a disabled one, one not yet loaded. Fusion Tools leaves those out, then opens the model file for the rest (`BSResource::GetOrCreateStream`), at most 512 a scan.
-- **What exists:** Debug views' scan of the nearby references (`NearbyReferences`), its kinds and their colors (`debugviews/ReferenceSelection.h`), and the drawing of bounds and names.
+- **What exists:** Debug views' scan of the nearby references (the framework's `game::findReferencesNear`, `core/game/Places.h`), its kinds and their colors (`debugviews/ReferenceSelection.h`), and the drawing of bounds and names.
 - **Cost:** small to medium: one more test for a reference with no 3D, a file opened for each, kept by path for the session.
 
 ## Open questions

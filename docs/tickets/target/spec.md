@@ -29,6 +29,6 @@ A reference picked from the nearby list shows in the target bar, and is killed, 
 
 - An action on a target acts on what is picked now ([ADR 0001](../../adr/0001-one-action-model.md)). Favorites gets a Target section, between Actors and Developer ([FavoritesPage](../../design/design-system/components/FavoritesPage/README.md)).
 - A target that needs care (quest-critical, persistent, not created by the mod) shows the amber triangle and the reason; the unsafe actions are disabled ([operation classes](../../adr/0002-operation-classes.md)).
-- Developer » Debug views already finds the references of the loaded cells within a range (`src/areas/developer/debugviews/NearbyReferences`).
+- Developer » Debug views already finds the references of the loaded cells within a range (the framework's `game::findReferencesNear`, `core/game/Places.h`).
 - How the outline is drawn (an effect shader on the reference, the debug draw's lines round its bounds, or the console's own selection tint) is decided as it is built; a way that needs an address gets it verified in the game first.
 - **The console's tint:** the game tints the console's selected reference in `iConsoleSelectedRefColor:Menu`. Fusion Tools writes it (`0x1F000000` with the HUD's color, about 12% alpha), then clears the selection and selects the reference again, as the game tints only when the pick changes, and puts the setting back when its highlight is turned off. With the target the console's selection, this is an outline with no hook; whether VR draws the tint in the headset is checked in the game first.
