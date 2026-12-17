@@ -50,7 +50,7 @@ namespace
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
         ui::FavoriteStars stars{ registry, [] {
-                                    return areas::favorites::readFavoritesFile();
+                                    return areas::favorites::favoritesStore();
                                 } };
         std::vector<int> added;
         bool godMode = false;
@@ -61,7 +61,7 @@ namespace
             test_texts::loadEnglish();
             std::filesystem::remove_all(folder);
             std::filesystem::create_directories(folder);
-            areas::favorites::registerFavoriteActions(registry, file);
+            areas::favorites::registerFavoriteActions(registry, file, favorites::ReadOn::Caller);
             registry.setFormCheck([](const FormRef& ref) {
                 return ref.plugin == "Fallout4.esm" ? std::string() : common::formatText("favorites.pluginMissing", ref.plugin);
             });
@@ -101,9 +101,9 @@ namespace
                     .empty());
             ui::setFavoriteStars(&stars);
             view = std::make_shared<FavoritesView>(registry,
-                areas::favorites::FavoritesHost{ .read =
+                areas::favorites::FavoritesHost{ .store =
                                                      [] {
-                                                         return areas::favorites::readFavoritesFile();
+                                                         return areas::favorites::favoritesStore();
                                                      },
                     .run =
                         [this](const std::string& id, const actions::ParamValues& params, ui::RowResultHandler onResult) {

@@ -61,21 +61,26 @@ namespace cheats_tools::areas::favorites
 
     /**
      * The favorites in the height given, in a scrolling pane of its own, under a folding heading per area, each a row a
-     * gap apart. With none it says how to make one, and where the file is not TOML what is wrong, in the list's place.
+     * gap apart. Until the first read is done it says they are being read; with none it says how to make one, and where
+     * the file is not TOML what is wrong, in the list's place.
      */
     std::optional<ui::PointedRow> FavoritesView::draw(const float width, const float height)
     {
         const auto pos = ImGui::GetCursorScreenPos();
+        takeRead();
         if (_list.stale()) {
             refresh();
         }
+        const auto empty = !_hasRead             ? common::text("favorites.page.notReadYet")
+                           : _read.error.empty() ? common::text("favorites.page.none")
+                                                 : common::formatText("favorites.page.fileError", _read.error);
         // the list reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
         // at the pane's edge, as the other lists'
         auto pointed = ui::drawSectionedList(_list,
             { .id = "FavoriteRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = "favorites.section",
-                .empty = _read.error.empty() ? common::text("favorites.page.none") : common::formatText("favorites.page.fileError", _read.error),
+                .empty = empty,
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
                     return drawFavorite(_sections[section].favorites[row]);
                 } });
@@ -85,21 +90,43 @@ namespace cheats_tools::areas::favorites
     }
 
     /**
-     * The page is shown: the file is read again on the next draw, so a hand edit shows and a favorite whose star was
-     * pressed off is gone, and the rows' results are dropped.
+     * The page is shown: the store reads the file again, on a worker, and the page takes that read once it is done, so a
+     * hand edit shows and a favorite whose star was pressed off is gone; the rows' results are dropped.
      */
     void FavoritesView::shown([[maybe_unused]] const bool searching)
     {
-        _list.markStale();
+        if (const auto store = _host.store ? _host.store() : nullptr) {
+            store->reload();
+        }
+        _awaitingRead = true;
         _results.clear();
     }
 
     /**
-     * Reads the favorites again, by section, and asks why each cannot run.
+     * Takes the store's favorites once the read asked for as the page was shown is done. Until then the page keeps the
+     * list it has, so a star pressed off keeps its row while the page is shown.
+     */
+    void FavoritesView::takeRead()
+    {
+        const auto store = _awaitingRead && _host.store ? _host.store() : nullptr;
+        if (!store) {
+            return;
+        }
+        const auto read = store->current();
+        if (!read || store->reading()) {
+            return;
+        }
+        _read = *read;
+        _hasRead = true;
+        _awaitingRead = false;
+        _list.markStale();
+    }
+
+    /**
+     * The sections of the favorites taken, and why each cannot run.
      */
     void FavoritesView::refresh()
     {
-        _read = _host.read ? _host.read() : cheats_tools::favorites::FavoritesRead();
         _sections = cheats_tools::favorites::favoriteSections(_read.favorites);
         _whyNot.clear();
         for (const auto& favorite : _read.favorites) {

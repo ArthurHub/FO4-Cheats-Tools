@@ -17,9 +17,9 @@ namespace cheats_tools::areas::favorites
         registerFavoriteActions(context.registry, modFolder() / cheats_tools::favorites::FAVORITES_FILE);
         setFormCheck(context.registry);
         _view = std::make_shared<FavoritesView>(context.registry,
-            FavoritesHost{ .read =
+            FavoritesHost{ .store =
                                [] {
-                                   return readFavoritesFile();
+                                   return favoritesStore();
                                },
                 .run =
                     [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {

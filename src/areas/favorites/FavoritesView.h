@@ -9,6 +9,7 @@
 
 #include "actions/ActionRegistry.h"
 #include "favorites/Favorites.h"
+#include "favorites/FavoritesStore.h"
 #include "ui/ActionRows.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
@@ -21,8 +22,8 @@ namespace cheats_tools::areas::favorites
      */
     struct FavoritesHost
     {
-        // the favorites of the file, read again at each call
-        std::function<cheats_tools::favorites::FavoritesRead()> read;
+        // the favorites' store, which the page has read the file again as it is shown; none before it is made
+        std::function<cheats_tools::favorites::FavoritesStore*()> store;
         // runs an action with its params as a press on its row does, and gives the row each of its results
         std::function<void(const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult)> run;
     };
@@ -56,6 +57,7 @@ namespace cheats_tools::areas::favorites
         [[nodiscard]] static std::string rowKey(std::size_t place);
 
     private:
+        void takeRead();
         void refresh();
         std::optional<ui::PointedRow> drawFavorite(std::size_t place);
         [[nodiscard]] std::string verb(const cheats_tools::favorites::Favorite& favorite) const;
@@ -63,6 +65,10 @@ namespace cheats_tools::areas::favorites
 
         actions::ActionRegistry& _registry;
         FavoritesHost _host;
+
+        // whether the store's read asked for as the page was shown is still to be taken, and whether one was taken yet
+        bool _awaitingRead = true;
+        bool _hasRead = false;
 
         // the favorites read as the page was shown, by section, and why each cannot run, empty where it can, asked
         // then, as an action's check may read a file

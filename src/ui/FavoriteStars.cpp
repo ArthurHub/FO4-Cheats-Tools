@@ -10,17 +10,21 @@ namespace
 namespace cheats_tools::ui
 {
     /**
-     * Stars over the registry's favorites, read with `read`. They follow every run of the favorites' own actions.
+     * Stars over the registry's favorites, as the store has them.
      */
-    FavoriteStars::FavoriteStars(actions::ActionRegistry& registry, Read read)
+    FavoriteStars::FavoriteStars(actions::ActionRegistry& registry, Store store)
         : _registry(registry),
-          _read(std::move(read))
+          _store(std::move(store))
+    {}
+
+    /**
+     * A page is shown: the store reads the file again on a worker, the stars keeping the list before until it is done.
+     */
+    void FavoriteStars::refresh()
     {
-        _registry.addRunListener([this](const actions::Action& action, const actions::Params&, const actions::ActionResult&) {
-            if (action.id == favorites::ADD_FAVORITE || action.id == favorites::REMOVE_FAVORITE) {
-                _stale = true;
-            }
-        });
+        if (const auto store = _store ? _store() : nullptr) {
+            store->reload();
+        }
     }
 
     /**
@@ -55,18 +59,19 @@ namespace cheats_tools::ui
 
     /**
      * The place of the favorite with the row's parameters, as a favorite keeps them (the defaults filled in, a switch's
-     * `on` left out), the favorites read again first where they are stale. Parameters the registry cannot fill, as of an
-     * action no longer registered, are matched as given, so Favorites' star still removes that favorite.
+     * `on` left out); none before the store's first read is done. Parameters the registry cannot fill, as of an action
+     * no longer registered, are matched as given, so Favorites' star still removes that favorite.
      */
     std::optional<std::size_t> FavoriteStars::placeOf(const RowFavorite& favorite)
     {
-        if (_stale) {
-            _favorites = _read ? _read() : favorites::FavoritesRead();
-            _stale = false;
+        const auto store = _store ? _store() : nullptr;
+        const auto read = store ? store->current() : nullptr;
+        if (!read) {
+            return std::nullopt;
         }
         const auto params = _registry.favoriteParams(favorite.action, favorite.params);
         const auto values = std::get_if<actions::ParamValues>(&params);
-        return favorites::findFavorite(_favorites.favorites, favorite.action, values ? *values : favorite.params);
+        return favorites::findFavorite(read->favorites, favorite.action, values ? *values : favorite.params);
     }
 
     /**

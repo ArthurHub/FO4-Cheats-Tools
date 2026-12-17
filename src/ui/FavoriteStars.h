@@ -6,6 +6,7 @@
 
 #include "actions/ActionRegistry.h"
 #include "favorites/Favorites.h"
+#include "favorites/FavoritesStore.h"
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
 
@@ -27,32 +28,27 @@ namespace cheats_tools::ui
     /**
      * The stars of the rows: whether a row's star is filled, a favorite having exactly its parameters now, and a press
      * that keeps it or removes that favorite, through `favorites.add` and `favorites.remove` as any run. The favorites
-     * are read again on the first ask after one of those actions runs, from anywhere, or after `refresh`, as a page is
-     * shown, so a hand edit of the file shows.
+     * are the store's, which those actions give what they wrote; `refresh`, as a page is shown, has it read the file
+     * again, so a hand edit shows. No ask waits for the disk: a star is hollow until the first read is done.
      */
     class FavoriteStars
     {
     public:
-        using Read = std::function<favorites::FavoritesRead()>;
+        // the store, none before the favorites' actions are registered
+        using Store = std::function<favorites::FavoritesStore*()>;
 
-        FavoriteStars(actions::ActionRegistry& registry, Read read);
+        FavoriteStars(actions::ActionRegistry& registry, Store store);
 
         [[nodiscard]] bool canKeep(const std::string& action) const;
         [[nodiscard]] bool isKept(const RowFavorite& favorite);
         actions::ActionResult toggle(const RowFavorite& favorite);
-
-        void refresh()
-        {
-            _stale = true;
-        }
+        void refresh();
 
     private:
         [[nodiscard]] std::optional<std::size_t> placeOf(const RowFavorite& favorite);
 
         actions::ActionRegistry& _registry;
-        Read _read;
-        favorites::FavoritesRead _favorites;
-        bool _stale = true;
+        Store _store;
     };
 
     void setFavoriteStars(FavoriteStars* stars);

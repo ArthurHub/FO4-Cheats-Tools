@@ -18,6 +18,9 @@ namespace
 
     std::filesystem::path g_favoritesFile;
 
+    // the favorites as last read or written, for the stars and the Favorites page; made as the actions are registered
+    std::unique_ptr<cheats_tools::favorites::FavoritesStore> g_store;
+
     /**
      * The computer's local time now, as a favorite's `kept` has it, "2026-12-02T09:41:05".
      */
@@ -51,7 +54,8 @@ namespace
      * Keeps an action with its parameters in Favorites: `params` a TOML inline table, as the file has them, `name` the
      * row's where it has its own, `kept` the time it was first kept where one is put back. A temporary action keeps no
      * `on`: its favorite is its switch. Refused for an action that cannot be a favorite or parameters it does not take;
-     * one kept already is Done and not kept twice. The file is read again first, so a hand edit is not written over.
+     * one kept already is Done and not kept twice. The file is read again first, so a hand edit is not written over,
+     * and the store is given what was read or written, so nothing reads the file after the write.
      */
     ActionResult addFavorite(const ActionRegistry& registry, const Params& params)
     {
@@ -80,6 +84,7 @@ namespace
         if (const auto found = cheats_tools::favorites::findFavorite(read.favorites, id, runParams.values())) {
             auto result = ActionResult::done(common::formatText("favorites.add.already", read.favorites[*found].name));
             result.data = { { "favorite", static_cast<int>(*found) + 1 } };
+            g_store->written(std::move(read.favorites));
             return result;
         }
         const auto name = favoriteName(*action, runParams, params.getString("name"));
@@ -89,6 +94,7 @@ namespace
         if (const auto error = cheats_tools::favorites::writeFavorites(g_favoritesFile, read.favorites); !error.empty()) {
             return ActionResult::failed(common::formatText("favorites.writeError", error));
         }
+        g_store->written(std::move(read.favorites));
         logger::info("Favorites: kept {} {} as '{}'", id, cheats_tools::favorites::paramsText(runParams.values()), name);
         auto result = ActionResult::done(common::formatText("favorites.add.done", name));
         result.data = { { "favorite", static_cast<int>(place) + 1 }, { "name", name } };
@@ -96,7 +102,8 @@ namespace
     }
 
     /**
-     * Removes a favorite by its place in the file's order, from 1, the file read again first.
+     * Removes a favorite by its place in the file's order, from 1, the file read again first, and gives the store what
+     * was written.
      */
     ActionResult removeFavorite(const Params& params)
     {
@@ -113,6 +120,7 @@ namespace
         if (const auto error = cheats_tools::favorites::writeFavorites(g_favoritesFile, read.favorites); !error.empty()) {
             return ActionResult::failed(common::formatText("favorites.writeError", error));
         }
+        g_store->written(std::move(read.favorites));
         logger::info("Favorites: removed {} '{}'", removed.action, removed.name);
         auto result = ActionResult::done(common::formatText("favorites.remove.done", removed.name));
         result.data = { { "name", removed.name } };
@@ -124,11 +132,16 @@ namespace cheats_tools::areas::favorites
 {
     /**
      * Registers `favorites.add` and `favorites.remove`, persistent, the favorites kept in `favoritesFile`, read again on
-     * each run. Neither can be a favorite itself.
+     * each run, and makes the store over that file, which reads it where `readOn` says. Neither can be a favorite itself.
      */
-    void registerFavoriteActions(ActionRegistry& registry, const std::filesystem::path& favoritesFile)
+    void registerFavoriteActions(ActionRegistry& registry, const std::filesystem::path& favoritesFile, const cheats_tools::favorites::ReadOn readOn)
     {
         g_favoritesFile = favoritesFile;
+        g_store = std::make_unique<cheats_tools::favorites::FavoritesStore>(
+            [favoritesFile] {
+                return cheats_tools::favorites::readFavorites(favoritesFile);
+            },
+            readOn);
         registry.add({ .id = ADD_FAVORITE,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "action", .type = ParamType::String },
@@ -165,7 +178,15 @@ namespace cheats_tools::areas::favorites
     }
 
     /**
-     * The favorites as the file has them now, for the Favorites page and devbench.
+     * The store of the favorites the stars and the Favorites page show; null before the actions are registered.
+     */
+    cheats_tools::favorites::FavoritesStore* favoritesStore()
+    {
+        return g_store.get();
+    }
+
+    /**
+     * The favorites as the file has them now, read here and now, for devbench's query, which may wait.
      */
     cheats_tools::favorites::FavoritesRead readFavoritesFile()
     {

@@ -881,6 +881,10 @@ TEST_CASE("ToolPanel: a row's star keeps its action with the amount picked, and 
 {
     TestSetup setup;
     std::vector<favorites::Favorite> kept;
+    favorites::FavoritesStore store{ [&kept] {
+                                        return favorites::FavoritesRead{ .favorites = kept };
+                                    },
+        favorites::ReadOn::Caller };
     setup.registry.add({ .id = favorites::ADD_FAVORITE,
         .actionClass = actions::ActionClass::Persistent,
         .params = { { .name = "action", .type = actions::ParamType::String },
@@ -888,8 +892,9 @@ TEST_CASE("ToolPanel: a row's star keeps its action with the amount picked, and 
             { .name = "name", .type = actions::ParamType::String },
             { .name = "kept", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string()) } },
         .run =
-            [&kept](const actions::Params& params) {
+            [&kept, &store](const actions::Params& params) {
                 kept.push_back({ .action = params.getString("action"), .name = params.getString("params") });
+                store.written(kept);
                 return actions::ActionResult::done("Kept in Favorites: Ping.");
             },
         .favorite = false });
@@ -897,13 +902,14 @@ TEST_CASE("ToolPanel: a row's star keeps its action with the amount picked, and 
         .actionClass = actions::ActionClass::Persistent,
         .params = { { .name = "favorite", .type = actions::ParamType::Int } },
         .run =
-            [&kept](const actions::Params& params) {
+            [&kept, &store](const actions::Params& params) {
                 kept.erase(kept.begin() + (params.getInt("favorite") - 1));
+                store.written(kept);
                 return actions::ActionResult::done("Ping is no longer a favorite.");
             },
         .favorite = false });
-    ui::FavoriteStars stars{ setup.registry, [&kept] {
-                                return favorites::FavoritesRead{ .favorites = kept };
+    ui::FavoriteStars stars{ setup.registry, [&store] {
+                                return &store;
                             } };
     ui::setFavoriteStars(&stars);
     setup.panel.openPage(0, 1);

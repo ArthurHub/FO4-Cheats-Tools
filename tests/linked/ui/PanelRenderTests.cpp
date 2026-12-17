@@ -192,12 +192,16 @@ TEST_CASE("Panel render: Items » Browser, 10mm Pistol × 1 kept, the ray on Com
         .run = [](const actions::Params&) {
             return actions::ActionResult::done("Added.");
         } });
-    ui::FavoriteStars stars{ setup.registry,
-        [] {
-            return favorites::FavoritesRead{
-                .favorites = { { .action = "items.add", .params = { { "item", actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x004822 } }, { "count", 1 } } } }
-            };
-        } };
+    favorites::FavoritesStore store{ [] {
+                                        return favorites::FavoritesRead{
+                                            .favorites = { { .action = "items.add",
+                                                .params = { { "item", actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x004822 } }, { "count", 1 } } } }
+                                        };
+                                    },
+        favorites::ReadOn::Caller };
+    ui::FavoriteStars stars{ setup.registry, [&store] {
+                                return &store;
+                            } };
     ui::setFavoriteStars(&stars);
     test_panel::drawFrames(setup.panel, 2);
     const auto at = test_panel::targetAt(ui::STAR_TARGET, "Fallout4.esm:0xDF42E");
@@ -1732,7 +1736,7 @@ TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss 
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
     const auto file = folder / favorites::FAVORITES_FILE;
-    areas::favorites::registerFavoriteActions(registry, file);
+    areas::favorites::registerFavoriteActions(registry, file, favorites::ReadOn::Caller);
     registry.setFormCheck([](const actions::FormRef& ref) {
         return ref.plugin == "DLCCoast.esm" ? common::formatText("favorites.pluginMissing", ref.plugin) : std::string();
     });
@@ -1792,14 +1796,14 @@ TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss 
             { .action = "navigation.goMarker", .params = { { "marker", form("Fallout4.esm", 0x0D0B5C) } }, .name = "Corvega Assembly Plant", .kept = "2026-11-26T10:00:00" },
             { .action = "navigation.goBookmark", .params = { { "name", std::string("Lighting test") } }, .name = "Lighting test", .kept = "2026-11-27T10:00:00" } })
             .empty());
-    ui::FavoriteStars stars{ registry, [&file] {
-                                return favorites::readFavorites(file);
+    ui::FavoriteStars stars{ registry, [] {
+                                return areas::favorites::favoritesStore();
                             } };
     ui::setFavoriteStars(&stars);
     const auto view = std::make_shared<areas::favorites::FavoritesView>(registry,
-        areas::favorites::FavoritesHost{ .read =
-                                             [&file] {
-                                                 return favorites::readFavorites(file);
+        areas::favorites::FavoritesHost{ .store =
+                                             [] {
+                                                 return areas::favorites::favoritesStore();
                                              },
             .run =
                 [&panel](const std::string& id, const actions::ParamValues& params, ui::RowResultHandler onResult) {

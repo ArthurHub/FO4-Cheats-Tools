@@ -48,6 +48,7 @@ $area.favorites	Favorites
 $area.favorites.help	Actions kept with the star in a row's slot, each with the amount and the options it had, to run again in one press. From Favorites.toml in the mod's folder under Mods_Config.
 $page.favorites.favorites	Favorites
 $favorites.page.none	The star in a row's slot keeps that action here.
+$favorites.page.notReadYet	Reading the favorites…
 $favorites.page.fileError	Favorites.toml has an error, so it is left as it is: {}
 $favorites.section.help.one	{} favorite. A press folds it.
 $favorites.section.help.other	{} favorites. A press folds them.

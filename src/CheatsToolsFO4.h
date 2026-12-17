@@ -55,9 +55,9 @@ namespace cheats_tools
         actions::ActionRegistry _actionRegistry;
         actions::SessionTracker _sessionTracker{ _actionRegistry };
 
-        // the rows' favorite stars over the favorites file, which follow every run of the favorites' actions
+        // the rows' favorite stars over the favorites' store, which the favorites' actions keep
         ui::FavoriteStars _favoriteStars{ _actionRegistry, [] {
-                                             return areas::favorites::readFavoritesFile();
+                                             return areas::favorites::favoritesStore();
                                          } };
 
         // the panel, game-free, and the host that puts it in the world

@@ -24,6 +24,7 @@ add_executable(${PROJECT_NAME}_tests
   console/FormIndexTests.cpp
   debugviews/HitLogTests.cpp
   debugviews/ReferenceSelectionTests.cpp
+  favorites/FavoritesStoreTests.cpp
   favorites/FavoritesTests.cpp
   files/ModFilesTests.cpp
   items/ItemPartsTests.cpp
@@ -60,6 +61,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/debugviews/HitLog.cpp
   ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp
+  ${SOURCE_DIR}/favorites/FavoritesStore.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp
   ${SOURCE_DIR}/items/ItemParts.cpp
   ${SOURCE_DIR}/items/ItemIndex.cpp
