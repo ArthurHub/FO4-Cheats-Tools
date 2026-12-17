@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Config.h"
+#include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
@@ -118,12 +119,15 @@ namespace
 #endif
 
     /**
-     * A hit the framework copied, as Last hits keeps it: the names read now, on the game thread; the position where it
-     * struck, or for an explosion's, which strikes at no point, above where the target stood.
+     * A hit the framework copied, as Last hits keeps it: its damage to health, total, resisted and physical times the
+     * difficulty's multiplier, so they add up as the target takes them; the names read now, on the game thread; the
+     * position where it struck, or for an explosion's, which strikes at no point, above where the target stood.
      */
     Hit toLogHit(const f4cf::game::Hit& hit)
     {
         using Flag = RE::HitData::Flag;
+        // the damage the target takes, as the difficulty multiplies the hit data's
+        const float times = hit.difficultyMult;
         const auto at = hit.impact.value_or(hit.targetPosition + RE::NiPoint3(0.0f, 0.0f, 60.0f));
         const auto weapon = hit.weapon;
         Hit logHit{ .attacker = hit.attackerId,
@@ -133,14 +137,15 @@ namespace
             .dealt = hit.byPlayer,
             .taken = hit.onPlayer,
             .hasData = hit.usesHitData,
-            .health = hit.healthDamage,
-            .total = hit.totalDamage,
-            .resisted = hit.resistedPhysicalDamage + hit.resistedTypedDamage,
+            .health = hit.healthDamage * times,
+            .total = hit.totalDamage * times,
+            .resisted = (hit.resistedPhysicalDamage + hit.resistedTypedDamage) * times,
             .blocked = hit.percentBlocked,
-            .physical = hit.physicalDamage,
+            .physical = hit.physicalDamage * times,
             .limbDamage = hit.targetedLimbDamage,
             .criticalMult = hit.criticalDamageMult,
             .sneakMult = hit.sneakAttackBonus,
+            .difficultyMult = hit.difficultyMult,
             .weapon = weapon ? weapon->formID : 0,
             // without an item-sorting mod's tag ("[Grenade] Molotov Cocktail"), as the item lists show names
             .weaponName = weapon ? std::string(cheats_tools::items::withoutTag(f4cf::game::getFormName(*weapon))) : std::string(),
@@ -312,8 +317,8 @@ namespace cheats_tools::areas::developer::debugviews
      * What else Last hits says of a hit, under its damage: the weapon (its record's name, as the hit data has no
      * instance), the physical part of the damage and the rest by its damage types ("14 energy"; "typed" where the hit
      * data names none; the types alone where the total leaves none, as under god mode), the damage to the limb, and a critical's
-     * and a sneak attack's multipliers ("Laser Musket · 4 physical, 12 energy · limb 9 · crit ×2"); empty for a hit with
-     * no hit data.
+     * and a sneak attack's multipliers, and the difficulty's where it is not 1 ("Laser Musket · 4 physical, 12 energy · limb 9 ·
+     * crit ×2 · difficulty ×0.5"); empty for a hit with no hit data.
      */
     std::string hitDetail(const Hit& hit)
     {
@@ -359,6 +364,9 @@ namespace cheats_tools::areas::developer::debugviews
         if (hit.sneak) {
             parts.push_back(common::formatText("debug.hit.sneakMult", multiplier(hit.sneakMult)));
         }
+        if (!common::fEqual(hit.difficultyMult, 1.0f)) {
+            parts.push_back(common::formatText("debug.hit.difficultyMult", multiplier(hit.difficultyMult)));
+        }
         std::string text;
         for (const auto& part : parts) {
             text += text.empty() ? part : " · " + part;
@@ -388,6 +396,7 @@ namespace cheats_tools::areas::developer::debugviews
                 { "limbDamage", hit.limbDamage },
                 { "criticalMult", hit.criticalMult },
                 { "sneakMult", hit.sneakMult },
+                { "difficultyMult", hit.difficultyMult },
                 { "weapon", std::format("{:08X}", hit.weapon) },
                 { "weaponName", hit.weaponName },
                 { "detail", hitDetail(hit) },

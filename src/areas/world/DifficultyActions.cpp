@@ -35,11 +35,11 @@ namespace
     constexpr float GAME_TIMES = 1.0f;
     const std::vector<float> DAMAGE_STOPS{ 0.1f, 0.25f, 0.5f, 0.75f, 1.0f, 1.5f, 2.0f, 5.0f, 10.0f };
 
-    // the damage multipliers' game settings, a prefix and a suffix per difficulty, Survival's last: the damage the
-    // player takes is fDiffMultHPToPC<suffix>, the damage the player deals fDiffMultHPByPC<suffix>
+    // the damage multipliers' game settings, a prefix and a suffix per difficulty, Survival's and True Survival's last:
+    // the damage the player takes is fDiffMultHPToPC<suffix>, the damage the player deals fDiffMultHPByPC<suffix>
     constexpr auto TAKEN_SETTING = "fDiffMultHPToPC";
     constexpr auto DEALT_SETTING = "fDiffMultHPByPC";
-    constexpr std::array<const char*, 6> DIFFICULTY_SUFFIXES{ "VE", "E", "N", "H", "VH", "TSV" };
+    constexpr std::array<const char*, 7> DIFFICULTY_SUFFIXES{ "VE", "E", "N", "H", "VH", "SV", "TSV" };
 
     // the session tracker's held settings, given at registration
     HeldSettings* g_settings = nullptr;
@@ -50,7 +50,7 @@ namespace
     }
 
     /**
-     * The suffix of a difficulty's damage settings: Survival and True Survival share TSV.
+     * The suffix of a difficulty's damage settings: Survival's is SV, True Survival's TSV.
      */
     const char* suffixOf(const int difficulty)
     {
