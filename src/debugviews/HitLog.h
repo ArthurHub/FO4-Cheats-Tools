@@ -33,8 +33,9 @@ namespace cheats_tools::debugviews
 
     /**
      * A hit the player dealt or took, as the hit data has it; several within MERGE_SECONDS of the first are one, their
-     * damage summed and counted (a shotgun's pellets). `health`, `total`, `resisted` and `physical` have the
-     * difficulty in them, `difficultyMult` what it multiplied the hit data's damage by (1 for none).
+     * damage summed and counted (a shotgun's pellets). `health`, `total`, `resisted`, `physical` and `typed` have the
+     * difficulty and the body part's multiplier in them: `difficultyMult` and `partMult` (the race's for the part hit, a
+     * human's head ×2) are what they multiplied the hit data's damage by (1 for none).
      * `blocked` is the share of the damage a block took, 0 to 1;
      * `physical` the part of `total` that is physical and `typed` the rest by kind, both before resistance as `total` is;
      * `limbDamage` the damage to the limb hit; `criticalMult` and `sneakMult` the multipliers a critical and a sneak attack applied (1 for none).
@@ -59,6 +60,7 @@ namespace cheats_tools::debugviews
         float criticalMult = 1.0f;
         float sneakMult = 1.0f;
         float difficultyMult = 1.0f;
+        float partMult = 1.0f;
         std::uint32_t weapon = 0;
         std::string weaponName;
         std::vector<KindAmount> typed;

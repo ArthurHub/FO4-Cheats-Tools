@@ -36,10 +36,12 @@ TEST_CASE("HitLog: a shot's pellets within the window are one hit, their damage 
     CHECK(log.hits().front().limb == "torso");
 }
 
-TEST_CASE("HitLog: pellets on different limbs keep no limb, and a critical one marks the hit")
+TEST_CASE("HitLog: pellets on different limbs keep no limb nor its multiplier, and a critical one marks the hit")
 {
     HitLog log;
-    log.add(pellet(1.0, 1, "head"));
+    auto head = pellet(1.0, 1, "head");
+    head.partMult = 2.0f;
+    log.add(head);
     auto critical = pellet(1.02, 6, "leftArm");
     critical.critical = true;
     log.add(critical);
@@ -48,6 +50,8 @@ TEST_CASE("HitLog: pellets on different limbs keep no limb, and a critical one m
     CHECK(log.hits().front().bodyPart == NO_BODY_PART);
     CHECK(log.hits().front().limb.empty());
     CHECK(log.hits().front().partName.empty());
+    CHECK(log.hits().front().partMult > 0.99f);
+    CHECK(log.hits().front().partMult < 1.01f);
     CHECK(log.hits().front().critical);
 }
 

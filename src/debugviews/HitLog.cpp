@@ -34,6 +34,7 @@ namespace cheats_tools::debugviews
                 }
                 if (newest.bodyPart != hit.bodyPart || newest.limb != hit.limb) {
                     newest.bodyPart = NO_BODY_PART;
+                    newest.partMult = 1.0f;
                     newest.limb.clear();
                     newest.partName.clear();
                 }

@@ -125,8 +125,9 @@ namespace
 #endif
 
     /**
-     * A hit the framework copied, as Last hits keeps it: its damage to health, total, resisted, physical and typed
-     * times the difficulty's multiplier, so they add up as the target takes them; physical and typed before resistance,
+     * A hit the framework copied, as Last hits keeps it: its damage to health times the difficulty's multiplier, and its
+     * total, resisted, physical and typed times that and the body part's (the race's damageMult for the part: a human's
+     * head ×2), which the hit data's health has in it and its total not, so they add up as the target takes them; physical and typed before resistance,
      * as the total is, the typed by kind (the weapon given, so the Cryolator's is cryo); the names and the limb read now, on the game
      * thread, the limb by the target's race, as a dog's right legs are in a human's right arm's places; the position
      * where it struck, or for an explosion's, which strikes at no point, above where the target stood.
@@ -134,8 +135,12 @@ namespace
     Hit toLogHit(const f4cf::game::Hit& hit)
     {
         using Flag = RE::HitData::Flag;
-        // the damage the target takes, as the difficulty multiplies the hit data's
-        const float times = hit.difficultyMult;
+        const auto target = hit.target.get();
+        const auto actor = target ? target->As<RE::Actor>() : nullptr;
+        const auto part = actor ? f4cf::game::getBodyPart(*actor, hit.damageLimb) : nullptr;
+        const float partMult = part && part->data.damageMult > 0.0f ? part->data.damageMult : 1.0f;
+        // the damage the target takes, as the difficulty and the body part multiply the hit data's
+        const float times = hit.difficultyMult * partMult;
         const auto at = hit.impact.value_or(hit.targetPosition + RE::NiPoint3(0.0f, 0.0f, 60.0f));
         const auto weapon = hit.weapon;
         Hit logHit{ .attacker = hit.attackerId,
@@ -145,7 +150,7 @@ namespace
             .dealt = hit.byPlayer,
             .taken = hit.onPlayer,
             .hasData = hit.usesHitData,
-            .health = hit.healthDamage * times,
+            .health = hit.healthDamage * hit.difficultyMult,
             .total = hit.totalDamage * times,
             .resisted = (hit.resistedPhysicalDamage + hit.resistedTypedDamage) * times,
             .blocked = hit.percentBlocked,
@@ -154,6 +159,7 @@ namespace
             .criticalMult = hit.criticalDamageMult,
             .sneakMult = hit.sneakAttackBonus,
             .difficultyMult = hit.difficultyMult,
+            .partMult = partMult,
             .weapon = weapon ? weapon->formID : 0,
             // without an item-sorting mod's tag ("[Grenade] Molotov Cocktail"), as the item lists show names
             .weaponName = weapon ? std::string(cheats_tools::items::withoutTag(f4cf::game::getFormName(*weapon))) : std::string(),
@@ -175,8 +181,7 @@ namespace
                 addAmount(logHit.typed, std::move(kind), value * times);
             }
         }
-        const auto target = hit.target.get();
-        if (const auto actor = target ? target->As<RE::Actor>() : nullptr) {
+        if (actor) {
             if (const auto limb = f4cf::game::getLimb(*actor, hit.damageLimb)) {
                 logHit.limb = f4cf::game::limbId(*limb);
                 logHit.partName = f4cf::game::getBodyPartName(*actor, hit.damageLimb);
@@ -341,8 +346,8 @@ namespace cheats_tools::areas::developer::debugviews
      * instance), the physical part of the damage and the rest by kind, before resistance as the total ("14 energy";
      * "typed" for what the total has past the kinds the hit data names; a kind's name alone where it has no amount, as
      * under god mode), the damage to the limb, and a critical's
-     * and a sneak attack's multipliers, and the difficulty's where it is not 1 ("Laser Musket · 4 physical, 12 energy · limb 9 ·
-     * crit ×2 · difficulty ×0.5"); empty for a hit with no hit data.
+     * and a sneak attack's multipliers, the body part's and the difficulty's where they are not 1 ("Laser Musket · 4 physical, 12 energy ·
+     * limb 9 · crit ×2 · head ×2 · difficulty ×0.5"); empty for a hit with no hit data.
      */
     std::string hitDetail(const Hit& hit)
     {
@@ -385,6 +390,9 @@ namespace cheats_tools::areas::developer::debugviews
         }
         if (hit.sneak) {
             parts.push_back(common::formatText("debug.hit.sneakMult", multiplier(hit.sneakMult)));
+        }
+        if (const auto where = limbText(hit); !where.empty() && !common::fEqual(hit.partMult, 1.0f)) {
+            parts.push_back(common::formatText("debug.hit.partMult", where, multiplier(hit.partMult)));
         }
         if (!common::fEqual(hit.difficultyMult, 1.0f)) {
             parts.push_back(common::formatText("debug.hit.difficultyMult", multiplier(hit.difficultyMult)));
@@ -435,6 +443,7 @@ namespace cheats_tools::areas::developer::debugviews
                 { "criticalMult", hit.criticalMult },
                 { "sneakMult", hit.sneakMult },
                 { "difficultyMult", hit.difficultyMult },
+                { "partMult", hit.partMult },
                 { "weapon", std::format("{:08X}", hit.weapon) },
                 { "weaponName", hit.weaponName },
                 { "detail", hitDetail(hit) },
