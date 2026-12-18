@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -14,6 +15,11 @@ namespace cheats_tools::debugviews
     // how many hits Last hits keeps, and how close in time hits of one attacker on one target are one
     inline constexpr std::size_t HITS_KEPT = 20;
     inline constexpr double MERGE_SECONDS = 0.1;
+
+    // how long health lost with no hit (fire, poison, bleeding) may stop and still be one effect's, and how often the
+    // label where it burns shows what it took since the last
+    inline constexpr double EFFECT_GAP_SECONDS = 1.0;
+    inline constexpr double EFFECT_LABEL_SECONDS = 1.0;
 
     // the body part the hit data has for none, as an explosion's
     inline constexpr int NO_BODY_PART = -1;
@@ -41,6 +47,13 @@ namespace cheats_tools::debugviews
      * `limbDamage` the damage to the limb hit; `criticalMult` and `sneakMult` the multipliers a critical and a sneak attack applied (1 for none).
      * `bodyPart` is the place in the target's race's body part data the hit names, `limb` the limb that part is of
      * ("head", "leftArm", OTHER_LIMB; empty for none) and `partName` the part's name as VATS shows it.
+     *
+     * `hitIds` are the framework's ids of the hits in it, by which the health their target lost finds them: `lost` is
+     * that health, as the game took it (a killing hit's what the target had left), none before it comes, and `killed`
+     * whether the target's health ended at 0 or below.
+     *
+     * An `effect` entry is health lost with no hit (fire, poison, bleeding): `health` the sum, from `time` to `lastTime`,
+     * at the target's place when it last lost some; `unlabeled` what it lost since its label last showed, at `labelTime`.
      */
     struct Hit
     {
@@ -75,16 +88,46 @@ namespace cheats_tools::debugviews
         double time = 0.0;
         int count = 1;
         bool labelShown = false;
+        std::vector<std::uint64_t> hitIds;
+        std::optional<float> lost;
+        bool killed = false;
+        bool effect = false;
+        double lastTime = 0.0;
+        float unlabeled = 0.0f;
+        double labelTime = 0.0;
     };
 
     /**
-     * The hits of the session, the newest first, at most HITS_KEPT: a hit of the newest entry's attacker on its target
-     * within MERGE_SECONDS of that entry's first hit is added to it, else it starts an entry of its own.
+     * Health an actor lost, as the readout takes it from the framework: who lost it and who dealt it, the hit it comes
+     * from (0 for none: an effect), how much, the health after, when, and where the target stood.
+     */
+    struct Loss
+    {
+        std::uint32_t attacker = 0;
+        std::uint32_t target = 0;
+        std::string attackerName;
+        std::string targetName;
+        bool dealt = false;
+        bool taken = false;
+        std::uint64_t hitId = 0;
+        float amount = 0.0f;
+        float healthAfter = 0.0f;
+        double time = 0.0;
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+    };
+
+    /**
+     * The hits of the session, the newest first, at most HITS_KEPT: a hit of the newest hit entry's attacker on its
+     * target within MERGE_SECONDS of that entry's first hit is added to it, else it starts an entry of its own. The
+     * health lost with no hit is gathered into effect entries beside them.
      */
     class HitLog
     {
     public:
         void add(Hit hit);
+        void addLoss(const Loss& loss);
         void clear();
         [[nodiscard]] const std::deque<Hit>& hits() const;
         std::deque<Hit>& hits();
@@ -96,4 +139,5 @@ namespace cheats_tools::debugviews
     void addAmount(std::vector<KindAmount>& amounts, std::string kind, float amount);
     std::string damageTypeId(std::string_view editorId);
     bool mergeWindowClosed(const Hit& hit, double now);
+    bool effectLabelDue(const Hit& hit, double now);
 }

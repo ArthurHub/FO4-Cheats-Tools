@@ -145,7 +145,7 @@ $page.developer.damage	Damage
 $page.developer.damage.help	The damage readout: the damage of each hit you deal where it lands, and the last hits you dealt, and took while Hits you take is on.
 $page.developer.damage.help.flat	The damage readout: the last hits you dealt, and took while Hits you take is on.
 $page.developer.damage.lastHits	Last hits
-$page.developer.damage.lastHits.help	The last 20 hits you dealt, and took while Hits you take is on, the newest first: who was hit and where, the damage to health of the total, what was resisted and the share blocked; under it the weapon, the physical damage and the rest by its kind (energy, fire, cryo...), before resistance, the damage to the limb, and the critical's, sneak attack's, body part's (a head ×2) and difficulty's multipliers. The damage has the body part's and the difficulty's in it. A load empties it.
+$page.developer.damage.lastHits.help	The last 20 hits you dealt, and took while Hits you take is on, the newest first: who was hit and where, the health it took of the total (a killing hit's what was left, "killed"), what was resisted and the share blocked; under it the weapon, the physical damage and the rest by its kind (energy, fire, cryo...), before resistance, the damage to the limb, and the critical's, sneak attack's, body part's (a head ×2) and difficulty's multipliers. The damage has the body part's and the difficulty's in it. Health lost to fire, poison or bleeding, with no hit, is one line an attacker's on a target gathers while it goes on, moved to the top as it grows: "12 over 4 s". A load empties it.
 $page.developer.damage.none	No hits yet.
 $page.developer.damage.off	Turn the readout or Hits you take on to list the hits.
 $action.debug.bounds	Reference bounds
@@ -186,13 +186,18 @@ $debug.within.set	Within {} m.
 $debug.within.default	(Default: {} m)
 $debug.meters	{} m
 $action.debug.damage	Damage readout
-$action.debug.damage.help	A hit you deal shows its damage where it lands, for 4 seconds, with the limb, a critical in amber and a sneak attack, and goes under Last hits. Reset turns it off; a load starts with it off.
+$action.debug.damage.help	A hit you deal shows its damage where it lands, for 4 seconds, with the limb, a critical in amber and a sneak attack, and goes under Last hits; the health your fire, poison or bleeding takes shows in orange where it burns each second. Reset turns it off; a load starts with it off.
 $action.debug.damage.help.flat	Every hit you deal goes under Last hits; nothing shows where it lands on flat Fallout 4. Reset turns it off; a load starts with it off.
 $action.debug.damageTaken	Hits you take
 $action.debug.damageTaken.help	Every hit you take goes under Last hits too, beside the hits you deal. Off, a fight's hits on you leave the list to yours. Reset turns it off; a load starts with it off.
 $debug.hit.labelMerged	{} · {} hits
 $debug.hit.crit	crit
 $debug.hit.sneak	sneak
+$debug.hit.killed	killed
+$debug.loss.overTime	{} over {} s
+$debug.loss.label	over time
+$debug.loss.from	from {}
+$debug.loss.detail	no hit: fire, poison or bleeding
 $debug.hit.you	You
 $debug.hit.where	{}, {}
 $debug.hit.noData	no hit data

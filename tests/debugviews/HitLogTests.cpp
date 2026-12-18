@@ -155,3 +155,88 @@ TEST_CASE("HitLog: merged hits sum their typed damage by kind, a new kind after 
     CHECK(typed[0].amount < 14.1f);
     CHECK(typed[1].kind == "radiation");
 }
+
+namespace
+{
+    Loss burn(const double time, const float amount = 0.5f)
+    {
+        return { .attacker = 0x14, .target = 0xFF001567, .dealt = true, .amount = amount, .healthAfter = 50.0f, .time = time };
+    }
+}
+
+TEST_CASE("HitLog: the health a hit took goes to its entry, and a target at 0 or below is killed")
+{
+    HitLog log;
+    auto first = pellet(1.0);
+    first.hitIds = { 7 };
+    auto second = pellet(1.02);
+    second.hitIds = { 8 };
+    log.add(first);
+    log.add(second);
+    log.addLoss({ .hitId = 7, .amount = 6.0f, .healthAfter = 4.0f });
+    log.addLoss({ .hitId = 8, .amount = 4.0f, .healthAfter = -30.0f });
+
+    REQUIRE(log.hits().size() == 1);
+    const auto& hit = log.hits().front();
+    REQUIRE(hit.lost.has_value());
+    CHECK(*hit.lost > 9.9f);
+    CHECK(*hit.lost < 10.1f);
+    CHECK(hit.killed);
+}
+
+TEST_CASE("HitLog: health lost to a hit that is not listed is left out")
+{
+    HitLog log;
+    log.add(pellet(1.0));
+    log.addLoss({ .hitId = 99, .amount = 6.0f });
+
+    REQUIRE(log.hits().size() == 1);
+    CHECK_FALSE(log.hits().front().lost.has_value());
+}
+
+TEST_CASE("HitLog: an effect's losses gather into one entry while they keep coming, and a gap starts another")
+{
+    HitLog log;
+    log.addLoss(burn(1.0));
+    log.addLoss(burn(1.5));
+    log.addLoss(burn(2.4));
+
+    REQUIRE(log.hits().size() == 1);
+    const auto& effect = log.hits().front();
+    CHECK(effect.effect);
+    CHECK(effect.health > 1.49f);
+    CHECK(effect.health < 1.51f);
+    CHECK(effect.time > 0.99);
+    CHECK(effect.lastTime > 2.39);
+
+    log.addLoss(burn(4.0));
+    CHECK(log.hits().size() == 2);
+}
+
+TEST_CASE("HitLog: a growing effect moves to the top, and a hit merges past it")
+{
+    HitLog log;
+    log.addLoss(burn(1.0));
+    log.add(pellet(1.1));
+    log.addLoss(burn(1.12));
+
+    REQUIRE(log.hits().size() == 2);
+    CHECK(log.hits().front().effect);
+    log.add(pellet(1.15));
+
+    REQUIRE(log.hits().size() == 2);
+    CHECK(log.hits()[1].count == 2);
+}
+
+TEST_CASE("HitLog: an effect's label is due once a second while it has lost half a point since the last")
+{
+    HitLog log;
+    log.addLoss(burn(1.0, 0.3f));
+    auto& effect = log.hits().front();
+    CHECK_FALSE(effectLabelDue(effect, 2.5));
+
+    log.addLoss(burn(1.2, 0.3f));
+    CHECK_FALSE(effectLabelDue(log.hits().front(), 1.5));
+    CHECK(effectLabelDue(log.hits().front(), 2.1));
+    CHECK_FALSE(effectLabelDue(pellet(1.0), 5.0));
+}

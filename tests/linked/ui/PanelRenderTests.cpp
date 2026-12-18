@@ -2463,12 +2463,13 @@ TEST_CASE("Panel render: Developer » Damage, the readout and Hits you take on w
     // turned on as the switches do, so the tracker lists them and the area list has its dot on Damage
     setup.registry.run("debug.damage", { { "on", true } });
     setup.registry.run("debug.damageTaken", { { "on", true } });
-    setup.hits = {
-        { .who = "Raider Waster, head", .damage = "34 of 41 \u00b7 7 resisted \u00b7 crit", .detail = "Pipe Pistol \u00b7 41 physical \u00b7 limb 68 \u00b7 crit \u00d72" },
+    setup.hits = { { .who = "Raider Psycho", .damage = "12 over 4 s", .detail = "no hit: fire, poison or bleeding" },
+        { .who = "Raider Waster, head",
+            .damage = "34 of 41 \u00b7 7 resisted \u00b7 crit \u00b7 killed",
+            .detail = "Pipe Pistol \u00b7 41 physical \u00b7 limb 68 \u00b7 crit \u00d72" },
         { .who = "Raider Waster", .damage = "96 of 104 \u00b7 8 resisted \u00b7 8 hits", .detail = "Combat Shotgun \u00b7 104 physical \u00b7 limb 96" },
         { .who = "You, left arm", .damage = "12 of 16 \u00b7 4 resisted \u00b7 25% blocked", .detail = "Laser Musket \u00b7 4 physical, 12 energy \u00b7 limb 9" },
-        { .who = "Mirelurk, right leg", .damage = "22 of 22 \u00b7 sneak", .detail = "Hunting Rifle \u00b7 22 physical \u00b7 limb 40 \u00b7 sneak \u00d72.5" }
-    };
+        { .who = "Mirelurk, right leg", .damage = "22 of 22 \u00b7 sneak", .detail = "Hunting Rifle \u00b7 22 physical \u00b7 limb 40 \u00b7 sneak \u00d72.5" } };
     test_panel::pointAt(setup.panel, "row", "debug.damage");
     WARN("Saved " << test_render::saveRender("developer-damage"));
 }

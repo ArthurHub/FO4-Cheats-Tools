@@ -67,7 +67,7 @@ namespace
     }
 
     /**
-     * What a hit's label says under its damage: the limb, a critical and a sneak attack.
+     * What a hit's label says under its damage: the limb, a critical, a sneak attack and a kill.
      */
     std::string tagsText(const Hit& hit, const bool withLimb)
     {
@@ -83,6 +83,9 @@ namespace
         if (hit.sneak) {
             tags.push_back(common::text("debug.hit.sneak"));
         }
+        if (hit.killed) {
+            tags.push_back(common::text("debug.hit.killed"));
+        }
         std::string text;
         for (const auto& tag : tags) {
             text += text.empty() ? tag : " · " + tag;
@@ -95,24 +98,30 @@ namespace
         return std::format("{}", static_cast<int>(std::lround(value)));
     }
 
+    /**
+     * The health a hit took as Last hits and its label say it: what its target lost by it, once that came (a killing
+     * hit's what was left), else its damage to health.
+     */
+    float healthOf(const Hit& hit)
+    {
+        return hit.lost.value_or(hit.health);
+    }
+
 #ifdef ENABLE_FALLOUT_VR
     /**
-     * Shows a hit the player dealt where it landed, for the config's seconds at its size: its damage ("96 · 8 hits"), in
-     * amber for a critical, and under it the limb and tags. The second line is set below by the first's height at the distance it is
-     * seen from, as the overlay keeps a label's apparent size.
+     * Shows a label at a place, for the config's seconds at its size: a damage, and under it the tags where there are
+     * any. The second line is set below by the first's height at the distance it is seen from, as the overlay keeps a
+     * label's apparent size.
      */
-    void showLabel(const Hit& hit)
+    void showLabelAt(const Hit& hit, const std::string& damage, const std::string& tags, const debug::Color color)
     {
         const RE::NiPoint3 at(hit.x, hit.y, hit.z);
-        const auto color = hit.critical ? debug::Color::rgba(255, 191, 51) : debug::colors::White;
-        const auto damage = hit.count > 1 ? common::formatText("debug.hit.labelMerged", damageNumber(hit.health), hit.count) : damageNumber(hit.health);
         auto& dd = debug::dd();
         // under the panel, which stays readable over a hit behind it
         const auto layer = dd.layerScope(debug::Layer::UnderPanels);
         const float size = cheats_tools::g_config.damageSize;
         const float seconds = cheats_tools::g_config.damageSeconds;
         dd.label(damage, at, color, size, seconds);
-        const auto tags = tagsText(hit, true);
         if (tags.empty()) {
             return;
         }
@@ -123,6 +132,30 @@ namespace
         }
         const float lineHeight = distance * LABEL_HEIGHT_PER_DISTANCE * size * 1.5f;
         dd.label(tags, at - RE::NiPoint3(0.0f, 0.0f, lineHeight), color, size * 0.8f, seconds);
+    }
+
+    /**
+     * Shows a hit the player dealt where it landed: the health it took ("96 · 8 hits"), in amber for a critical, and
+     * under it the limb and tags.
+     */
+    void showLabel(const Hit& hit)
+    {
+        const auto color = hit.critical ? debug::Color::rgba(255, 191, 51) : debug::colors::White;
+        const auto damage = hit.count > 1 ? common::formatText("debug.hit.labelMerged", damageNumber(healthOf(hit)), hit.count) : damageNumber(healthOf(hit));
+        showLabelAt(hit, damage, tagsText(hit, true), color);
+    }
+
+    /**
+     * Shows what an effect the player dealt (fire, poison, bleeding) took since its label last showed, where the target
+     * stands, in orange, "over time" under it.
+     */
+    void showEffectLabel(const Hit& hit)
+    {
+        auto tags = common::text("debug.loss.label");
+        if (hit.killed) {
+            tags += " · " + common::text("debug.hit.killed");
+        }
+        showLabelAt(hit, damageNumber(hit.unlabeled), tags, debug::Color::rgba(255, 140, 64));
     }
 #endif
 
@@ -170,7 +203,8 @@ namespace
             .x = at.x,
             .y = at.y,
             .z = at.z,
-            .time = std::chrono::duration<double>(hit.time.time_since_epoch()).count() };
+            .time = std::chrono::duration<double>(hit.time.time_since_epoch()).count(),
+            .hitIds = { hit.id } };
         for (const auto& [type, value] : hit.damageTypes) {
             if (!type) {
                 continue;
@@ -206,12 +240,54 @@ namespace
     }
 
     /**
-     * Shows each hit the player dealt once no more pellets can join it.
+     * The framework's health losses since the last frame, those of the player's hits and effects while the readout is on
+     * and those on the player while Hits you take is: each to its hit's entry, or with no hit to an effect's; the names
+     * and where the target stands read now, on the game thread.
+     */
+    void takeLosses(const std::span<const f4cf::game::HealthLoss> losses)
+    {
+        for (const auto& loss : losses) {
+            if (!((loss.byPlayer && g_on) || (loss.onPlayer && g_takenOn))) {
+                continue;
+            }
+            const auto target = loss.target.get();
+            const auto at = target ? RE::NiPoint3(target->data.location.x, target->data.location.y, target->data.location.z + 60.0f) : RE::NiPoint3();
+            g_log.addLoss({ .attacker = loss.attackerId,
+                .target = loss.targetId,
+                .attackerName = nameOf(loss.attacker),
+                .targetName = nameOf(loss.target),
+                .dealt = loss.byPlayer,
+                .taken = loss.onPlayer,
+                .hitId = loss.hitId,
+                .amount = loss.amount,
+                .healthAfter = loss.healthAfter,
+                .time = std::chrono::duration<double>(loss.time.time_since_epoch()).count(),
+                .x = at.x,
+                .y = at.y,
+                .z = at.z });
+        }
+    }
+
+    /**
+     * Shows each hit the player dealt once no more pellets can join it, and each second what the player's effects took
+     * since their labels last showed.
      */
     void showLabels()
     {
         const double now = nowSeconds();
         for (auto& hit : g_log.hits()) {
+            if (hit.effect) {
+                if (effectLabelDue(hit, now)) {
+#ifdef ENABLE_FALLOUT_VR
+                    if (hit.dealt) {
+                        showEffectLabel(hit);
+                    }
+#endif
+                    hit.unlabeled = 0.0f;
+                    hit.labelTime = now;
+                }
+                continue;
+            }
             if (hit.labelShown || !mergeWindowClosed(hit, now)) {
                 continue;
             }
@@ -226,8 +302,8 @@ namespace
 
     /**
      * Turns the readout (DAMAGE) or Hits you take (DAMAGE_TAKEN) on or off. While either is on the readout takes the
-     * framework's hits, which the game's hits reach only once a mod asks for them; with both off it takes none and the
-     * hits waiting for it are dropped.
+     * framework's hits and health losses, which the game's reach only once a mod asks for them; with both off it takes
+     * none and those waiting for it are dropped.
      */
     void turn(const std::string_view id, const bool on)
     {
@@ -236,8 +312,14 @@ namespace
         const bool taking = g_on || g_takenOn;
         if (wasTaking && !taking) {
             f4cf::game::unsubscribeFromHits(HITS_KEY);
-        } else if (!wasTaking && taking && !f4cf::game::subscribeToHits(HITS_KEY, f4cf::game::HitFilter::Player, takeHits)) {
-            logger::warn("Debug views: {} takes no hits, the game's hits could not be watched", id);
+            f4cf::game::unsubscribeFromHealthLoss(HITS_KEY);
+        } else if (!wasTaking && taking) {
+            if (!f4cf::game::subscribeToHits(HITS_KEY, f4cf::game::HitFilter::Player, takeHits)) {
+                logger::warn("Debug views: {} takes no hits, the game's hits could not be watched", id);
+            }
+            if (!f4cf::game::subscribeToHealthLoss(HITS_KEY, f4cf::game::HitFilter::Player, takeLosses)) {
+                logger::warn("Debug views: {} takes no health loss, the game's could not be watched", id);
+            }
         }
         logger::info("Debug views: {} {}", id, on ? "on" : "off");
     }
@@ -335,15 +417,21 @@ namespace cheats_tools::areas::developer::debugviews
     }
 
     /**
-     * A hit's damage as Last hits says it: "34 of 41 · 7 resisted · 25% blocked · crit", with "8 hits" for a shot's
-     * pellets; "no hit data" for a hit that carries none.
+     * A hit's damage as Last hits says it: "34 of 41 · 7 resisted · 25% blocked · crit", the health it took (a killing
+     * hit's what was left, "killed") of the total, with "8 hits" for a shot's pellets; "no hit data" for a hit that
+     * carries none; for an effect what it took and over how long, "12 over 4 s".
      */
     std::string hitDamage(const Hit& hit)
     {
+        if (hit.effect) {
+            const auto seconds = static_cast<int>((std::max)(1L, std::lround(hit.lastTime - hit.time)));
+            auto text = common::formatText("debug.loss.overTime", damageNumber(hit.health), seconds);
+            return hit.killed ? text + " · " + common::text("debug.hit.killed") : text;
+        }
         if (!hit.hasData) {
             return common::text("debug.hit.noData");
         }
-        std::string text = common::formatText("debug.hit.ofTotal", damageNumber(hit.health), damageNumber(hit.total));
+        std::string text = common::formatText("debug.hit.ofTotal", damageNumber(healthOf(hit)), damageNumber(hit.total));
         if (hit.resisted >= 0.5f) {
             text += " · " + common::formatText("debug.hit.resisted", damageNumber(hit.resisted));
         }
@@ -365,10 +453,15 @@ namespace cheats_tools::areas::developer::debugviews
      * "typed" for what the total has past the kinds the hit data names; a kind's name alone where it has no amount, as
      * under god mode), the damage to the limb, and a critical's
      * and a sneak attack's multipliers, the body part's (named by its limb, else "part") and the difficulty's where they are not 1 ("Laser Musket · 4 physical, 12 energy ·
-     * limb 9 · crit ×2 · head ×2 · difficulty ×0.5"); empty for a hit with no hit data.
+     * limb 9 · crit ×2 · head ×2 · difficulty ×0.5"); empty for a hit with no hit data; for an effect, who dealt it to the
+     * player and that it came with no hit.
      */
     std::string hitDetail(const Hit& hit)
     {
+        if (hit.effect) {
+            const auto from = hit.taken && !hit.attackerName.empty() ? common::formatText("debug.loss.from", hit.attackerName) + " · " : std::string();
+            return from + common::text("debug.loss.detail");
+        }
         if (!hit.hasData) {
             return {};
         }
@@ -474,7 +567,11 @@ namespace cheats_tools::areas::developer::debugviews
                 { "sneak", hit.sneak },
                 { "count", hit.count },
                 { "position", json::array({ hit.x, hit.y, hit.z }) },
-                { "labelShown", hit.labelShown } });
+                { "labelShown", hit.labelShown },
+                { "lost", hit.lost ? json(*hit.lost) : json(nullptr) },
+                { "killed", hit.killed },
+                { "effect", hit.effect },
+                { "seconds", hit.effect ? hit.lastTime - hit.time : 0.0 } });
         }
         return { { "on", g_on.load() }, { "takenOn", g_takenOn.load() }, { "hits", hits } };
     }
