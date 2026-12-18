@@ -214,6 +214,7 @@ $debug.hit.limbDamage	limb {}
 $debug.hit.criticalMult	crit ×{}
 $debug.hit.sneakMult	sneak ×{}
 $debug.hit.partMult	{} ×{}
+$debug.hit.part	part
 $debug.hit.difficultyMult	difficulty ×{}
 $debug.limb.head	head
 $debug.limb.torso	torso

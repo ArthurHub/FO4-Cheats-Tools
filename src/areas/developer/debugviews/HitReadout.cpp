@@ -365,7 +365,7 @@ namespace cheats_tools::areas::developer::debugviews
      * instance), the physical part of the damage and the rest by kind, before resistance as the total ("14 energy";
      * "typed" for what the total has past the kinds the hit data names; a kind's name alone where it has no amount, as
      * under god mode), the damage to the limb, and a critical's
-     * and a sneak attack's multipliers, the body part's and the difficulty's where they are not 1 ("Laser Musket · 4 physical, 12 energy ·
+     * and a sneak attack's multipliers, the body part's (named by its limb, else "part") and the difficulty's where they are not 1 ("Laser Musket · 4 physical, 12 energy ·
      * limb 9 · crit ×2 · head ×2 · difficulty ×0.5"); empty for a hit with no hit data.
      */
     std::string hitDetail(const Hit& hit)
@@ -410,8 +410,10 @@ namespace cheats_tools::areas::developer::debugviews
         if (hit.sneak) {
             parts.push_back(common::formatText("debug.hit.sneakMult", multiplier(hit.sneakMult)));
         }
-        if (const auto where = limbText(hit); !where.empty() && !common::fEqual(hit.partMult, 1.0f)) {
-            parts.push_back(common::formatText("debug.hit.partMult", where, multiplier(hit.partMult)));
+        if (!common::fEqual(hit.partMult, 1.0f)) {
+            // a part of no limb has no name to say (its name is the editor's), so it is "part"
+            const auto where = limbText(hit);
+            parts.push_back(common::formatText("debug.hit.partMult", where.empty() ? common::text("debug.hit.part") : where, multiplier(hit.partMult)));
         }
         if (!common::fEqual(hit.difficultyMult, 1.0f)) {
             parts.push_back(common::formatText("debug.hit.difficultyMult", multiplier(hit.difficultyMult)));
