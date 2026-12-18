@@ -145,7 +145,7 @@ $page.developer.damage	Damage
 $page.developer.damage.help	The damage readout: the damage of each hit you deal where it lands, and the last hits you dealt and took.
 $page.developer.damage.help.flat	The damage readout: the last hits you dealt and took.
 $page.developer.damage.lastHits	Last hits
-$page.developer.damage.lastHits.help	The last 20 hits you dealt and took, the newest first: who was hit and where, the damage to health of the total, what was resisted and the share blocked; under it the weapon, the physical damage and the rest by its type (energy, radiation), the damage to the limb, and the critical's, sneak attack's and difficulty's multipliers. The damage has the difficulty in it. A load empties it.
+$page.developer.damage.lastHits.help	The last 20 hits you dealt and took, the newest first: who was hit and where, the damage to health of the total, what was resisted and the share blocked; under it the weapon, the physical damage and the rest by its kind (energy, fire, cryo...), before resistance, the damage to the limb, and the critical's, sneak attack's and difficulty's multipliers. The damage has the difficulty in it. A load empties it.
 $page.developer.damage.none	No hits yet.
 $page.developer.damage.off	Turn the readout on to list the hits.
 $action.debug.bounds	Reference bounds
@@ -201,9 +201,13 @@ $debug.hit.count	{} hits
 $debug.hit.physical	{} physical
 $debug.hit.typed	{} {}
 $debug.hit.typedNone	typed
-$debug.hit.and	and {}
+$damageType.physical	physical
 $damageType.energy	energy
-$damageType.radiationExposure	radiation
+$damageType.fire	fire
+$damageType.cryo	cryo
+$damageType.electrical	electrical
+$damageType.radiation	radiation
+$damageType.poison	poison
 $debug.hit.limbDamage	limb {}
 $debug.hit.criticalMult	crit ×{}
 $debug.hit.sneakMult	sneak ×{}

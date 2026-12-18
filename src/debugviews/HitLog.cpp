@@ -25,10 +25,8 @@ namespace cheats_tools::debugviews
                 newest.critical = newest.critical || hit.critical;
                 newest.sneak = newest.sneak || hit.sneak;
                 newest.hasData = newest.hasData && hit.hasData;
-                for (auto& type : hit.damageTypes) {
-                    if (std::ranges::find(newest.damageTypes, type) == newest.damageTypes.end()) {
-                        newest.damageTypes.push_back(std::move(type));
-                    }
+                for (auto& [kind, amount] : hit.typed) {
+                    addAmount(newest.typed, std::move(kind), amount);
                 }
                 if (newest.weapon != hit.weapon) {
                     newest.weapon = 0;
@@ -65,7 +63,20 @@ namespace cheats_tools::debugviews
     }
 
     /**
-     * A damage type's id, as its text's key ends (`damageType.energy`): its editor ID without the "dt" the game's
+     * Adds an amount of a kind: to the kind's entry where there is one, else as a new entry after the others.
+     */
+    void addAmount(std::vector<KindAmount>& amounts, std::string kind, const float amount)
+    {
+        const auto found = std::ranges::find(amounts, kind, &KindAmount::kind);
+        if (found != amounts.end()) {
+            found->amount += amount;
+        } else {
+            amounts.push_back({ .kind = std::move(kind), .amount = amount });
+        }
+    }
+
+    /**
+     * A damage type's id where it is of no kind, as its text's key ends (`damageType.energy`): its editor ID without the "dt" the game's
      * own start with, its first letter lower case ("dtRadiationExposure" is "radiationExposure").
      */
     std::string damageTypeId(const std::string_view editorId)

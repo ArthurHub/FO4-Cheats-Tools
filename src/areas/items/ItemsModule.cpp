@@ -212,7 +212,8 @@ namespace cheats_tools::areas::items
                     { { "type", "boolean" },
                         { "description",
                             "items: true adds each item's stats as the browser's help line has them, from its record: damage, damages, ammo, armorRating, "
-                            "resistances, weight, value and mods (its default template's), and damageTypes (each its formId, resistance, id and amount)" } } } },
+                            "resistances, weight, value and mods (its default template's), and damageTypes (each its formId, resistance, id: its kind, and amount); damages and "
+                            "resistances are by kind (energy, cryo...), a physical one's in damage or armorRating" } } } },
             .handler = [host](const nlohmann::json& args) {
                 return itemsQuery(host, args);
             } });

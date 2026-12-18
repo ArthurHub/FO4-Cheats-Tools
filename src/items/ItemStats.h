@@ -10,8 +10,8 @@
 namespace cheats_tools::items
 {
     /**
-     * A damage or a resistance of a type other than physical: its type, by the id its editor ID gives
-     * (debugviews::damageTypeId: dtEnergy is energy), which the panel's texts name (`damageType.<id>`); and its amount.
+     * A damage or a resistance of a kind other than physical: its kind ("energy", "cryo"; a type of no kind its own id),
+     * which the panel's texts name (`damageType.<id>`); and its amount, its types' summed.
      */
     struct TypedAmount
     {

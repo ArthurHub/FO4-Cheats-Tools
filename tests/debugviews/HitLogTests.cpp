@@ -133,16 +133,21 @@ TEST_CASE("HitLog: a damage type's id is its editor ID without the game's dt, lo
     CHECK(damageTypeId("dt").empty() == false);
 }
 
-TEST_CASE("HitLog: merged hits keep each damage type once")
+TEST_CASE("HitLog: merged hits sum their typed damage by kind, a new kind after the others")
 {
     HitLog log;
     auto first = pellet(1.0);
-    first.damageTypes = { "dtEnergy" };
+    first.typed = { { .kind = "energy", .amount = 10.0f } };
     auto second = pellet(1.02);
-    second.damageTypes = { "dtEnergy", "dtRadiationExposure" };
+    second.typed = { { .kind = "energy", .amount = 4.0f }, { .kind = "radiation", .amount = 3.0f } };
     log.add(first);
     log.add(second);
 
     REQUIRE(log.hits().size() == 1);
-    CHECK(log.hits().front().damageTypes == std::vector<std::string>{ "dtEnergy", "dtRadiationExposure" });
+    const auto& typed = log.hits().front().typed;
+    REQUIRE(typed.size() == 2);
+    CHECK(typed[0].kind == "energy");
+    CHECK(typed[0].amount > 13.9f);
+    CHECK(typed[0].amount < 14.1f);
+    CHECK(typed[1].kind == "radiation");
 }

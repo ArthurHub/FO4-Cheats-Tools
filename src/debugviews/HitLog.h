@@ -22,13 +22,22 @@ namespace cheats_tools::debugviews
     inline constexpr std::string_view OTHER_LIMB = "other";
 
     /**
+     * Damage of one kind, by the kind's id ("energy", "cryo": the framework's damageKindId, else a type's own id where it
+     * is of no kind), and its amount.
+     */
+    struct KindAmount
+    {
+        std::string kind;
+        float amount = 0.0f;
+    };
+
+    /**
      * A hit the player dealt or took, as the hit data has it; several within MERGE_SECONDS of the first are one, their
      * damage summed and counted (a shotgun's pellets). `health`, `total`, `resisted` and `physical` have the
      * difficulty in them, `difficultyMult` what it multiplied the hit data's damage by (1 for none).
      * `blocked` is the share of the damage a block took, 0 to 1;
-     * `physical` the part of `total` that is physical, the rest typed, of the `damageTypes` the hit data names by their
-     * editor IDs (dtEnergy, dtRadiationExposure); `limbDamage` the damage
-     * to the limb hit; `criticalMult` and `sneakMult` the multipliers a critical and a sneak attack applied (1 for none).
+     * `physical` the part of `total` that is physical and `typed` the rest by kind, both before resistance as `total` is;
+     * `limbDamage` the damage to the limb hit; `criticalMult` and `sneakMult` the multipliers a critical and a sneak attack applied (1 for none).
      * `bodyPart` is the place in the target's race's body part data the hit names, `limb` the limb that part is of
      * ("head", "leftArm", OTHER_LIMB; empty for none) and `partName` the part's name as VATS shows it.
      */
@@ -52,7 +61,7 @@ namespace cheats_tools::debugviews
         float difficultyMult = 1.0f;
         std::uint32_t weapon = 0;
         std::string weaponName;
-        std::vector<std::string> damageTypes;
+        std::vector<KindAmount> typed;
         int bodyPart = NO_BODY_PART;
         std::string limb;
         std::string partName;
@@ -82,6 +91,7 @@ namespace cheats_tools::debugviews
         std::deque<Hit> _hits;
     };
 
+    void addAmount(std::vector<KindAmount>& amounts, std::string kind, float amount);
     std::string damageTypeId(std::string_view editorId);
     bool mergeWindowClosed(const Hit& hit, double now);
 }

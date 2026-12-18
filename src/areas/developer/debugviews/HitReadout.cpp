@@ -7,9 +7,11 @@
 #include <vector>
 
 #include "Config.h"
+#include "areas/items/StatsReader.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/BodyParts.h"
+#include "core/game/DamageKinds.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/Hits.h"
@@ -123,8 +125,9 @@ namespace
 #endif
 
     /**
-     * A hit the framework copied, as Last hits keeps it: its damage to health, total, resisted and physical times the
-     * difficulty's multiplier, so they add up as the target takes them; the names and the limb read now, on the game
+     * A hit the framework copied, as Last hits keeps it: its damage to health, total, resisted, physical and typed
+     * times the difficulty's multiplier, so they add up as the target takes them; physical and typed before resistance,
+     * as the total is, the typed by kind (the weapon given, so the Cryolator's is cryo); the names and the limb read now, on the game
      * thread, the limb by the target's race, as a dog's right legs are in a human's right arm's places; the position
      * where it struck, or for an explosion's, which strikes at no point, above where the target stood.
      */
@@ -146,7 +149,7 @@ namespace
             .total = hit.totalDamage * times,
             .resisted = (hit.resistedPhysicalDamage + hit.resistedTypedDamage) * times,
             .blocked = hit.percentBlocked,
-            .physical = hit.physicalDamage * times,
+            .physical = (hit.physicalDamage + hit.resistedPhysicalDamage) * times,
             .limbDamage = hit.targetedLimbDamage,
             .criticalMult = hit.criticalDamageMult,
             .sneakMult = hit.sneakAttackBonus,
@@ -162,7 +165,15 @@ namespace
             .z = at.z,
             .time = std::chrono::duration<double>(hit.time.time_since_epoch()).count() };
         for (const auto& [type, value] : hit.damageTypes) {
-            logHit.damageTypes.emplace_back(type->GetFormEditorID());
+            if (!type) {
+                continue;
+            }
+            auto kind = cheats_tools::areas::items::damageKindOf(*type, weapon);
+            if (kind == f4cf::game::damageKindId(f4cf::game::DamageKind::Physical)) {
+                logHit.physical += value * times;
+            } else {
+                addAmount(logHit.typed, std::move(kind), value * times);
+            }
         }
         const auto target = hit.target.get();
         if (const auto actor = target ? target->As<RE::Actor>() : nullptr) {
@@ -327,8 +338,9 @@ namespace cheats_tools::areas::developer::debugviews
 
     /**
      * What else Last hits says of a hit, under its damage: the weapon (its record's name, as the hit data has no
-     * instance), the physical part of the damage and the rest by its damage types ("14 energy"; "typed" where the hit
-     * data names none; the types alone where the total leaves none, as under god mode), the damage to the limb, and a critical's
+     * instance), the physical part of the damage and the rest by kind, before resistance as the total ("14 energy";
+     * "typed" for what the total has past the kinds the hit data names; a kind's name alone where it has no amount, as
+     * under god mode), the damage to the limb, and a critical's
      * and a sneak attack's multipliers, and the difficulty's where it is not 1 ("Laser Musket · 4 physical, 12 energy · limb 9 ·
      * crit ×2 · difficulty ×0.5"); empty for a hit with no hit data.
      */
@@ -348,17 +360,15 @@ namespace cheats_tools::areas::developer::debugviews
         if (hit.physical >= 0.5f) {
             damage.push_back(common::formatText("debug.hit.physical", damageNumber(hit.physical)));
         }
-        std::string types;
-        for (const auto& type : hit.damageTypes) {
-            const auto key = "damageType." + damageTypeId(type);
-            const auto name = common::Texts::get().has(key) ? common::text(key) : type;
-            types += types.empty() ? name : " " + common::formatText("debug.hit.and", name);
+        float rest = hit.total - hit.physical;
+        for (const auto& [kind, amount] : hit.typed) {
+            const auto key = "damageType." + kind;
+            const auto name = common::Texts::get().has(key) ? common::text(key) : kind;
+            damage.push_back(amount >= 0.5f ? common::formatText("debug.hit.typed", damageNumber(amount), name) : name);
+            rest -= amount;
         }
-        // the typed part is the total less the physical; with none left (god mode takes the total), the types alone
-        if (const float typed = hit.total - hit.physical; typed >= 0.5f) {
-            damage.push_back(common::formatText("debug.hit.typed", damageNumber(typed), types.empty() ? common::text("debug.hit.typedNone") : types));
-        } else if (!types.empty()) {
-            damage.push_back(types);
+        if (rest >= 0.5f) {
+            damage.push_back(common::formatText("debug.hit.typed", damageNumber(rest), common::text("debug.hit.typedNone")));
         }
         if (!damage.empty()) {
             std::string text;
@@ -386,6 +396,21 @@ namespace cheats_tools::areas::developer::debugviews
         return text;
     }
 
+    namespace
+    {
+        /**
+         * A hit's typed damage by kind, for devbench.
+         */
+        json typedJson(const std::vector<KindAmount>& typed)
+        {
+            json list = json::array();
+            for (const auto& [kind, amount] : typed) {
+                list.push_back({ { "kind", kind }, { "amount", amount } });
+            }
+            return list;
+        }
+    }
+
     /**
      * For devbench's `debugviews`: the readout on, and Last hits as the page shows them, with their numbers.
      */
@@ -405,6 +430,7 @@ namespace cheats_tools::areas::developer::debugviews
                 { "resisted", hit.resisted },
                 { "blocked", hit.blocked },
                 { "physical", hit.physical },
+                { "typed", typedJson(hit.typed) },
                 { "limbDamage", hit.limbDamage },
                 { "criticalMult", hit.criticalMult },
                 { "sneakMult", hit.sneakMult },
