@@ -128,8 +128,8 @@ namespace
 
     /**
      * A hit the framework copied, as Last hits keeps it: its damage to health times the difficulty's multiplier, and its
-     * total, resisted, physical and typed times that and the body part's (the race's damageMult for the part: a human's
-     * head ×2), which the hit data's health has in it and its total not, so they add up as the target takes them; physical and typed before resistance,
+     * total, resisted, physical and typed times that and the body part's (the framework's getBodyPartDamageMult: a
+     * human's head ×2), which the hit data's health has in it and its total not, so they add up as the target takes them; physical and typed before resistance,
      * as the total is, the typed by kind (the weapon given, so the Cryolator's is cryo); the names and the limb read now, on the game
      * thread, the limb by the target's race, as a dog's right legs are in a human's right arm's places; the position
      * where it struck, or for an explosion's, which strikes at no point, above where the target stood.
@@ -139,8 +139,7 @@ namespace
         using Flag = RE::HitData::Flag;
         const auto target = hit.target.get();
         const auto actor = target ? target->As<RE::Actor>() : nullptr;
-        const auto part = actor ? f4cf::game::getBodyPart(*actor, hit.damageLimb) : nullptr;
-        const float partMult = part && part->data.damageMult > 0.0f ? part->data.damageMult : 1.0f;
+        const float partMult = actor ? f4cf::game::getBodyPartDamageMult(*actor, hit.damageLimb) : 1.0f;
         // the damage the target takes, as the difficulty and the body part multiply the hit data's
         const float times = hit.difficultyMult * partMult;
         const auto at = hit.impact.value_or(hit.targetPosition + RE::NiPoint3(0.0f, 0.0f, 60.0f));
