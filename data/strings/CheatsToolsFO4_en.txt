@@ -142,12 +142,12 @@ $page.developer.debugViews.help.flat	The world views draw in VR only: not availa
 $page.developer.debugViews.which	Which references
 $page.developer.debugViews.draw	Draw
 $page.developer.damage	Damage
-$page.developer.damage.help	The damage readout: the damage of each hit you deal where it lands, and the last hits you dealt and took.
-$page.developer.damage.help.flat	The damage readout: the last hits you dealt and took.
+$page.developer.damage.help	The damage readout: the damage of each hit you deal where it lands, and the last hits you dealt, and took while Hits you take is on.
+$page.developer.damage.help.flat	The damage readout: the last hits you dealt, and took while Hits you take is on.
 $page.developer.damage.lastHits	Last hits
-$page.developer.damage.lastHits.help	The last 20 hits you dealt and took, the newest first: who was hit and where, the damage to health of the total, what was resisted and the share blocked; under it the weapon, the physical damage and the rest by its kind (energy, fire, cryo...), before resistance, the damage to the limb, and the critical's, sneak attack's, body part's (a head ×2) and difficulty's multipliers. The damage has the body part's and the difficulty's in it. A load empties it.
+$page.developer.damage.lastHits.help	The last 20 hits you dealt, and took while Hits you take is on, the newest first: who was hit and where, the damage to health of the total, what was resisted and the share blocked; under it the weapon, the physical damage and the rest by its kind (energy, fire, cryo...), before resistance, the damage to the limb, and the critical's, sneak attack's, body part's (a head ×2) and difficulty's multipliers. The damage has the body part's and the difficulty's in it. A load empties it.
 $page.developer.damage.none	No hits yet.
-$page.developer.damage.off	Turn the readout on to list the hits.
+$page.developer.damage.off	Turn the readout or Hits you take on to list the hits.
 $action.debug.bounds	Reference bounds
 $action.debug.bounds.help	A box round each reference near you, from its object bounds, drawn through walls in its kind's color: actors red, items amber, doors and containers blue, activators and furniture green, statics violet, the rest pale green. Reset turns it off; a load starts with it off.
 $action.debug.axes	Reference axes
@@ -186,8 +186,10 @@ $debug.within.set	Within {} m.
 $debug.within.default	(Default: {} m)
 $debug.meters	{} m
 $action.debug.damage	Damage readout
-$action.debug.damage.help	A hit you deal shows its damage where it lands, for 4 seconds, with the limb, a critical in amber and a sneak attack; every hit you deal or take goes under Last hits. Reset turns it off; a load starts with it off.
-$action.debug.damage.help.flat	Every hit you deal or take goes under Last hits; nothing shows where it lands on flat Fallout 4. Reset turns it off; a load starts with it off.
+$action.debug.damage.help	A hit you deal shows its damage where it lands, for 4 seconds, with the limb, a critical in amber and a sneak attack, and goes under Last hits. Reset turns it off; a load starts with it off.
+$action.debug.damage.help.flat	Every hit you deal goes under Last hits; nothing shows where it lands on flat Fallout 4. Reset turns it off; a load starts with it off.
+$action.debug.damageTaken	Hits you take
+$action.debug.damageTaken.help	Every hit you take goes under Last hits too, beside the hits you deal. Off, a fight's hits on you leave the list to yours. Reset turns it off; a load starts with it off.
 $debug.hit.labelMerged	{} · {} hits
 $debug.hit.crit	crit
 $debug.hit.sneak	sneak

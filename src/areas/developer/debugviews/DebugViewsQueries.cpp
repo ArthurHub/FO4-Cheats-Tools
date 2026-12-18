@@ -320,22 +320,23 @@ namespace cheats_tools::areas::developer::debugviews
     {
         tool.addQuery({ .name = "debugviews",
             .summary = "debugviews reads the references near the player and the hits the game reports",
-            .description = "the references near the player and the hits the game reports. views: the world views on (bounds, axes, names), kinds, "
-                           "within (meters), overlayEnabled (the framework's debug draw), inRange (how many passed Kinds and Within), scanMs and drawn "
-                           "(each its formId, label and kind). readout: the damage readout on and Last hits, newest first, each who, damage (as the page "
-                           "says them), attacker, target, dealt, taken, health, total, resisted (the three with the difficulty and the body part's multiplier in them), partMult "
-                           "(the race's for the part hit), blocked, physical and typed (each kind "
-                           "and amount; both before resistance), difficultyMult, limb, "
-                           "critical, sneak, count (hits merged), "
-                           "position and labelShown. references: true scans the loaded cells for the references "
-                           "within within meters (10 by default), nearest first: found, cells, walked (references looked at), scanMs, types (how many of "
-                           "each record type) and references, each its formId, base, type, name, meters, disabled, deleted, position, angle, has3D, "
-                           "hidden, nodeName, worldScale, worldBound and bounds (the base's object bounds). watch: true records every hit event from now "
-                           "on, false stops; hits: true lists those recorded, newest first, each the event's fields, the hit data's damage, flags and "
-                           "limb, the target (the hit data's actor, else the event's own) and whether the event's own target and cause were set as it "
-                           "came (eventTargetSet, eventCauseSet: the game fills them late), the target's health as the event came (healthAtEvent) and on "
-                           "the next frame (healthAfter), damageTypes (each its form, editorId and value), hitEffect and criticalEffect (the spells the hit applies, null for "
-                           "none) and raw (the hit data's words from 0x88)",
+            .description =
+                "the references near the player and the hits the game reports. views: the world views on (bounds, axes, names), kinds, "
+                "within (meters), overlayEnabled (the framework's debug draw), inRange (how many passed Kinds and Within), scanMs and drawn "
+                "(each its formId, label and kind). readout: the damage readout on (on), Hits you take on (takenOn) and Last hits, newest first, each who, damage (as the page "
+                "says them), attacker, target, dealt, taken, health, total, resisted (the three with the difficulty and the body part's multiplier in them), partMult "
+                "(the race's for the part hit), blocked, physical and typed (each kind "
+                "and amount; both before resistance), difficultyMult, limb, "
+                "critical, sneak, count (hits merged), "
+                "position and labelShown. references: true scans the loaded cells for the references "
+                "within within meters (10 by default), nearest first: found, cells, walked (references looked at), scanMs, types (how many of "
+                "each record type) and references, each its formId, base, type, name, meters, disabled, deleted, position, angle, has3D, "
+                "hidden, nodeName, worldScale, worldBound and bounds (the base's object bounds). watch: true records every hit event from now "
+                "on, false stops; hits: true lists those recorded, newest first, each the event's fields, the hit data's damage, flags and "
+                "limb, the target (the hit data's actor, else the event's own) and whether the event's own target and cause were set as it "
+                "came (eventTargetSet, eventCauseSet: the game fills them late), the target's health as the event came (healthAtEvent) and on "
+                "the next frame (healthAfter), damageTypes (each its form, editorId and value), hitEffect and criticalEffect (the spells the hit applies, null for "
+                "none) and raw (the hit data's words from 0x88)",
             .arguments = { { "references", { { "type", "boolean" }, { "description", "debugviews: true scans the references near the player" } } },
                 { "within", { { "type", "number" }, { "description", "debugviews: the range of the scan in meters, 10 by default" } } },
                 { "watch", { { "type", "boolean" }, { "description", "debugviews: true records every hit event from now on, false stops" } } },

@@ -19,24 +19,36 @@ namespace
 namespace cheats_tools::areas::developer::debugviews
 {
     /**
-     * The damage readout's switch, in amber with the dot while on and the favorite star in its slot, a press flipping
-     * it; then Last hits under its heading, each hit a read-only line of who and where, and the damage, with the rest of
+     * A switch of the page, in amber with the dot while on and the favorite star in its slot, a press flipping it; the
+     * row's pointed state where the ray is on it.
+     */
+    std::optional<ui::PointedRow> DamageView::drawSwitch(const std::string& id)
+    {
+        const auto name = common::text("action." + id);
+        const bool on = _host.on(id);
+        const ui::RowFavorite favorite{ .action = id };
+        const auto row = ui::drawSwitchRow({ .name = name, .on = on, .key = id, .favorite = &favorite }, _results, [id] {
+            return common::text("action." + id + ".help");
+        });
+        if (row.pressed) {
+            _host.run(id, { { actions::ON_PARAM, !on } }, _results.keeper(id));
+        }
+        return row.pointed;
+    }
+
+    /**
+     * The damage readout's switch and Hits you take's; then Last hits under its heading, each hit a read-only line of who and where, and the damage, with the rest of
      * what the hit data says muted under it, in the order
-     * the readout keeps them; with none, a line that says so. Last hits takes the height the switch leaves and scrolls.
+     * the readout keeps them; with none, a line that says so. Last hits takes the height the switches leave and scrolls.
      */
     std::optional<ui::PointedRow> DamageView::draw(const float width, const float height)
     {
         const float top = ImGui::GetCursorPosY();
-        const auto name = common::text(std::string("action.") + DAMAGE);
-        const bool on = _host.on();
-        const ui::RowFavorite favorite{ .action = DAMAGE };
-        const auto row = ui::drawSwitchRow({ .name = name, .on = on, .key = DAMAGE, .favorite = &favorite }, _results, [] {
-            return common::text(std::string("action.") + DAMAGE + ".help");
-        });
-        if (row.pressed) {
-            _host.run(DAMAGE, { { actions::ON_PARAM, !on } }, _results.keeper(DAMAGE));
+        std::optional<ui::PointedRow> pointed = drawSwitch(DAMAGE);
+        if (auto taken = drawSwitch(DAMAGE_TAKEN)) {
+            pointed = std::move(taken);
         }
-        std::optional<ui::PointedRow> pointed = row.pointed;
+        const bool on = _host.on(DAMAGE) || _host.on(DAMAGE_TAKEN);
 
         const auto heading = common::text(LAST_HITS_KEY);
         controls::sectionHeading(heading, ImGui::GetCursorScreenPos().x + width);

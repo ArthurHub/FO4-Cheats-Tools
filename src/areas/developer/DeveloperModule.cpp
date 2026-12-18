@@ -67,8 +67,8 @@ namespace cheats_tools::areas::developer
         });
         context.panel.addFrontPageView(_savesView);
         _damageView = std::make_shared<debugviews::DamageView>(debugviews::DamageHost{ .on =
-                                                                                           [&registry = context.registry] {
-                                                                                               const auto action = registry.find(debugviews::DAMAGE);
+                                                                                           [&registry = context.registry](const std::string& id) {
+                                                                                               const auto action = registry.find(id);
                                                                                                return action && action->isOn();
                                                                                            },
             .hits =
@@ -219,6 +219,6 @@ namespace cheats_tools::areas::developer
                         { .actionId = debugviews::BOUNDS, .section = "draw" },
                         { .actionId = debugviews::AXES, .section = "draw" },
                         { .actionId = debugviews::NAMES, .section = "draw", .below = debugviews::drawKindsLegend } } },
-                { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE } } } };
+                { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE, debugviews::DAMAGE_TAKEN } } } };
     }
 }

@@ -29,12 +29,14 @@ namespace
     using namespace cheats_tools::actions;
     using namespace cheats_tools::debugviews;
     using cheats_tools::areas::developer::debugviews::DAMAGE;
+    using cheats_tools::areas::developer::debugviews::DAMAGE_TAKEN;
 
     // the height of a billboard label's capitals per unit of distance at size 1, as the framework's overlay lays it out
     constexpr float LABEL_HEIGHT_PER_DISTANCE = 0.0056f;
 
-    // set on the game thread
+    // set on the game thread: the readout (the hits the player deals) and the hits the player takes
     std::atomic_bool g_on = false;
+    std::atomic_bool g_takenOn = false;
     HitLog g_log;
 
     // the readout's subscription to the framework's hits
@@ -191,13 +193,14 @@ namespace
     }
 
     /**
-     * The framework's hits since the last frame, those the player dealt or took: each on an actor goes into Last hits; a
-     * hit on what is not an actor (a car, a sign) is left out.
+     * The framework's hits since the last frame, those the player dealt or took: each on an actor goes into Last hits, a
+     * hit the player dealt while the readout is on and one the player took while Hits you take is; a hit on what is not
+     * an actor (a car, a sign) is left out.
      */
     void takeHits(const std::span<const f4cf::game::Hit> hits)
     {
         for (const auto& hit : hits) {
-            if (hit.targetIsActor) {
+            if (hit.targetIsActor && ((hit.byPlayer && g_on) || (hit.onPlayer && g_takenOn))) {
                 g_log.add(toLogHit(hit));
             }
         }
@@ -223,57 +226,71 @@ namespace
     }
 
     /**
-     * Turns the readout on or off: on, it takes the framework's hits, which the game's hits reach only once a mod asks
-     * for them; off, it takes none and the hits waiting for it are dropped.
+     * Turns the readout (DAMAGE) or Hits you take (DAMAGE_TAKEN) on or off. While either is on the readout takes the
+     * framework's hits, which the game's hits reach only once a mod asks for them; with both off it takes none and the
+     * hits waiting for it are dropped.
      */
-    void turn(const bool on)
+    void turn(const std::string_view id, const bool on)
     {
-        if (!on) {
+        const bool wasTaking = g_on || g_takenOn;
+        (id == DAMAGE ? g_on : g_takenOn) = on;
+        const bool taking = g_on || g_takenOn;
+        if (wasTaking && !taking) {
             f4cf::game::unsubscribeFromHits(HITS_KEY);
-        } else if (!f4cf::game::subscribeToHits(HITS_KEY, f4cf::game::HitFilter::Player, takeHits)) {
-            logger::warn("Debug views: {} takes no hits, the game's hits could not be watched", DAMAGE);
+        } else if (!wasTaking && taking && !f4cf::game::subscribeToHits(HITS_KEY, f4cf::game::HitFilter::Player, takeHits)) {
+            logger::warn("Debug views: {} takes no hits, the game's hits could not be watched", id);
         }
-        g_on = on;
-        logger::info("Debug views: {} {}", DAMAGE, on ? "on" : "off");
+        logger::info("Debug views: {} {}", id, on ? "on" : "off");
     }
 
-    ActionResult switched(const bool on)
+    ActionResult switched(const std::string_view id, const bool on)
     {
-        auto result = ActionResult::done(common::formatText(on ? "debug.on" : "debug.off", common::text(std::string("action.") + DAMAGE)));
+        auto result = ActionResult::done(common::formatText(on ? "debug.on" : "debug.off", common::text(std::string("action.") + std::string(id))));
         result.data = { { "on", on } };
         return result;
+    }
+
+    /**
+     * One of the readout's switches, its state in `flag`: a temporary action turned on and off by its `on` parameter,
+     * refused with no game loaded.
+     */
+    Action readoutSwitch(const char* id, const std::atomic_bool& flag)
+    {
+        return { .id = id,
+            .actionClass = ActionClass::Temporary,
+            .params = { { .name = "on", .type = ParamType::Bool } },
+            .run =
+                [id](const Params& params) {
+                    const bool on = params.getBool("on");
+                    if (on && !RE::PlayerCharacter::GetSingleton()) {
+                        return ActionResult::refused(common::text("player.noGame"));
+                    }
+                    turn(id, on);
+                    return switched(id, on);
+                },
+            .isOn =
+                [&flag] {
+                    return flag.load();
+                },
+            .turnOff =
+                [id] {
+                    turn(id, false);
+                    return switched(id, false);
+                } };
     }
 }
 
 namespace cheats_tools::areas::developer::debugviews
 {
     /**
-     * Registers the damage readout's switch: on, each hit the player deals or takes goes under Last hits, and in VR one
-     * dealt shows its damage where it lands.
+     * Registers the readout's switches: the damage readout, on which each hit the player deals goes under Last hits and
+     * in VR shows its damage where it lands; and Hits you take, on which each hit the player takes goes under Last hits
+     * too. Apart, so a fight's hits on the player do not fill the list while the player's are what is looked at.
      */
     void registerHitReadout(ActionRegistry& registry)
     {
-        registry.add({ .id = DAMAGE,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [](const Params& params) {
-                    const bool on = params.getBool("on");
-                    if (on && !RE::PlayerCharacter::GetSingleton()) {
-                        return ActionResult::refused(common::text("player.noGame"));
-                    }
-                    turn(on);
-                    return switched(on);
-                },
-            .isOn =
-                [] {
-                    return g_on.load();
-                },
-            .turnOff =
-                [] {
-                    turn(false);
-                    return switched(false);
-                } });
+        registry.add(readoutSwitch(DAMAGE, g_on));
+        registry.add(readoutSwitch(DAMAGE_TAKEN, g_takenOn));
     }
 
     /**
@@ -287,13 +304,15 @@ namespace cheats_tools::areas::developer::debugviews
     }
 
     /**
-     * On a new game and each save load: the readout off and Last hits empty, a checkpoint the panel loaded too, which
-     * turns the readout on again. A readout that is off is left alone, so a load logs nothing for it.
+     * On a new game and each save load: the readout and Hits you take off and Last hits empty, a checkpoint the panel
+     * loaded too, which turns them on again. A switch that is off is left alone, so a load logs nothing for it.
      */
     void onHitReadoutSessionLoaded()
     {
-        if (g_on) {
-            turn(false);
+        for (const auto& [id, flag] : { std::pair{ DAMAGE, &g_on }, std::pair{ DAMAGE_TAKEN, &g_takenOn } }) {
+            if (*flag) {
+                turn(id, false);
+            }
         }
         g_log.clear();
     }
@@ -456,6 +475,6 @@ namespace cheats_tools::areas::developer::debugviews
                 { "position", json::array({ hit.x, hit.y, hit.z }) },
                 { "labelShown", hit.labelShown } });
         }
-        return { { "on", g_on.load() }, { "hits", hits } };
+        return { { "on", g_on.load() }, { "takenOn", g_takenOn.load() }, { "hits", hits } };
     }
 }

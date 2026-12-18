@@ -10,6 +10,7 @@
 namespace cheats_tools::areas::developer::debugviews
 {
     inline constexpr auto DAMAGE = "debug.damage";
+    inline constexpr auto DAMAGE_TAKEN = "debug.damageTaken";
 
     void registerHitReadout(actions::ActionRegistry& registry);
     void onHitReadoutFrameUpdate();

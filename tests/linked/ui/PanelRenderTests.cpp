@@ -2362,7 +2362,7 @@ namespace
             REQUIRE(developer != shown.end());
             const auto views = std::ranges::find(developer->pages, std::string("debugViews"), &ui::Page::id);
             REQUIRE(views != developer->pages.end());
-            for (const auto id : { "debug.bounds", "debug.axes", "debug.names", "debug.damage" }) {
+            for (const auto id : { "debug.bounds", "debug.axes", "debug.names", "debug.damage", "debug.damageTaken" }) {
                 addSwitch(id);
             }
             addValue("debug.kinds",
@@ -2382,8 +2382,8 @@ namespace
                         return std::format("{} m", static_cast<int>(value));
                     } });
             damage = std::make_shared<areas::developer::debugviews::DamageView>(areas::developer::debugviews::DamageHost{ .on =
-                                                                                                                              [this] {
-                                                                                                                                  return on["debug.damage"];
+                                                                                                                              [this](const std::string& id) {
+                                                                                                                                  return on[id];
                                                                                                                               },
                 .hits =
                     [this] {
@@ -2399,7 +2399,11 @@ namespace
                 { .id = "navigation", .pages = { { .id = "markers" } } },
                 { .id = "world", .pages = { { .id = "time" } } },
                 { .id = "actors", .pages = { { .id = "spawn" } } },
-                { .id = "developer", .pages = { { .id = "console" }, { .id = "checkpoints" }, *views, { .id = "damage", .view = damage, .viewActions = { "debug.damage" } } } } });
+                { .id = "developer",
+                    .pages = { { .id = "console" },
+                        { .id = "checkpoints" },
+                        *views,
+                        { .id = "damage", .view = damage, .viewActions = { "debug.damage", "debug.damageTaken" } } } } });
             panel.openPage(6, page);
             test_panel::drawFrames(panel, 3);
         }
@@ -2453,11 +2457,12 @@ TEST_CASE("Panel render: Developer » Debug views, Reference bounds and names on
     WARN("Saved " << test_render::saveRender("developer-debug-views"));
 }
 
-TEST_CASE("Panel render: Developer » Damage, the readout on with four hits, the ray on the switch", "[.render]")
+TEST_CASE("Panel render: Developer » Damage, the readout and Hits you take on with four hits, the ray on the switch", "[.render]")
 {
     DebugViewsSetup setup(3);
-    // turned on as the switch does, so the tracker lists it and the area list has its dot on Damage
+    // turned on as the switches do, so the tracker lists them and the area list has its dot on Damage
     setup.registry.run("debug.damage", { { "on", true } });
+    setup.registry.run("debug.damageTaken", { { "on", true } });
     setup.hits = {
         { .who = "Raider Waster, head", .damage = "34 of 41 \u00b7 7 resisted \u00b7 crit", .detail = "Pipe Pistol \u00b7 41 physical \u00b7 limb 68 \u00b7 crit \u00d72" },
         { .who = "Raider Waster", .damage = "96 of 104 \u00b7 8 resisted \u00b7 8 hits", .detail = "Combat Shotgun \u00b7 104 physical \u00b7 limb 96" },

@@ -28,8 +28,8 @@ namespace cheats_tools::areas::developer::debugviews
      */
     struct DamageHost
     {
-        // whether the damage readout is on
-        std::function<bool()> on;
+        // whether a switch of the page is on: the damage readout (DAMAGE) or Hits you take (DAMAGE_TAKEN)
+        std::function<bool(const std::string& id)> on;
         // Last hits, the newest first
         std::function<std::vector<HitLine>()> hits;
         // runs a row's action with its params as a press does (the panel's runRow), giving the row its result
@@ -37,8 +37,8 @@ namespace cheats_tools::areas::developer::debugviews
     };
 
     /**
-     * Developer » Damage, as the design system's DamagePage: the damage readout's switch with the favorite star, then
-     * Last hits under a plain heading, a read-only line per hit, the newest first, or a line saying there is none.
+     * Developer » Damage, as the design system's DamagePage: the damage readout's switch and Hits you take's, each with
+     * the favorite star, then Last hits under a plain heading, a read-only line per hit, the newest first, or a line saying there is none.
      */
     class DamageView : public ui::PageView
     {
@@ -50,6 +50,8 @@ namespace cheats_tools::areas::developer::debugviews
         std::optional<ui::PointedRow> draw(float width, float height) override;
 
     private:
+        std::optional<ui::PointedRow> drawSwitch(const std::string& id);
+
         DamageHost _host;
         ui::RowResults _results;
     };
