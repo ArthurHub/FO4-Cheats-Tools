@@ -2560,3 +2560,115 @@ TEST_CASE("Panel render: Target » Nearby, a disabled rifle the mod spawned pick
     NearbySetup setup(target::TargetFacts{ .formId = 0xFF00A3C1, .baseId = 0x000DF42E, .name = "Combat Rifle", .plugin = "Fallout4.esm", .spawned = true, .disabled = true });
     WARN("Saved " << test_render::saveRender("target-nearby-spawned"));
 }
+
+namespace
+{
+    /**
+     * Target » Actions with its rows as the Target module gives them. With nothing picked they run their own checks; a pick
+     * is a stand-in's: `why` says of an action why it cannot run, empty where it can, and `values` its value.
+     */
+    struct TargetActionsSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry realRegistry;
+        actions::SessionTracker realTracker{ realRegistry };
+        ui::ToolPanel realPanel{ realRegistry, realTracker };
+        std::vector<std::unique_ptr<areas::AreaModule>> modules = areas::makeModules({ .registry = realRegistry, .tracker = realTracker, .panel = realPanel });
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+
+        TargetActionsSetup(std::optional<target::TargetFacts> pick, const std::function<std::string(const std::string& id)>& why,
+            const std::map<std::string, actions::ValueSpec>& values)
+        {
+            test_texts::loadEnglish();
+            for (const auto* action : realRegistry.actions()) {
+                if (!action->id.starts_with("target.")) {
+                    continue;
+                }
+                auto copy = *action;
+                // the registry adds a destructive action's confirm itself
+                std::erase_if(copy.params, [](const actions::ParamDef& param) {
+                    return param.name == actions::CONFIRM_PARAM;
+                });
+                if (pick && copy.check) {
+                    copy.check = [text = why(copy.id)](const actions::Params&) {
+                        return text;
+                    };
+                }
+                if (pick && copy.readValue) {
+                    const auto value = values.find(copy.id);
+                    copy.readValue = [spec = value == values.end() ? actions::ValueSpec{ .enabled = false, .toggle = true } : value->second] {
+                        return std::optional(spec);
+                    };
+                }
+                registry.add(std::move(copy));
+            }
+            const auto shown = areas::panelAreas(modules);
+            auto area = *std::ranges::find(shown, "target", &ui::Area::id);
+            auto& page = area.pages[1];
+            page.pinned = std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{ .target =
+                                                                                                       [pick] {
+                                                                                                           return pick;
+                                                                                                       },
+                .openNearby =
+                    [] {
+                    } });
+            if (pick && pick->actor) {
+                for (auto& row : page.rows) {
+                    if (row.note) {
+                        row.note = [] {
+                            return common::formatText("target.health", "Raider Waster", 85, 120);
+                        };
+                    }
+                }
+            }
+            panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } }, area, { .id = "developer", .pages = { { .id = "console" } } } });
+            panel.openPage(1, 1);
+            test_panel::drawFrames(panel, 3);
+        }
+    };
+}
+
+TEST_CASE("Panel render: Target » Actions, nothing picked, the ray on Go to it", "[.render]")
+{
+    TargetActionsSetup setup(std::nullopt, {}, {});
+    test_panel::pointAt(setup.panel, "row", "target.goTo");
+    WARN("Saved " << test_render::saveRender("target-actions-none"));
+}
+
+TEST_CASE("Panel render: Target » Actions, a raider picked, Any target folded, the ray on Damage", "[.render]")
+{
+    TargetActionsSetup setup(target::TargetFacts{ .formId = 0xFF001B2E, .baseId = 0x0002F1E0, .name = "Raider Waster", .plugin = "Fallout4.esm", .actor = true, .meters = 7.2f },
+        [](const std::string& id) {
+            return id == "target.resurrect" ? common::formatText("target.isAlive", "Raider Waster") : id == "target.unlock" ? std::string("no lock") : std::string();
+        },
+        { { "target.enabled", { .value = 1.0f, .toggle = true } },
+            { "target.essential", { .value = 0.0f, .toggle = true } },
+            { "target.invulnerable", { .value = 0.0f, .toggle = true } } });
+    test_panel::pressTarget(setup.panel, "row", "section:any");
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "row", "target.damage");
+    WARN("Saved " << test_render::saveRender("target-actions-actor"));
+}
+
+TEST_CASE("Panel render: Target » Actions, a toolbox picked, Any target and An actor folded, the ray on Lock", "[.render]")
+{
+    const auto spec = [](const float value, std::vector<std::string> choices) {
+        const auto last = static_cast<float>(choices.size() - 1);
+        return actions::ValueSpec{ .value = value, .max = last, .choices = std::move(choices), .dropdown = true };
+    };
+    TargetActionsSetup setup(target::TargetFacts{ .formId = 0x000F1C40, .baseId = 0x000210A1, .name = "Toolbox", .plugin = "Fallout4.esm", .meters = 8.3f },
+        [](const std::string& id) {
+            return id == "target.heal" || id == "target.damage" || id == "target.kill" || id == "target.resurrect" ? std::string("Toolbox is no actor.") : std::string();
+        },
+        { { "target.enabled", { .value = 1.0f, .toggle = true } },
+            { "target.lock", spec(2.0f, { "Unlocked", "Novice", "Advanced", "Expert", "Master", "Needs a key" }) },
+            { "target.owner", spec(0.0f, { "Nobody", "You", "Covenant" }) } });
+    test_panel::pressTarget(setup.panel, "row", "section:any");
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pressTarget(setup.panel, "row", "section:actor");
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "row", "target.lock");
+    WARN("Saved " << test_render::saveRender("target-actions-thing"));
+}

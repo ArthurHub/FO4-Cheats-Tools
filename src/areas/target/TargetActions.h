@@ -21,6 +21,7 @@ namespace cheats_tools::areas::target
 
     void registerTargetActions(actions::ActionRegistry& registry, const cheats_tools::actors::SpawnRegistry& spawns);
     void onSessionLoaded();
+    void dropPick();
     RE::NiPointer<RE::TESObjectREFR> pickedReference();
     std::optional<cheats_tools::target::TargetFacts> readTarget();
     std::optional<std::vector<cheats_tools::target::NearbyRecord>> scanNearby();

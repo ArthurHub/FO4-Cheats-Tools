@@ -1,7 +1,6 @@
 # Pointing
 
 Status: ready-for-agent
-Blocked by: [target](../target/spec.md)
 
 The controller ray picks a thing in the world and gives the pointed spot, where things spawn and the player goes. On flat, the mouse and the crosshair take its place.
 

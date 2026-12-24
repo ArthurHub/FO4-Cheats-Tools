@@ -130,6 +130,37 @@ TEST_CASE("NearbyView: Pick picks the row's reference, shown in the bar, and Cle
     CHECK_FALSE(targetAt(BUTTON, areas::target::CLEAR));
 }
 
+TEST_CASE("TargetBar: Nearby opens the list from a page that acts on the pick, with a pick and without one")
+{
+    TestSetup setup;
+    int opened = 0;
+    const auto bar = std::make_shared<TargetBar>(areas::target::TargetBarHost{ .target =
+                                                                                   [&] {
+                                                                                       return setup.picked;
+                                                                                   },
+        .openNearby =
+            [&] {
+                ++opened;
+            } });
+    setup.panel.setAreas({ { .id = "target", .pages = { { .id = "nearby", .view = setup.view, .pinned = setup.bar }, { .id = "actions", .pinned = bar } } } });
+    // Nearby's own bar has no button to itself
+    CHECK_FALSE(targetAt(BUTTON, "target.nearby"));
+    setup.panel.openPage(0, 1);
+    drawFrames(setup.panel, 2);
+
+    pointAt(setup.panel, BUTTON, "target.nearby");
+    CHECK(setup.panel.helpLine().text().find("Nearby") != std::string::npos);
+    CHECK_FALSE(targetAt(BUTTON, areas::target::CLEAR));
+    pressTarget(setup.panel, BUTTON, "target.nearby");
+    CHECK(opened == 1);
+
+    setup.picked = TargetFacts{ .formId = 0x200, .baseId = 0x20, .name = "Combat Rifle" };
+    drawFrames(setup.panel, 1);
+    CHECK(targetAt(BUTTON, areas::target::CLEAR));
+    pressTarget(setup.panel, BUTTON, "target.nearby");
+    CHECK(opened == 2);
+}
+
 TEST_CASE("NearbyView: what is near is scanned again while the ray is off the list, and stands while it is on it")
 {
     TestSetup setup;

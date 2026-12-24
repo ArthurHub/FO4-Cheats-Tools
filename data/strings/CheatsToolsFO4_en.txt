@@ -1670,16 +1670,132 @@ $area.target.help	A thing in the world as what actions act on, picked from a lis
 $page.target.nearby	Nearby
 $page.target.nearby.help	The references near you, nearest first, to pick one as the target. The target bar shows the pick, and a box outlines it in the world while the panel is open. A search finds one by name or form ID.
 $page.target.nearby.help.flat	The references near you, nearest first, to pick one as the target. The target bar shows the pick. A search finds one by name or form ID.
+$page.target.actions	Actions
+$page.target.actions.help	What to do to the target, picked on Nearby: what any thing takes, what an actor does, and a lock and an owner. The game saves these changes.
+$page.target.actions.any	Any target
+$page.target.actions.actor	An actor
+$page.target.actions.thing	A thing
+$page.target.actions.section.help.one	{} row. A press folds the section.
+$page.target.actions.section.help.other	{} rows. A press folds the section.
+$page.target.actions.section.helpFolded.one	{} row, folded. A press opens the section.
+$page.target.actions.section.helpFolded.other	{} rows, folded. A press opens the section.
 $action.target.pick	Pick
 $action.target.pick.help	Makes it the target, which the target's actions act on.
 $action.target.clear	Clear
 $action.target.clear.help	Drops the pick: nothing is the target.
+$action.target.goTo	Go to it
+$action.target.goTo.help	Moves you to the target. The panel minimizes; Restore brings it back here.
+$action.target.goTo.button	Go
+$action.target.activate	Activate
+$action.target.activate.help	As if you pressed Activate on it: an item is taken, a door opens, a container shows what it holds, an actor talks. The panel minimizes; Restore brings it back here.
+$action.target.activate.button	Activate
+$action.target.selectInConsole	Select in the console
+$action.target.selectInConsole.help	Makes it the console's selected reference, which a command without a reference acts on, as prid does.
+$action.target.selectInConsole.button	Select
+$action.target.enabled	In the world
+$action.target.enabled.help	Off disables the target: it is gone from the world until it is enabled again. Nearby lists it with Disabled too on.
+$action.target.delete	Delete
+$action.target.delete.help	Takes the target out of the game for good. Not for one a quest needs or the game keeps for good, but for what this mod spawned.
+$action.target.delete.button	Delete
+$action.target.delete.confirm.verb	Delete
+$action.target.heal	Heal
+$action.target.heal.help	Fills the target's health and heals its crippled limbs.
+$action.target.heal.button	Heal
+$action.target.damage	Damage
+$action.target.damage.help	Takes that much health from the target, whatever its resistances. Nobody is blamed for it. One a quest needs is not damaged to death.
+$action.target.damage.button	Damage {}
+$action.target.kill	Kill
+$action.target.kill.help	Kills the target. Nobody is blamed for it. One a quest needs is not killed.
+$action.target.kill.button	Kill
+$action.target.resurrect	Resurrect
+$action.target.resurrect.help	Brings the dead target back to life where it lies, with its inventory made anew: what it carried when it died is gone.
+$action.target.resurrect.button	Resurrect
+$action.target.essential	Essential
+$action.target.essential.help	An essential actor goes down in place of dying. This sets it for this actor alone, over what its record and its quests say.
+$action.target.invulnerable	Invulnerable
+$action.target.invulnerable.help	Hits do nothing to the target, as the game does for a ghost. Damage and Kill here may still work on it.
+$action.target.unlock	Unlock
+$action.target.unlock.help	Unlocks the target, or with nothing picked the nearest locked door, container or terminal within 10 m.
+$action.target.unlock.button	Unlock
+$action.target.lock	Lock
+$action.target.lock.help	The lock of a door, container or terminal and its level. A lock set closes what it locks.
+$action.target.owner	Owner
+$action.target.owner.help	Whose the thing is: taking what is not yours is stealing. Covenant's is for a test of it, as only Covenant's people care.
 $target.pick.notFormId	Not picked: {} is no form ID.
 $target.pick.notFound	Not picked: no reference {} is in the game now.
 $target.pick.player	Not picked: that is you. The Player area acts on you.
 $target.pick.done	Picked {}.
 $target.clear.done	Nothing is picked.
 $target.clear.nothing	Nothing was picked.
+$target.pickFirst	Pick a target first.
+$target.notActor	{} is no actor.
+$target.isDisabled	{} is disabled.
+$target.isNotLoaded	{} is not loaded: it is too far from you.
+$target.isDead	{} is dead.
+$target.isAlive	{} is alive.
+$target.waiting	Waiting for {}…
+$target.heal.done	Healed {}.
+$target.damage.name	Damage {}
+$target.damage.range	Not damaged: the damage is from {} to {}.
+$target.damage.none	{} took no damage.
+$target.damage.killed	Killed {} with {} damage.
+$target.damage.done	Damaged {} by {}: health {} now.
+$target.kill.essential	{} is essential: it would only go down.
+$target.kill.questObject	A quest needs {}.
+$target.kill.done	Killed {}.
+$target.kill.failed	{} did not die.
+$target.resurrect.placedDead	{} is placed dead by its plugin: the game does not resurrect it.
+$target.resurrect.done	{} is alive again.
+$target.resurrect.failed	{} did not come back to life.
+$target.essential.on	{} is essential now.
+$target.essential.off	{} is not essential now.
+$target.essential.failed	{} did not change.
+$target.invulnerable.on	{} is invulnerable now.
+$target.invulnerable.off	{} can be hit again.
+$target.invulnerable.failed	{} did not change.
+$target.wornFrame	You are in this power armor frame. Leave it first.
+$target.goTo.noPlace	{} is in no cell to go to.
+$target.goTo.done	Moving you to {}.
+$target.activate.done	Activated {}.
+$target.activate.nothing	{} has nothing to activate.
+$target.activate.locked	{} is locked.
+$target.selectInConsole.done	{} is selected in the console.
+$target.selectInConsole.failed	The console did not select {}.
+$target.enabled.on	{} is in the world.
+$target.enabled.off	{} is disabled.
+$target.enabled.parent	{} follows another reference: the game enables and disables both.
+$target.enabled.failed	{} did not change.
+$target.delete.quest	A quest needs {}.
+$target.delete.persistent	{} is persistent: scripts and quests may use it.
+$target.delete.done	Deleted {}.
+$target.delete.confirm	Delete {}?
+$target.delete.confirmText	It is gone from the game, with what it holds. Only an earlier save brings it back.
+$target.unlock.notLocked	{} is not locked.
+$target.unlock.noneNear	Nothing locked is within {} m.
+$target.unlock.done	Unlocked {}.
+$target.lock.none	{} takes no lock: a door, a container or a terminal does.
+$target.lock.range	Not set: the lock is 0, unlocked, to {}.
+$target.lock.failed	The lock of {} did not change.
+$target.lock.done	Locked {}: {}.
+$target.lock.unlocked	Unlocked
+$target.lock.novice	Novice
+$target.lock.advanced	Advanced
+$target.lock.expert	Expert
+$target.lock.master	Master
+$target.lock.key	Needs a key
+$target.lock.other	Cannot be picked
+$target.owner.actor	{} is an actor: nobody owns it.
+$target.owner.range	Not set: the owner is 0, nobody, to {}.
+$target.owner.failed	The owner of {} did not change.
+$target.owner.nobody	Nobody
+$target.owner.you	You
+$target.owner.other	Covenant
+$target.owner.byPlace	It belongs to {} by where it is.
+$target.owner.done.nobody	{} has no owner of its own.
+$target.owner.done.you	{} is yours.
+$target.owner.done.other	{} is Covenant's.
+$target.health	{}: health {} of {}
+$target.health.dead	{}: dead
 $target.bar	Target
 $target.bar.help	The target's actions act on it.
 $target.none	Nothing picked. Nearby lists what is near you.

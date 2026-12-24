@@ -1,7 +1,6 @@
 # Inspect
 
 Status: ready-for-agent
-Blocked by: [target](../target/spec.md)
 
 Target » Inspect: the picked reference and its base record, read-only, under the target bar ([InspectList](../../design/design-system/components/InspectList/README.md)). A **base record** is the definition of a thing (the Combat Rifle); a **reference** is one instance in the world (that Combat Rifle on that table).
 

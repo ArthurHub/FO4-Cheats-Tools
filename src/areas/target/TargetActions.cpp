@@ -7,8 +7,10 @@
 
 #include "areas/ReferenceBounds.h"
 #include "core/common/Texts.h"
+#include "core/game/ActorValues.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/GameUtils.h"
 #include "core/game/Places.h"
 #include "core/game/PlayerNodes.h"
 #include "debugviews/ReferenceSelection.h"
@@ -134,6 +136,29 @@ namespace
         return ActionResult::done(common::text(picked ? "target.clear.done" : "target.clear.nothing"));
     }
 
+    /**
+     * What the actions change of the pick, for devbench: an actor's life, health and flags, or a thing's lock and owner.
+     */
+    void readPickState(RE::TESObjectREFR& reference, json& picked)
+    {
+        if (const auto actor = reference.As<RE::Actor>()) {
+            const auto& health = *RE::ActorValue::GetSingleton()->health;
+            picked["dead"] = f4cf::game::isDead(*actor);
+            picked["health"] = actor->GetActorValue(health);
+            picked["maxHealth"] = f4cf::game::getMaxActorValue(*actor, health);
+            picked["invulnerable"] = actor->GetGhost();
+            return;
+        }
+        const auto lock = reference.GetLock();
+        picked["locked"] = lock && (lock->flags & std::to_underlying(RE::REFR_LOCK::Flags::kLocked)) != 0;
+        picked["lockLevel"] = lock ? json(reference.GetLockLevel()) : json(nullptr);
+        const auto extra = reference.extraList.get();
+        const auto owner = extra ? extra->GetOwner() : nullptr;
+        const auto placeOwner = reference.GetOwner();
+        picked["owner"] = owner ? json(std::format("{:08X}", owner->formID)) : json(nullptr);
+        picked["ownerByPlace"] = placeOwner ? json(std::format("{:08X}", placeOwner->formID)) : json(nullptr);
+    }
+
     std::string_view careId(const Care care)
     {
         switch (care) {
@@ -175,6 +200,14 @@ namespace cheats_tools::areas::target
      * On a new game and each save load: nothing is picked, as the reference was the world's before.
      */
     void onSessionLoaded()
+    {
+        g_pick.reset();
+    }
+
+    /**
+     * Nothing is picked after it, as the pick was deleted.
+     */
+    void dropPick()
     {
         g_pick.reset();
     }
@@ -304,6 +337,7 @@ namespace cheats_tools::areas::target
                 { "essential", care.essential },
                 { "questObject", care.questObject },
                 { "persistent", care.persistent } };
+            readPickState(*reference, answer["picked"]);
         }
         if (!tool::flagArg(args, "nearby")) {
             return answer;

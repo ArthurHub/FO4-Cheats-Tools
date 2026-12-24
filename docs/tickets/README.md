@@ -8,8 +8,8 @@ In the order to build. Everything is built and checked through devbench, which a
 
 | Ticket | Holds | Blocked by | Left at the end |
 | --- | --- | --- | --- |
-| [target](target/spec.md) | A thing near the player picked from a list into the target bar, and the actions on it |  | The outline's look |
-| [inspect](inspect/spec.md) | The picked reference and its base record, read-only | target |  |
+| [target](target/spec.md) | Built: only its look in the headset is left |  | The outline's look |
+| [inspect](inspect/spec.md) | The picked reference and its base record, read-only |  |  |
 | [settings-editors](settings-editors/spec.md) | Globals and game settings, edited; INI settings, read |  |  |
 | [leveled-lists](leveled-lists/spec.md) | The leveled lists' entries now, script-added marked; what they give |  |  |
 | [quest-internals](quest-internals/spec.md) | A quest's script variables, what starts it |  |  |
@@ -19,12 +19,12 @@ In the order to build. Everything is built and checked through devbench, which a
 | [player-actor-values](player-actor-values/spec.md) | Every actor value of the player |  |  |
 | [cells](cells/spec.md) | Every interior and exterior cell, to go to |  |  |
 | [player-extras](player-extras/spec.md) | Addictions and diseases cured by one button |  |  |
-| [pointing](pointing/spec.md) | A thing picked with the ray; what spawns and where the player goes at the pointed spot | target | How aiming feels |
+| [pointing](pointing/spec.md) | A thing picked with the ray; what spawns and where the player goes at the pointed spot |  | How aiming feels |
 | [markers-and-volumes](markers-and-volumes/spec.md) | Editor markers, trigger volumes and precombined references, drawn in the world |  | The marks' look |
-| [target-views](target-views/spec.md) | The debug views narrowed to the pick: an actor's skeleton | target | The skeleton's look |
+| [target-views](target-views/spec.md) | The debug views narrowed to the pick: an actor's skeleton |  | The skeleton's look |
 | [placing-objects](placing-objects/spec.md) | World objects placed at the pointed spot with a preview | pointing | How turning and placing feel |
-| [conditions](conditions/spec.md) | A form's conditions evaluated against an actor | target, for another actor |  |
-| [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate | target, inspect |  |
+| [conditions](conditions/spec.md) | A form's conditions evaluated against an actor |  |  |
+| [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate | inspect |  |
 | [missing-models](missing-models/spec.md) | The nearby references whose model is missing |  | The marks' look |
 | [game-events](game-events/spec.md) | Chosen game events as they happen |  |  |
 | [collision-view](collision-view/spec.md) | The collision shapes of what is near, drawn by the mod itself |  | The shapes' look; the frame rate in the headset |

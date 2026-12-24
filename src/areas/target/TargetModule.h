@@ -24,6 +24,8 @@ namespace cheats_tools::areas::target
     private:
         // the target bar on Nearby, which has no Nearby button
         std::shared_ptr<TargetBar> _nearbyBar;
+        // the target bar on the pages that act on the pick
+        std::shared_ptr<TargetBar> _targetBar;
         // Nearby's view, which keeps its filters and folds while the game runs
         std::shared_ptr<NearbyView> _nearbyView;
     };

@@ -1,7 +1,7 @@
 # Changing actors
 
 Status: ready-for-agent
-Blocked by: [target](../target/spec.md), [inspect](../inspect/spec.md)
+Blocked by: [inspect](../inspect/spec.md)
 
 Target » Actor: the picked actor's AI, state, factions, equipment and values, for any actor, the player's companion among them. The player's own values are [player-actor-values](../player-actor-values/spec.md)', the world's switches [world-toggles](../world-toggles/spec.md)'.
 

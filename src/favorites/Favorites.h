@@ -44,7 +44,7 @@ namespace cheats_tools::favorites
     };
 
     // the areas the Favorites page folds its favorites by, in the area list's order
-    inline constexpr std::array<std::string_view, 6> FAVORITE_AREAS{ "items", "player", "navigation", "world", "actors", "developer" };
+    inline constexpr std::array<std::string_view, 7> FAVORITE_AREAS{ "items", "player", "navigation", "world", "actors", "target", "developer" };
 
     /**
      * A section of the Favorites page: an area by its id, and the places in the file of its favorites, in the file's order.

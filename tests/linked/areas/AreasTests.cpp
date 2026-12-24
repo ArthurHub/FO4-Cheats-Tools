@@ -159,7 +159,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "navigation", { "markers", "bookmarks", "testCells" } },
                         { "world", { "time", "weather", "difficulty", "survival", "workshops", "quests" } },
                         { "actors", { "spawn", "companions", "vendors" } },
-                        { "target", { "nearby" } },
+                        { "target", { "nearby", "actions" } },
                         { "developer", { "console", "checkpoints", "debugViews", "damage" } } });
 }
 

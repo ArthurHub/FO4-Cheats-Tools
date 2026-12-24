@@ -559,6 +559,23 @@ namespace cheats_tools::areas::actors
     }
 
     /**
+     * Removes one reference the mod spawned, as Remove does a whole spawn: its spawn drops it on the next frame, and is
+     * gone itself with the last. False where the mod spawned none of that form ID in this session.
+     */
+    bool removeSpawnedReference(const std::uint32_t formId)
+    {
+        if (!g_spawns || !spawnedReference(formId)) {
+            return false;
+        }
+        for (const auto& spawn : g_spawns->spawns()) {
+            if (std::ranges::contains(spawn.references, formId)) {
+                return removeReferences({ formId }, spawn.kind) == 1;
+            }
+        }
+        return false;
+    }
+
+    /**
      * What World » Workshops does before a settler or a workbench it placed is removed: taking it out of its settlement.
      */
     void setBeforeRemove(std::function<void(SpawnKind kind, RE::TESObjectREFR& reference)> beforeRemove)
