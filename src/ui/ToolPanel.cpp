@@ -418,15 +418,27 @@ namespace cheats_tools::ui
 
     /**
      * The content pane: the front page, the selected page, or the page under it. A page that was just shown starts at
-     * its top.
+     * its top. A page's pinned view stands above the pane, as wide as the rows in it.
      */
     ToolPanel::Drawn ToolPanel::drawContent(const float height)
     {
         const auto scrollTo = std::exchange(_pageChanged, false) ? std::optional(0.0f) : std::nullopt;
+        // as the frame began: a press on the pinned view may show another page
+        const auto selection = _navigation.selection();
         Drawn drawn;
-        if (controls::beginContentPane("Content", height, scrollTo)) {
+        std::optional<PointedRow> pinnedPointed;
+        float paneHeight = height;
+        ImGui::BeginGroup();
+        if (const auto pinned = selection.isFrontPage() || selection.child ? nullptr : _areas[*selection.area].pages[selection.page].pinned) {
+            // a pane of its own, so its width is the rows'
+            if (ImGui::BeginChild("Pinned", ImVec2(0.0f, look().controlHeight), ImGuiChildFlags_None, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+                pinnedPointed = pinned->draw(controls::rowWidth(), look().controlHeight);
+            }
+            ImGui::EndChild();
+            paneHeight -= look().controlHeight + ImGui::GetStyle().ItemSpacing.y;
+        }
+        if (controls::beginContentPane("Content", paneHeight, scrollTo)) {
             const bool onRows = ImGui::IsWindowHovered();
-            const auto& selection = _navigation.selection();
             if (selection.isFrontPage()) {
                 drawn = drawFrontPage();
             } else if (selection.child && _child) {
@@ -438,6 +450,10 @@ namespace cheats_tools::ui
             drawn.onRows = onRows;
         }
         controls::endContentPane();
+        ImGui::EndGroup();
+        if (pinnedPointed) {
+            drawn.pointed = std::move(pinnedPointed);
+        }
         return drawn;
     }
 

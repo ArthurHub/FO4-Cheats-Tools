@@ -172,8 +172,9 @@ Every page built has a component:
 | Survival | `SurvivalPage` |
 | Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | Companions and vendors | `CompanionsPage`, `VendorsPage` |
-| Not built yet: the target and inspect tickets | `TargetBar`, `InspectList` |
+| Target | `NearbyPage`, `TargetBar` |
+| Not built yet: the inspect ticket | `InspectList` |
 
 ## What this system does not have yet
 
-- In [tickets](../../tickets/README.md): the nearby list and the pick's outline in the world (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the weapon and armor inspectors (weapon-armor-inspectors); the globals browser, game and INI settings (settings-editors); the player's values (player-actor-values); the world's toggles (world-toggles); a snapshot and events (snapshot, game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).
+- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the weapon and armor inspectors (weapon-armor-inspectors); the globals browser, game and INI settings (settings-editors); the player's values (player-actor-values); the world's toggles (world-toggles); a snapshot and events (snapshot, game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).

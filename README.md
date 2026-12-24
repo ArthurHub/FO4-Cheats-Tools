@@ -15,6 +15,7 @@ Built on the [FO4 Common Framework](https://github.com/ArthurHub/FO4-CommonFrame
 - **Navigation:** map markers, bookmarks kept across saves, test cells.
 - **World:** date, time and timescale, weather, difficulty and damage, Survival rules, quests, workshops.
 - **Actors:** spawn any NPC as an ally or a foe, companions and their cheats, vendors.
+- **Target:** pick a thing near you from a list, outlined in the world in VR.
 - **Developer:** the console with shortcuts, checkpoints (named saves to repeat a test), debug views, the
   damage readout.
 - **Favorites** of any action, and a front page listing what is on, each with its own Turn off.

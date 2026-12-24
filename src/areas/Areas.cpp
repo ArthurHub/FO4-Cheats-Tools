@@ -6,13 +6,14 @@
 #include "items/ItemsModule.h"
 #include "navigation/NavigationModule.h"
 #include "player/PlayerModule.h"
+#include "target/TargetModule.h"
 #include "world/WorldModule.h"
 
 namespace cheats_tools::areas
 {
     /**
      * The area modules, in the order a test session uses them, the area list's: Favorites, Items, Player, Navigation,
-     * World, Actors, Developer. Each registers its actions and makes its views as it is made, so the favorites' form
+     * World, Actors, Target, Developer. Each registers its actions and makes its views as it is made, so the favorites' form
      * check comes with the first.
      */
     std::vector<std::unique_ptr<AreaModule>> makeModules(const ModuleContext& context)
@@ -24,6 +25,7 @@ namespace cheats_tools::areas
         modules.push_back(std::make_unique<navigation::NavigationModule>(context));
         modules.push_back(std::make_unique<world::WorldModule>(context));
         modules.push_back(std::make_unique<actors::ActorsModule>(context));
+        modules.push_back(std::make_unique<target::TargetModule>(context));
         modules.push_back(std::make_unique<developer::DeveloperModule>(context));
         return modules;
     }

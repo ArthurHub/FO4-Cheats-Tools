@@ -67,7 +67,8 @@ namespace cheats_tools::ui
      * A page of an area: its id, unique in its area, its own view where it has one, and its rows in order under it.
      * `viewActions` names the actions its view draws that can be on (World » Weather's Hold), which the panel sees in no
      * row: the area list's dot and On now's place count them as the page's. With `foldingSections`, each section's
-     * heading folds it, with its count, and the sections `openAtFirst` names are the only ones open at first.
+     * heading folds it, with its count, and the sections `openAtFirst` names are the only ones open at first. `pinned` is
+     * drawn above all of it, a control high, and does not scroll with it, as the target bar of a page that acts on the pick.
      */
     struct Page
     {
@@ -77,6 +78,7 @@ namespace cheats_tools::ui
         std::vector<std::string> viewActions;
         bool foldingSections = false;
         std::vector<std::string> openAtFirst;
+        std::shared_ptr<PageView> pinned;
     };
 
     /**

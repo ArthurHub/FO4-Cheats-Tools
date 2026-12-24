@@ -278,6 +278,7 @@ namespace cheats_tools
         logger::info("Close the panel");
         _surface.close();
         _open = false;
+        _content.setOpen(false);
         _minimized = false;
         _closeRequested = _minimizeRequested = _restoreRequested = _settingsRequested = false;
     }
@@ -331,6 +332,7 @@ namespace cheats_tools
                       },
             g_config.panel);
         _open = true;
+        _content.setOpen(true);
         _minimized = false;
         if (_openListener) {
             _openListener();

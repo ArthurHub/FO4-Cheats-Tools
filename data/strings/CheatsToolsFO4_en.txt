@@ -170,6 +170,7 @@ $debug.kinds.items	Items
 $debug.kinds.doorsAndContainers	Doors and containers
 $debug.kinds.activatorsAndFurniture	Activators and furniture
 $debug.kinds.statics	Statics
+$debug.kinds.other	Other
 $debug.kinds.all	All
 $debug.legend	Colors:
 $debug.kind.actors	actors
@@ -1664,6 +1665,66 @@ $vendors.row.farNoPlace	They are too far for the game to have them, and Vendors.
 $vendors.dead	This vendor is dead.
 $vendors.disabled	This vendor is not in the world now.
 $vendors.notInMemory	{} is too far for the game to have them: go there first.
+$area.target	Target
+$area.target.help	A thing in the world as what actions act on, picked from a list of what is near you.
+$page.target.nearby	Nearby
+$page.target.nearby.help	The references near you, nearest first, to pick one as the target. The target bar shows the pick, and a box outlines it in the world while the panel is open. A search finds one by name or form ID.
+$page.target.nearby.help.flat	The references near you, nearest first, to pick one as the target. The target bar shows the pick. A search finds one by name or form ID.
+$action.target.pick	Pick
+$action.target.pick.help	Makes it the target, which the target's actions act on.
+$action.target.clear	Clear
+$action.target.clear.help	Drops the pick: nothing is the target.
+$target.pick.notFormId	Not picked: {} is no form ID.
+$target.pick.notFound	Not picked: no reference {} is in the game now.
+$target.pick.player	Not picked: that is you. The Player area acts on you.
+$target.pick.done	Picked {}.
+$target.clear.done	Nothing is picked.
+$target.clear.nothing	Nothing was picked.
+$target.bar	Target
+$target.bar.help	The target's actions act on it.
+$target.none	Nothing picked. Nearby lists what is near you.
+$target.none.help	The thing the target's actions act on. Nearby, at the bar's right, has the list to pick it from.
+$target.none.nearby	Nothing picked. Pick one from the list.
+$target.none.nearby.help	The thing the target's actions act on. Pick on a row of the list picks it.
+$target.nearby	Nearby
+$target.nearby.help	Opens Nearby, the list of what is near you, to pick another.
+$target.actor	Actor
+$target.reference	Reference {}
+$target.base	base {}
+$target.meters	{} m
+$target.notLoaded	not loaded
+$target.spawned	spawned by this mod
+$target.disabled	disabled
+$target.care.questCritical	Quest-critical
+$target.care.questCritical.help	Quest-critical: a quest needs it, so changing it can break the quest.
+$target.care.persistent	Persistent
+$target.care.persistent.help	Persistent: the game keeps it for good, as scripts and quests may use it.
+$nearby.noGame	What is near you is listed once a game is loaded.
+$nearby.none	Nothing here passes the filters.
+$nearby.nothingMatches	Nothing near you matches the search. Only what is within 50 m of you is searched.
+$nearby.matchesElsewhere.one	{} reference within 50 m matches the search, none with these filters. Press Nearby in the area list to show it.
+$nearby.matchesElsewhere.other	{} references within 50 m match the search, none with these filters. Press Nearby in the area list to show them.
+$nearby.filters.help	Kinds, Within and Options. A press folds them, so more of the list fits.
+$nearby.filters.helpFolded	Kinds, Within and Options, folded. A press opens them.
+$nearby.options	Options
+$nearby.options.help	What the list shows, kept while the game runs. A press folds them.
+$nearby.options.helpFolded	What the list shows, kept while the game runs, folded. A press opens them.
+$nearby.kinds	Kinds
+$nearby.kinds.help	The kinds of references to list, each with how many are in range.
+$nearby.within	Within
+$nearby.within.help	How far from you to list references, each with how many it lists.
+$nearby.disabledToo	Disabled too
+$nearby.disabledToo.help	Lists the references that are disabled too: in the game's data here, but not in the world until something enables them.
+$nearby.section.help.one	{} reference. A press folds the section.
+$nearby.section.help.other	{} references. A press folds the section.
+$nearby.section.helpFolded.one	{} reference, folded. A press opens the section.
+$nearby.section.helpFolded.other	{} references, folded. A press opens the section.
+$nearby.row.picked	Picked
+$nearby.row.disabled	Disabled
+$nearby.row.detail	{} · {} m
+$nearby.row.helpPicked	It is the target now.
+$nearby.row.helpBase	Its base is {} {}.
+$nearby.row.helpDisabled	Disabled: it is not in the world until something enables it.
 $companions.noPlace	{} is in no cell to go to.
 $actors.notReadYet	Reading the NPCs…
 $actors.nothingHere	This source has no NPCs of this type.

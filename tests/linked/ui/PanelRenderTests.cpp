@@ -44,6 +44,8 @@
 #include "areas/player/PerksView.h"
 #include "areas/player/ReputationActions.h"
 #include "areas/player/ReputationView.h"
+#include "areas/target/NearbyView.h"
+#include "areas/target/TargetBar.h"
 #include "areas/world/QuestPageView.h"
 #include "areas/world/QuestsView.h"
 #include "areas/world/WeatherView.h"
@@ -2479,4 +2481,82 @@ TEST_CASE("Panel render: Developer » Damage, the readout off with no hits", "[.
     DebugViewsSetup setup(3);
     test_panel::drawFrames(setup.panel, 3);
     WARN("Saved " << test_render::saveRender("developer-damage-off"));
+}
+
+namespace
+{
+    /**
+     * Target » Nearby as in a street with raiders: a pick, or none, over actors, items, a door and a container.
+     */
+    struct NearbySetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        std::optional<target::TargetFacts> picked;
+        std::shared_ptr<areas::target::NearbyView> view;
+
+        explicit NearbySetup(std::optional<target::TargetFacts> pick)
+            : picked(std::move(pick))
+        {
+            test_texts::loadEnglish();
+            const auto bar = std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{ .target = [this] {
+                return picked;
+            } });
+            view = std::make_shared<areas::target::NearbyView>(areas::target::NearbyHost{ .picked =
+                                                                                              [this] {
+                                                                                                  return picked ? picked->formId : 0u;
+                                                                                              },
+                .scan =
+                    [] {
+                        return std::optional(std::vector<target::NearbyRecord>{
+                            { .formId = 0xFF001B2E, .baseId = 0x0002F1E0, .recordType = "NPC_", .name = "Raider Waster", .meters = 7.2f },
+                            { .formId = 0x0001A4D7, .baseId = 0x00019FD9, .recordType = "NPC_", .name = "Preston Garvey", .meters = 3.1f },
+                            { .formId = 0xFF00A3C1, .baseId = 0x000DF42E, .recordType = "WEAP", .name = "Combat Rifle", .meters = 2.4f },
+                            { .formId = 0x0010C4D1, .baseId = 0x0001F66A, .recordType = "AMMO", .name = "10mm Rounds", .meters = 5.8f, .disabled = true },
+                            { .formId = 0x000F1C22, .baseId = 0x0002AF3C, .recordType = "DOOR", .meters = 6.0f },
+                            { .formId = 0x000F1C40, .baseId = 0x000210A1, .recordType = "CONT", .name = "Toolbox With A Name Too Long For Its Row In The List", .meters = 8.3f } });
+                    } });
+            view->setFilter({ .disabledToo = true });
+            panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } },
+                { .id = "target", .pages = { { .id = "nearby", .view = view, .pinned = bar } } },
+                { .id = "developer", .pages = { { .id = "console" } } } });
+            panel.openPage(1, 0);
+            test_panel::drawFrames(panel, 3);
+        }
+    };
+}
+
+TEST_CASE("Panel render: Target » Nearby, nothing picked, the ray on a raider", "[.render]")
+{
+    NearbySetup setup(std::nullopt);
+    test_panel::pointAt(setup.panel, "row", "FF001B2E");
+    WARN("Saved " << test_render::saveRender("target-nearby-none"));
+}
+
+TEST_CASE("Panel render: Target » Nearby, an actor picked, the ray on Clear", "[.render]")
+{
+    NearbySetup setup(target::TargetFacts{ .formId = 0xFF001B2E, .baseId = 0x0002F1E0, .name = "Raider Waster", .plugin = "Fallout4.esm", .actor = true, .meters = 7.2f });
+    test_panel::pointAt(setup.panel, "button", "target.clear");
+    WARN("Saved " << test_render::saveRender("target-nearby-actor"));
+}
+
+TEST_CASE("Panel render: Target » Nearby, a quest-critical actor picked, the ray on its row", "[.render]")
+{
+    NearbySetup setup(target::TargetFacts{ .formId = 0x0001A4D7,
+        .baseId = 0x00019FD9,
+        .name = "Preston Garvey",
+        .plugin = "Fallout4.esm",
+        .actor = true,
+        .meters = 3.1f,
+        .care = target::Care::QuestCritical });
+    test_panel::pointAt(setup.panel, "row", "0001A4D7");
+    WARN("Saved " << test_render::saveRender("target-nearby-quest"));
+}
+
+TEST_CASE("Panel render: Target » Nearby, a disabled rifle the mod spawned picked", "[.render]")
+{
+    NearbySetup setup(target::TargetFacts{ .formId = 0xFF00A3C1, .baseId = 0x000DF42E, .name = "Combat Rifle", .plugin = "Fallout4.esm", .spawned = true, .disabled = true });
+    WARN("Saved " << test_render::saveRender("target-nearby-spawned"));
 }

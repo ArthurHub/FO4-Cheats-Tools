@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "Config.h"
+#include "areas/ReferenceBounds.h"
 #include "core/common/Texts.h"
 #include "core/game/GameText.h"
 #include "core/game/Places.h"
@@ -139,28 +140,18 @@ namespace
         auto& dd = debug::dd();
         const auto [r, g, b] = kindColor(drawn.kind);
         const auto color = debug::Color::rgba(r, g, b);
-        const auto& bounds = base->boundData;
-        const RE::NiPoint3 low(bounds.boundMin.x, bounds.boundMin.y, bounds.boundMin.z);
-        const RE::NiPoint3 high(bounds.boundMax.x, bounds.boundMax.y, bounds.boundMax.z);
-        const auto size = high - low;
-        const bool hasBounds = size.x > 0.0f || size.y > 0.0f || size.z > 0.0f;
-        const RE::NiPoint3 center = (low + high) * 0.5f;
+        const auto bounds = cheats_tools::areas::boundsOf(*base);
         if (g_bounds) {
-            if (hasBounds) {
-                auto transform = node->world;
-                transform.translate = common::MatrixUtils::localToWorldPoint(node->world, center);
-                dd.boxObb(transform, size * 0.5f, false, color);
-            } else {
-                dd.nodeBounds(node, color);
-            }
+            cheats_tools::areas::drawBoundsBox(*node, bounds, color);
         }
         if (g_axes) {
-            const float largest = hasBounds ? (std::max)({ size.x, size.y, size.z }) * node->world.scale : node->worldBound.fRadius * 2.0f;
+            const auto& half = bounds.halfSize;
+            const float largest = (bounds.empty ? node->worldBound.fRadius : (std::max)({ half.x, half.y, half.z }) * node->world.scale) * 2.0f;
             dd.axes(node->world, axesLength(largest));
         }
         if (g_names && named) {
-            const auto top = hasBounds ? common::MatrixUtils::localToWorldPoint(node->world, RE::NiPoint3(center.x, center.y, high.z))
-                                       : node->worldBound.center + RE::NiPoint3(0.0f, 0.0f, node->worldBound.fRadius);
+            const auto top = bounds.empty ? node->worldBound.center + RE::NiPoint3(0.0f, 0.0f, node->worldBound.fRadius)
+                                          : common::MatrixUtils::localToWorldPoint(node->world, bounds.center + RE::NiPoint3(0.0f, 0.0f, bounds.halfSize.z));
             dd.label(drawn.label, top + RE::NiPoint3(0.0f, 0.0f, 8.0f), color, cheats_tools::g_config.debugNamesSize);
         }
     }

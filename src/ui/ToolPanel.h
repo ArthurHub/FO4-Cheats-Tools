@@ -104,6 +104,18 @@ namespace cheats_tools::ui
             _areaListWidth = width;
         }
 
+        // the host opened the panel or closed it; it stays open while it is minimized
+        void setOpen(const bool open)
+        {
+            _open = open;
+        }
+
+        // whether the panel is open, minimized or not, which an area's views in the world follow
+        [[nodiscard]] bool isOpen() const
+        {
+            return _open;
+        }
+
         // what the panel calls as its search is first used in a session (startSearch), so the host reads what the search
         // finds as the player starts to type
         void setSearchStartedListener(std::function<void()> listener)
@@ -220,6 +232,7 @@ namespace cheats_tools::ui
         std::vector<Area> _areas;
         std::vector<std::shared_ptr<PageView>> _frontPageViews;
         PanelActions _actions;
+        bool _open = false;
         float _areaListWidth = theme::NAV_WIDTH;
         Navigation _navigation;
         // the page under the page shown, while the selection has one

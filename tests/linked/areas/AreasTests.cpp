@@ -18,6 +18,7 @@
 #include "areas/player/PlayerActions.h"
 #include "areas/player/PowerArmorCheats.h"
 #include "areas/player/WeaponActions.h"
+#include "areas/target/TargetActions.h"
 #include "areas/world/DifficultyActions.h"
 #include "areas/world/SurvivalActions.h"
 #include "areas/world/WeatherActions.h"
@@ -30,7 +31,7 @@ using namespace cheats_tools;
 namespace
 {
     /**
-     * The seven area modules, made as the mod makes them, without the game, over a registry, a tracker and a panel of
+     * The eight area modules, made as the mod makes them, without the game, over a registry, a tracker and a panel of
      * their own.
      */
     struct Modules
@@ -57,7 +58,7 @@ namespace
     }
 }
 
-TEST_CASE("Areas: the seven area modules, made without the game, register every area's actions")
+TEST_CASE("Areas: the eight area modules, made without the game, register every area's actions")
 {
     actions::ActionRegistry registry;
     actions::SessionTracker tracker{ registry };
@@ -65,13 +66,14 @@ TEST_CASE("Areas: the seven area modules, made without the game, register every 
 
     const auto modules = areas::makeModules({ .registry = registry, .tracker = tracker, .panel = panel });
 
-    CHECK(modules.size() == 7);
+    CHECK(modules.size() == 8);
     for (const auto id : { std::string_view(areas::favorites::ADD_FAVORITE),
              std::string_view(areas::items::ADD),
              std::string_view(areas::player::GOD_MODE),
              std::string_view(areas::navigation::GO_MARKER),
              std::string_view(areas::world::SET_WEATHER),
              std::string_view(areas::actors::SPAWN),
+             std::string_view(areas::target::PICK),
              std::string_view(areas::developer::SAVE),
              std::string_view(areas::developer::console::RUN_COMMAND) }) {
         CHECK(registry.find(std::string(id)));
@@ -157,6 +159,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "navigation", { "markers", "bookmarks", "testCells" } },
                         { "world", { "time", "weather", "difficulty", "survival", "workshops", "quests" } },
                         { "actors", { "spawn", "companions", "vendors" } },
+                        { "target", { "nearby" } },
                         { "developer", { "console", "checkpoints", "debugViews", "damage" } } });
 }
 
@@ -188,6 +191,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "npcs",
                                    "spawned",
                                    "companions",
+                                   "target",
                                    "checkpoints",
                                    "debugviews",
                                    "commands",
