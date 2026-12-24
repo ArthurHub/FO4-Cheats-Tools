@@ -1,7 +1,11 @@
 # Placing objects
 
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: [pointing](../pointing/spec.md)
+
+## Done when
+
+On VR, a piece of furniture of a mod is chosen, its box turned and set at the pointed spot, placed by a press and dropped by another; Remove spawned takes it away.
 
 The load order's world objects placed at the pointed spot, seen where they will go before they are placed.
 
@@ -10,7 +14,7 @@ The load order's world objects placed at the pointed spot, seen where they will 
 | Feature | What it does | Source |
 | --- | --- | --- |
 | Objects | The load order's statics, movable statics, furniture, containers, activators, doors, lights and flora, by plugin and type, searchable | FT |
-| Place with a preview | The object shown where it will go, at the pointed spot, turned with the thumbstick and set on the ground; a press places it, another drops it | FT |
+| Place with a preview | The object's box shown where it will go, at the pointed spot, turned with the thumbstick and set on the ground; a press places it, another drops it | FT |
 | Remove | A placed object in the spawn registry, taken away by Remove spawned | New |
 
 ## Notes
@@ -21,8 +25,8 @@ The load order's world objects placed at the pointed spot, seen where they will 
 - **Class:** a placed object is in the save from then on, as a spawned NPC is; Remove spawned takes it away.
 - **Cost:** large: a list of thousands of statics, the preview moved each frame, and the game's input held while placing.
 
-## Open questions
+## Decided
 
-- The statics are by far the most: all of them, or a plugin chosen first?
-- The preview as a reference (`TESDataHandler::CreateReferenceAtLocation`, `TESObjectREFR::DetachHavok`, neither tagged for VR in FO4-CommonLib), or the debug draw's lines round the object's bounds, which needs no reference until the press?
-- Turning with the thumbstick needs the game's input on that stick held off while placing (the framework's `vr/input` suppression); flat's keys and wheel as Fusion Tools'.
+- **The preview is a box first:** the debug draw's lines round the object's bounds, with an arrow for its facing; nothing is in the world until the press. VR only, as the debug draw is. The object itself as the preview (`TESDataHandler::CreateReferenceAtLocation`, `TESObjectREFR::DetachHavok`) can come later, once their VR addresses are checked.
+- **Statics ask for a plugin first**; the type chosen at the start is another one.
+- **The thumbstick** is held off the game while placing by the framework's `vr/input` suppression, which still gives the mod its value.

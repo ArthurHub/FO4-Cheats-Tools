@@ -1,6 +1,11 @@
 # Missing models
 
-Status: needs-triage
+Status: ready-for-agent
+Blocked by: FO4-CommonLib's `Libxse-commonlib-sync` branch, for `BSResource::GetOrCreateStream`
+
+## Done when
+
+A reference whose model no file or archive holds is marked at its place with the model's path; a precombined, disabled or not yet loaded one is not.
 
 Developer » Debug views: the references near the player whose model is missing, so the game shows nothing where they are.
 
@@ -17,7 +22,13 @@ Developer » Debug views: the references near the player whose model is missing,
 - **What exists:** Debug views' scan of the nearby references (the framework's `game::findReferencesNear`, `core/game/Places.h`), its kinds and their colors (`debugviews/ReferenceSelection.h`), and the drawing of bounds and names.
 - **Cost:** small to medium: one more test for a reference with no 3D, a file opened for each, kept by path for the session.
 
-## Open questions
+## Decided
 
-- `BSResource::GetOrCreateStream` on VR: its address checked in the game before use.
-- Missing textures (the purple ones): each texture of a reference's 3D checked the same way? Many more files a reference, so a page of its own or a pick's inspection ([inspect](../inspect/spec.md)) more than a kind of the views.
+- **A kind of Debug views**, drawn live as the others. The views look again every 250 ms, so a path's answer is kept for the session and the files opened a frame are capped.
+- `ReferenceSelection` leaves out references with no 3D, the ones this kind is for: they are kept for it.
+- **Textures are not checked here**, too many files for an area: [inspect](../inspect/spec.md) checks the picked reference's.
+
+## To verify first
+
+- `BSResource::GetOrCreateStream` on VR, in the game, with a file in an archive, a loose one and a missing one.
+- Fusion Tools reports a reference whose file exists as "3D not attached": how a precombined one is told from one with a missing model, on a cell with combined objects.

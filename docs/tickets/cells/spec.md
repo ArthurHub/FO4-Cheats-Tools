@@ -1,6 +1,10 @@
 # Every cell
 
-Status: needs-triage
+Status: ready-for-agent
+
+## Done when
+
+An interior of a mod is found by its name or editor ID and Go moves the player in; an exterior cell is reached by its worldspace, X and Y, and a named one from the list.
 
 Navigation » Cells: every cell of the load order, interior and exterior, to go to.
 
@@ -9,7 +13,8 @@ Navigation » Cells: every cell of the load order, interior and exterior, to go 
 | Feature | What it does | Source |
 | --- | --- | --- |
 | Interiors | Every interior cell of the load order, by plugin, searchable by name and editor ID; Go moves the player in, as the console's `coc` | FT |
-| Exteriors | A worldspace's cells by their grid X and Y; Go moves the player there, as the console's `cow`; a worldspace alone goes to its center | FT |
+| Exteriors | A worldspace chosen, an X and a Y, and Go, as the console's `cow`; a worldspace alone goes to its center | FT |
+| Named exterior cells | The exterior cells with a full name, listed by it | New |
 
 ## Notes
 
@@ -19,7 +24,12 @@ Navigation » Cells: every cell of the load order, interior and exterior, to go 
 - **Editor IDs:** the game keeps a cell's at run time on VR, in its editor-ID map (`TESForm::GetAllFormsByEditorID`), which the console's form offers read: 1,423 cells in a long load order, QASmoke among them. A few of the map's entries point to no form: each is checked against the form-by-ID map before it is read (`GameFormOffers.cpp`).
 - **Cost:** medium: thousands of interiors with a long load order, and a list from the load order with the search as its feature, as the other browsers.
 
-## Open questions
+## Decided
 
-- Where Go lands in an interior with no COC marker, and in an exterior cell (in water, under a rock): checked in the game.
-- Exteriors: a list of grid squares, most with no name, or a worldspace and two values, X and Y, with Go? A named exterior cell (one with a full name) listed by it.
+- **Interiors first**, a list by plugin. Go is Test cells' own, `PlayerCharacter::CenterOnCell` with the cell's form, which needs no editor ID: the COC marker, else the cell's center.
+- **Exteriors are no list of grid squares**, thousands of rows with no name: a worldspace and two value rows, X and Y, with the named cells listed beside.
+
+## To verify first
+
+- Where `CenterOnCell` lands in an interior with no COC marker: the 18 test cells all have one.
+- Exteriors: FO4-CommonLib has no call for `cow`, so Go runs the console's command or waits for one; and where it lands (in water, under a rock).

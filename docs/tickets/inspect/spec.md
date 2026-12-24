@@ -1,6 +1,6 @@
 # Inspect
 
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: [target](../target/spec.md)
 
 Target » Inspect: the picked reference and its base record, read-only, under the target bar ([InspectList](../../design/design-system/components/InspectList/README.md)). A **base record** is the definition of a thing (the Combat Rifle); a **reference** is one instance in the world (that Combat Rifle on that table).
@@ -15,6 +15,7 @@ A picked reference and its base record are inspected: form IDs, the plugin that 
 | --- | --- | --- |
 | Inspect a reference | Name, reference and base form IDs, the plugin that defines it and those that change it, cell, position, rotation, type, keywords, flags, enabled, destroyed, locked, owner, linked references, enable parent | New |
 | Inspect a base record | Form ID, plugin, name, type, key stats, keywords, model | New, EE |
+| Missing textures | The textures of the picked reference's 3D that no loose file or archive holds, by path (the purple ones); needs what [missing-models](../missing-models/spec.md) checks a file with | New, FT |
 
 ## Notes
 

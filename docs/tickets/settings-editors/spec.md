@@ -1,13 +1,18 @@
 # Globals and settings editors
 
-Status: needs-triage
+Status: ready-for-agent
+
+## Done when
+
+A global and a game setting are found by name, changed and put back to their value at start; a game setting changed is put back at a load; an INI setting shows the value the game runs with.
 
 ## What it holds
 
 | Feature | What it does | Source |
 | --- | --- | --- |
 | Globals | Search by editor ID or plugin; filters for switches (0 or 1) and non-zero values; steps of 1 and 10; put one back to its value at start | F4S, FT |
-| Game settings, INI settings | Search and edit live; put one back to its value at start | New, FT |
+| Game settings | Search and edit live; put one back to its value at start | New, FT |
+| INI settings | Search and read; not edited | New |
 
 ## Notes
 
@@ -16,6 +21,7 @@ Status: needs-triage
 - **Classes:** a game setting is not saved by the game, so it is held and put back at a load, as jump height is; a global is saved, so its change is persistent, its undo the value at start ([operation classes](../../adr/0002-operation-classes.md)).
 - **Cost:** medium: each list is thousands of entries (the game settings, the INI settings, the load order's globals), and the search is the feature.
 
-## Open questions
+## Decided
 
-- INI settings: many are read once at startup, so a live change often does nothing. Read-only (the value the game runs with), or editable with a help line that says so?
+- **INI settings are read-only.** Nothing in a setting says whether a change is seen live or was read once at startup, and the game writes a changed preference to `Fallout4Prefs.ini`, so an edit could outlive the session. Editing the ones that are no preference, through the game's own handler (`SettingHandlerMap::SettingUpdated`), can come later.
+- **Held kinds:** the framework's `game::heldSettings()` holds a float and a bool; a whole number, an unsigned one and a string need a framework commit.

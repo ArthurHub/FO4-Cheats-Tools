@@ -1,6 +1,6 @@
 # Views on the target
 
-Status: needs-triage
+Status: ready-for-agent
 Blocked by: [target](../target/spec.md)
 
 The debug views narrowed to the picked thing.

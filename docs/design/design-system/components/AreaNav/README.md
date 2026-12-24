@@ -12,12 +12,12 @@ The areas and their pages, in the list's order, each page not built yet with its
 | --- | --- |
 | Favorites | (one page: every favorite action, by area) |
 | Items | Browser; Mods: mods and legendary effects; Power armor: a set placed ready to enter; Kits: the kits of ItemKits.toml by section; Bulk adds |
-| Player | Cheats; Character: health, AP and radiation, carry weight, movement, SPECIAL, level, XP, perk points, and the chances; Perks; Actor values (changing-actors), with status effects; Reputation: standing with Cheat Terminal's factions |
+| Player | Cheats; Character: health, AP and radiation, carry weight, movement, SPECIAL, level, XP, perk points, and the chances; Perks; Actor values (player-actor-values); addictions and diseases cured (player-extras); Reputation: standing with Cheat Terminal's factions |
 | Navigation | Map markers, every settlement's among them; Bookmarks; Test cells |
-| World | Time; Weather; Difficulty; Survival: the rules, cell respawn, Survival allowed again; Workshops; Quests: the quest browser, each quest a page under it (`QuestPage`); Toggles (changing-actors): world toggles, clearing the area |
+| World | Time; Weather; Difficulty; Survival: the rules, cell respawn, Survival allowed again; Workshops; Quests: the quest browser, each quest a page under it (`QuestPage`); Toggles (world-toggles): world toggles, clearing the area |
 | Actors | Spawn; Companions: the companion with you, its cheats and affinity; Bring or Go; Vendors: Bring or Go |
 | Target | Nearby (target): the references near the player, to pick one; Inspect (inspect): the picked reference; Actor (changing-actors): the picked actor's AI, state, factions, equipment and values |
-| Developer | Console; Checkpoints: the named saves; Debug views: the references near you, drawn in the world; Damage: the damage readout and the last hits; Globals (settings-editors); Game settings (settings-editors), with INI settings; Events (developer-diagnostics) |
+| Developer | Console; Checkpoints: the named saves; Debug views: the references near you, drawn in the world; Damage: the damage readout and the last hits; Globals (settings-editors); Game settings (settings-editors), with INI settings; Snapshot (snapshot); Events (game-events) |
 
 The areas come in the order a test session uses them, not in the order of Features: what you add and change first, then where you go and what you set, then what you spawn and pick, then the tools.
 

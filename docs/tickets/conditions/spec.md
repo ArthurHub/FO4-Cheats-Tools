@@ -1,7 +1,11 @@
 # Conditions
 
-Status: needs-triage
-Blocked by: [target](../target/spec.md), for an actor other than the player
+Status: ready-for-agent
+Blocked by: FO4-CommonLib's `Libxse-commonlib-sync` branch, for `TESConditionItem::IsTrue`; [target](../target/spec.md), for an actor other than the player
+
+## Done when
+
+The conditions of the player's AI package, a perk, an active magic effect and a quest show, line by line, true, false or not evaluated with why, and the whole.
 
 A form's conditions evaluated now, against an actor: which line holds and which does not.
 
@@ -10,7 +14,8 @@ A form's conditions evaluated now, against an actor: which line holds and which 
 | Feature | What it does | Source |
 | --- | --- | --- |
 | Conditions | A form's conditions, each line with its function, parameters, comparison and value, true or false now; the OR groups shown, and the whole | FT |
-| Which forms | The actor's AI package now; a perk of the player and its entry points; an active magic effect; a quest's | FT |
+| Which forms | The actor's AI package now; whether a perk can be taken; an active magic effect; a quest's | FT |
+| Perk entry points | A perk's entry points' conditions, by tab; after the others | New |
 
 ## Notes
 
@@ -21,8 +26,13 @@ A form's conditions evaluated now, against an actor: which line holds and which 
 - **Class:** read-only.
 - **Cost:** medium to large: each form type's condition lists, and the subject and target each needs.
 
-## Open questions
+## Decided
 
-- `TESConditionItem::IsTrue` has no VR tag in FO4-CommonLib: checked in the game before use.
-- A perk entry point's conditions have several tabs (the perk's owner, the weapon, the target): which reference fills each here?
-- The lines that need context the evaluation lacks (an alias, a package's parameter): shown as not evaluated, with why.
+- **Packages, a perk's own conditions, magic effects and quests first.** Perk entry points after: Fusion Tools does not evaluate them, and what the game passes for each tab is not known.
+- **A line that needs what the evaluation lacks** (an alias, a package's parameter, an event) shows as not evaluated, with why, and its group as unknown unless another line decides it, as in Fusion Tools.
+- **Entry points, when they come:** the owner's tab on the player, the others not evaluated; then the target from the pick and the weapon from the hand.
+
+## To verify first
+
+- `TESConditionItem::IsTrue` on VR, in the game.
+- For entry points: the layout of a perk's entry in FO4-CommonLib, and how the game gives a condition a weapon's form.
