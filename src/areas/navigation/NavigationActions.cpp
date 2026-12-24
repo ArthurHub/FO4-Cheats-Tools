@@ -609,8 +609,8 @@ namespace cheats_tools::areas::navigation
 
     /**
      * The markers for devbench's `markers`: those of a worldspace (its id, or all) that `query` finds, at most
-     * `limit`, each with its reference, worldspace, position and heading, whether its reference is disabled, and its
-     * flags as the game has them now, decoded and as the raw bytes at 0x10 to 0x13 of its map marker data.
+     * `limit`, each with its reference, worldspace, position and heading, whether its reference is disabled, its
+     * flags as the game has them now and as its plugin has them, and its icon's number (RE::MARKER_TYPE).
      */
     json readMarkers(const json& args)
     {
@@ -646,11 +646,13 @@ namespace cheats_tools::areas::navigation
             const auto reference = RE::TESForm::GetFormByID<RE::TESObjectREFR>(marker.record.formId);
             const auto data = reference ? reference->GetMapMarkerData() : nullptr;
             if (data) {
-                const auto bytes = reinterpret_cast<const std::uint8_t*>(data) + 0x10;
                 entry["shown"] = data->flags.all(Flag::kVisible);
                 entry["fastTravel"] = data->flags.all(Flag::kCanTravelTo);
                 entry["hidden"] = data->flags.all(Flag::kHidden);
-                entry["raw"] = std::format("{:02X} {:02X} {:02X} {:02X}", bytes[0], bytes[1], bytes[2], bytes[3]);
+                entry["pluginFlags"] = { { "shown", data->originalFlags.all(Flag::kVisible) },
+                    { "fastTravel", data->originalFlags.all(Flag::kCanTravelTo) },
+                    { "hidden", data->originalFlags.all(Flag::kHidden) } };
+                entry["icon"] = data->type;
                 entry["disabled"] = reference->IsDisabled();
             }
             markers.push_back(std::move(entry));

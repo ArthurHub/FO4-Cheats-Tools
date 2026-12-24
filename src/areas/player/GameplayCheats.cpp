@@ -90,12 +90,12 @@ namespace
     std::vector<std::uint32_t> g_usedItems;
 
     /**
-     * Unlocks a locked terminal, as a hacked one is.
+     * Unlocks a locked terminal, as a hacked one is. A lock keeps its level once open, so its flag alone says it is locked.
      */
     void unlockTerminal(RE::TESObjectREFR& terminal)
     {
         const auto lock = terminal.GetLock();
-        if (!lock || lock->GetLockLevel(&terminal) == RE::LOCK_LEVEL::kUnlocked) {
+        if (!lock || (lock->flags & std::to_underlying(RE::REFR_LOCK::Flags::kLocked)) == 0) {
             return;
         }
         lock->SetLocked(false);

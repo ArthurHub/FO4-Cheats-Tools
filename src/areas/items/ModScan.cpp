@@ -14,9 +14,8 @@ using namespace cheats_tools::items;
 
 namespace
 {
-    // the block of a mod's data that holds its properties, as BGSMod::Container::GetData (the VR address library's
-    // 659507) reads it; block 0 holds the mods it includes
-    constexpr std::uint8_t PROPERTY_BLOCK = 1;
+    // the block of a mod's data that holds its properties, beside the one of the mods it includes
+    constexpr auto PROPERTY_BLOCK = static_cast<std::uint8_t>(RE::BGSMod::Property::BLOCKIDS::kPMOD);
 
     /**
      * A typed keyword's form ID, by its index among the game's keywords of its type (BGSKeyword::GetTypedKeywordByIndex,

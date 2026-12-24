@@ -26,7 +26,7 @@ namespace
 
     /**
      * One hit event as the game sent it, for devbench's raw watch: the event's fields, the target's health as the
-     * event came and on the next frame, and the hit data's bytes from its damage on.
+     * event came and on the next frame.
      */
     struct WatchedHit
     {
@@ -59,7 +59,6 @@ namespace
         std::optional<float> healthAtEvent;
         std::optional<float> healthAfter;
         bool afterRead = false;
-        std::string raw;
         // the hit data's damage types: each its form, editor ID and value read as an integer and as a float
         nlohmann::json damageTypes = nlohmann::json::array();
         // the hit data's hit and critical effects, the spells the hit applies: each its form, editor ID and name
@@ -94,21 +93,6 @@ namespace
             return std::nullopt;
         }
         return actor->GetActorValue(*health);
-    }
-
-    /**
-     * The hit data's bytes from 0x88 (the damage types) to its end, as hex words, to check its layout on this game.
-     */
-    std::string rawHitData(const RE::HitData& data)
-    {
-        std::string text;
-        const auto bytes = reinterpret_cast<const std::uint8_t*>(&data);
-        for (std::size_t offset = 0x88; offset < sizeof(RE::HitData); offset += 4) {
-            std::uint32_t word;
-            std::memcpy(&word, bytes + offset, sizeof(word));
-            text += std::format("{:02X}:{:08X} ", offset, word);
-        }
-        return text;
     }
 
     /**
@@ -153,8 +137,7 @@ namespace
                 .damageLimb = static_cast<std::int32_t>(data.damageLimb.underlying()),
                 .location = { data.impactData.location.x, data.impactData.location.y, data.impactData.location.z },
                 .targetPosition = target ? target->data.location : RE::NiPoint3(),
-                .healthAtEvent = healthOf(target),
-                .raw = rawHitData(data) };
+                .healthAtEvent = healthOf(target) };
             const auto spell = [](const RE::SpellItem* item) -> nlohmann::json {
                 if (!item) {
                     return nullptr;
@@ -302,7 +285,6 @@ namespace
                 { "targetPosition", point(hit.targetPosition) },
                 { "healthAtEvent", optionalFloat(hit.healthAtEvent) },
                 { "healthAfter", optionalFloat(hit.healthAfter) },
-                { "raw", hit.raw },
                 { "damageTypes", hit.damageTypes },
                 { "hitEffect", hit.hitEffect },
                 { "criticalEffect", hit.criticalEffect } });
@@ -337,7 +319,7 @@ namespace cheats_tools::areas::developer::debugviews
                 "limb, the target (the hit data's actor, else the event's own) and whether the event's own target and cause were set as it "
                 "came (eventTargetSet, eventCauseSet: the game fills them late), the target's health as the event came (healthAtEvent) and on "
                 "the next frame (healthAfter), damageTypes (each its form, editorId and value), hitEffect and criticalEffect (the spells the hit applies, null for "
-                "none) and raw (the hit data's words from 0x88)",
+                "none)",
             .arguments = { { "references", { { "type", "boolean" }, { "description", "debugviews: true scans the references near the player" } } },
                 { "within", { { "type", "number" }, { "description", "debugviews: the range of the scan in meters, 10 by default" } } },
                 { "watch", { { "type", "boolean" }, { "description", "debugviews: true records every hit event from now on, false stops" } } },

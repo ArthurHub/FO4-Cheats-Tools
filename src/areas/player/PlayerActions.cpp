@@ -691,13 +691,13 @@ namespace
     }
 
     /**
-     * What the player carries and can carry, the more carry weight's default after it: "Carrying 112 of 410. (Default:
-     * 0)". The inventory's weight is the one the game keeps (BGSInventoryList::cachedWeight at 0x70, FO4-CommonLib),
+     * What the player carries and can carry, with what perks add, the more carry weight's default after it: "Carrying 112
+     * of 410. (Default: 0)". The inventory's weight is the one the game keeps (BGSInventoryList::cachedWeight at 0x70, FO4-CommonLib),
      * left out while it is unset.
      */
     std::string carryDetail(RE::PlayerCharacter& player)
     {
-        const float total = player.GetActorValue(*actorValues().carryWeight);
+        const float total = player.GetMaxCarryWeight();
         const auto defaultText = common::formatText("player.value.default", "0");
         if (player.inventoryList) {
             const RE::BSAutoReadLock lock{ player.inventoryList->rwLock };
@@ -1167,7 +1167,8 @@ namespace cheats_tools::areas::player
             { "ap", currentAndMax(*p, values.actionPoints) },
             { "rads", currentAndMax(*p, values.rads) },
             { "carryWeight",
-                { { "total", p->GetActorValue(*values.carryWeight) },
+                { { "total", p->GetMaxCarryWeight() },
+                    { "actorValue", p->GetActorValue(*values.carryWeight) },
                     { "bonus", p->GetModifier(RE::ACTOR_VALUE_MODIFIER::kPermanent, *values.carryWeight) },
                     { "baseSetting", getFloatSetting(CARRY_WEIGHT_SETTING).value_or(0.0f) } } },
             { "speedMult", currentAndMax(*p, values.speedMult) },

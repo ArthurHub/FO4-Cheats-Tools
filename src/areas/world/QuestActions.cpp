@@ -38,6 +38,9 @@ namespace
         return ActionResult::refused(common::formatText("quest.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
     }
 
+    /**
+     * Whether the quest is enabled, as what stops it and sets its objectives asks: already so while its start is pending.
+     */
     bool isRunning(const RE::TESQuest& quest)
     {
         return quest.HasFlag(RE::QuestFlag::kEnabled);
@@ -106,7 +109,7 @@ namespace
 
     /**
      * Starts the quest as the console's startquest does (TESQuest::EnsureQuestStarted), which fills its aliases and runs
-     * its startup stage; pending until it runs. Refused where it runs already, where the story manager starts it on an
+     * its startup stage; pending until its start is through (TESQuest::IsRunning). Refused where it runs already, where the story manager starts it on an
      * event, and where it runs once and has run, as startquest refuses them.
      */
     ActionResult startQuest(const Params& params)
@@ -130,7 +133,7 @@ namespace
         quest->EnsureQuestStarted(started, true);
         logger::info("Quests: start {} ({:08X}): started {}", name, quest->GetFormID(), started);
         // named again once it runs, its aliases filled
-        if (isRunning(*quest)) {
+        if (quest->IsRunning()) {
             return ActionResult::done(common::formatText("quest.start.done", cheats_tools::areas::world::questName(*quest)));
         }
         const auto formId = quest->GetFormID();
@@ -138,7 +141,7 @@ namespace
             common::formatText("quest.start.pending", name),
             [formId]() -> std::optional<ActionResult> {
                 const auto current = cheats_tools::areas::world::questForm(formId);
-                if (!current || !isRunning(*current)) {
+                if (!current || !current->IsRunning()) {
                     return std::nullopt;
                 }
                 return ActionResult::done(common::formatText("quest.start.done", cheats_tools::areas::world::questName(*current)));

@@ -66,14 +66,18 @@ namespace cheats_tools::areas::world
 
         /**
          * The targets the compass shows for the quest, as the console's movetoqt reads them: each target's alias and its
-         * references, the first through REF_DATA::GetReference as movetoqt does.
+         * references, the first through REF_DATA::GetReference as movetoqt does. Read under the targets' lock.
          */
         json questTargets(RE::TESQuest& quest)
         {
             const auto player = RE::PlayerCharacter::GetSingleton();
+            if (!player) {
+                return nullptr;
+            }
+            const RE::BSAutoLock lock{ player->questTargetLock };
             RE::TESQuest* key = &quest;
             RE::QuestTargetArray* targets = nullptr;
-            if (!player || !player->GetQuestTargetArray(key, targets) || !targets) {
+            if (!player->GetQuestTargetArray(key, targets) || !targets) {
                 return nullptr;
             }
             json list = json::array();

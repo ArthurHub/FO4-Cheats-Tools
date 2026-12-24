@@ -64,8 +64,8 @@ namespace cheats_tools::areas::navigation
             .description = "the load order's map markers (read on the first call), by worldspace in load order, then by name: those of a worldspace that "
                            "a query finds. Answers total (how many match), unnamed (how many have no name and are left out), worldspaces (each "
                            "its id, name and count) and markers, each its name, plugin and localId (the form navigation.goMarker takes), worldspace "
-                           "(its id), position, heading (degrees), shown, fastTravel and hidden (its flags now), raw (the bytes at 0x10 to 0x13 of its "
-                           "map marker data) and disabled (its reference)",
+                           "(its id), position, heading (degrees), shown, fastTravel and hidden (its flags now), pluginFlags (the same as its plugin "
+                           "has them), icon (its number in RE::MARKER_TYPE) and disabled (its reference)",
             .arguments = { { "worldspace",
                                { { "type", "string" }, { "description", "markers: all (the default), or a worldspace's id as worldspaces lists it (Fallout4.esm:0x3C)" } } },
                 { "query",
