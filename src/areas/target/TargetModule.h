@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#include "InspectView.h"
 #include "NearbyView.h"
 #include "TargetBar.h"
 #include "areas/AreaModule.h"
@@ -22,6 +23,8 @@ namespace cheats_tools::areas::target
         void onFrameUpdate() override;
 
     private:
+        // Inspect's view of the pick
+        std::shared_ptr<InspectView> _inspectView;
         // the target bar on Nearby, which has no Nearby button
         std::shared_ptr<TargetBar> _nearbyBar;
         // the target bar on the pages that act on the pick

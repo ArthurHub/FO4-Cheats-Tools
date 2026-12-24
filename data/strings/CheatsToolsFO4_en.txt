@@ -1679,6 +1679,8 @@ $page.target.actions.section.help.one	{} row. A press folds the section.
 $page.target.actions.section.help.other	{} rows. A press folds the section.
 $page.target.actions.section.helpFolded.one	{} row, folded. A press opens the section.
 $page.target.actions.section.helpFolded.other	{} rows, folded. A press opens the section.
+$page.target.inspect	Inspect
+$page.target.inspect.help	What the game has of the target, picked on Nearby: which plugin put it there and which change it, where it is, its lock and owner, its keywords. Nothing here changes it.
 $action.target.pick	Pick
 $action.target.pick.help	Makes it the target, which the target's actions act on.
 $action.target.clear	Clear
@@ -1796,6 +1798,66 @@ $target.owner.done.you	{} is yours.
 $target.owner.done.other	{} is Covenant's.
 $target.health	{}: health {} of {}
 $target.health.dead	{}: dead
+$inspect.none	Nothing picked. Pick a thing on Nearby to see what the game has of it.
+$inspect.section.reference	Reference
+$inspect.section.base	Base record
+$inspect.valueNote	{} ({}).
+$inspect.madeInGame	Made in the game
+$inspect.name	Name
+$inspect.reference	Reference
+$inspect.reference.help	The form ID of this one thing in the world.
+$inspect.base	Base
+$inspect.base.help	The record it is one of, below.
+$inspect.definedBy	Defined by
+$inspect.definedBy.help	The plugin that adds the record.
+$inspect.changedBy	Changed by
+$inspect.changedBy.help	The plugins that change the record after, in load order: the last one's is what you see.
+$inspect.cell	Cell
+$inspect.cell.none	None
+$inspect.cell.persistent	persistent, its own cell is not loaded
+$inspect.cell.exterior	exterior {}, {}
+$inspect.cell.interior	interior
+$inspect.cell.interiorId	interior {}
+$inspect.position	Position
+$inspect.position.help	In game units: 70 are a meter.
+$inspect.rotation	Rotation
+$inspect.flags	Flags
+$inspect.flags.help	A persistent reference is kept while its cell is not loaded, as scripts and quests may use it.
+$inspect.flag.enabled	Enabled
+$inspect.flag.disabled	Disabled
+$inspect.flag.persistent	persistent
+$inspect.flag.notPersistent	not persistent
+$inspect.flag.destroyed	destroyed
+$inspect.flag.questObject	quest object
+$inspect.flag.spawned	spawned by this mod
+$inspect.lock	Lock
+$inspect.lock.help	After it the key that opens it, where it has one.
+$inspect.owner	Owner
+$inspect.owner.byPlace	{}, by where it is
+$inspect.owner.help	Taking what is not yours is stealing.
+$inspect.linkedTo	Linked to
+$inspect.linkedTo.help	Another reference this one names, with the keyword it is linked by, as a script or a package reads it.
+$inspect.linkedTo.more.one	and {} more
+$inspect.linkedTo.more.other	and {} more
+$inspect.enableParent	Follows
+$inspect.enableParent.opposite	the opposite of it
+$inspect.enableParent.help	The reference whose being enabled or disabled it follows.
+$inspect.formId	Form ID
+$inspect.baseName	Name
+$inspect.type	Type
+$inspect.type.unique	unique
+$inspect.type.help	The record's type, as the editor names it.
+$inspect.race	Race
+$inspect.placedAs	Placed as
+$inspect.placedAs.help	The leveled NPC a plugin placed, which the game made this one from.
+$inspect.template	Template
+$inspect.template.help	The record it takes its looks, stats or items from.
+$inspect.stats	Stats
+$inspect.stats.help	The record's own, before the mods it comes with.
+$inspect.keywords	Keywords
+$inspect.keywords.help	What scripts, perks and mods know it by.
+$inspect.model	Model
+$inspect.model.help	The file under Meshes it is drawn from.
 $target.bar	Target
 $target.bar.help	The target's actions act on it.
 $target.none	Nothing picked. Nearby lists what is near you.

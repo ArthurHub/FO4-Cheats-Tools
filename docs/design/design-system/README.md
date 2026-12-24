@@ -172,8 +172,7 @@ Every page built has a component:
 | Survival | `SurvivalPage` |
 | Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | Companions and vendors | `CompanionsPage`, `VendorsPage` |
-| Target | `NearbyPage`, `TargetActionsPage`, `TargetBar` |
-| Not built yet: the inspect ticket | `InspectList` |
+| Target | `NearbyPage`, `TargetActionsPage`, `InspectList`, `TargetBar` |
 
 ## What this system does not have yet
 

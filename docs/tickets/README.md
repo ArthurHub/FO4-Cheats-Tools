@@ -9,7 +9,6 @@ In the order to build. Everything is built and checked through devbench, which a
 | Ticket | Holds | Blocked by | Left at the end |
 | --- | --- | --- | --- |
 | [target](target/spec.md) | Built: only its look in the headset is left |  | The outline's look |
-| [inspect](inspect/spec.md) | The picked reference and its base record, read-only |  |  |
 | [settings-editors](settings-editors/spec.md) | Globals and game settings, edited; INI settings, read |  |  |
 | [leveled-lists](leveled-lists/spec.md) | The leveled lists' entries now, script-added marked; what they give |  |  |
 | [quest-internals](quest-internals/spec.md) | A quest's script variables, what starts it |  |  |
@@ -24,7 +23,7 @@ In the order to build. Everything is built and checked through devbench, which a
 | [target-views](target-views/spec.md) | The debug views narrowed to the pick: an actor's skeleton |  | The skeleton's look |
 | [placing-objects](placing-objects/spec.md) | World objects placed at the pointed spot with a preview | pointing | How turning and placing feel |
 | [conditions](conditions/spec.md) | A form's conditions evaluated against an actor |  |  |
-| [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate | inspect |  |
+| [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate |  |  |
 | [missing-models](missing-models/spec.md) | The nearby references whose model is missing |  | The marks' look |
 | [game-events](game-events/spec.md) | Chosen game events as they happen |  |  |
 | [collision-view](collision-view/spec.md) | The collision shapes of what is near, drawn by the mod itself |  | The shapes' look; the frame rate in the headset |

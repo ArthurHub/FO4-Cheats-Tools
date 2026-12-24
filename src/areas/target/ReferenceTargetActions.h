@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include "actions/ActionRegistry.h"
@@ -23,5 +24,16 @@ namespace cheats_tools::areas::target
     // persistent, on a picked thing: `value` 0 nobody's, 1 the player's, 2 Covenant's
     inline constexpr auto OWNER = "target.owner";
 
+    /**
+     * What Inspect says of a thing's lock or owner: its value, and what follows it muted, empty for none.
+     */
+    struct StateText
+    {
+        std::string value;
+        std::string note;
+    };
+
+    std::optional<StateText> lockState(RE::TESObjectREFR& reference);
+    StateText ownerState(RE::TESObjectREFR& reference);
     void registerReferenceTargetActions(actions::ActionRegistry& registry);
 }

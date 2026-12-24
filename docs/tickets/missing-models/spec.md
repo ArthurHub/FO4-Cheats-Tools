@@ -25,7 +25,7 @@ Developer » Debug views: the references near the player whose model is missing,
 
 - **A kind of Debug views**, drawn live as the others. The views look again every 250 ms, so a path's answer is kept for the session and the files opened a frame are capped.
 - `ReferenceSelection` leaves out references with no 3D, the ones this kind is for: they are kept for it.
-- **Textures are not checked here**, too many files for an area: [inspect](../inspect/spec.md) checks the picked reference's.
+- **Textures are not checked for an area**, too many files: Target » Inspect lists those of the picked reference's 3D that no loose file or archive holds, by path (the purple ones), with what checks a model's file here.
 
 ## To verify first
 

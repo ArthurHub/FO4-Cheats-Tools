@@ -1,6 +1,7 @@
 #include "TargetModule.h"
 
 #include "ActorTargetActions.h"
+#include "Inspector.h"
 #include "ReferenceTargetActions.h"
 #include "TargetActions.h"
 #include "tool/DevBenchTool.h"
@@ -23,6 +24,7 @@ namespace cheats_tools::areas::target
         _targetBar = std::make_shared<TargetBar>(TargetBarHost{ .target = readTarget, .run = run, .openNearby = [this] {
                                                                    _context.panel.openPageById("target", "nearby");
                                                                } });
+        _inspectView = std::make_shared<InspectView>(inspectTarget);
         _nearbyView = std::make_shared<NearbyView>(NearbyHost{ .picked =
                                                                    [] {
                                                                        const auto reference = pickedReference();
@@ -33,7 +35,7 @@ namespace cheats_tools::areas::target
     }
 
     /**
-     * Target: Nearby, then Actions, what is done to the pick.
+     * Target: Nearby, then Actions, what is done to the pick, and Inspect, what the game has of it.
      */
     ui::Area TargetModule::panelArea() const
     {
@@ -56,7 +58,8 @@ namespace cheats_tools::areas::target
                         ui::PageRow{ .actionId = OWNER, .section = "thing" } },
                     .foldingSections = true,
                     .openAtFirst = { "any", "actor", "thing" },
-                    .pinned = _targetBar } } };
+                    .pinned = _targetBar },
+                { .id = "inspect", .view = _inspectView, .pinned = _targetBar } } };
     }
 
     /**
@@ -69,10 +72,12 @@ namespace cheats_tools::areas::target
             .description = "picked: the reference the target's actions act on, null for none: its formId, base, recordType, name, plugin, actor, spawned (by this "
                            "mod in this session), disabled, loaded, meters, position, care (none, questCritical or persistent) and what decides it: essential, "
                            "questObject and persistent; of an actor dead, health, maxHealth and invulnerable, of a thing locked, lockLevel, owner (the "
-                           "form ID of its own owner) and ownerByPlace (its own or its place's). With nearby true, nearby: all (how many references are within 50 m), total (how "
+                           "form ID of its own owner) and ownerByPlace (its own or its place's). With inspect true, inspect: what Inspect shows, a list "
+                           "a section (reference, base) of its lines, each its id, value and note. With nearby true, nearby: all (how many references are within 50 m), total (how "
                            "many pass), scanMs and "
                            "references, nearest first, each its formId (which target.pick takes), base, recordType, kind, name, meters and disabled",
-            .arguments = { { "nearby", { { "type", "boolean" }, { "description", "target: true lists the references near the player too" } } },
+            .arguments = { { "inspect", { { "type", "boolean" }, { "description", "target: true gives what Inspect shows of the pick too" } } },
+                { "nearby", { { "type", "boolean" }, { "description", "target: true lists the references near the player too" } } },
                 { "kinds",
                     { { "type", "string" }, { "description", "target: all (the default), allButStatics, actors, items, doorsAndContainers, activatorsAndFurniture or statics" } } },
                 { "within", { { "type", "integer" }, { "description", "target: how far from the player in meters, 50 by default and at most" } } },

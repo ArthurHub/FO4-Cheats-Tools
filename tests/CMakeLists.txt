@@ -42,6 +42,7 @@ add_executable(${PROJECT_NAME}_tests
   world/SurvivalRulesTests.cpp
   search/SearchTests.cpp
   session/CheckpointsTests.cpp
+  target/InspectionTests.cpp
   target/NearbyListTests.cpp
   ui/FavoriteStarsTests.cpp
   ui/NavigationTests.cpp
@@ -77,6 +78,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/player/WeaponCheats.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
+  ${SOURCE_DIR}/target/Inspection.cpp
   ${SOURCE_DIR}/target/NearbyList.cpp
   ${SOURCE_DIR}/ui/FavoriteStars.cpp
   ${SOURCE_DIR}/ui/Navigation.cpp

@@ -44,6 +44,7 @@
 #include "areas/player/PerksView.h"
 #include "areas/player/ReputationActions.h"
 #include "areas/player/ReputationView.h"
+#include "areas/target/InspectView.h"
 #include "areas/target/NearbyView.h"
 #include "areas/target/TargetBar.h"
 #include "areas/world/QuestPageView.h"
@@ -2671,4 +2672,52 @@ TEST_CASE("Panel render: Target » Actions, a toolbox picked, Any target and An 
     test_panel::drawFrames(setup.panel, 2);
     test_panel::pointAt(setup.panel, "row", "target.lock");
     WARN("Saved " << test_render::saveRender("target-actions-thing"));
+}
+
+TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed by", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto view = std::make_shared<areas::target::InspectView>([] {
+        return std::optional(std::vector<target::InspectSection>{ { .id = "reference",
+                                                                      .lines = { { .id = "name", .value = "Raider Waster" },
+                                                                          { .id = "reference", .value = "001C8A6E" },
+                                                                          { .id = "base", .value = "0001E5F4", .note = "EncRaider01Template" },
+                                                                          { .id = "definedBy", .value = "Fallout4.esm" },
+                                                                          { .id = "changedBy", .value = "Unofficial Fallout 4 Patch.esp" },
+                                                                          { .id = "cell", .value = "Corvega Assembly Plant", .note = "exterior -3, -2" },
+                                                                          { .id = "position", .value = "-11 482.0, 3 917.4, 1 422.8" },
+                                                                          { .id = "rotation", .value = "0.0\u00B0, 0.0\u00B0, 212.0\u00B0" },
+                                                                          { .id = "flags", .value = "Enabled, not persistent" } } },
+            { .id = "base",
+                .lines = { { .id = "formId", .value = "0001E5F4", .note = "EncRaider01Template" },
+                    { .id = "definedBy", .value = "Fallout4.esm" },
+                    { .id = "type", .value = "NPC_" },
+                    { .id = "race", .value = "HumanRace", .note = "00013746" },
+                    { .id = "keywords", .value = "ActorTypeHuman, ActorTypeNPC" } } } });
+    });
+    const auto bar = std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{
+        .target =
+            [] {
+                return std::optional(
+                    target::TargetFacts{ .formId = 0x001C8A6E, .baseId = 0x0001E5F4, .name = "Raider Waster", .plugin = "Fallout4.esm", .actor = true, .meters = 12.0f });
+            },
+        .openNearby =
+            [] {
+            } });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } },
+        { .id = "target", .pages = { { .id = "nearby" }, { .id = "actions" }, { .id = "inspect", .view = view, .pinned = bar } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(1, 2);
+    test_panel::drawFrames(panel, 3);
+    // a line is no target: the fifth is under the bar and the heading
+    const auto nearby = test_panel::targetAt("button", "target.nearby");
+    REQUIRE(nearby);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, ImVec2(nearby->x - 300.0f, nearby->y + 232.0f));
+    }
+    WARN("Saved " << test_render::saveRender("target-inspect"));
 }

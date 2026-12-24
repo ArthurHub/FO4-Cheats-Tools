@@ -5,6 +5,7 @@
 #include <cmath>
 #include <format>
 
+#include "Inspector.h"
 #include "areas/ReferenceBounds.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
@@ -338,6 +339,15 @@ namespace cheats_tools::areas::target
                 { "questObject", care.questObject },
                 { "persistent", care.persistent } };
             readPickState(*reference, answer["picked"]);
+        }
+        if (tool::flagArg(args, "inspect")) {
+            answer["inspect"] = json::object();
+            for (const auto& section : inspectTarget().value_or(std::vector<cheats_tools::target::InspectSection>())) {
+                auto& lines = answer["inspect"][section.id] = json::array();
+                for (const auto& line : section.lines) {
+                    lines.push_back({ { "id", line.id }, { "value", line.value }, { "note", line.note } });
+                }
+            }
         }
         if (!tool::flagArg(args, "nearby")) {
             return answer;

@@ -558,6 +558,38 @@ namespace
 namespace cheats_tools::areas::target
 {
     /**
+     * A door's, container's or terminal's lock: its level while locked, and the key it takes; none for what takes no lock.
+     */
+    std::optional<StateText> lockState(RE::TESObjectREFR& reference)
+    {
+        if (!isLockable(reference)) {
+            return std::nullopt;
+        }
+        const auto value = static_cast<std::size_t>(lockValueOf(reference));
+        const auto lock = reference.GetLock();
+        return StateText{ .value = common::text(value == 0                   ? "target.lock.unlocked"
+                                                : value > LOCK_LEVELS.size() ? "target.lock.other"
+                                                                             : LOCK_LEVELS[value - 1].text),
+            .note = lock && lock->key ? ownerName(*lock->key) : std::string() };
+    }
+
+    /**
+     * A thing's owner, its own or that of the place it is in, with its form ID, once for an owner with no name.
+     */
+    StateText ownerState(RE::TESObjectREFR& reference)
+    {
+        const auto own = ownOwnerOf(reference);
+        const auto owner = own ? own : reference.GetOwner();
+        if (!owner) {
+            return { .value = common::text("target.owner.nobody") };
+        }
+        const auto id = std::format("{:08X}", owner->formID);
+        auto name = ownerKindOf(owner) == Owner::Player ? common::text("target.owner.you") : ownerName(*owner);
+        auto note = !own ? common::formatText("inspect.owner.byPlace", id) : name == id ? std::string() : id;
+        return { .value = std::move(name), .note = std::move(note) };
+    }
+
+    /**
      * Registers the actions on whatever is picked, and those on a picked thing's lock and owner.
      */
     void registerReferenceTargetActions(ActionRegistry& registry)
