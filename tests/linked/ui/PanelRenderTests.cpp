@@ -32,6 +32,9 @@
 #include "areas/developer/console/ConsoleView.h"
 #include "areas/developer/console/FormIndex.h"
 #include "areas/developer/debugviews/DamageView.h"
+#include "areas/developer/lists/ListActions.h"
+#include "areas/developer/lists/ListPageView.h"
+#include "areas/developer/lists/ListsView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
 #include "areas/items/ItemBrowserView.h"
@@ -2720,4 +2723,92 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
         test_panel::drawFrame(panel, ImVec2(nearby->x - 300.0f, nearby->y + 232.0f));
     }
     WARN("Saved " << test_render::saveRender("target-inspect"));
+}
+
+namespace
+{
+    /**
+     * Developer » Leveled lists as the design's preview has it: lists of three plugins, and the page of LL_Raider_Weapon_Pipe,
+     * two lists in it and four weapons, one a script added.
+     */
+    struct LeveledListsSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        lists::LeveledIndex index{ { "Fallout4.esm", "DLCCoast.esm", "TacticalPipes.esp" },
+            { { .formId = 0x0001ED2F, .plugin = 0, .localId = 0x1ED2F, .editorId = "LL_Ammo_38", .kind = lists::ListKind::Items },
+                { .formId = 0x000A5D5C, .plugin = 0, .localId = 0xA5D5C, .editorId = "LL_Ammo_Any_Fragment", .kind = lists::ListKind::Items },
+                { .formId = 0x0002D5A1, .plugin = 0, .localId = 0x2D5A1, .editorId = "LL_Raider_Weapon_Pipe", .kind = lists::ListKind::Items },
+                { .formId = 0x07000801, .plugin = 2, .localId = 0x801, .editorId = "TP_LL_PipeSuppressed", .kind = lists::ListKind::Items },
+                { .formId = 0x000F1CA3, .plugin = 0, .localId = 0xF1CA3, .editorId = "LCharRaiderMelee", .kind = lists::ListKind::Npcs },
+                { .formId = 0x0300A1B2, .plugin = 1, .localId = 0xA1B2, .editorId = "DLC03_LCharTrapperGun", .kind = lists::ListKind::Npcs } } };
+        lists::LeveledFacts facts{ .formId = 0x0002D5A1,
+            .editorId = "LL_Raider_Weapon_Pipe",
+            .plugin = "Fallout4.esm",
+            .localId = 0x2D5A1,
+            .chanceNone = 10,
+            .chanceGlobal = "LL_RaiderWeapon_None",
+            .allLevels = true,
+            .eachInCount = true,
+            .entries = { { .formId = 0x0001ED2F, .name = "LL_Ammo_38", .level = 1, .count = 24, .isList = true },
+                { .formId = 0x00024F55, .name = "Pipe Gun", .level = 1, .count = 1 },
+                { .formId = 0x00014831, .name = "Pipe Revolver", .level = 1, .count = 1 },
+                { .formId = 0x07000801, .name = "TP_LL_PipeSuppressed", .level = 5, .count = 1, .chanceNone = 50, .byScript = true, .isList = true },
+                { .formId = 0x07000F99, .name = "Tactical Pipe Rifle", .level = 5, .count = 1, .chanceNone = 25, .byScript = true },
+                { .formId = 0x00014F13, .name = "Pipe Bolt-Action", .level = 7, .count = 1 } } };
+        std::shared_ptr<areas::developer::lists::ListsView> view;
+
+        LeveledListsSetup()
+        {
+            test_texts::loadEnglish();
+            areas::developer::lists::registerListActions(registry);
+            view = std::make_shared<areas::developer::lists::ListsView>(areas::developer::lists::ListsHost{ .index =
+                                                                                                                [this] {
+                                                                                                                    return &index;
+                                                                                                                },
+                .open =
+                    [](std::uint32_t) {
+                    } });
+            addSpawned(panel, tracker);
+            panel.setAreas({ { .id = "world", .pages = { { .id = "time" } } },
+                { .id = "developer", .pages = { { .id = "console" }, { .id = "checkpoints" }, { .id = "lists", .view = view }, { .id = "debugViews" }, { .id = "damage" } } } });
+            panel.openPage(1, 2);
+            test_panel::drawFrames(panel, 3);
+        }
+    };
+}
+
+TEST_CASE("Panel render: Developer » Leveled lists, the ray on a list", "[.render]")
+{
+    LeveledListsSetup setup;
+    test_panel::pointAt(setup.panel, "row", "Fallout4.esm:0x2D5A1");
+    WARN("Saved " << test_render::saveRender("developer-lists"));
+}
+
+TEST_CASE("Panel render: a leveled list's page, the ray on what a script added, a list and an item", "[.render]")
+{
+    LeveledListsSetup setup;
+    setup.panel.openChild(std::make_shared<areas::developer::lists::ListPageView>(areas::developer::lists::ListPageHost{ .facts =
+                                                                                                                             [&](std::uint32_t) {
+                                                                                                                                 return std::optional(setup.facts);
+                                                                                                                             },
+                                                                                      .open =
+                                                                                          [](std::uint32_t) {
+                                                                                          },
+                                                                                      .run =
+                                                                                          [](const std::string&, const actions::ParamValues&, ui::RowResultHandler) {
+                                                                                          } },
+                              setup.facts.formId),
+        setup.facts.editorId);
+    test_panel::drawFrames(setup.panel, 3);
+    test_panel::pointAt(setup.panel, "row", "list:3");
+    WARN("Saved " << test_render::saveRender("developer-list-page"));
+
+    // the lists folded, the lines of the items are in sight
+    test_panel::pressTarget(setup.panel, "row", "section:lists");
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "row", "entry:4");
+    WARN("Saved " << test_render::saveRender("developer-list-page-items"));
 }

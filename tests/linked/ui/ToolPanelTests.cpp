@@ -1170,6 +1170,39 @@ TEST_CASE("ToolPanel: the page's row in the area list goes back to it from the p
     CHECK_FALSE(setup.panel.child());
 }
 
+TEST_CASE("ToolPanel: a page opened from a page under a page is under that one, Back goes through each, and the page's crumb past all")
+{
+    ChildSetup setup;
+    const auto inner = std::make_shared<StandInView>("inner");
+    setup.panel.openChild(setup.child, "Outer");
+    drawFrames(setup.panel, 2);
+    setup.panel.openChild(inner, "Inner");
+    drawFrames(setup.panel, 2);
+    REQUIRE(setup.panel.child());
+    CHECK(setup.panel.child()->name == "Inner");
+    CHECK(targetAt("row", "inner"));
+
+    CHECK(setup.panel.back());
+    drawFrames(setup.panel, 2);
+    REQUIRE(setup.panel.child());
+    CHECK(setup.panel.child()->name == "Outer");
+    CHECK(setup.panel.selection().child);
+    CHECK(targetAt("row", "quest"));
+    CHECK(setup.child->shownCount == 1);
+
+    setup.panel.openChild(inner, "Inner");
+    drawFrames(setup.panel, 2);
+    CHECK(pressTarget(setup.panel, "page", "world.quests"));
+    CHECK_FALSE(setup.panel.child());
+    CHECK_FALSE(setup.panel.selection().child);
+
+    // a view open already is shown again, not opened twice
+    setup.panel.openChild(setup.child, "Outer");
+    setup.panel.openChild(setup.child, "Outer");
+    CHECK(setup.panel.back());
+    CHECK_FALSE(setup.panel.child());
+}
+
 TEST_CASE("ToolPanel: an action a page's view holds says on the front page where it lives, as a row's does")
 {
     test_panel::PanelContext context;

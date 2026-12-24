@@ -226,8 +226,8 @@ namespace cheats_tools::ui
             if (hasPageCrumb) {
                 texts.push_back(common::text(pageKey(area, area.pages[selection.page])));
             }
-            if (selection.child && _child) {
-                texts.push_back(_child->name);
+            if (selection.child && child()) {
+                texts.push_back(child()->name);
             }
             for (std::size_t place = 0; place < texts.size(); ++place) {
                 crumbs.push_back({ .text = texts[place], .look = place + 1 == texts.size() ? controls::CrumbLook::Current : controls::CrumbLook::Link });
@@ -244,11 +244,11 @@ namespace cheats_tools::ui
         const auto bar = controls::titleBar({ .crumbs = crumbs, .buttons = buttons, .suffix = suffix, .height = theme::TITLEBAR_HEIGHT });
 
         // the page's crumb, the last but one under a page under it
-        const auto pageCrumb = selection.child && _child ? std::optional(texts.size() - 2) : std::nullopt;
+        const auto pageCrumb = selection.child && child() ? std::optional(texts.size() - 2) : std::nullopt;
         if (bar.pressedCrumb == 0u) {
             _pressActed = openFrontPage() || _pressActed;
         } else if (bar.pressedCrumb && pageCrumb && *bar.pressedCrumb == *pageCrumb) {
-            _pressActed = closeChild() || _pressActed;
+            _pressActed = closeChildren() || _pressActed;
         } else if (bar.pressedCrumb == 1u && selection.area) {
             _pressActed = openPage(*selection.area, 0) || _pressActed;
         }
@@ -296,7 +296,7 @@ namespace cheats_tools::ui
         if (pressed) {
             const auto& selection = _navigation.selection();
             const bool shownPage = selection.area == pressed->first && selection.page == pressed->second;
-            _pressActed = (shownPage && closeChild()) || openPage(pressed->first, pressed->second) || showSearchedPageAgain(pressed->first, pressed->second) || _pressActed;
+            _pressActed = (shownPage && closeChildren()) || openPage(pressed->first, pressed->second) || showSearchedPageAgain(pressed->first, pressed->second) || _pressActed;
         }
         return drawn;
     }
@@ -418,11 +418,15 @@ namespace cheats_tools::ui
 
     /**
      * The content pane: the front page, the selected page, or the page under it. A page that was just shown starts at
-     * its top. A page's pinned view stands above the pane, as wide as the rows in it.
+     * its top, one gone back to where it was left. A page's pinned view stands above the pane, as wide as the rows in it.
      */
     ToolPanel::Drawn ToolPanel::drawContent(const float height)
     {
-        const auto scrollTo = std::exchange(_pageChanged, false) ? std::optional(0.0f) : std::nullopt;
+        auto scrollTo = std::exchange(_pageChanged, false) ? std::optional(0.0f) : std::nullopt;
+        if (!scrollTo && _backFrames > 0) {
+            --_backFrames;
+            scrollTo = _backTo;
+        }
         // as the frame began: a press on the pinned view may show another page
         const auto selection = _navigation.selection();
         Drawn drawn;
@@ -439,10 +443,13 @@ namespace cheats_tools::ui
         }
         if (controls::beginContentPane("Content", paneHeight, scrollTo)) {
             const bool onRows = ImGui::IsWindowHovered();
+            _scrolled = ImGui::GetScrollY();
             if (selection.isFrontPage()) {
                 drawn = drawFrontPage();
-            } else if (selection.child && _child) {
-                drawn.pointed = _child->view->draw(controls::rowWidth(), ImGui::GetContentRegionAvail().y);
+            } else if (selection.child && child()) {
+                // held while it draws: a press in it may open another page
+                const auto view = child()->view;
+                drawn.pointed = view->draw(controls::rowWidth(), ImGui::GetContentRegionAvail().y);
             } else {
                 const auto& area = _areas[*selection.area];
                 drawn = drawPage(area, area.pages[selection.page]);
@@ -1007,7 +1014,7 @@ namespace cheats_tools::ui
 
     /**
      * One step back, as a tap of the grip asks: the confirmation first, which it cancels, then an open list, a drag or
-     * the search field's edit, then a page under a page to its page, the search's query kept, so a quest opened from a
+     * the search field's edit, then a page under a page to the one it was opened from, the search's query kept, so a quest opened from a
      * search goes back to the list still filtered, then the search's query, which gives the whole area list and page
      * back, then a page to its area's first page and that to the front page. Returns false on the front page, where Back closes the panel, which
      * is the host's to do.
@@ -1087,8 +1094,9 @@ namespace cheats_tools::ui
     }
 
     /**
-     * Opens a page under the page shown, its view and its crumb's name, as a quest's Open does from World » Quests; one
-     * open already is replaced. None on the front page. The page under it starts at its top, and its view is told it is
+     * Opens a page under the page shown, its view and its crumb's name, as a quest's Open does from World » Quests. One
+     * opened from a page under a page (a leveled list's in another's) is under that one; a view open already is not opened
+     * twice: it is shown again and those opened after it are gone. None on the front page. The page under it starts at its top, and its view is told it is
      * shown, while the search has a query or not. A press that opens it counts as acted.
      */
     bool ToolPanel::openChild(std::shared_ptr<PageView> view, std::string name)
@@ -1097,27 +1105,47 @@ namespace cheats_tools::ui
             return false;
         }
         _navigation.openChild();
-        _child = ChildPage{ .view = std::move(view), .name = std::move(name) };
+        const auto open = std::ranges::find(_children, view, &ChildPage::view);
+        const float openedAt = open == _children.end() ? _scrolled : open->openedAt;
+        _children.erase(open, _children.end());
+        _children.push_back({ .view = std::move(view), .name = std::move(name), .openedAt = openedAt });
+        _backFrames = 0;
         _rowResults.clear();
         _pageChanged = true;
         _pressActed = true;
-        _child->view->shown(!search::SearchQuery(_query).empty());
+        _children.back().view->shown(!search::SearchQuery(_query).empty());
         return true;
     }
 
     /**
-     * Goes back from the page under the page shown to the page, which is as it was left: its view is not shown again,
-     * so its list keeps its place and its filters. Returns false while there is none.
+     * Goes back from a page under a page to the one it was opened from, which is as it was left: its view is not shown
+     * again, so its list keeps its place and its filters, and the pane its scroll. Returns false while there is none.
      */
     bool ToolPanel::closeChild()
     {
-        if (!_navigation.selection().child) {
+        if (!_navigation.selection().child || _children.empty()) {
             return false;
         }
-        _navigation.back();
-        _child.reset();
+        _backTo = _children.back().openedAt;
+        _backFrames = 2;
+        _children.pop_back();
+        if (_children.empty()) {
+            _navigation.back();
+        }
         _rowResults.clear();
         return true;
+    }
+
+    /**
+     * Goes back from every page under the page to the page itself, as closeChild() does from one. Returns false while
+     * there is none.
+     */
+    bool ToolPanel::closeChildren()
+    {
+        if (_children.size() > 1) {
+            _children.erase(_children.begin() + 1, _children.end());
+        }
+        return closeChild();
     }
 
     /**
@@ -1143,9 +1171,10 @@ namespace cheats_tools::ui
     {
         _rowResults.clear();
         _pageChanged = true;
+        _backFrames = 0;
         _lastActionStale = true;
         if (!_navigation.selection().child) {
-            _child.reset();
+            _children.clear();
         }
         if (const auto stars = favoriteStars()) {
             stars->refresh();
@@ -1183,8 +1212,8 @@ namespace cheats_tools::ui
         for (const auto& view : _frontPageViews) {
             view->textsChanged();
         }
-        if (_child) {
-            _child->view->textsChanged();
+        for (const auto& child : _children) {
+            child.view->textsChanged();
         }
         _searchStale = true;
         _lastActionStale = true;

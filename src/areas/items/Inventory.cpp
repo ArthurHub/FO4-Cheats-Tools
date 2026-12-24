@@ -54,6 +54,16 @@ namespace cheats_tools::areas::items
     }
 
     /**
+     * A stack's name as the panel shows it, as a form's: the one its mods make or the player gave, "Pipe Pistol" for a
+     * stack of the record "Pipe".
+     */
+    std::string itemName(const f4cf::game::InventoryStack& stack)
+    {
+        const auto name = stack.getName();
+        return g_config.hideSortingTags ? std::string(cheats_tools::items::withoutTag(name)) : name;
+    }
+
+    /**
      * Adds an amount of an item to the player. A weapon brings iMagazinesWithWeapon magazines of its ammo, once whatever
      * the amount, at most MAX_AMMO_WITH_WEAPON rounds: the caliber and magazine of the weapon as the game built it
      * (addedWeaponAmmo).

@@ -12,7 +12,7 @@ namespace cheats_tools::ui
 {
     /**
      * Where the panel is: the front page (no area), or a page of an area by their places in the area list, and on it
-     * a page under it (a quest's page under World » Quests), which the panel keeps.
+     * a page under it (a quest's page under World » Quests), which the panel keeps, with any opened from that one.
      */
     struct Selection
     {

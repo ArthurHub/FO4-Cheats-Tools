@@ -17,7 +17,7 @@ The areas and their pages, in the list's order, each page not built yet with its
 | World | Time; Weather; Difficulty; Survival: the rules, cell respawn, Survival allowed again; Workshops; Quests: the quest browser, each quest a page under it (`QuestPage`); Toggles (world-toggles): world toggles, clearing the area |
 | Actors | Spawn; Companions: the companion with you, its cheats and affinity; Bring or Go; Vendors: Bring or Go |
 | Target | Nearby (target): the references near the player, to pick one; Actions (target): what is done to the pick; Inspect (inspect): the picked reference; Actor (changing-actors): the picked actor's AI, state, factions, equipment and values |
-| Developer | Console; Checkpoints: the named saves; Debug views: the references near you, drawn in the world; Damage: the damage readout and the last hits; Globals (settings-editors); Game settings (settings-editors), with INI settings; Snapshot (snapshot); Events (game-events) |
+| Developer | Console; Checkpoints: the named saves; Leveled lists: the lists loot and creatures come from, each list a page under it (`LeveledListsPage`); Debug views: the references near you, drawn in the world; Damage: the damage readout and the last hits; Globals (settings-editors); Game settings (settings-editors), with INI settings; Snapshot (snapshot); Events (game-events) |
 
 The areas come in the order a test session uses them, not in the order of Features: what you add and change first, then where you go and what you set, then what you spawn and pick, then the tools.
 

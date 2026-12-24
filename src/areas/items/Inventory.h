@@ -3,6 +3,11 @@
 #include <cstdint>
 #include <string>
 
+namespace f4cf::game
+{
+    class InventoryStack;
+}
+
 namespace cheats_tools::areas::items
 {
     /**
@@ -17,5 +22,6 @@ namespace cheats_tools::areas::items
     };
 
     std::string itemName(const RE::TESForm& form);
+    std::string itemName(const f4cf::game::InventoryStack& stack);
     Added addItem(RE::PlayerCharacter& player, RE::TESBoundObject& object, std::uint32_t count);
 }

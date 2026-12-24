@@ -50,12 +50,14 @@ namespace cheats_tools::ui
     };
 
     /**
-     * A page under the page shown, as a quest's page under World » Quests: its view, and the name its crumb shows.
+     * A page under the page shown, as a quest's page under World » Quests: its view, the name its crumb shows, and how
+     * far the page it was opened from was scrolled, which Back goes back to.
      */
     struct ChildPage
     {
         std::shared_ptr<PageView> view;
         std::string name;
+        float openedAt = 0.0f;
     };
 
     /**
@@ -138,6 +140,7 @@ namespace cheats_tools::ui
         bool openPageById(std::string_view areaId, std::string_view pageId);
         bool openChild(std::shared_ptr<PageView> view, std::string name);
         bool closeChild();
+        bool closeChildren();
         void setSearchQuery(std::string query);
         actions::ActionResult resetAll();
         void showResult(const std::string& actionId, actions::ActionResult result);
@@ -156,10 +159,10 @@ namespace cheats_tools::ui
             return _areas;
         }
 
-        // the page under the page shown, none while there is none
-        [[nodiscard]] const std::optional<ChildPage>& child() const
+        // the page shown under a page, the last opened; null while there is none
+        [[nodiscard]] const ChildPage* child() const
         {
-            return _child;
+            return _children.empty() ? nullptr : &_children.back();
         }
 
         [[nodiscard]] const Selection& selection() const
@@ -235,8 +238,8 @@ namespace cheats_tools::ui
         bool _open = false;
         float _areaListWidth = theme::NAV_WIDTH;
         Navigation _navigation;
-        // the page under the page shown, while the selection has one
-        std::optional<ChildPage> _child;
+        // the pages opened under the page, each from the one before, the last one shown, while the selection has one
+        std::vector<ChildPage> _children;
         HelpLine _helpLine;
 
         // the result of each row's action by the row's key, until the row runs again or the page is left, and the last
@@ -296,6 +299,12 @@ namespace cheats_tools::ui
 
         // another page is shown since the last draw, which starts at its top
         bool _pageChanged = true;
+
+        // how far the content is scrolled, as last drawn, and where Back puts it, asked for `_backFrames` more frames: the
+        // pane has the height of the page left in the first
+        float _scrolled = 0.0f;
+        float _backTo = 0.0f;
+        int _backFrames = 0;
         bool _pressActed = false;
     };
 }

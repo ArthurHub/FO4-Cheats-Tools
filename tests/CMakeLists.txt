@@ -33,6 +33,7 @@ add_executable(${PROJECT_NAME}_tests
   items/KeepRuleTests.cpp
   items/ModIndexTests.cpp
   items/PowerArmorSetsTests.cpp
+  lists/LeveledIndexTests.cpp
   navigation/BookmarksTests.cpp
   navigation/MarkerListTests.cpp
   player/HookCheatsTests.cpp
@@ -71,6 +72,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/items/KeepRule.cpp
   ${SOURCE_DIR}/items/ModIndex.cpp
   ${SOURCE_DIR}/items/PowerArmorSets.cpp
+  ${SOURCE_DIR}/lists/LeveledIndex.cpp
   ${SOURCE_DIR}/navigation/Bookmarks.cpp
   ${SOURCE_DIR}/navigation/MarkerList.cpp
   ${SOURCE_DIR}/player/HookCheats.cpp

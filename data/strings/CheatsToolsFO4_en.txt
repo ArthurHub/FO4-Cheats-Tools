@@ -136,6 +136,79 @@ $action.session.load	Load
 $action.session.load.button	Load
 $page.developer.checkpoints	Checkpoints
 $page.developer.checkpoints.help	Named saves made here, the way back from what Reset does not undo. Load keeps on what is on.
+$page.developer.lists	Leveled lists
+$page.developer.lists.help	The lists the game picks loot and creatures from, as they are now, with what scripts added. Open shows a list's entries, and rolls it. A search finds lists by editor ID or form ID.
+$lists.notReadYet	Reading the leveled lists…
+$lists.nothingHere	This plugin has no leveled lists of this type.
+$lists.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
+$lists.matchesElsewhere.one	{} list matches the search with every plugin and type, none with this From and Type. Press Leveled lists in the area list to show it.
+$lists.matchesElsewhere.other	{} lists match the search with every plugin and type, none with this From and Type. Press Leveled lists in the area list to show them.
+$lists.filters.help	From and Type. A press folds them, so more of the list fits.
+$lists.filters.helpFolded	From and Type, folded. A press opens them.
+$lists.from	From
+$lists.from.help	Where the lists come from: every plugin, or one. The number is how many lists of the type it has.
+$lists.source.all	All plugins
+$lists.type	Type
+$lists.type.help	What the lists give: items, for containers, vendors and what NPCs carry, or NPCs, for who appears where.
+$lists.kind.all	All
+$lists.kind.items	Items
+$lists.kind.npcs	NPCs
+$lists.heading.allKinds	All types
+$lists.section.help.one	{} list. A press folds the section.
+$lists.section.help.other	{} lists. A press folds the section.
+$lists.section.helpFolded.one	{} list, folded. A press opens the section.
+$lists.section.helpFolded.other	{} lists, folded. A press opens the section.
+$lists.open	Open
+$lists.row.items.help	A list of items, {} of {}. Open shows its entries, and rolls it.
+$lists.row.npcs.help	A list of NPCs, {} of {}. Open shows its entries, and spawns from it.
+$listPage.gone	This list is not in the game.
+$listPage.empty	The list has no entries: it gives nothing.
+$listPage.list	The list
+$listPage.picks	Picks
+$listPage.picks.help	How a roll picks among the entries, by your level. An entry of a level above yours is never picked.
+$listPage.picks.highest	One entry of the highest level up to yours
+$listPage.picks.anyLevel	One entry of any level up to yours
+$listPage.picks.every	Every entry of a level up to yours
+$listPage.picks.each	each of a count on its own
+$listPage.chanceNone	Chance of nothing
+$listPage.chanceNone.help	How often a roll of the list gives nothing.
+$listPage.chanceNone.global	by the global {}
+$listPage.plugin	Plugin
+$listPage.plugin.help	The plugin the list comes from. Another plugin or a script may have changed its entries since.
+$listPage.formId	Form ID
+$listPage.formId.help	Its form ID in this load order, as the console takes it.
+$listPage.lists	Lists in it
+$listPage.section.help	The entries, from the lowest level. A press folds the section.
+$listPage.section.helpFolded	The entries, folded. A press opens the section.
+$listPage.tag.script	Script
+$listPage.entry.level	Level {}
+$listPage.entry.chance	{}% nothing
+$listPage.entry.byScript	added by a script
+$listPage.entry.missing	Missing: its plugin is gone
+$listPage.entry.help	From level {}, {} at a time. Form ID {}.
+$listPage.entry.chance.help	It gives nothing {}% of the times it is picked.
+$listPage.entry.byScript.help	A script added it in this save, not a plugin.
+$action.developer.rollList	Roll
+$action.developer.rollList.help	Rolls the list that many times at your level and gives you what comes out, as the game fills a container. It stays in the save: Reset does not take it back.
+$action.developer.rollList.button	Roll {}
+$action.developer.spawnList	Spawn
+$action.developer.spawnList.help	Spawns that many from the list in front of you, each rolled at your level, as the game picks who appears. The front page lists each spawn, with Remove.
+$action.developer.spawnList.button	Spawn {}
+$lists.noGame	Not done: no game is loaded.
+$lists.notItems	Not rolled: {} of {} is no list of items.
+$lists.notNpcs	Not spawned: {} of {} is no list of NPCs.
+$lists.roll.badCount	Not rolled: a run rolls 1 to {} times.
+$lists.roll.waiting	Rolling {}…
+$lists.roll.times.one	{} time
+$lists.roll.times.other	{} times
+$lists.roll.done	Rolled {} {}: {}.
+$lists.roll.more.one	and {} other kind
+$lists.roll.more.other	and {} other kinds
+$lists.roll.nothing	Rolled {} {}: it gave nothing.
+$lists.spawn.badCount	Not spawned: a run spawns 1 to {}.
+$lists.spawn.nobody	{} gave nobody.
+$lists.spawn.done.one	Spawned {} from {}. The front page lists it, with Remove.
+$lists.spawn.done.other	Spawned {} from {}. The front page lists them, with Remove.
 $page.developer.debugViews	Debug views
 $page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked.
 $page.developer.debugViews.help.flat	The world views draw in VR only: not available on flat Fallout 4.

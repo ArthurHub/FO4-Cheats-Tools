@@ -11,6 +11,9 @@
 #include "debugviews/DebugViewsActions.h"
 #include "debugviews/DebugViewsQueries.h"
 #include "debugviews/HitReadout.h"
+#include "lists/LeveledLists.h"
+#include "lists/ListActions.h"
+#include "lists/ListPageView.h"
 #include "session/CheckpointsFile.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
@@ -23,7 +26,7 @@ namespace cheats_tools::areas::developer
 {
     /**
      * Registers the area's actions, and makes the Console page's view over the game's console, its history and shortcuts
-     * in files of the mod's folder, the Checkpoints page's over the checkpoints file and the saves folder, and the front
+     * in files of the mod's folder, the Checkpoints page's over the checkpoints file and the saves folder, the Leveled lists page's, and the front
      * page's Saves over the same, which it gives the panel.
      */
     DeveloperModule::DeveloperModule(const ModuleContext& context)
@@ -33,6 +36,14 @@ namespace cheats_tools::areas::developer
         console::registerConsoleActions(context.registry, modFolder() / console::SHORTCUTS_FILE);
         debugviews::registerDebugViewsActions(context.registry);
         debugviews::registerHitReadout(context.registry);
+        lists::registerListActions(context.registry);
+        _listsView = std::make_shared<lists::ListsView>(lists::ListsHost{ .index = []() -> const cheats_tools::lists::LeveledIndex* {
+                                                                             return lists::leveledIndex(common::Await::No);
+                                                                         },
+            .open =
+                [this](const std::uint32_t formId) {
+                    openList(formId);
+                } });
         _consoleView = std::make_shared<console::ConsoleView>(console::ConsoleViewHost{ .startCapture =
                                                                                             [] {
                                                                                                 return f4cf::game::console::startCapture();
@@ -104,6 +115,24 @@ namespace cheats_tools::areas::developer
             .handler = [](const nlohmann::json&) {
                 return readCheckpointsJson();
             } });
+        tool.addQuery({ .name = "lists",
+            .summary = "lists lists the load order's leveled item and NPC lists, and reads one with its entries, rolled with run developer.rollList and developer.spawnList",
+            .description = "the leveled lists, as Developer » Leveled lists finds them: total, items and npcs (how many the plugin has of each), plugins (how many have "
+                           "lists) and lists (at most limit, by editor ID), each its formId, editorId, plugin, localId and kind; with form, list: that list as the game has "
+                           "it now, null where it is none: chanceNone (percent) with chanceGlobal (the global that sets it, empty for none), allLevels, eachInCount and "
+                           "useAll (its flags), and entries from the lowest level, each its formId, name, level, count, chanceNone, byScript (a script added it in "
+                           "this save) and list (it is a leveled list itself)",
+            .arguments = { { "query", { { "type", "string" }, { "description", "lists: a search, as the page's: words of the editor ID, or a form ID" } } },
+                { "plugin", { { "type", "string" }, { "description", "lists: a plugin's file name, all at first" } } },
+                { "type", { { "type", "string" }, { "description", "lists: items or npcs, both at first" } } },
+                { "form", { { "type", "string" }, { "description", "lists: a list's form ID, hex, to read it" } } },
+                { "open", { { "type", "boolean" }, { "description", "lists: with form, true opens that list's page in the panel, as its Open does, under the page shown" } } } },
+            .handler = [this](const nlohmann::json& args) {
+                if (const auto form = tool::textArg(args, "form", ""); !form.empty() && tool::flagArg(args, "open")) {
+                    return nlohmann::json{ { "opened", openList(static_cast<std::uint32_t>(std::stoul(form, nullptr, 16))) } };
+                }
+                return lists::readLists(args);
+            } });
         debugviews::addDebugViewsQuery(tool);
         console::addCommandsQuery(tool);
         console::addFormsQuery(tool);
@@ -170,11 +199,43 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Reads the game's commands, so the search finds them from its first query.
+     * Opens a leveled list's page under the page shown, a page of its own for each, as its Open does; false for a form
+     * that is no list of items or NPCs, or with no page shown.
+     */
+    bool DeveloperModule::openList(const std::uint32_t formId)
+    {
+        const auto facts = lists::readFacts(formId);
+        if (!facts) {
+            return false;
+        }
+        auto page = std::make_shared<lists::ListPageView>(lists::ListPageHost{ .facts = lists::readFacts,
+                                                              .open =
+                                                                  [this](const std::uint32_t inner) {
+                                                                      openList(inner);
+                                                                  },
+                                                              .run =
+                                                                  [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                                                                      _context.panel.runRow(actionId, params, std::move(onResult));
+                                                                  } },
+            formId);
+        return _context.panel.openChild(std::move(page), facts->editorId);
+    }
+
+    /**
+     * The leveled lists may be read from now on.
+     */
+    void DeveloperModule::onGameDataLoaded()
+    {
+        lists::setGameDataLoaded();
+    }
+
+    /**
+     * Reads the game's commands and starts reading the leveled lists on a worker, so the search finds them.
      */
     void DeveloperModule::onSearchStarted()
     {
         console::gameCommands();
+        lists::leveledIndex(common::Await::No);
     }
 
     /**
@@ -205,14 +266,15 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Developer: Console and Checkpoints, their views; Debug views, which references then what to draw of them; and Damage,
-     * the readout's switch and Last hits, its view.
+     * Developer: Console and Checkpoints, their views; Leveled lists, its view; Debug views, which references then what to
+     * draw of them; and Damage, the readout's switch and Last hits, its view.
      */
     ui::Area DeveloperModule::panelArea() const
     {
         return { .id = "developer",
             .pages = { { .id = "console", .view = _consoleView },
                 { .id = "checkpoints", .view = _checkpointsView },
+                { .id = "lists", .view = _listsView },
                 { .id = "debugViews",
                     .rows = { { .actionId = debugviews::KINDS, .section = "which" },
                         { .actionId = debugviews::WITHIN, .section = "which" },
