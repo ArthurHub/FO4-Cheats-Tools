@@ -1,7 +1,6 @@
 # Missing models
 
 Status: ready-for-agent
-Blocked by: FO4-CommonLib's `Libxse-commonlib-sync` branch, for `BSResource::GetOrCreateStream`
 
 ## Done when
 
@@ -31,4 +30,4 @@ Developer » Debug views: the references near the player whose model is missing,
 ## To verify first
 
 - `BSResource::GetOrCreateStream` on VR, in the game, with a file in an archive, a loose one and a missing one.
-- Fusion Tools reports a reference whose file exists as "3D not attached": how a precombined one is told from one with a missing model, on a cell with combined objects.
+- A precombined reference is told by `TESObjectCELL::IsCombinedObjectRef` (tested on VR): that it answers so for each reference with no 3D of a cell with combined objects. Fusion Tools reports one whose file exists as "3D not attached".

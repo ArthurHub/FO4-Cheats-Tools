@@ -1,7 +1,7 @@
 # Conditions
 
 Status: ready-for-agent
-Blocked by: FO4-CommonLib's `Libxse-commonlib-sync` branch, for `TESConditionItem::IsTrue`; [target](../target/spec.md), for an actor other than the player
+Blocked by: [target](../target/spec.md), for an actor other than the player
 
 ## Done when
 
@@ -34,5 +34,5 @@ A form's conditions evaluated now, against an actor: which line holds and which 
 
 ## To verify first
 
-- `TESConditionItem::IsTrue` on VR, in the game.
+- What `ConditionCheckParams::InitFromForm` fills in for a quest or a package: with it, lines that need an alias or a package's parameter may be evaluated after all. `TESConditionItem::IsTrue(ConditionCheckParams&)` is tested on VR, the one that takes two references is not.
 - For entry points: the layout of a perk's entry in FO4-CommonLib, and how the game gives a condition a weapon's form.

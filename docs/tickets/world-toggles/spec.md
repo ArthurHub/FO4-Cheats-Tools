@@ -22,4 +22,4 @@ AI, combat AI, detection and grass are switched off and on, each showing its sta
 
 ## To verify first
 
-- Where the game keeps each toggle's state, so a row shows it when the console changed it. One whose state cannot be read is left out.
+- Where the game keeps each toggle's state, so a row shows it when the console changed it. One whose state cannot be read is left out. FO4-CommonLib has combat AI's (`GetCombatAIEnabled`) and detection's (`ProcessLists::runDetection`), and none for grass.

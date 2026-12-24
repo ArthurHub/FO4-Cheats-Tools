@@ -21,7 +21,7 @@ The load order's leveled lists, as the game has them now, and what they give.
 - **Why:** a mod puts its items and creatures in the game by adding them to the vanilla leveled lists, often by a script at its first run (`AddForm`), so two mods do not overwrite each other's list. Testing that asks: is my entry in the list now, and does it come out at this level. The console has no way to show a list's entries.
 - **Not conflict scanning** ([not goals](../../design/README.md#not-goals)): the list as the game holds it in this session, the load order's last version with what scripts added, not which plugin's version won.
 - **What exists:** the item index reads the leveled lists already, for what the game gives (`ItemIndex`'s rule); Actors » Spawn lists the NPCs, leveled ones among them; `FilteredList` / `SectionedList` carry a list by plugin with the search.
-- **How:** a list's entries and its script-added entries are `TESLeveledList`'s (`scriptAddedLists`, `scriptListCount`).
+- **How:** a list's entries are `TESLeveledList`'s `leveledLists`, `baseListCount` of them, the script-added ones included; `scriptAddedLists` (`scriptListCount`) points to those among them, which marks them.
 - **Classes:** Roll adds items: persistent. Spawn places actors in the spawn registry, as Actors » Spawn does.
 - **Cost:** medium: a new list of the load order's records, and a page for one list's entries.
 

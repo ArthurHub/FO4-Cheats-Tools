@@ -1,7 +1,6 @@
 # Collision view
 
 Status: ready-for-agent
-Blocked by: FO4-CommonLib's `Libxse-commonlib-sync` branch, for the Havok world's and shapes' layouts
 
 Developer » Debug views: the collision shapes of what is near, drawn by the mod itself, what [CollisionVisualizerF4VR](https://github.com/brunocatani/CollisionVisualizerF4VR) shows, with no other mod installed.
 
@@ -28,4 +27,4 @@ On VR, with the view on, the collision of the objects, the actors and the trigge
 
 ## To verify first
 
-- The body and shape layouts of FO4-CommonLib on VR, against the visualizer's reading, in the game.
+- The body and shape layouts of FO4-CommonLib (`hknpWorld`'s bodies, `GetBodyArrayGuarded`; `hknpShape`'s `GetType`, `CalcAabb`, `GetSupportVertices`) on VR, against the visualizer's reading, in the game.

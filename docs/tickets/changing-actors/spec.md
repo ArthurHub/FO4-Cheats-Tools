@@ -1,7 +1,7 @@
 # Changing actors
 
 Status: ready-for-agent
-Blocked by: [target](../target/spec.md), [inspect](../inspect/spec.md); the Teammate switch also by FO4-CommonLib's `Libxse-commonlib-sync` branch
+Blocked by: [target](../target/spec.md), [inspect](../inspect/spec.md)
 
 Target » Actor: the picked actor's AI, state, factions, equipment and values, for any actor, the player's companion among them. The player's own values are [player-actor-values](../player-actor-values/spec.md)', the world's switches [world-toggles](../world-toggles/spec.md)'.
 
@@ -30,7 +30,7 @@ A picked actor's AI is frozen, its faction changed, its equipment and actor valu
 
 ## Decided
 
-- **Teammate, not companion:** `Actor::SetPlayerTeammate` with the framework's `makePlayerAlly`, on for the session. The vanilla `FollowersScript.SetCompanion` is not used: it dismisses the current companion, and its teammate and dismiss steps cast to `CompanionActorScript`, which an ordinary NPC does not have, so the NPC is left half set.
+- **Teammate, not companion:** `Actor::SetPlayerTeammate` (tested on VR) with the framework's `makePlayerAlly`, on for the session. The vanilla `FollowersScript.SetCompanion` is not used: it dismisses the current companion, and its teammate and dismiss steps cast to `CompanionActorScript`, which an ordinary NPC does not have, so the NPC is left half set.
 
 ## To verify first
 

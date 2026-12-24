@@ -32,4 +32,4 @@ Navigation » Cells: every cell of the load order, interior and exterior, to go 
 ## To verify first
 
 - Where `CenterOnCell` lands in an interior with no COC marker: the 18 test cells all have one.
-- Exteriors: FO4-CommonLib has no call for `cow`, so Go runs the console's command or waits for one; and where it lands (in water, under a rock).
+- Exteriors: `TESDataHandler::GetCellFromCellCoord` with `CenterOnCell` in place of the console's `cow`; and where it lands (in water, under a rock).

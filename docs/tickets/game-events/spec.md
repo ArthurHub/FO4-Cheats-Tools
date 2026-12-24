@@ -1,7 +1,6 @@
 # Game events
 
 Status: needs-triage
-Blocked by: FO4-CommonLib's `Libxse-commonlib-sync` branch, which adds game event sources
 
 Developer » Events: chosen game events as they happen.
 
@@ -18,5 +17,5 @@ Developer » Events: chosen game events as they happen.
 
 ## Open questions
 
-- Which game event sources does Fallout 4 VR expose, at which addresses, and what do they cost while watched? Read from the branch first.
+- What do the event sources cost while watched? FO4-CommonLib has them with their VR addresses (`RE/Bethesda/Events.h`): kills, combat, cells fully loaded, locks, doors opened and closed, packages, quest stages, starts and stops, scenes, items equipped among them; deaths, containers and sneaking are not tested on VR yet.
 - Which kinds come first?

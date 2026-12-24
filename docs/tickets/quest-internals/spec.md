@@ -1,7 +1,6 @@
 # Quest internals
 
 Status: ready-for-agent
-Blocked by: Started by alone, FO4-CommonLib's `Libxse-commonlib-sync` branch, for the Story Manager's layouts
 
 ## Done when
 
