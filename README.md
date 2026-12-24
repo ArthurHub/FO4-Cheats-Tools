@@ -25,6 +25,7 @@ Lists come from the game data, so DLC and mods show without patches. What is pla
 ## Requirements
 
 - [Fallout 4 VR](https://store.steampowered.com/app/611660/) with [F4SEVR](https://f4se.silverlock.org/)
+- [VR Address Library for F4SEVR Plugins](https://www.nexusmods.com/fallout4/mods/64879) 1.14.0 or newer
 - [Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config): the panel opens from its quick launch,
   and the mod's settings are edited there.
 

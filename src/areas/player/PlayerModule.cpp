@@ -138,18 +138,19 @@ namespace cheats_tools::areas::player
     {
         tool.addQuery({ .name = "player",
             .summary = "player reads every player cheat and value",
-            .description = "every player cheat and value at once, as the game has them: cheats (each on or off), health, ap and rads (current, max, "
-                           "base), carryWeight (total, bonus, baseSetting), speedMult and animationMult, jumpHeight and fallHeight (their game settings), chances "
-                           "(pacify and stranger: their globals' raw values, pacify a percent, stranger a fraction), "
-                           "special (each stat), level, xp, perkPoints, survival, magnitudes (the hook cheats'), heldSettings (each setting the mod "
-                           "holds and its value from before), powerArmor (worn, charge and chargeMax: the PowerArmorBattery actor value, condition: each piece's condition value, "
-                           "current, permanent and base, and whether a piece is worn in its slot, keywordOn: the "
-                           "never-breaks keyword the mod put on the player), gameplay (itemsGiven: the aid items infinite items gave back, "
-                           "legendaryGlobals: each global always legendary holds, its value and original, survivalNeedsGlobals: the Survival rules no "
-                           "survival needs holds, the same way, lastTerminal: the last terminal instant "
-                           "terminals unlocked), and heldWeapon (the weapon in hand: name, form, ownInstance (instance data of its own, "
-                           "else its record's), gun, speed, flags, automatic, recoil (its equipped aim model's per shot) and changed (what the weapon "
-                           "cheats changed, from what), null for none)",
+            .description =
+                "every player cheat and value at once, as the game has them: cheats (each on or off), health, ap and rads (current, max, "
+                "base), carryWeight (total with the perks', actorValue, bonus, baseSetting), speedMult and animationMult, jumpHeight and fallHeight (their game settings), chances "
+                "(pacify and stranger: their globals' raw values, pacify a percent, stranger a fraction), "
+                "special (each stat), level, xp, perkPoints, survival, magnitudes (the hook cheats'), heldSettings (each setting the mod "
+                "holds and its value from before), powerArmor (worn, charge and chargeMax: the PowerArmorBattery actor value, condition: each piece's condition value, "
+                "current, permanent and base, and whether a piece is worn in its slot, keywordOn: the "
+                "never-breaks keyword the mod put on the player), gameplay (itemsGiven: the aid items infinite items gave back, "
+                "legendaryGlobals: each global always legendary holds, its value and original, survivalNeedsGlobals: the Survival rules no "
+                "survival needs holds, the same way, lastTerminal: the last terminal instant "
+                "terminals unlocked), and heldWeapon (the weapon in hand: name, form, ownInstance (instance data of its own, "
+                "else its record's), gun, speed, flags, automatic, recoil (its equipped aim model's per shot) and changed (what the weapon "
+                "cheats changed, from what), null for none)",
             .handler = [](const nlohmann::json&) {
                 return readPlayer();
             } });
@@ -222,7 +223,7 @@ namespace cheats_tools::areas::player
 
     /**
      * The perk chart may be read from now on, and the framework's perk entry-point hook finds its site: it goes in at the
-     * first hook cheat turned on, or now on a game with no room for the hot patch.
+     * first hook cheat turned on, or now where another plugin leaves no safe write.
      */
     void PlayerModule::onGameDataLoaded()
     {
