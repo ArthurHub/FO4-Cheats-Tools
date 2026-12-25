@@ -5,7 +5,6 @@
 #include <tuple>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/navigation/MapMarkersView.h"
 #include "areas/navigation/NavigationActions.h"
@@ -30,19 +29,6 @@ namespace
     constexpr auto FAR_HARBOR = "DLCCoast.esm:0xB0F";
 
     /**
-     * A row's whole rectangle as the last frame drew it, by its key.
-     */
-    ImRect rowRect(const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                return target.rect;
-            }
-        }
-        return {};
-    }
-
-    /**
      * A marker of a worldspace, its form ID also its local one, shown on the map or not.
      */
     MarkerRecord marker(const std::uint32_t formId, std::string plugin, std::string name, const std::uint32_t worldspace, const bool shown, const bool fastTravel = false,
@@ -63,12 +49,8 @@ namespace
      * (not shown) and Lexington (shown, no fast travel), and Far Harbor's Nakano Residence (not shown, its reference
      * disabled). The host records each Go and each Show or Enable it is asked.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         navigation::MarkerList list{ { { .formId = 0x3C, .plugin = "Fallout4.esm", .localId = 0x3C, .pluginRank = 0, .name = "Commonwealth" },
                                          { .formId = 0x0300B0F, .plugin = "DLCCoast.esm", .localId = 0xB0F, .pluginRank = 3, .name = "Far Harbor" } },
             { marker(0x100, "Fallout4.esm", "Sanctuary", 0x3C, true, true),
@@ -81,7 +63,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<MapMarkersView>(areas::navigation::MapMarkersHost{ .markers =
                                                                                            [this] {
                                                                                                return &list;
@@ -142,20 +123,10 @@ TEST_CASE("MapMarkersView: a press on a marker's Go runs it with its reference, 
 {
     TestSetup setup;
 
-    const auto row = targetAt(ROW, "Fallout4.esm:0x200");
-    REQUIRE(row);
-    // on the name, at the row's left
-    const auto rect = rowRect("Fallout4.esm:0x200");
-    for (const bool pressed : { false, false, true, false, false }) {
-        test_panel::drawFrame(setup.panel, ImVec2(rect.Min.x + 40.0f, rect.GetCenter().y), pressed);
-    }
+    test_panel::pressName(setup.panel, "Fallout4.esm:0x200");
     CHECK(setup.gone.empty());
 
-    // on Go, in the value's place before the slot
-    const controls::SliderLayout layout;
-    for (const bool pressed : { false, false, true, false, false }) {
-        test_panel::drawFrame(setup.panel, ImVec2(rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, rect.GetCenter().y), pressed);
-    }
+    test_panel::pressButton(setup.panel, "Fallout4.esm:0x200");
 
     REQUIRE(setup.gone.size() == 1);
     CHECK(setup.gone[0] == actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x200 });

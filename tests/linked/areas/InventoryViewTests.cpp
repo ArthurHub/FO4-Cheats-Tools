@@ -5,7 +5,6 @@
 #include <utility>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/target/InventoryActions.h"
 #include "areas/target/InventoryView.h"
@@ -14,7 +13,6 @@
 using namespace cheats_tools;
 using areas::target::CarriedItem;
 using items::ItemType;
-using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
 using test_panel::targetAt;
@@ -24,7 +22,7 @@ namespace
     /**
      * The panel with Target » Inventory only, over what a raider carries; each run is kept with what gives its result.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
         struct Run
         {
@@ -33,10 +31,6 @@ namespace
             ui::RowResultHandler onResult;
         };
 
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::uint32_t picked = 0xFF001B2E;
         std::optional<std::vector<CarriedItem>> carried{ {
             { .formId = 0x00024F55, .type = ItemType::Weapon, .name = "Pipe Pistol", .plugin = "Fallout4.esm", .equipped = true, .equippable = true },
@@ -49,7 +43,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<areas::target::InventoryView>(areas::target::InventoryHost{ .picked =
                                                                                                     [this] {
                                                                                                         return picked;
@@ -66,23 +59,6 @@ namespace
             panel.openPage(0, 1);
             drawFrames(panel, 2);
         }
-
-        /**
-         * Presses in a row at a distance from its slot's left edge.
-         */
-        void press(const std::string& key, const float fromSlot)
-        {
-            for (const auto& target : ui::controls::targets().targets()) {
-                if (target.kind == "row" && target.key == key) {
-                    const ImVec2 at(target.rect.Max.x - ui::slotWidth() - fromSlot, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
-        }
     };
 }
 
@@ -94,7 +70,7 @@ TEST_CASE("Inventory: what the pick carries by type, a stack with its count, and
     CHECK(targetAt("row", "section:keys"));
     CHECK_FALSE(targetAt("row", "section:armor"));
 
-    setup.press("00023736:0", 20.0f);
+    test_panel::pressBeforeSlot(setup.panel, "00023736:0", test_panel::PLAIN_BUTTON);
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].action == areas::target::REMOVE_ITEM);
     CHECK(setup.runs[0].params == actions::ParamValues{ { areas::target::ITEM_PARAM, std::string("00023736") }, { areas::target::STACK_PARAM, 0 } });
@@ -112,13 +88,13 @@ TEST_CASE("Inventory: Equip before Remove for what the actor can hold, off for w
     TestSetup setup;
     pointAt(setup.panel, "row", "000866A5:0");
     CHECK(std::string(setup.panel.helpLine().text()).find("A quest needs it") != std::string::npos);
-    setup.press("000866A5:0", 20.0f);
+    test_panel::pressBeforeSlot(setup.panel, "000866A5:0", test_panel::PLAIN_BUTTON);
     CHECK(setup.runs.empty());
 
-    setup.press("000FE269:0", 160.0f);
+    test_panel::pressBeforeSlot(setup.panel, "000FE269:0", 160.0f);
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].action == areas::target::EQUIP_ITEM);
-    setup.press("00024F55:0", 160.0f);
+    test_panel::pressBeforeSlot(setup.panel, "00024F55:0", 160.0f);
     CHECK(setup.runs.size() == 1);
 }
 

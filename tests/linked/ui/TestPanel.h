@@ -7,9 +7,12 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include "../strings/TestTexts.h"
 #include "ImGuiTestContext.h"
+#include "core/imgui/controls/Sliders.h"
 #include "core/imgui/controls/Targets.h"
 #include "ui/Drawing.h"
+#include "ui/Rows.h"
 #include "ui/Theme.h"
 #include "ui/ToolPanel.h"
 
@@ -23,6 +26,9 @@ namespace test_panel
     constexpr float PANEL_WIDTH = theme::PANEL_WIDTH;
     constexpr float PANEL_HEIGHT = theme::PANEL_HEIGHT;
     constexpr float SUPERSAMPLE = 1.5f;
+
+    // in a row's plain button, as wide as its text: this far left of the slot
+    constexpr float PLAIN_BUTTON = 20.0f;
 
     // a pointer that is on nothing
     constexpr ImVec2 POINTER_AWAY(-1000.0f, -1000.0f);
@@ -49,6 +55,23 @@ namespace test_panel
     };
 
     /**
+     * A panel of no areas with its registry and session tracker, the mod's English loaded: a setup of a test adds its own
+     * page's view and host to it. ImGui's context is made before the panel and goes after it.
+     */
+    struct PanelFixture
+    {
+        PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+
+        PanelFixture()
+        {
+            test_texts::loadEnglish();
+        }
+    };
+
+    /**
      * One frame of the panel, as the framework's canvas draws it. The pointer is where the ray is on the panel, pressed
      * while the trigger is held.
      */
@@ -72,31 +95,60 @@ namespace test_panel
     }
 
     /**
-     * The middle of a target the last frame drew, by its kind and key, as devbench finds what to press.
+     * Where a target the last frame drew is, by its kind and key, as devbench finds what to press.
      */
-    inline std::optional<ImVec2> targetAt(const std::string_view kind, const std::string_view key)
+    inline std::optional<ImRect> targetRect(const std::string_view kind, const std::string_view key)
     {
         for (const auto& target : controls::targets().targets()) {
             if (target.kind == kind && target.key == key) {
-                return target.rect.GetCenter();
+                return target.rect;
             }
         }
         return std::nullopt;
     }
 
     /**
-     * A press on a target the last frame drew. Returns whether it acted in one of its frames.
+     * The middle of a target the last frame drew.
+     */
+    inline std::optional<ImVec2> targetAt(const std::string_view kind, const std::string_view key)
+    {
+        const auto rect = targetRect(kind, key);
+        return rect ? std::optional(rect->GetCenter()) : std::nullopt;
+    }
+
+    /**
+     * Where a row the last frame drew is; the test fails where there is none.
+     */
+    inline ImRect rowRect(const std::string_view key)
+    {
+        INFO("row " << key);
+        const auto rect = targetRect("row", key);
+        REQUIRE(rect);
+        return *rect;
+    }
+
+    /**
+     * A press at a point of the panel: the ray there, the trigger, and the frames after. Returns whether it acted in one
+     * of its frames.
+     */
+    inline bool pressAt(ui::ToolPanel& panel, const ImVec2 at)
+    {
+        bool acted = false;
+        for (const bool pressed : { false, false, true, false, false }) {
+            drawFrame(panel, at, pressed);
+            acted = acted || panel.pressActed();
+        }
+        return acted;
+    }
+
+    /**
+     * A press on the middle of a target the last frame drew. Returns whether it acted.
      */
     inline bool pressTarget(ui::ToolPanel& panel, const std::string_view kind, const std::string_view key)
     {
         const auto at = targetAt(kind, key);
         REQUIRE(at.has_value());
-        bool acted = false;
-        for (const bool pressed : { false, false, true, false, false }) {
-            drawFrame(panel, *at, pressed);
-            acted = acted || panel.pressActed();
-        }
-        return acted;
+        return pressAt(panel, *at);
     }
 
     /**
@@ -104,16 +156,36 @@ namespace test_panel
      */
     inline void pressName(ui::ToolPanel& panel, const std::string_view key)
     {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == "row" && target.key == key) {
-                const ImVec2 at(target.rect.Min.x + 20.0f, target.rect.GetCenter().y);
-                for (const bool pressed : { false, false, true, false, false }) {
-                    drawFrame(panel, at, pressed);
-                }
-                return;
-            }
-        }
-        FAIL("no row " << key);
+        const auto row = rowRect(key);
+        pressAt(panel, ImVec2(row.Min.x + 20.0f, row.GetCenter().y));
+    }
+
+    /**
+     * A press on a row the last frame drew, this far left of the slot at its right end, which Reset or the star is in.
+     * Returns whether it acted.
+     */
+    inline bool pressBeforeSlot(ui::ToolPanel& panel, const std::string_view key, const float fromSlot)
+    {
+        const auto row = rowRect(key);
+        return pressAt(panel, ImVec2(row.Max.x - ui::slotWidth() - fromSlot, row.GetCenter().y));
+    }
+
+    /**
+     * A press on the middle of a row's own button (Go, Open, Load, Place), in the value's place before the slot. Returns
+     * whether it acted.
+     */
+    inline bool pressButton(ui::ToolPanel& panel, const std::string_view key)
+    {
+        return pressBeforeSlot(panel, key, controls::SliderLayout{}.valueWidth * 0.5f);
+    }
+
+    /**
+     * A press on the favorite star of a row the last frame drew, in the slot at its right end.
+     */
+    inline void pressStar(ui::ToolPanel& panel, const std::string_view key)
+    {
+        const auto row = rowRect(key);
+        pressAt(panel, ImVec2(row.Max.x - ui::look().controlHeight * 0.5f, row.GetCenter().y));
     }
 
     /**

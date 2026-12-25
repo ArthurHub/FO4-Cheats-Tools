@@ -43,12 +43,8 @@ namespace
      * The panel with Developer » Conditions only: a package, an effect, and a chart of two perks. What each has is a map
      * by its form ID, and the reads are counted.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         player::PerkChart chart{ { { .formId = 0x201, .plugin = "Fallout4.esm", .localId = 0x201, .name = "Iron Fist", .playable = true, .special = 0, .specialValue = 1 },
             { .formId = 0x101, .plugin = "Fallout4.esm", .localId = 0x101, .name = "Big Leagues", .playable = true, .special = 0, .specialValue = 2 } } };
         std::vector<NamedOwner> active{ { .owner = { .kind = OwnerKind::Package, .formId = 0x11 }, .name = "PlayerDefaultPackage" },
@@ -59,7 +55,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             conditions[0x11] = { .name = "PlayerDefaultPackage", .formId = 0x11, .result = ConditionResult::True };
             conditions[0x22] = { .name = "Fortify Strength", .formId = 0x22, .result = ConditionResult::NotEvaluated };
             conditions[0x201] = { .name = "Iron Fist", .formId = 0x201, .result = ConditionResult::False };
@@ -101,22 +96,6 @@ namespace
         }
     };
 
-    /**
-     * Presses the middle of a row's Open button, in the value's place before the slot.
-     */
-    void pressOpen(TestSetup& setup, const std::string_view key)
-    {
-        for (const auto& target : f4cf::imgui::controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                const f4cf::imgui::controls::SliderLayout layout;
-                for (const bool pressed : { false, false, true, false, false }) {
-                    test_panel::drawFrame(setup.panel, ImVec2(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y), pressed);
-                }
-                return;
-            }
-        }
-        FAIL("no row " << key);
-    }
 }
 
 TEST_CASE("ConditionsView: the package, the effects and the perks, each with whether its conditions hold")
@@ -126,7 +105,7 @@ TEST_CASE("ConditionsView: the package, the effects and the perks, each with whe
 
     pointAt(setup.panel, ROW, "perk:00000201:0");
     CHECK(setup.panel.helpLine().text().find(common::text("conditions.row.doesNotHold")) != std::string::npos);
-    pressOpen(setup, "effect:00000022:3");
+    test_panel::pressButton(setup.panel, "effect:00000022:3");
     REQUIRE(setup.opened.size() == 1);
     CHECK(setup.opened[0] == Owner{ .kind = OwnerKind::Effect, .formId = 0x22, .effect = 3 });
 }

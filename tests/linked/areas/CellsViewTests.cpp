@@ -5,7 +5,6 @@
 #include <utility>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "SampleCells.h"
 #include "areas/navigation/CellsView.h"
@@ -29,12 +28,8 @@ namespace
     /**
      * The panel with Navigation » Cells only, over the sample's cells. The host records each run it is asked.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         navigation::CellIndex index = sample_cells::index();
         bool read = true;
         std::vector<std::pair<std::string, actions::ParamValues>> runs;
@@ -42,7 +37,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<CellsView>(areas::navigation::CellsHost{ .index =
                                                                                  [this] {
                                                                                      return read ? &index : nullptr;
@@ -72,23 +66,6 @@ namespace
             }
             return sections;
         }
-
-        /**
-         * Presses a plain button's row on its button, before the star's slot.
-         */
-        void pressButton(const std::string_view key)
-        {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const ImVec2 at(target.rect.Max.x - ui::slotWidth() - 20.0f, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
-        }
     };
 }
 
@@ -110,7 +87,7 @@ TEST_CASE("CellsView: an interior's Go runs with its form, an exterior's with it
 
     pressTarget(setup.panel, ROW, "Fallout4.esm:0x1F7A9");
     CHECK(setup.runs.empty());
-    setup.pressButton("Fallout4.esm:0x1F7A9");
+    test_panel::pressBeforeSlot(setup.panel, "Fallout4.esm:0x1F7A9", test_panel::PLAIN_BUTTON);
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].first == areas::navigation::GO_CELL);
     CHECK(std::get<actions::FormRef>(setup.runs[0].second.at("cell")).localId == 0x1F7A9);
@@ -120,7 +97,7 @@ TEST_CASE("CellsView: an interior's Go runs with its form, an exterior's with it
 
     setup.view->setKind(CellKind::Exterior);
     drawFrames(setup.panel, 2);
-    setup.pressButton("Fallout4.esm:0xDB45");
+    test_panel::pressBeforeSlot(setup.panel, "Fallout4.esm:0xDB45", test_panel::PLAIN_BUTTON);
     REQUIRE(setup.runs.size() == 2);
     CHECK(setup.runs[1].first == areas::navigation::GO_SQUARE);
     CHECK(std::get<actions::FormRef>(setup.runs[1].second.at("worldspace")).localId == 0x3C);
@@ -135,28 +112,17 @@ TEST_CASE("CellsView: By square goes to the worldspace's center, and is disabled
     drawFrames(setup.panel, 2);
     REQUIRE(targetAt(ROW, "cells.go"));
 
-    setup.pressButton("cells.go");
+    test_panel::pressBeforeSlot(setup.panel, "cells.go", test_panel::PLAIN_BUTTON);
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].first == areas::navigation::GO_SQUARE);
     CHECK(std::get<int>(setup.runs[0].second.at("x")) == 0);
     CHECK(std::get<int>(setup.runs[0].second.at("y")) == 0);
 
     // a step to 1, 0, where the sample has none
-    const auto x = targetAt(ROW, "cells.x");
-    REQUIRE(x);
-    const controls::SliderLayout layout;
-    for (const auto& target : controls::targets().targets()) {
-        if (target.kind == ROW && target.key == "cells.x") {
-            const ImVec2 step(target.rect.Max.x - ui::slotWidth() - layout.valueWidth - 30.0f, target.rect.GetCenter().y);
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(setup.panel, step, pressed);
-            }
-            break;
-        }
-    }
+    test_panel::pressBeforeSlot(setup.panel, "cells.x", controls::SliderLayout{}.valueWidth + 30.0f);
     pointAt(setup.panel, ROW, "cells.go");
     CHECK(setup.panel.helpLine().text().find("has no cell at 1, 0") != std::string::npos);
-    setup.pressButton("cells.go");
+    test_panel::pressBeforeSlot(setup.panel, "cells.go", test_panel::PLAIN_BUTTON);
     CHECK(setup.runs.size() == 1);
 }
 

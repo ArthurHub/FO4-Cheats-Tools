@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/navigation/BookmarksView.h"
 #include "areas/navigation/NavigationActions.h"
@@ -31,12 +30,8 @@ namespace
      * The panel with Navigation » Bookmarks only, over a file kept in memory, which the registry's bookmark actions
      * change as the mod's do, and a load order with the plugins given.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::set<std::string> plugins{ "Fallout4.esm" };
         std::vector<Bookmark> file{
             { .name = "Corvega roof", .plugin = "Fallout4.esm", .localId = 0x3C, .place = "Corvega Assembly Plant", .heading = 90.0f, .saved = "2026-11-20T09:41:00" },
@@ -48,7 +43,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             registry.add({ .id = areas::navigation::BOOKMARK,
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "name", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string()) } },
@@ -96,24 +90,6 @@ namespace
         }
 
         /**
-         * A press in the middle of a row's Go button, in the value's place before the slot.
-         */
-        void pressGo(const std::string_view key)
-        {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const controls::SliderLayout layout;
-                    const ImVec2 at(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
-        }
-
-        /**
          * The names of the bookmarks the list shows, in its order.
          */
         std::vector<std::string> shownNames() const
@@ -153,7 +129,7 @@ TEST_CASE("BookmarksView: Go runs with the bookmark's name, and Remove takes it 
 {
     TestSetup setup;
 
-    setup.pressGo("bookmark:Corvega roof");
+    test_panel::pressButton(setup.panel, "bookmark:Corvega roof");
     CHECK(setup.gone == std::vector<std::string>{ "Corvega roof" });
 
     pressTarget(setup.panel, BUTTON, "bookmark:Corvega roof/Remove");
@@ -166,7 +142,7 @@ TEST_CASE("BookmarksView: a bookmark whose plugin is not loaded runs no Go, says
 {
     TestSetup setup;
 
-    setup.pressGo("bookmark:Nuka-Town market");
+    test_panel::pressButton(setup.panel, "bookmark:Nuka-Town market");
     CHECK(setup.gone.empty());
 
     pointAt(setup.panel, ROW, "bookmark:Nuka-Town market");
@@ -204,6 +180,6 @@ TEST_CASE("BookmarksView: Go where I point stands under Bookmark here and runs i
 {
     TestSetup setup;
 
-    setup.pressGo(areas::navigation::GO_POINTED);
+    test_panel::pressButton(setup.panel, areas::navigation::GO_POINTED);
     CHECK(setup.gone == std::vector<std::string>{ "pointed" });
 }

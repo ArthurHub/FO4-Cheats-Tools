@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/developer/lists/ListActions.h"
 #include "areas/developer/lists/ListPageView.h"
@@ -18,7 +17,6 @@ using namespace cheats_tools::areas::developer;
 using cheats_tools::lists::LeveledFacts;
 using cheats_tools::lists::LeveledIndex;
 using cheats_tools::lists::ListKind;
-using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
 using test_panel::targetAt;
@@ -31,7 +29,7 @@ namespace
      * The panel with Developer » Leveled lists only, over three lists of two plugins, one of which holds another; a
      * list's Open opens its page as the module does, and each run is kept with what gives its result.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
         struct Run
         {
@@ -40,10 +38,6 @@ namespace
             ui::RowResultHandler onResult;
         };
 
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         LeveledIndex index{ { "Fallout4.esm", "DLCCoast.esm" },
             { { .formId = 0x0001ED2F, .plugin = 0, .localId = 0x1ED2F, .editorId = "LL_Ammo_38", .kind = ListKind::Items },
                 { .formId = 0x000A5D5C, .plugin = 0, .localId = 0xA5D5C, .editorId = "LL_Ammo_Any", .kind = ListKind::Items },
@@ -67,7 +61,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             areas::developer::lists::registerListActions(registry);
             view = std::make_shared<areas::developer::lists::ListsView>(areas::developer::lists::ListsHost{ .index =
                                                                                                                 [this] {
@@ -120,25 +113,6 @@ namespace
         }
     };
 
-    /**
-     * A press on a row's button, before the slot at its right; its middle is the name, or the amount's slider.
-     */
-    bool pressButton(ui::ToolPanel& panel, const std::string_view key)
-    {
-        for (const auto& target : ui::controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                const ImVec2 at(target.rect.Max.x - ui::slotWidth() - 20.0f, target.rect.GetCenter().y);
-                bool acted = false;
-                for (const bool pressed : { false, false, true, false, false }) {
-                    drawFrame(panel, at, pressed);
-                    acted = acted || panel.pressActed();
-                }
-                return acted;
-            }
-        }
-        return false;
-    }
-
     using Shown = std::vector<std::pair<std::string, std::vector<std::string>>>;
 }
 
@@ -165,12 +139,12 @@ TEST_CASE("Leveled lists: every list by what it gives, narrowed by From, Type an
 TEST_CASE("Leveled lists: Open shows a list's page, a list in it its own, and Back goes back one at a time")
 {
     TestSetup setup;
-    CHECK(pressButton(setup.panel, "Fallout4.esm:0xA5D5C"));
+    CHECK(test_panel::pressBeforeSlot(setup.panel, "Fallout4.esm:0xA5D5C", test_panel::PLAIN_BUTTON));
     drawFrames(setup.panel, 2);
     REQUIRE(setup.panel.child());
     CHECK(setup.panel.child()->name == "LL_Ammo_Any");
 
-    CHECK(pressButton(setup.panel, "list:0"));
+    CHECK(test_panel::pressBeforeSlot(setup.panel, "list:0", test_panel::PLAIN_BUTTON));
     drawFrames(setup.panel, 2);
     REQUIRE(setup.panel.child());
     CHECK(setup.panel.child()->name == "LL_Ammo_38");
@@ -205,7 +179,7 @@ TEST_CASE("Leveled lists: Roll runs with the list, Spawn for a list of NPCs, and
     TestSetup setup;
     setup.open(0x0001ED2F);
     drawFrames(setup.panel, 2);
-    pressButton(setup.panel, "list:give");
+    test_panel::pressBeforeSlot(setup.panel, "list:give", test_panel::PLAIN_BUTTON);
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].action == areas::developer::lists::ROLL_LIST);
     CHECK(setup.runs[0].params == actions::ParamValues{ { "list", actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x1ED2F } }, { "count", 1 } });
@@ -219,7 +193,7 @@ TEST_CASE("Leveled lists: Roll runs with the list, Spawn for a list of NPCs, and
 
     setup.open(0x0300A1B2);
     drawFrames(setup.panel, 2);
-    pressButton(setup.panel, "list:give");
+    test_panel::pressBeforeSlot(setup.panel, "list:give", test_panel::PLAIN_BUTTON);
     REQUIRE(setup.runs.size() == 2);
     CHECK(setup.runs[1].action == areas::developer::lists::SPAWN_LIST);
 }

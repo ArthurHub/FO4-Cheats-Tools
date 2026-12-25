@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/ItemActions.h"
 #include "areas/items/ItemBrowserView.h"
@@ -24,12 +23,8 @@ namespace
     /**
      * The panel with Items » Browser only, over an index of three items of two plugins, whose Add records what it adds.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         items::ItemIndex index{ { { .name = "Fallout4.esm", .index = 0 }, { .name = "MyMod.esp", .index = 1 } },
             { { .id = "aid.chems", .type = items::ItemType::Aid } },
             { { .formId = 0x00023736, .plugin = 0, .type = items::ItemType::Aid, .groups = 1, .name = "Stimpak" },
@@ -54,7 +49,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<ItemBrowserView>(areas::items::ItemBrowserHost{ .index =
                                                                                         [this] {
                                                                                             return loaded ? &index : nullptr;
@@ -127,37 +121,6 @@ namespace
                 { .formId = 0x001410EC, .plugin = 0, .type = items::ItemType::Armor, .groups = 0b01, .name = "Casual Outfit", .slots = OUTFIT_SLOTS },
                 { .formId = 0x00154AC2, .plugin = 0, .type = items::ItemType::Armor, .groups = 0b10, .name = "T-45 Chest Piece", .slots = CHEST_SLOTS },
                 { .formId = 0x0004F46A, .plugin = 0, .type = items::ItemType::Weapon, .name = "Hunting Rifle" } } };
-    }
-
-    /**
-     * The middle of the Add button of a row the last frame drew: in the slider's value's place, before the slot at the
-     * row's right.
-     */
-    ImVec2 addButtonOf(const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                const controls::SliderLayout layout;
-                const float slot = ui::look().controlHeight + ui::look().space2;
-                return ImVec2(target.rect.Max.x - slot - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-            }
-        }
-        FAIL("no row " << key);
-        return {};
-    }
-
-    /**
-     * The middle of the favorite star of a row the last frame drew, in the slot at the row's right.
-     */
-    ImVec2 starOf(const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                return ImVec2(target.rect.Max.x - ui::look().controlHeight * 0.5f, target.rect.GetCenter().y);
-            }
-        }
-        FAIL("no row " << key);
-        return {};
     }
 }
 
@@ -254,10 +217,7 @@ TEST_CASE("ItemBrowserView: a press on Add adds the slider's amount of the item"
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
 
-    const auto at = addButtonOf("MyMod.esp:0x800");
-    for (const bool pressed : { false, false, true, false, false }) {
-        drawFrame(setup.panel, at, pressed);
-    }
+    test_panel::pressButton(setup.panel, "MyMod.esp:0x800");
 
     REQUIRE(setup.added.size() == 1);
     CHECK(setup.added[0].first == actions::FormRef{ .plugin = "MyMod.esp", .localId = 0x800 });
@@ -284,7 +244,9 @@ TEST_CASE("ItemBrowserView: a long press on Add types an exact amount, and adds 
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
 
-    const auto at = addButtonOf("Fallout4.esm:0x4F46A");
+    // on its Add, in the slider's value's place
+    const auto row = test_panel::rowRect("Fallout4.esm:0x4F46A");
+    const ImVec2 at(row.Max.x - ui::slotWidth() - controls::SliderLayout{}.valueWidth * 0.5f, row.GetCenter().y);
     drawFrame(setup.panel, at, false);
     drawFrame(setup.panel, at, false);
     // held past the long press, at 90 frames a second
@@ -318,10 +280,7 @@ TEST_CASE("ItemBrowserView: Each of the n listed adds the amount of every listed
     setup.panel.setSearchQuery("rifle");
     drawFrames(setup.panel, 3);
 
-    const auto at = addButtonOf("items.each");
-    for (const bool pressed : { false, false, true, false, false }) {
-        drawFrame(setup.panel, at, pressed);
-    }
+    test_panel::pressButton(setup.panel, "items.each");
 
     CHECK(setup.addedEach == std::vector<std::string>{ "all|weapons|rifle|0|1" });
 }
@@ -342,10 +301,7 @@ TEST_CASE("ItemBrowserView: the Slot list shows while armor is chosen, keeps the
     drawFrames(setup.panel, 2);
     CHECK(setup.shownNames() == std::vector<std::string>{ "Baseball Cap" });
 
-    const auto at = addButtonOf("items.each");
-    for (const bool pressed : { false, false, true, false, false }) {
-        drawFrame(setup.panel, at, pressed);
-    }
+    test_panel::pressButton(setup.panel, "items.each");
     CHECK(setup.addedEach == std::vector<std::string>{ "all|armor||30|1" });
 
     // a type that is not armor has no slot
@@ -361,10 +317,7 @@ TEST_CASE("ItemBrowserView: a press on a row's favorite star adds nothing")
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
 
-    const auto star = starOf("MyMod.esp:0x800");
-    for (const bool pressed : { false, false, true, false, false }) {
-        drawFrame(setup.panel, star, pressed);
-    }
+    test_panel::pressStar(setup.panel, "MyMod.esp:0x800");
 
     CHECK(setup.added.empty());
 }
@@ -468,10 +421,7 @@ TEST_CASE("ItemBrowserView: Add to is the inventory at first, and where the play
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
     const auto pressAdd = [&setup](const std::string_view key) {
-        const auto at = addButtonOf(key);
-        for (const bool pressed : { false, false, true, false, false }) {
-            drawFrame(setup.panel, at, pressed);
-        }
+        test_panel::pressButton(setup.panel, key);
     };
 
     pressAdd("MyMod.esp:0x800");

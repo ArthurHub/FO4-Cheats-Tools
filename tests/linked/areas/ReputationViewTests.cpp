@@ -7,7 +7,6 @@
 #include <utility>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/player/ReputationActions.h"
 #include "areas/player/ReputationView.h"
@@ -18,7 +17,6 @@ using areas::player::ReputationFaction;
 using areas::player::ReputationRead;
 using areas::player::ReputationView;
 using cheats_tools::player::Relation;
-using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
 using test_panel::targetAt;
@@ -33,29 +31,11 @@ namespace
     }
 
     /**
-     * A row's rectangle as the last frame drew it, by its key.
-     */
-    ImRect rowOf(const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                return target.rect;
-            }
-        }
-        FAIL("no row " << key);
-        return {};
-    }
-
-    /**
      * The panel with Player » Reputation only, over the read given: a faction of MissingMod.esp is not loaded, the
      * others start Neutral (the Gunners Enemy), their defaults the same. The host records each set, and a set takes.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         ReputationRead read{ .factions = { faction("Minutemen", "major", 0x68043),
                                  faction("Gunners", "minor", 0x58303),
                                  faction("Deathclaws", "creatures", 0x1E722),
@@ -69,7 +49,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<ReputationView>(areas::player::ReputationHost{ .factions =
                                                                                        [this] {
                                                                                            return read;
@@ -101,13 +80,6 @@ namespace
             panel.openPage(0, 0);
             drawFrames(panel, 2);
         }
-
-        void press(const ImVec2 at)
-        {
-            for (const bool pressed : { false, false, true, false, false }) {
-                drawFrame(panel, at, pressed);
-            }
-        }
     };
 }
 
@@ -132,8 +104,7 @@ TEST_CASE("ReputationView: a press steps a faction's relation and sets it with i
 {
     TestSetup setup;
 
-    const auto row = rowOf(ReputationView::rowKey(setup.read.factions[0]));
-    setup.press(ImVec2(row.Min.x + 20.0f, row.GetCenter().y));
+    test_panel::pressName(setup.panel, ReputationView::rowKey(setup.read.factions[0]));
     REQUIRE(setup.sets.size() == 1);
     CHECK(setup.sets[0].first == actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x68043 });
     CHECK(setup.sets[0].second == static_cast<int>(Relation::Ally));
@@ -155,8 +126,7 @@ TEST_CASE("ReputationView: with no player loaded the rows are there but set noth
     setup.playerLoaded = false;
     drawFrames(setup.panel, 2);
 
-    const auto row = rowOf(ReputationView::rowKey(setup.read.factions[0]));
-    setup.press(ImVec2(row.Min.x + 20.0f, row.GetCenter().y));
+    test_panel::pressName(setup.panel, ReputationView::rowKey(setup.read.factions[0]));
     CHECK(setup.sets.empty());
 }
 

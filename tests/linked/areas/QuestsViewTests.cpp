@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/world/QuestsView.h"
 #include "core/common/Texts.h"
@@ -26,12 +25,8 @@ namespace
      * running, one failed, one never started, and a dialogue quest of type None; whose states the test sets, and whose
      * Open records what it opens.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         cheats_tools::world::QuestIndex index{ { "Fallout4.esm", "DLCCoast.esm" },
             { { .formId = 0x0001CC2A, .plugin = 0, .localId = 0x1CC2A, .editorId = "MQ102", .name = "Out of Time", .type = 1 },
                 { .formId = 0x001A001C, .plugin = 0, .localId = 0x1A001C, .editorId = "Min00", .name = "When Freedom Calls", .type = 4 },
@@ -51,7 +46,6 @@ namespace
 
         TestSetup(const bool withOpen = false)
         {
-            test_texts::loadEnglish();
             areas::world::QuestsHost host{ .index = [this]() -> const cheats_tools::world::QuestIndex* {
                                               return &index;
                                           },
@@ -92,22 +86,6 @@ namespace
 
     using Sections = std::vector<std::pair<std::string, std::vector<std::string>>>;
 
-    /**
-     * Presses the middle of a row's Open button, in the value's place before the slot; false where the row is not drawn.
-     */
-    void pressOpen(TestSetup& setup, const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                const controls::SliderLayout layout;
-                for (const bool pressed : { false, false, true, false, false }) {
-                    test_panel::drawFrame(setup.panel, ImVec2(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y), pressed);
-                }
-                return;
-            }
-        }
-        FAIL("no row " << key);
-    }
 }
 
 TEST_CASE("QuestsView: lists the Pip-Boy's quests by status, completed and failed under Completed, with From and Type above them")
@@ -245,12 +223,12 @@ TEST_CASE("QuestsView: Open is disabled with no page to open, and opens the ques
         TestSetup setup;
         setup.panel.openPage(0, 0);
         drawFrames(setup.panel, 2);
-        pressOpen(setup, "Fallout4.esm:0x22A07");
+        test_panel::pressButton(setup.panel, "Fallout4.esm:0x22A07");
         CHECK(setup.opened.empty());
     }
     TestSetup setup(true);
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
-    pressOpen(setup, "Fallout4.esm:0x22A07");
+    test_panel::pressButton(setup.panel, "Fallout4.esm:0x22A07");
     CHECK(setup.opened == std::vector<std::uint32_t>{ 0x00022A07 });
 }

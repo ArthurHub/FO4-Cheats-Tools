@@ -95,12 +95,8 @@ namespace
     /**
      * Items » Browser as the design's preview has it: Fallout4.esm's weapons, the panel's other areas after it.
      */
-    struct BrowserSetup
+    struct BrowserSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         items::ItemIndex index{ { { .name = "Fallout4.esm", .index = 0 }, { .name = "DLCRobot.esm", .index = 1 } },
             { { .id = "weapons.ballistic", .type = items::ItemType::Weapon }, { .id = "weapons.energy", .type = items::ItemType::Weapon } },
             { { .formId = 0x00004822, .plugin = 0, .type = items::ItemType::Weapon, .groups = 1, .name = "10mm Pistol" },
@@ -118,7 +114,6 @@ namespace
 
         BrowserSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<areas::items::ItemBrowserView>(areas::items::ItemBrowserHost{ .index =
                                                                                                       [this] {
                                                                                                           return read ? &index : nullptr;
@@ -337,12 +332,8 @@ namespace
      * Developer » Console as the design's preview has it: a few commands and their output, a selected reference, three
      * shortcuts in a file of the test's own, and a few of the load order's items, as Fallout 4 VR's records name them.
      */
-    struct ConsoleSetup
+    struct ConsoleSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         f4cf::game::ConsoleLines lines;
         std::filesystem::path file = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR_PanelRenderTests_shortcuts.toml";
         // the game's commands the design's preview shows, as Fallout 4 VR's tables have them
@@ -378,7 +369,6 @@ namespace
 
         ConsoleSetup()
         {
-            test_texts::loadEnglish();
             using areas::developer::console::ParamKind;
             for (const auto& [formId, name, editorId, plugin] :
                 std::initializer_list<std::tuple<std::uint32_t, const char*, const char*, const char*>>{ { 0x00023736, "Stimpak", "Stimpak", "Fallout4.esm" },
@@ -609,11 +599,8 @@ namespace
 
 TEST_CASE("Panel render: the front page, god mode on and the weather held, the ray on Release", "[.render]")
 {
-    test_panel::PanelContext context;
-    test_texts::loadEnglish();
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     bool godMode = false;
     bool held = false;
     const auto temporary = [](const std::string& id, bool& on) {
@@ -657,11 +644,8 @@ TEST_CASE("Panel render: the front page, god mode on and the weather held, the r
 
 TEST_CASE("Panel render: the front page after a load, the ray on what it turned off", "[.render]")
 {
-    test_panel::PanelContext context;
-    test_texts::loadEnglish();
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     std::map<std::string, bool> on;
     for (const char* id : { "player.godMode", "player.infiniteAmmo", "debug.names" }) {
         registry.add({ .id = id,
@@ -698,11 +682,8 @@ TEST_CASE("Panel render: the front page after a load, the ray on what it turned 
 
 TEST_CASE("Panel render: the front page, three recent runs, the ray on the spawn", "[.render]")
 {
-    test_panel::PanelContext context;
-    test_texts::loadEnglish();
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     registry.add({ .id = "actors.spawn",
         .actionClass = actions::ActionClass::Persistent,
         .params = { { .name = "count", .type = actions::ParamType::Int, .defaultValue = actions::Value(1) } },
@@ -745,11 +726,8 @@ TEST_CASE("Panel render: the front page, three recent runs, the ray on the spawn
 
 TEST_CASE("Panel render: the front page's Saves, the newest checkpoint with Load, the ray on it", "[.render]")
 {
-    test_panel::PanelContext context;
-    test_texts::loadEnglish();
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const areas::developer::CheckpointsHost host{ .read =
                                                       [] {
                                                           return session::CheckpointsRead{ .checkpoints = {
@@ -791,18 +769,13 @@ namespace
      * Navigation » Map markers as the design's preview has it: the Commonwealth's markers, some not discovered, and Far
      * Harbor's, the panel's other areas after it.
      */
-    struct MarkersSetup
+    struct MarkersSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         navigation::MarkerList list;
         std::shared_ptr<areas::navigation::MapMarkersView> view;
 
         MarkersSetup()
         {
-            test_texts::loadEnglish();
             std::vector<navigation::MarkerRecord> markers;
             std::uint32_t formId = 0x100;
             for (const auto& [name, shown] : std::initializer_list<std::pair<const char*, bool>>{ { "Abernathy Farm", true },
@@ -858,11 +831,8 @@ TEST_CASE("Panel render: Navigation » Map markers, All worldspaces, the ray on 
 
 TEST_CASE("Panel render: Navigation » Test cells, Fallout4.esm folded, the ray on a cell", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto view = std::make_shared<areas::navigation::TestCellsView>(areas::navigation::TestCellsHost{ .loaded = [](const navigation::TestCell&) {
         return true;
     } });
@@ -884,11 +854,8 @@ TEST_CASE("Panel render: Navigation » Test cells, Fallout4.esm folded, the ray 
 
 TEST_CASE("Panel render: Navigation » Bookmarks, the ray on one whose plugin is not loaded", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto view = std::make_shared<areas::navigation::BookmarksView>(areas::navigation::BookmarksHost{
         .read =
             [] {
@@ -920,12 +887,8 @@ namespace
      * World » Weather as the design's preview has it: a weather of each kind and more, DLC03FarHarborFog showing, the
      * Time page before it.
      */
-    struct WeatherSetup
+    struct WeatherSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         world::WeatherList list{ { { .plugin = "Fallout4.esm", .localId = 0x2B52A, .formId = 0x2B52A, .editorId = "CommonwealthClear", .kind = world::WeatherKind::Clear },
             { .plugin = "Fallout4.esm", .localId = 0x1D670E, .formId = 0x1D670E, .editorId = "CommonwealthSunny", .kind = world::WeatherKind::Clear },
             { .plugin = "Fallout4.esm", .localId = 0x1CA7E4, .formId = 0x1CA7E4, .editorId = "CommonwealthRain", .kind = world::WeatherKind::Rain },
@@ -940,7 +903,6 @@ namespace
 
         WeatherSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<areas::world::WeatherView>(areas::world::WeatherHost{ .list =
                                                                                               [this] {
                                                                                                   return &list;
@@ -1030,11 +992,8 @@ namespace
 
 TEST_CASE("Panel render: Player » Perks, Perception folded, the ray on Big Leagues", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const player::PerkChart chart{ { perkRecord(0x1D2A, "Iron Fist", 0, 1, 0x1D2B),
         perkRecord(0x1D2B, "Iron Fist", 0, 1, {}, 9),
         perkRecord(0x1D2C, "Big Leagues", 0, 2, 0x1D2D),
@@ -1078,11 +1037,8 @@ TEST_CASE("Panel render: Player » Perks, Perception folded, the ray on Big Leag
 
 TEST_CASE("Panel render: Actors » Spawn, All plugins by type, Humans folded, the ray on a feral ghoul", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     using cheats_tools::actors::NpcType;
     cheats_tools::actors::NpcIndex index{ { "Fallout4.esm", "DLCRobot.esm" },
         { { .formId = 0x0001E6D3, .plugin = 0, .localId = 0x1E6D3, .name = "Raider", .type = NpcType::Humans, .leveled = true },
@@ -1119,18 +1075,13 @@ namespace
      * Player » Cheats as the mod's Player module lays it out, over actions of the test's own: each cheat a switch that is
      * on where `on` has it, refused by its check where `blocked` has it, and each magnitude a value over its stops.
      */
-    struct CheatsSetup
+    struct CheatsSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::map<std::string, bool> on;
         std::set<std::string> blocked;
 
         CheatsSetup()
         {
-            test_texts::loadEnglish();
             actions::ActionRegistry moduleRegistry;
             actions::SessionTracker moduleTracker{ moduleRegistry };
             ui::ToolPanel modulePanel{ moduleRegistry, moduleTracker };
@@ -1255,11 +1206,8 @@ TEST_CASE("Panel render: Player » Cheats, Survival and exploration open, the ho
 
 TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray on it", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto times = [](const float value) {
         return std::format("{:.2f}×", value);
     };
@@ -1307,11 +1255,8 @@ TEST_CASE("Panel render: World » Difficulty, Hard, damage dealt 2.00x, the ray 
 
 TEST_CASE("Panel render: Player » Character's condition, Repair power armor out of power armor, the ray on it", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto addValue = [&](const char* id, actions::ValueSpec spec) {
         registry.add({ .id = id,
             .actionClass = actions::ActionClass::Persistent,
@@ -1365,11 +1310,8 @@ TEST_CASE("Panel render: Player » Character's condition, Repair power armor out
 
 TEST_CASE("Panel render: World » Time, the game at 25% speed, the ray on it, then the front page listing it", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto addValue = [&](const char* id, actions::ValueSpec spec) {
         registry.add({ .id = id,
             .actionClass = actions::ActionClass::Persistent,
@@ -1486,11 +1428,8 @@ TEST_CASE("Panel render: World » Time, the game at 25% speed, the ray on it, th
 
 TEST_CASE("Panel render: World » Survival in a Survival save, fast travel on, the ray on Allow Survival again", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto days = [](const float value) {
         return std::format("{} days", static_cast<int>(value));
     };
@@ -1549,11 +1488,8 @@ TEST_CASE("Panel render: World » Survival in a Survival save, fast travel on, t
 
 TEST_CASE("Panel render: World » Toggles, combat AI stopped and the ray on it, then Clear the area and its question", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     std::vector<ui::PageRow> rows;
     const auto add = [&](const std::string& id, const std::string& section) {
         registry.add({ .id = id,
@@ -1612,11 +1548,8 @@ TEST_CASE("Panel render: World » Toggles, combat AI stopped and the ray on it, 
 
 TEST_CASE("Panel render: World » Workshops in Sanctuary Hills, Settlers and Actions open, the ray on a settler", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     std::vector<ui::PageRow> rows;
     const auto add = [&](const std::string& id, const std::string& section, std::vector<int> stops, const bool count) {
         registry.add({ .id = id,
@@ -1659,11 +1592,8 @@ TEST_CASE("Panel render: World » Workshops in Sanctuary Hills, Settlers and Act
 
 TEST_CASE("Panel render: World » Quests, Fallout4.esm, Running open, the ray on a quest", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     std::vector<cheats_tools::world::QuestEntry> entries;
     std::map<std::uint32_t, cheats_tools::world::QuestState> states;
     const auto add = [&](const std::uint32_t localId, const char* editorId, const char* name, const int type, const cheats_tools::world::QuestState state) {
@@ -1718,11 +1648,8 @@ TEST_CASE("Panel render: a page under a page, a stand-in under World » Quests o
         }
     };
 
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
 
     struct ListStandIn : ui::PageView
     {
@@ -1756,17 +1683,12 @@ namespace
      * stages, four of them with a log entry and listed by Logged stages only, a target in the Mass Fusion building; under
      * World » Quests.
      */
-    struct QuestPageSetup
+    struct QuestPageSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::shared_ptr<areas::world::QuestPageView> view;
 
         QuestPageSetup()
         {
-            test_texts::loadEnglish();
             using cheats_tools::world::ObjectiveState;
             view = std::make_shared<areas::world::QuestPageView>(areas::world::QuestPageHost{
                 .progress =
@@ -1910,9 +1832,7 @@ TEST_CASE("Panel render: a quest's page, its aliases open, the ray on the collec
     scrollTo(1.0f);
     const auto heading = test_panel::targetAt("row", "section:aliases");
     REQUIRE(heading);
-    for (const bool pressed : { false, false, true, false, false }) {
-        test_panel::drawFrame(setup.panel, *heading, pressed);
-    }
+    test_panel::pressAt(setup.panel, *heading);
     scrollTo(0.5f);
     const auto at = test_panel::targetAt("row", "alias:3");
     REQUIRE(at);
@@ -1945,9 +1865,7 @@ TEST_CASE("Panel render: a quest's page, a script and Started by open, the ray o
     for (const auto* key : { "section:stages", "section:origin", "section:script:1", "section:objectives" }) {
         const auto heading = find(key);
         REQUIRE(heading);
-        for (const bool pressed : { false, false, true, false, false }) {
-            test_panel::drawFrame(setup.panel, *heading, pressed);
-        }
+        test_panel::pressAt(setup.panel, *heading);
     }
     scrollTo(0.8f);
     const auto at = test_panel::targetAt("row", "script:1:7");
@@ -1960,11 +1878,8 @@ TEST_CASE("Panel render: a quest's page, a script and Started by open, the ray o
 
 TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss Rifle pressed off", "[.render]")
 {
-    test_panel::PanelContext context;
-    test_texts::loadEnglish();
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto folder = std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-tests" / "favorites-render";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
@@ -2065,11 +1980,8 @@ TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss 
 
 TEST_CASE("Panel render: Items » Mods, the held combat rifle, the ray on Automatic Receiver", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     using cheats_tools::items::ItemType;
     constexpr std::uint32_t receiver = 0x100;
     constexpr std::uint32_t barrel = 0x101;
@@ -2144,11 +2056,8 @@ TEST_CASE("Panel render: Items » Mods, the held combat rifle, the ray on Automa
 
 TEST_CASE("Panel render: Items » Stats, the held rifle with two stats changed, and a worn armor", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     using cheats_tools::items::ItemSheet;
     using cheats_tools::items::ItemType;
     using cheats_tools::items::StatKind;
@@ -2218,11 +2127,8 @@ TEST_CASE("Panel render: Items » Stats, the held rifle with two stats changed, 
 
 TEST_CASE("Panel render: Items » Power armor, the vanilla sets, the ray on T-60 placed", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const std::vector<std::string> slots{ "Helmet", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" };
     std::vector<cheats_tools::items::PowerArmorPiece> pieces;
     std::uint32_t formId = 0x154AB0;
@@ -2251,15 +2157,7 @@ TEST_CASE("Panel render: Items » Power armor, the vanilla sets, the ray on T-60
     const auto at = test_panel::targetAt("row", "T60");
     REQUIRE(at);
     // a press on Place, in the value's place before the slot
-    for (const auto& target : controls::targets().targets()) {
-        if (target.kind == "row" && target.key == "T60") {
-            const controls::SliderLayout layout;
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(panel, ImVec2(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y), pressed);
-            }
-            break;
-        }
-    }
+    test_panel::pressButton(panel, "T60");
     for (int frame = 0; frame < 3; ++frame) {
         test_panel::drawFrame(panel, ImVec2(at->x - 200.0f, at->y));
     }
@@ -2268,11 +2166,8 @@ TEST_CASE("Panel render: Items » Power armor, the vanilla sets, the ray on T-60
 
 TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_KITS);
     REQUIRE(defaults);
     const auto read = areas::items::parseKits(*defaults);
@@ -2288,28 +2183,19 @@ TEST_CASE("Panel render: Items » Kits, the shipped kits, the ray on Chems added
         { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 3);
     test_panel::drawFrames(panel, 3);
-    for (const auto& target : controls::targets().targets()) {
-        if (target.kind == "row" && target.key == areas::items::KitsView::rowKey("Chems")) {
-            const controls::SliderLayout layout;
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(panel, ImVec2(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y), pressed);
-            }
-            for (int frame = 0; frame < 3; ++frame) {
-                test_panel::drawFrame(panel, ImVec2(target.rect.Min.x + 200.0f, target.rect.GetCenter().y));
-            }
-            break;
-        }
+    const auto chems = areas::items::KitsView::rowKey("Chems");
+    test_panel::pressButton(panel, chems);
+    const auto row = test_panel::rowRect(chems);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, ImVec2(row.Min.x + 200.0f, row.GetCenter().y));
     }
     WARN("Saved " << test_render::saveRender("items-kits"));
 }
 
 TEST_CASE("Panel render: Player » Reputation, the shipped factions, the ray on the Minutemen", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_REPUTATION);
     REQUIRE(defaults);
     auto read = areas::player::parseReputation(*defaults);
@@ -2350,11 +2236,8 @@ TEST_CASE("Panel render: Player » Reputation, the shipped factions, the ray on 
 
 TEST_CASE("Panel render: Actors » Companions, Piper with you and Infinite ammo on, the list open, the ray on Cait", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_COMPANIONS);
     REQUIRE(defaults);
     const auto read = areas::actors::parseCompanions(*defaults);
@@ -2421,11 +2304,8 @@ TEST_CASE("Panel render: Actors » Companions, Piper with you and Infinite ammo 
 
 TEST_CASE("Panel render: Actors » Companions, Acts on the target, a raider picked, the ray on Acts on", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto view = std::make_shared<areas::actors::CompanionsView>(areas::actors::CompanionsHost{ .withYou =
                                                                                                          [] {
                                                                                                              return std::string("Piper");
@@ -2458,11 +2338,8 @@ TEST_CASE("Panel render: Actors » Companions, Acts on the target, a raider pick
 TEST_CASE("Panel render: Actors » Companions, Piper with you and hostile, Make friendly enabled, her crime faction an enemy, Cait hostile in the list, the ray on Make friendly",
     "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_COMPANIONS);
     REQUIRE(defaults);
     const auto read = areas::actors::parseCompanions(*defaults);
@@ -2512,11 +2389,8 @@ TEST_CASE("Panel render: Actors » Companions, Piper with you and hostile, Make 
 
 TEST_CASE("Panel render: Actors » Vendors, the shipped vendors by place, the ray on Arturo Rodriguez", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto defaults = f4cf::common::getEmbeddedResourceAsStringIfExists(IDR_VENDORS);
     REQUIRE(defaults);
     const auto read = areas::actors::parseVendors(*defaults);
@@ -2589,17 +2463,12 @@ namespace
      * Developer » Checkpoints as the design's preview has it: five saves of the character, the newest first, the panel's
      * other areas before it.
      */
-    struct CheckpointsRender
+    struct CheckpointsRender : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::shared_ptr<areas::developer::CheckpointsView> view;
 
         CheckpointsRender()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<areas::developer::CheckpointsView>(
                 areas::developer::CheckpointsHost{ .read =
                                                        [] {
@@ -2683,12 +2552,8 @@ namespace
      * the Developer module, Kinds a stepper over the kinds, Within a slider over its stops, the switches as the test sets
      * them; Damage's view over a list of hits.
      */
-    struct DebugViewsSetup
+    struct DebugViewsSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::map<std::string, bool> on;
         std::vector<areas::developer::debugviews::HitLine> hits;
         std::shared_ptr<areas::developer::debugviews::DamageView> damage;
@@ -2872,12 +2737,8 @@ namespace
     /**
      * Target » Nearby as in a street with raiders: a pick, or none, over actors, items, a door and a container.
      */
-    struct NearbySetup
+    struct NearbySetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::optional<target::TargetFacts> picked;
         std::shared_ptr<areas::target::NearbyView> view;
 
@@ -3085,11 +2946,8 @@ TEST_CASE("Panel render: Target » Actor, a raider picked, the ray on Aggression
 
 TEST_CASE("Panel render: Target » Factions, a raider's, then every faction and how it treats you", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const std::vector<std::string> names{ "AtomCatsFaction",
         "BrotherhoodofSteelFaction",
         "GunnerFaction",
@@ -3149,11 +3007,8 @@ TEST_CASE("Panel render: Target » Factions, a raider's, then every faction and 
 
 TEST_CASE("Panel render: Target » Inventory, what a raider carries, the ray on a bat", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     using enum items::ItemType;
     const std::vector<areas::target::CarriedItem> carried{
         { .formId = 0x00024F55, .type = Weapon, .name = "Pipe Pistol", .plugin = "Fallout4.esm", .equipped = true, .equippable = true },
@@ -3186,11 +3041,8 @@ TEST_CASE("Panel render: Target » Effects, the effects on a raider, then every 
     using cheats_tools::effects::ActiveEffect;
     using cheats_tools::effects::SpellHold;
     using cheats_tools::effects::SpellKind;
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const std::vector<ActiveEffect> effects{ { .number = 4,
                                                  .formId = 0x00058AA7,
                                                  .name = "Slow Time",
@@ -3310,11 +3162,8 @@ TEST_CASE("Panel render: Target » Actions, a toolbox picked, Any target and An 
 
 TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed by", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto view = std::make_shared<areas::target::InspectView>(
         [] {
             return std::optional(std::vector<target::InspectSection>{ { .id = "reference",
@@ -3360,11 +3209,8 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
 TEST_CASE("Panel render: Target » Inspect, a workbench's scripts, one open, the ray on a property", "[.render]")
 {
     using Kind = f4cf::game::ScriptValue::Kind;
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto view = std::make_shared<areas::target::InspectView>(
         [] {
             return std::optional(std::vector<target::InspectSection>{
@@ -3405,12 +3251,8 @@ namespace
      * Developer » Leveled lists as the design's preview has it: lists of three plugins, and the page of LL_Raider_Weapon_Pipe,
      * two lists in it and four weapons, one a script added.
      */
-    struct LeveledListsSetup
+    struct LeveledListsSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         lists::LeveledIndex index{ { "Fallout4.esm", "DLCCoast.esm", "TacticalPipes.esp" },
             { { .formId = 0x0001ED2F, .plugin = 0, .localId = 0x1ED2F, .editorId = "LL_Ammo_38", .kind = lists::ListKind::Items },
                 { .formId = 0x000A5D5C, .plugin = 0, .localId = 0xA5D5C, .editorId = "LL_Ammo_Any_Fragment", .kind = lists::ListKind::Items },
@@ -3436,7 +3278,6 @@ namespace
 
         LeveledListsSetup()
         {
-            test_texts::loadEnglish();
             areas::developer::lists::registerListActions(registry);
             view = std::make_shared<areas::developer::lists::ListsView>(areas::developer::lists::ListsHost{ .index =
                                                                                                                 [this] {
@@ -3468,11 +3309,8 @@ TEST_CASE("Panel render: Developer » Conditions, the ray on a perk, and the per
     using f4cf::game::ConditionNeed;
     using f4cf::game::ConditionResult;
     using Kind = f4cf::game::ConditionValue::Kind;
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto perk = [](const std::uint32_t formId, std::string name, const int value) {
         return player::PerkRecord{ .formId = formId, .plugin = "Fallout4.esm", .localId = formId, .name = std::move(name), .playable = true, .special = 0, .specialValue = value };
     };
@@ -3555,11 +3393,8 @@ TEST_CASE("Panel render: Developer » Conditions, the ray on a perk, and the per
 
 TEST_CASE("Panel render: World » Objects, the ray on a workbench", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     areas::world::registerObjectActions(registry);
     const auto object = [](const std::uint32_t formId, const std::size_t plugin, std::string editorId, std::string name) {
         return world::WorldObject{ .formId = formId,
@@ -3619,12 +3454,8 @@ namespace
      * Developer » Globals and Game settings as the design's previews have them: globals of three plugins, three of them
      * changed, and game settings of each kind, with an INI setting and preferences.
      */
-    struct SettingsSetup
+    struct SettingsSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         records::RecordIndex globals{ { "Fallout4.esm", "DLCCoast.esm", "SettlementToggles.esp" },
             { { .formId = 0x3A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale" },
                 { .formId = 0x16556E, .plugin = 0, .localId = 0x16556E, .editorId = "ChanceLegendary" },
@@ -3664,7 +3495,6 @@ namespace
 
         SettingsSetup()
         {
-            test_texts::loadEnglish();
             const auto run = [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler&) {
             };
             globalsView = std::make_shared<areas::ValuesView>(areas::developer::settings::globalsPage(),
@@ -3725,11 +3555,8 @@ TEST_CASE("Panel render: Developer » Globals, the ray on a changed one, and its
 
 TEST_CASE("Panel render: Player » Actor values, the ray on a changed one", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const std::vector<std::pair<std::string, float>> values{ { "ActionPoints", 105.0f },
         { "Agility", 10.0f },
         { "AttackDamageMult", 1.0f },
@@ -3789,11 +3616,8 @@ TEST_CASE("Panel render: Developer » Game settings, the ray on a changed one", 
 
 TEST_CASE("Panel render: Navigation » Cells, then By square opened", "[.render]")
 {
-    test_panel::PanelContext context;
-    test_texts::loadEnglish();
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const auto index = sample_cells::index();
     const auto view = std::make_shared<areas::navigation::CellsView>(areas::navigation::CellsHost{ .index =
                                                                                                        [&] {
@@ -3825,11 +3649,8 @@ TEST_CASE("Panel render: Navigation » Cells, then By square opened", "[.render]
 
 TEST_CASE("Panel render: Developer » What changed, a stage that gave an item and set a global", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     using areas::developer::changes::ChangeLine;
     using enum cheats_tools::changes::ChangeSection;
     const std::optional<std::vector<ChangeLine>> lines(std::vector<ChangeLine>{ { .section = You, .name = "Perk Lone Wanderer", .before = "No", .now = "Yes" },
@@ -3859,11 +3680,8 @@ TEST_CASE("Panel render: Developer » What changed, a stage that gave an item an
 
 TEST_CASE("Panel render: Target » Animations, one of them playing, and Developer » Sounds with its choice of where", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     const records::RecordIndex idles{ { "Fallout4.esm" },
         { { .formId = 0x00018BE7, .localId = 0x18BE7, .editorId = "IdleBarkeepWipeBar" },
             { .formId = 0x000A1F54, .localId = 0xA1F54, .editorId = "IdleSaluteBoS" },
@@ -3936,11 +3754,8 @@ TEST_CASE("Panel render: Target » Animations, one of them playing, and Develope
 
 TEST_CASE("Panel render: Developer » Events, watched in Concord, the choices folded and open", "[.render]")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     using enum events::GameEventKind;
     events::EventLog log;
     const auto add = [&](const events::GameEventKind kind, const char* about, const char* detail) {

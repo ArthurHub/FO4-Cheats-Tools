@@ -45,12 +45,8 @@ namespace
      * The panel with Actors » Companions only: Piper with the player, Cait in the list, Danse dead. The host records each
      * run with its params, and a cheat turned on is held on the actor its run names.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::optional<YourCompanion> companion = YourCompanion{ .actor = PIPER, .name = "Piper", .affinity = "Affinity 320.", .canUnlock = true };
         CompanionList list{ .companions = { { .name = "Cait", .actor = CAIT },
                                 { .name = "Piper", .actor = PIPER, .withYou = true },
@@ -117,24 +113,6 @@ namespace
             panel.openPage(0, 1);
             drawFrames(panel, 2);
         }
-
-        /**
-         * A press in the middle of a row's main button, in the value's place before the slot.
-         */
-        void pressMain(const std::string_view key)
-        {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const controls::SliderLayout layout;
-                    const ImVec2 at(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
-        }
     };
 }
 
@@ -173,7 +151,7 @@ TEST_CASE("CompanionsView: a cheat's switch turns it on for the companion with y
     REQUIRE(setup.runs.size() == 2);
     CHECK_FALSE(std::get<bool>(setup.runs[1].second.at("on")));
 
-    setup.pressMain("companion:nextAffinity");
+    test_panel::pressButton(setup.panel, "companion:nextAffinity");
     REQUIRE(setup.runs.size() == 3);
     CHECK(setup.runs[2].first == areas::actors::COMPANION_NEXT_AFFINITY);
     CHECK(std::get<actions::FormRef>(setup.runs[2].second.at("actor")) == PIPER);
@@ -188,7 +166,7 @@ TEST_CASE("CompanionsView: a companion's Go and Bring run with its reference, an
     pressTarget(setup.panel, ROW, "section:companions");
     drawFrames(setup.panel, 2);
 
-    setup.pressMain(rowKey(CAIT));
+    test_panel::pressButton(setup.panel, rowKey(CAIT));
     pressTarget(setup.panel, BUTTON, rowKey(CAIT) + "/" + common::text("action.actor.bring.button"));
     REQUIRE(setup.runs.size() == 2);
     CHECK(setup.runs[0].first == areas::actors::ACTOR_GO_TO);
@@ -196,19 +174,19 @@ TEST_CASE("CompanionsView: a companion's Go and Bring run with its reference, an
     CHECK(setup.runs[1].first == areas::actors::ACTOR_BRING);
 
     // a dead companion's row is there, its buttons off
-    setup.pressMain(rowKey(DANSE));
+    test_panel::pressButton(setup.panel, rowKey(DANSE));
     CHECK(setup.runs.size() == 2);
 }
 
 TEST_CASE("CompanionsView: Make friendly is enabled only while your companion is hostile, and Calm runs it on them")
 {
     TestSetup setup;
-    setup.pressMain("companion:makeFriendly");
+    test_panel::pressButton(setup.panel, "companion:makeFriendly");
     CHECK(setup.runs.empty());
 
     setup.companion->hostile = true;
     drawFrames(setup.panel, 2);
-    setup.pressMain("companion:makeFriendly");
+    test_panel::pressButton(setup.panel, "companion:makeFriendly");
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].first == areas::actors::COMPANION_MAKE_FRIENDLY);
     CHECK(std::get<actions::FormRef>(setup.runs[0].second.at("actor")) == PIPER);
@@ -231,7 +209,7 @@ TEST_CASE("CompanionsView: a hostile companion of the list has Calm in Bring's p
     CHECK(std::get<actions::FormRef>(setup.runs[0].second.at("actor")) == CAIT);
 
     // Go stays
-    setup.pressMain(rowKey(CAIT));
+    test_panel::pressButton(setup.panel, rowKey(CAIT));
     REQUIRE(setup.runs.size() == 2);
     CHECK(setup.runs[1].first == areas::actors::ACTOR_GO_TO);
 }

@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/PowerArmorActions.h"
 #include "areas/items/PowerArmorView.h"
@@ -25,19 +24,6 @@ using test_panel::targetAt;
 namespace
 {
     constexpr std::string_view ROW = "row";
-
-    /**
-     * A row's whole rectangle as the last frame drew it, by its key; none where it was not drawn.
-     */
-    std::optional<ImRect> rowRect(const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                return target.rect;
-            }
-        }
-        return std::nullopt;
-    }
 
     // the slots' keywords, in the slots' order
     const std::vector<std::string> SLOT_KEYWORDS{ "dn_PowerArmor_Helmet",
@@ -85,19 +71,14 @@ namespace
      * The panel with Items » Power armor only, over the sets given (none before the game's data is loaded). The host
      * records each Place.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::optional<PowerArmorSets> sets = testSets();
         std::vector<std::string> placed;
         std::shared_ptr<PowerArmorView> view;
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<PowerArmorView>(areas::items::PowerArmorHost{ .sets = [this]() -> const PowerArmorSets* {
                                                                                      return sets ? &*sets : nullptr;
                                                                                  },
@@ -110,19 +91,6 @@ namespace
             panel.setAreas({ { .id = "items", .pages = { { .id = "powerArmor", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
-        }
-
-        /**
-         * A press in the middle of a row's Place button, in the value's place before the slot.
-         */
-        void pressPlace(const std::string_view key)
-        {
-            const auto at = rowRect(key);
-            REQUIRE(at);
-            const controls::SliderLayout layout;
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(panel, ImVec2(at->Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, at->GetCenter().y), pressed);
-            }
         }
     };
 }
@@ -141,14 +109,10 @@ TEST_CASE("PowerArmorView: a press on Place runs it with the set, and one on its
 {
     TestSetup setup;
 
-    const auto at = rowRect("T60");
-    REQUIRE(at);
-    for (const bool pressed : { false, false, true, false, false }) {
-        test_panel::drawFrame(setup.panel, ImVec2(at->Min.x + 40.0f, at->GetCenter().y), pressed);
-    }
+    test_panel::pressName(setup.panel, "T60");
     CHECK(setup.placed.empty());
 
-    setup.pressPlace("T60");
+    test_panel::pressButton(setup.panel, "T60");
     CHECK(setup.placed == std::vector<std::string>{ "T60" });
     pointAt(setup.panel, ROW, "T60");
     CHECK(setup.panel.helpLine().text().find("Placed T-60 power armor in front of you.") != std::string::npos);

@@ -5,7 +5,6 @@
 #include <utility>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/ItemStatsView.h"
 #include "areas/items/StatEdits.h"
@@ -18,7 +17,6 @@ using areas::items::ModStack;
 using cheats_tools::items::ItemSheet;
 using cheats_tools::items::ItemType;
 using cheats_tools::items::StatKind;
-using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
 using test_panel::pressTarget;
@@ -35,12 +33,8 @@ namespace
      * The panel with Items » Stats over a held rifle, whose damage is changed, and a worn leather chest; its runs are
      * recorded.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::vector<ModStack> stacks{
             { .formId = RIFLE, .plugin = "Fallout4.esm", .localId = RIFLE, .name = "Combat Rifle", .equipped = true, .target = { .kind = ItemType::Weapon } },
             { .formId = CHEST, .plugin = "Fallout4.esm", .localId = CHEST, .stack = 1, .name = "Leather Chest Piece", .equipped = true, .target = { .kind = ItemType::Armor } },
@@ -65,7 +59,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<ItemStatsView>(areas::items::ItemStatsHost{ .stacks =
                                                                                     [this] {
                                                                                         return stacks;
@@ -100,17 +93,7 @@ namespace
      */
     void typeValue(ui::ToolPanel& panel, const std::string_view key, const char* text)
     {
-        ImRect rect;
-        for (const auto& target : ui::controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                rect = target.rect;
-            }
-        }
-        REQUIRE(rect.GetWidth() > 0.0f);
-        const ImVec2 at(rect.Max.x - ui::slotWidth() - 30.0f, rect.GetCenter().y);
-        for (const bool pressed : { false, false, true, false, false }) {
-            drawFrame(panel, at, pressed);
-        }
+        test_panel::pressBeforeSlot(panel, key, 30.0f);
         ImGui::GetIO().AddInputCharactersUTF8(text);
         drawFrames(panel, 2);
         for (const bool down : { true, false }) {

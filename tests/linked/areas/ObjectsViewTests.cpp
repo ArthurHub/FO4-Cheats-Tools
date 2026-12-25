@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/ReferenceBox.h"
 #include "areas/world/Objects.h"
@@ -16,7 +15,6 @@
 using namespace cheats_tools;
 using cheats_tools::world::ObjectIndex;
 using cheats_tools::world::ObjectType;
-using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
 
@@ -25,7 +23,7 @@ namespace
     /**
      * The panel with World » Objects only, over objects of two plugins; each run is kept with what gives its result.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
         struct Run
         {
@@ -34,10 +32,6 @@ namespace
             ui::RowResultHandler onResult;
         };
 
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         ObjectIndex index{ { "Fallout4.esm", "Chairs.esp" },
             { { .formId = 0x0001ED2F, .plugin = 0, .localId = 0x1ED2F, .editorId = "WorkbenchArmorA", .name = "Armor Workbench", .type = ObjectType::Furniture },
                 { .formId = 0x02000801, .plugin = 1, .localId = 0x801, .editorId = "ChairOfMine", .type = ObjectType::Furniture },
@@ -48,7 +42,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             areas::world::registerObjectActions(registry);
             view = std::make_shared<areas::world::ObjectsView>(areas::world::ObjectsHost{ .index =
                                                                                               [this] {
@@ -109,15 +102,7 @@ TEST_CASE("Objects: Place runs with the object, on its button alone, and the hel
     pointAt(setup.panel, "row", "Fallout4.esm:0x1ED2F");
     CHECK(std::string(setup.panel.helpLine().text()).find("Armor Workbench, 0001ED2F of Fallout4.esm") != std::string::npos);
 
-    for (const auto& target : ui::controls::targets().targets()) {
-        if (target.kind == "row" && target.key == "Fallout4.esm:0x1ED2F") {
-            const ImVec2 at(target.rect.Max.x - ui::slotWidth() - 20.0f, target.rect.GetCenter().y);
-            for (const bool pressed : { false, false, true, false, false }) {
-                drawFrame(setup.panel, at, pressed);
-            }
-            break;
-        }
-    }
+    test_panel::pressBeforeSlot(setup.panel, "Fallout4.esm:0x1ED2F", test_panel::PLAIN_BUTTON);
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].action == areas::world::PLACE_OBJECT);
     CHECK(setup.runs[0].params == actions::ParamValues{ { areas::world::OBJECT_PARAM, actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x1ED2F } } });

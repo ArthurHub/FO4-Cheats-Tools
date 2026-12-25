@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/BulkActions.h"
 #include "areas/items/KitsView.h"
@@ -27,19 +26,6 @@ namespace
     constexpr std::string_view ROW = "row";
 
     /**
-     * A row's whole rectangle as the last frame drew it, by its key; none where it was not drawn.
-     */
-    std::optional<ImRect> rowRect(const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                return target.rect;
-            }
-        }
-        return std::nullopt;
-    }
-
-    /**
      * A kit of one item, in a section (none for Kits).
      */
     ItemKit kit(const std::string& name, const std::string& section = {})
@@ -50,19 +36,14 @@ namespace
     /**
      * The panel with Items » Kits only, over the read given. The host records each Add.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         KitsRead read{ .kits = { kit("Survival kit"), kit("Hunting Rifle with scopes", "Scopes"), kit("Chems"), kit("Laser Rifle with scopes", "Scopes") } };
         std::vector<std::string> added;
         std::shared_ptr<KitsView> view;
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<KitsView>(areas::items::KitsHost{ .kits =
                                                                           [this] {
                                                                               return read;
@@ -76,19 +57,6 @@ namespace
             panel.setAreas({ { .id = "items", .pages = { { .id = "kits", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
-        }
-
-        /**
-         * A press in the middle of a row's Add button, in the value's place before the slot.
-         */
-        void pressAdd(const std::string_view key)
-        {
-            const auto at = rowRect(key);
-            REQUIRE(at);
-            const controls::SliderLayout layout;
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(panel, ImVec2(at->Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, at->GetCenter().y), pressed);
-            }
         }
     };
 }
@@ -122,14 +90,10 @@ TEST_CASE("KitsView: a press on Add runs it with the kit's name, and one on its 
 {
     TestSetup setup;
 
-    const auto at = rowRect(KitsView::rowKey("Chems"));
-    REQUIRE(at);
-    for (const bool pressed : { false, false, true, false, false }) {
-        test_panel::drawFrame(setup.panel, ImVec2(at->Min.x + 40.0f, at->GetCenter().y), pressed);
-    }
+    test_panel::pressName(setup.panel, KitsView::rowKey("Chems"));
     CHECK(setup.added.empty());
 
-    setup.pressAdd(KitsView::rowKey("Chems"));
+    test_panel::pressButton(setup.panel, KitsView::rowKey("Chems"));
     CHECK(setup.added == std::vector<std::string>{ "Chems" });
     pointAt(setup.panel, ROW, KitsView::rowKey("Chems"));
     const auto help = setup.panel.helpLine().text();

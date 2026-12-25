@@ -161,12 +161,8 @@ namespace
     /**
      * The panel with the fruits' page only, shown and drawn.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::shared_ptr<FruitsView> view = std::make_shared<FruitsView>();
 
         explicit TestSetup(const bool read = true, const bool ownRow = false)

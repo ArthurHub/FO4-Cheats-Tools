@@ -26,34 +26,16 @@ namespace
     constexpr std::string_view ROW = "row";
 
     /**
-     * A row's whole rectangle as the last frame drew it, by its key.
-     */
-    ImRect rowRect(const std::string_view key)
-    {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                return target.rect;
-            }
-        }
-        return {};
-    }
-
-    /**
      * The panel with Navigation » Test cells only, over a load order with the plugins given. The host records each Go.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::set<std::string> plugins{ "Fallout4.esm", "DLCRobot.esm", "DLCCoast.esm", "DLCworkshop02.esm", "DLCNukaWorld.esm" };
         std::vector<std::string> gone;
         std::shared_ptr<TestCellsView> view;
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<TestCellsView>(areas::navigation::TestCellsHost{ .loaded =
                                                                                          [this](const navigation::TestCell& cell) {
                                                                                              return plugins.contains(std::string(cell.plugin));
@@ -79,18 +61,6 @@ namespace
                 ids.emplace_back(TEST_CELLS[place].editorId);
             }
             return ids;
-        }
-
-        /**
-         * A press in the middle of a row's Go button, in the value's place before the slot.
-         */
-        void pressGo(const std::string_view key)
-        {
-            const auto rect = rowRect(key);
-            const controls::SliderLayout layout;
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(panel, ImVec2(rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, rect.GetCenter().y), pressed);
-            }
         }
     };
 }
@@ -126,13 +96,10 @@ TEST_CASE("TestCellsView: a press on Go runs it with the cell's editor ID, and o
 {
     TestSetup setup;
 
-    const auto rect = rowRect("DebugRange");
-    for (const bool pressed : { false, false, true, false, false }) {
-        test_panel::drawFrame(setup.panel, ImVec2(rect.Min.x + 40.0f, rect.GetCenter().y), pressed);
-    }
+    test_panel::pressName(setup.panel, "DebugRange");
     CHECK(setup.gone.empty());
 
-    setup.pressGo("DebugRange");
+    test_panel::pressButton(setup.panel, "DebugRange");
     CHECK(setup.gone == std::vector<std::string>{ "DebugRange" });
 }
 

@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/developer/sounds/SoundActions.h"
 #include "areas/playback/PlaybackView.h"
@@ -20,7 +19,7 @@ namespace
      * The panel with Developer » Sounds only, over the sounds of two plugins, the first with conditions as an idle may
      * have; each run is kept.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
         struct Run
         {
@@ -28,10 +27,6 @@ namespace
             actions::ParamValues params;
         };
 
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         records::RecordIndex index{ { "Fallout4.esm", "Mine.esp" },
             { { .formId = 0x1234, .plugin = 0, .localId = 0x1234, .editorId = "AMBRadioLP" }, { .formId = 0x02000801, .plugin = 1, .localId = 0x801, .editorId = "MySound" } } };
         std::uint32_t playing = 0;
@@ -42,7 +37,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<areas::playback::PlaybackView>(areas::developer::sounds::soundsPage(),
                 areas::playback::PlaybackHost{ .index =
                                                    [this] {
@@ -80,30 +74,13 @@ namespace
             panel.openPage(0, 0);
             drawFrames(panel, 3);
         }
-
-        /**
-         * A press on a row's own button, at its right.
-         */
-        void press(const std::string& key)
-        {
-            for (const auto& target : ui::controls::targets().targets()) {
-                if (target.kind == "row" && target.key == key) {
-                    const ImVec2 at(target.rect.Max.x - 80.0f, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
-        }
     };
 }
 
 TEST_CASE("PlaybackView: a row plays its own, and its conditions open from it")
 {
     TestSetup setup;
-    setup.press("Mine.esp:0x801");
+    test_panel::pressButton(setup.panel, "Mine.esp:0x801");
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0].action == areas::developer::sounds::PLAY_SOUND);
     CHECK(std::get<actions::FormRef>(setup.runs[0].params.at("sound")) == actions::FormRef{ .plugin = "Mine.esp", .localId = 0x801 });

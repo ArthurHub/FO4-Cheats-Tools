@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/player/PerkActions.h"
 #include "areas/player/PerksView.h"
@@ -50,12 +49,8 @@ namespace
      * Strength, Lucky Find with one under Luck, and Ammo Hog under Other. The host's ranks are a map by the perk's
      * local form ID, and its rank change records what it is asked.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         player::PerkChart chart{ { record(0x201, "Iron Fist", 0x202, STRENGTH, 1),
             record(0x202, "Iron Fist", 0x203, STRENGTH, 1, 9),
             record(0x203, "Iron Fist", {}, STRENGTH, 1, 18),
@@ -71,7 +66,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<PerksView>(areas::player::PerksHost{ .chart =
                                                                              [this] {
                                                                                  return loaded ? &chart : nullptr;
@@ -115,18 +109,9 @@ namespace
          */
         void pressTrack(const std::string_view key)
         {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const controls::SliderLayout layout;
-                    const float fromValueBox = (controls::CONTROL_COLUMN_WIDTH - layout.valueWidth) * 0.5f;
-                    const ImVec2 at(target.rect.Max.x - ui::slotWidth() - layout.valueWidth - fromValueBox, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
+            const controls::SliderLayout layout;
+            const float track = controls::CONTROL_COLUMN_WIDTH - layout.valueWidth;
+            test_panel::pressBeforeSlot(panel, key, layout.valueWidth + track * 0.5f);
         }
     };
 }

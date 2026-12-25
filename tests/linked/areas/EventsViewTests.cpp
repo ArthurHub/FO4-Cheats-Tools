@@ -18,7 +18,6 @@ using cheats_tools::events::EventGroup;
 using cheats_tools::events::EventLog;
 using cheats_tools::events::GameEventKind;
 using test_panel::drawFrames;
-using test_panel::pointAt;
 using test_panel::pressTarget;
 using test_panel::targetAt;
 
@@ -27,12 +26,8 @@ namespace
     /**
      * The panel with Developer » Events only, over a log the test fills; each run is kept.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         bool on = false;
         std::set<EventGroup> groups{ EventGroup::Combat, EventGroup::Cells };
         EventLog log;
@@ -41,7 +36,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<areas::developer::events::EventsView>(areas::developer::events::EventsHost{ .on =
                                                                                                                     [this] {
                                                                                                                         return on;
@@ -94,15 +88,7 @@ TEST_CASE("Events page: the switch runs the watch, and Clear empties the list, o
 
     setup.log.add({ .kind = GameEventKind::Death, .flag = true }, "Raider", "dead");
     drawFrames(setup.panel, 2);
-    for (const auto& target : ui::controls::targets().targets()) {
-        if (target.kind == "row" && target.key == "events.clear") {
-            const ImVec2 at(target.rect.Max.x - ui::slotWidth() - 20.0f, target.rect.GetCenter().y);
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(setup.panel, at, pressed);
-            }
-            break;
-        }
-    }
+    test_panel::pressBeforeSlot(setup.panel, "events.clear", test_panel::PLAIN_BUTTON);
     CHECK(setup.log.lines().empty());
 }
 

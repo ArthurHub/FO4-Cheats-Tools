@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/actors/SpawnedView.h"
 #include "core/common/Texts.h"
@@ -26,18 +25,13 @@ namespace
      * removal registered as the actor actions have it, and three spawns: five foe raiders of which three are left, one
      * allied settler, and a power armor frame.
      */
-    struct SpawnSetup
+    struct SpawnSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::vector<int> removed;
         bool frameWorn = false;
 
         SpawnSetup()
         {
-            test_texts::loadEnglish();
             panel.setAreas({ { .id = "developer", .pages = { { .id = "console" } } } });
             registry.add({ .id = actors::REMOVE_SPAWN_ACTION,
                 .actionClass = actions::ActionClass::Persistent,

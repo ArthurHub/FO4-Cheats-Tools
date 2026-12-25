@@ -24,7 +24,6 @@ using cheats_tools::settings::SettingIndex;
 using cheats_tools::settings::SettingKind;
 using cheats_tools::settings::SettingSource;
 using cheats_tools::settings::SettingValue;
-using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
 using test_panel::pressTarget;
@@ -40,12 +39,8 @@ namespace
      * The panel with Developer » Globals and Game settings over values of the test's own, which a run changes as the
      * game's actions do.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         RecordIndex globals{ { "Fallout4.esm", "Mod.esp" },
             { { .formId = 0x3A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale" },
                 { .formId = 0x07000801, .plugin = 1, .localId = 0x801, .editorId = "Mod_DebugOn" },
@@ -72,7 +67,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             registerValueActions(registry, tracker.settings());
             const auto run = [this](const std::string& action, const actions::ParamValues& params, const ui::RowResultHandler& onResult) {
                 runs.emplace_back(action, params);
@@ -145,16 +139,7 @@ namespace
      */
     void pressValue(ui::ToolPanel& panel, const std::string_view key)
     {
-        for (const auto& target : ui::controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                const ImVec2 at(target.rect.Max.x - ui::slotWidth() - 30.0f, target.rect.GetCenter().y);
-                for (const bool pressed : { false, false, true, false, false }) {
-                    drawFrame(panel, at, pressed);
-                }
-                return;
-            }
-        }
-        FAIL("no row " << key);
+        test_panel::pressBeforeSlot(panel, key, 30.0f);
     }
 
     /**

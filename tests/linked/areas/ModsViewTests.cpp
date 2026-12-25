@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/ItemActions.h"
 #include "areas/items/ModActions.h"
@@ -54,12 +53,8 @@ namespace
      * stacks of a held combat rifle, a worn leather arm, a second combat rifle carried, a molotov carried and a ring worn
      * that no mod fits; its runs recorded.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         cheats_tools::items::ModIndex index{ { { .name = "Fallout4.esm", .index = 0 } },
             { { .formId = RECEIVER, .editorId = "ap_gun_Receiver", .name = "Receiver" },
                 { .formId = BARREL, .editorId = "ap_gun_Barrel" },
@@ -83,7 +78,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             const cheats_tools::items::ModTarget rifle{ .kind = ItemType::Weapon, .slots = { RECEIVER, BARREL, LEGENDARY }, .keywords = { MA_RIFLE } };
             auto held = rifle;
             held.attached = { STANDARD_RECEIVER, SHORT_BARREL };
@@ -153,26 +147,6 @@ namespace
         }
     };
 
-    /**
-     * Presses the Attach button of a mod's row the last frame drew: in the value's place, before the slot at the row's
-     * right.
-     */
-    void pressAttach(TestSetup& setup, const std::string_view key)
-    {
-        ImRect rect;
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                rect = target.rect;
-            }
-        }
-        REQUIRE(rect.GetWidth() > 0.0f);
-        const controls::SliderLayout layout;
-        const float slot = ui::look().controlHeight + ui::look().space2;
-        const ImVec2 at(rect.Max.x - slot - layout.valueWidth * 0.5f, rect.GetCenter().y);
-        for (const bool pressed : { false, false, true, false, false }) {
-            test_panel::drawFrame(setup.panel, at, pressed);
-        }
-    }
 }
 
 TEST_CASE("ModsView: shows the held weapon's mods by slot, Legendary first, with the held, worn and carried items a mod fits to pick")
@@ -193,7 +167,7 @@ TEST_CASE("ModsView: Attach runs on the item shown, Add loose adds the loose ite
 {
     TestSetup setup;
 
-    pressAttach(setup, "Fallout4.esm:0x1002");
+    test_panel::pressButton(setup.panel, "Fallout4.esm:0x1002");
     REQUIRE(setup.ran.size() == 1);
     CHECK(setup.ran[0].action == areas::items::ATTACH_MOD);
     CHECK(std::get<actions::FormRef>(setup.ran[0].params.at("mod")) == actions::FormRef{ .plugin = "Fallout4.esm", .localId = AUTOMATIC_RECEIVER });
@@ -205,7 +179,7 @@ TEST_CASE("ModsView: Attach runs on the item shown, Add loose adds the loose ite
     CHECK(setup.ran[1].action == areas::items::ADD);
     CHECK(std::get<actions::FormRef>(setup.ran[1].params.at("item")) == actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x5005 });
 
-    pressAttach(setup, "Fallout4.esm:0x1001");
+    test_panel::pressButton(setup.panel, "Fallout4.esm:0x1001");
     CHECK(setup.ran.size() == 2);
 }
 
@@ -230,7 +204,7 @@ TEST_CASE("ModsView: the item picked stays while it is carried, and the held wea
     drawFrames(setup.panel, 2);
     REQUIRE(setup.view->item());
     CHECK(setup.view->item()->stack == 1);
-    pressAttach(setup, "Fallout4.esm:0x1005");
+    test_panel::pressButton(setup.panel, "Fallout4.esm:0x1005");
     REQUIRE(setup.ran.size() == 1);
     CHECK(std::get<int>(setup.ran[0].params.at("stack")) == 1);
 
@@ -267,7 +241,7 @@ TEST_CASE("ModsView: while an attach waits for the game, the item shown stays, a
     TestSetup setup;
     setup.pend = true;
 
-    pressAttach(setup, "Fallout4.esm:0x1002");
+    test_panel::pressButton(setup.panel, "Fallout4.esm:0x1002");
     REQUIRE(setup.waiting);
     setup.stacks[0].equipped = false;
     setup.readAgain();

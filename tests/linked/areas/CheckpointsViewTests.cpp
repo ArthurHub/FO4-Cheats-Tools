@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SessionActions.h"
@@ -30,12 +29,8 @@ namespace
      * The panel with Developer » Checkpoints only, over a file and a saves folder kept in memory, which the registry's
      * save action changes as the mod's does, for the character 8B197FC5; a Load recorded with its save.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::string playerId = "8B197FC5";
         std::vector<Checkpoint> file{
             { .name = "Combat test", .playerId = "8B197FC5", .place = "Corvega Assembly Plant", .gameTime = "2287-10-23T21:14", .saved = "2026-12-06T09:41:00" },
@@ -51,7 +46,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             registry.add({ .id = areas::developer::SAVE,
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "name", .type = actions::ParamType::String, .defaultValue = actions::Value(std::string()) } },
@@ -109,24 +103,6 @@ namespace
         }
 
         /**
-         * A press in the middle of a row's Load button, in the value's place before the slot.
-         */
-        void pressLoad(const std::string_view key)
-        {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const controls::SliderLayout layout;
-                    const ImVec2 at(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
-        }
-
-        /**
          * The names of the checkpoints the list shows, in its order.
          */
         std::vector<std::string> shownNames() const
@@ -166,7 +142,7 @@ TEST_CASE("CheckpointsView: Load runs at once with the checkpoint's save file, a
 {
     TestSetup setup;
 
-    setup.pressLoad("checkpoint:Combat test (_8B197FC5)");
+    test_panel::pressButton(setup.panel, "checkpoint:Combat test (_8B197FC5)");
 
     CHECK(setup.loaded == std::vector<std::string>{ "Combat test (_8B197FC5)" });
     CHECK_FALSE(setup.panel.confirmation());
@@ -236,7 +212,7 @@ TEST_CASE("CheckpointsView: the search shows the checkpoints it finds by name, a
 TEST_CASE("CheckpointsView: Snapshot writes the file, the help line tells where, and the search finds it")
 {
     TestSetup setup;
-    setup.pressLoad(areas::developer::SNAPSHOT);
+    test_panel::pressButton(setup.panel, areas::developer::SNAPSHOT);
     CHECK(setup.snapshots == 1);
     test_panel::pointAt(setup.panel, ROW, areas::developer::SNAPSHOT);
     CHECK(std::string(setup.panel.helpLine().text()).find("Written to Snapshot.txt.") != std::string::npos);

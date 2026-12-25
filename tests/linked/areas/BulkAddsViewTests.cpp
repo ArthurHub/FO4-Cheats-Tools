@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/items/BulkActions.h"
 #include "areas/items/BulkAddsView.h"
@@ -14,7 +13,6 @@
 
 using namespace cheats_tools;
 using areas::items::BulkAddsView;
-using test_panel::drawFrame;
 using test_panel::drawFrames;
 
 namespace
@@ -34,19 +32,14 @@ namespace
      * The panel with Items » Bulk adds only, whose runs are recorded, and run through the panel as the
      * mod's host does: Remove every item is a destructive action of the registry, which asks first.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::vector<Run> runs;
         int removes = 0;
         std::shared_ptr<BulkAddsView> view;
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             registry.add({ .id = areas::items::REMOVE_ALL,
                 .actionClass = actions::ActionClass::Destructive,
                 .run =
@@ -63,25 +56,6 @@ namespace
             panel.setAreas({ { .id = "items", .pages = { { .id = "bulk", .view = view } } } });
             panel.openPage(0, 0);
             drawFrames(panel, 2);
-        }
-
-        /**
-         * Presses a row's button, in the slider's value's place before the slot at the row's right.
-         */
-        void pressButton(const std::string_view key)
-        {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const controls::SliderLayout layout;
-                    const float slot = ui::look().controlHeight + ui::look().space2;
-                    const ImVec2 at(target.rect.Max.x - slot - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
         }
     };
 }
@@ -108,11 +82,11 @@ TEST_CASE("BulkAddsView: a section's rows, each by its action, and no kit: they 
 TEST_CASE("BulkAddsView: a press on a row's button runs its action with the slider's amount")
 {
     TestSetup setup;
-    setup.pressButton(areas::items::ADD_CAPS);
-    setup.pressButton(areas::items::ADD_BOBBLEHEADS);
+    test_panel::pressButton(setup.panel, areas::items::ADD_CAPS);
+    test_panel::pressButton(setup.panel, areas::items::ADD_BOBBLEHEADS);
     setup.panel.setSearchQuery("carried");
     drawFrames(setup.panel, 2);
-    setup.pressButton("items.addAmmo:carried");
+    test_panel::pressButton(setup.panel, "items.addAmmo:carried");
 
     REQUIRE(setup.runs.size() == 3);
     CHECK(setup.runs[0].id == areas::items::ADD_CAPS);
@@ -140,7 +114,7 @@ TEST_CASE("BulkAddsView: Remove every item runs at once, confirmed, with no conf
     TestSetup setup;
     setup.panel.setSearchQuery("remove");
     drawFrames(setup.panel, 2);
-    setup.pressButton(areas::items::REMOVE_ALL);
+    test_panel::pressButton(setup.panel, areas::items::REMOVE_ALL);
 
     CHECK_FALSE(setup.panel.confirmation());
     CHECK(setup.removes == 1);

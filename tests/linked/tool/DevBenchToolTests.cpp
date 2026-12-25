@@ -3,7 +3,6 @@
 #include <stdexcept>
 #include <string>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "core/common/Texts.h"
 #include "tool/DevBenchTool.h"
@@ -19,12 +18,8 @@ namespace
      * A registry with a switch and an action that takes a count, the panel over them, and the tool with a host that
      * opens while a game is "loaded".
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         tool::DevBenchTool tool{ registry, tracker, panel };
         bool switchOn = false;
         int added = 0;
@@ -36,7 +31,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             registry.add({ .id = "test.switch",
                 .actionClass = actions::ActionClass::Temporary,
                 .params = { { .name = "on", .type = actions::ParamType::Bool } },

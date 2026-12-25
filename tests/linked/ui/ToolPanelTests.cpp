@@ -39,12 +39,8 @@ namespace
      * A registry with a switch and an action, and the panel over it with two areas: Testing with a page of each, and
      * Developer with one page of the action.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         bool switchOn = false;
         int pings = 0;
         int minimized = 0;
@@ -52,7 +48,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             registry.add({ .id = "test.switch",
                 .actionClass = actions::ActionClass::Temporary,
                 .params = { { .name = "on", .type = actions::ParamType::Bool } },
@@ -482,18 +477,13 @@ namespace
      * The panel with one page of an index view, and a listener that counts the search's starts, as the mod's reads what
      * the search finds.
      */
-    struct SearchStartSetup
+    struct SearchStartSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         int starts = 0;
         std::shared_ptr<IndexView> view = std::make_shared<IndexView>(starts);
 
         SearchStartSetup()
         {
-            test_texts::loadEnglish();
             panel.setAreas({ { .id = "testing", .pages = { { .id = "index", .view = view } } } });
             panel.setSearchStartedListener([this] {
                 ++starts;
@@ -589,18 +579,13 @@ namespace
      * A registry with a destructive action that asks and one that does not, and the panel over them with a page of
      * their rows.
      */
-    struct ConfirmSetup
+    struct ConfirmSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         int removes = 0;
         int removedNow = 0;
 
         ConfirmSetup()
         {
-            test_texts::loadEnglish();
             registry.add({ .id = REMOVE_ALL, .actionClass = actions::ActionClass::Destructive, .run = [this](const actions::Params&) {
                               ++removes;
                               return actions::ActionResult::done("Removed.");
@@ -715,19 +700,14 @@ namespace
      * with amounts, a value row over three choices worth 1 to 3, and one over round stops whose value is off them; each
      * run recorded.
      */
-    struct ValueSetup
+    struct ValueSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::optional<int> value = 20;
         bool enabled = true;
         std::vector<actions::ParamValues> runs;
 
         ValueSetup()
         {
-            test_texts::loadEnglish();
             registry.add({ .id = "test.value",
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "value", .type = actions::ParamType::Int } },
@@ -788,18 +768,7 @@ namespace
          */
         void pressControl(const std::string_view key, const float fromValueBox)
         {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const controls::SliderLayout layout;
-                    const float slot = ui::look().controlHeight + ui::look().space2;
-                    const ImVec2 at(target.rect.Max.x - slot - layout.valueWidth - fromValueBox, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, at, pressed);
-                    }
-                    return;
-                }
-            }
-            FAIL("no row " << key);
+            test_panel::pressBeforeSlot(panel, key, controls::SliderLayout{}.valueWidth + fromValueBox);
         }
     };
 }
@@ -965,26 +934,13 @@ TEST_CASE("ToolPanel: the front page's Recent, the last runs, each run again by 
     CHECK(setup.panel.helpLine().text().find("Stimpak") != std::string::npos);
     CHECK(setup.panel.helpLine().text().find("Added 25.") != std::string::npos);
 
-    // pressed on its button, in the value's place before the slot
-    const auto pressButton = [&setup](const std::string_view key) {
-        for (const auto& target : controls::targets().targets()) {
-            if (target.kind == ROW && target.key == key) {
-                const controls::SliderLayout layout;
-                const ImVec2 at(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-                for (const bool pressed : { false, false, true, false, false }) {
-                    test_panel::drawFrame(setup.panel, at, pressed);
-                }
-                return;
-            }
-        }
-    };
-    pressButton("frontPage.recent.1");
+    test_panel::pressButton(setup.panel, "frontPage.recent.1");
     CHECK(added == std::vector<int>{ 25, 5, 25 });
     REQUIRE(setup.tracker.recent().size() == 2);
     CHECK(std::get<int>(setup.tracker.recent()[0].params.at("count")) == 25);
 
     // its row stays under the ray, though it is the latest now
-    pressButton("frontPage.recent.1");
+    test_panel::pressButton(setup.panel, "frontPage.recent.1");
     CHECK(added == std::vector<int>{ 25, 5, 25, 25 });
 
     // the end of the session forgets them
@@ -1095,18 +1051,13 @@ namespace
     /**
      * World » Quests as a stand-in page, with a stand-in page to open under it, and Developer » Console.
      */
-    struct ChildSetup
+    struct ChildSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::shared_ptr<StandInView> page = std::make_shared<StandInView>("list");
         std::shared_ptr<StandInView> child = std::make_shared<StandInView>("quest");
 
         ChildSetup()
         {
-            test_texts::loadEnglish();
             panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "quests", .view = page } } }, { .id = "developer", .pages = { { .id = "console" } } } });
             panel.openPage(0, 1);
             drawFrames(panel, 2);
@@ -1214,11 +1165,8 @@ TEST_CASE("ToolPanel: a page opened from a page under a page is under that one, 
 
 TEST_CASE("ToolPanel: an action a page's view holds says on the front page where it lives, as a row's does")
 {
-    test_panel::PanelContext context;
-    actions::ActionRegistry registry;
-    actions::SessionTracker tracker{ registry };
-    ui::ToolPanel panel{ registry, tracker };
-    test_texts::loadEnglish();
+    test_panel::PanelFixture setup;
+    auto& [context, registry, tracker, panel] = setup;
     bool held = false;
     registry.add({ .id = "test.hold",
         .actionClass = actions::ActionClass::Temporary,

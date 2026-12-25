@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/developer/changes/ChangesActions.h"
 #include "areas/developer/changes/ChangesView.h"
@@ -21,12 +20,8 @@ namespace
     /**
      * The panel with Developer » What changed only, over a mark and lines the test sets; each run is kept.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::string marked;
         std::optional<std::vector<ChangeLine>> lines;
         std::uint32_t revision = 0;
@@ -36,7 +31,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<areas::developer::changes::ChangesView>(areas::developer::changes::ChangesHost{ .markedAt =
                                                                                                                         [this] {
                                                                                                                             return marked;

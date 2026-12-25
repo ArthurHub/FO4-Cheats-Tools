@@ -6,7 +6,6 @@
 #include <utility>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/world/WeatherActions.h"
 #include "areas/world/WeatherView.h"
@@ -32,12 +31,8 @@ namespace
      * The panel with World » Weather only, over a list of a clear, two rains and a storm, CommonwealthRain showing. The
      * host records each Set and Hold, and holds as Hold the weather does.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         world::WeatherList list{ { record("CommonwealthClear", world::WeatherKind::Clear, 0x2B52A),
             record("CommonwealthRain", world::WeatherKind::Rain, 0x1CA7E4),
             record("CommonwealthMistyRainy", world::WeatherKind::Rain, 0x1CD096),
@@ -49,7 +44,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<WeatherView>(areas::world::WeatherHost{ .list =
                                                                                 [this] {
                                                                                     return &list;

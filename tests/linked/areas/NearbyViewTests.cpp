@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/target/NearbyView.h"
 #include "areas/target/TargetActions.h"
@@ -30,12 +29,8 @@ namespace
      * The panel with Target » Nearby and its target bar, over a raider, a rifle, a chest that is disabled and a wall. A Pick picks as the game
      * does, and Clear drops the pick; the host counts its scans.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::optional<std::vector<NearbyRecord>> around = std::vector<NearbyRecord>{
             { .formId = 0xFF001B2E, .baseId = 0x10, .recordType = "NPC_", .name = "Raider Waster", .meters = 7.0f },
             { .formId = 0x200, .baseId = 0x20, .recordType = "WEAP", .name = "Combat Rifle", .meters = 2.5f },
@@ -51,7 +46,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             const ui::RowRunner run = [this](const std::string& actionId, const actions::ParamValues& params, const ui::RowResultHandler& onResult) {
                 ran.push_back(actionId);
                 if (actionId == areas::target::POINT) {

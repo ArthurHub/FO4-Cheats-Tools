@@ -79,12 +79,8 @@ namespace
     /**
      * The panel with the rows' page only, shown and drawn.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         std::shared_ptr<RowsView> view;
 
         explicit TestSetup(const ui::RowResults::Keeps keeps = ui::RowResults::Keeps::Last)

@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "../TestFolder.h"
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
@@ -41,14 +40,10 @@ namespace
      * over the same file, an item add, a switch and a Go as the areas register theirs, and a load order of
      * Fallout4.esm only.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
         std::filesystem::path folder = test_folder::caseFolder("favorites-view");
         std::filesystem::path file = folder / favorites::FAVORITES_FILE;
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         ui::FavoriteStars stars{ registry, [] {
                                     return areas::favorites::favoritesStore();
                                 } };
@@ -58,7 +53,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             std::filesystem::remove_all(folder);
             std::filesystem::create_directories(folder);
             areas::favorites::registerFavoriteActions(registry, file, favorites::ReadOn::Caller);
@@ -120,25 +114,6 @@ namespace
         }
 
         /**
-         * A press in the middle of a row's button, in the value's place before the slot.
-         */
-        void pressButton(const std::string_view key)
-        {
-            const auto at = targetAt(ROW, key);
-            REQUIRE(at);
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    const controls::SliderLayout layout;
-                    const ImVec2 point(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-                    for (const bool pressed : { false, false, true, false, false }) {
-                        test_panel::drawFrame(panel, point, pressed);
-                    }
-                    return;
-                }
-            }
-        }
-
-        /**
          * The actions of the favorites the file has now, in its order.
          */
         std::vector<std::string> fileNames() const
@@ -177,7 +152,7 @@ TEST_CASE("FavoritesView: a favorite runs its action with its kept parameters, a
 {
     TestSetup setup;
 
-    setup.pressButton(FavoritesView::rowKey(1));
+    test_panel::pressButton(setup.panel, FavoritesView::rowKey(1));
     CHECK(setup.added == std::vector<int>{ 25 });
 
     pressTarget(setup.panel, ROW, FavoritesView::rowKey(2));
@@ -189,7 +164,7 @@ TEST_CASE("FavoritesView: one whose plugin is not loaded is disabled and says wh
 {
     TestSetup setup;
 
-    setup.pressButton(FavoritesView::rowKey(3));
+    test_panel::pressButton(setup.panel, FavoritesView::rowKey(3));
     CHECK(setup.added.empty());
     pointAt(setup.panel, ROW, FavoritesView::rowKey(3));
     CHECK(setup.panel.helpLine().text().find("Cannot run: DLCCoast.esm is not loaded.") != std::string::npos);

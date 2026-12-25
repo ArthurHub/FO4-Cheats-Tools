@@ -39,12 +39,8 @@ namespace
      * in the Mass Fusion building; the test changes its progress and Logged stages only, and the page's runs are recorded, not
      * run.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         QuestProgress progress{ .state = { .running = true, .shown = true, .stage = 30 },
             .stages = { { .index = 10, .done = true }, { .index = 20, .done = true }, { .index = 30, .done = true }, { .index = 40 } },
             .objectives = { { .index = 10, .state = ObjectiveState::Shown, .text = "Find the signal interceptor plans" },
@@ -113,41 +109,13 @@ namespace
         }
 
         /**
-         * Presses a row's main button, in the value's place before the slot.
-         */
-        void pressMain(const std::string_view key)
-        {
-            const auto rect = rowOf(key);
-            const controls::SliderLayout layout;
-            pressAt(ImVec2(rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, rect.GetCenter().y));
-        }
-
-        /**
          * Presses a row's second button, by its target.
          */
         void pressSecond(const std::string_view key, const std::string& text)
         {
             const auto at = test_panel::targetAt("button", std::format("{}/{}", key, text));
             REQUIRE(at);
-            pressAt(*at);
-        }
-
-        void pressAt(const ImVec2 at)
-        {
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(panel, at, pressed);
-            }
-        }
-
-        static ImRect rowOf(const std::string_view key)
-        {
-            for (const auto& target : controls::targets().targets()) {
-                if (target.kind == ROW && target.key == key) {
-                    return target.rect;
-                }
-            }
-            FAIL("no row " << key);
-            return {};
+            test_panel::pressAt(panel, *at);
         }
 
         /**
@@ -194,7 +162,7 @@ TEST_CASE("QuestPageView: the quest's table, its target, lifecycle, objectives a
 TEST_CASE("QuestPageView: Stop runs on a running quest and Start does not; Start runs on a stopped one and Stop does not")
 {
     TestSetup setup;
-    setup.pressMain("quest:startStop");
+    test_panel::pressButton(setup.panel, "quest:startStop");
     CHECK(setup.runs.empty());
     setup.pressSecond("quest:startStop", buttonText(areas::world::STOP_QUEST));
     CHECK(setup.ran() == areas::world::STOP_QUEST);
@@ -205,7 +173,7 @@ TEST_CASE("QuestPageView: Stop runs on a running quest and Start does not; Start
     drawFrames(setup.panel, 1);
     setup.pressSecond("quest:startStop", buttonText(areas::world::STOP_QUEST));
     CHECK(setup.runs.empty());
-    setup.pressMain("quest:startStop");
+    test_panel::pressButton(setup.panel, "quest:startStop");
     CHECK(setup.ran() == areas::world::START_QUEST);
 }
 
@@ -214,7 +182,7 @@ TEST_CASE("QuestPageView: a quest that starts on its event, stopped, has neither
     TestSetup setup(true);
     setup.progress.state.running = false;
     drawFrames(setup.panel, 1);
-    setup.pressMain("quest:startStop");
+    test_panel::pressButton(setup.panel, "quest:startStop");
     setup.pressSecond("quest:startStop", buttonText(areas::world::STOP_QUEST));
     CHECK(setup.runs.empty());
 }
@@ -224,7 +192,7 @@ TEST_CASE("QuestPageView: Complete is disabled on a completed quest, Reset not")
     TestSetup setup;
     setup.progress.state.completed = true;
     drawFrames(setup.panel, 1);
-    setup.pressMain("quest:completeReset");
+    test_panel::pressButton(setup.panel, "quest:completeReset");
     CHECK(setup.runs.empty());
     setup.pressSecond("quest:completeReset", buttonText(areas::world::RESET_QUEST));
     CHECK(setup.ran() == areas::world::RESET_QUEST);
@@ -234,18 +202,18 @@ TEST_CASE("QuestPageView: an objective shown completes or fails while the quest 
 {
     TestSetup setup;
     setup.scrollToBottom();
-    setup.pressMain("objective:10");
+    test_panel::pressButton(setup.panel, "objective:10");
     CHECK(setup.ran() == areas::world::COMPLETE_OBJECTIVE);
     CHECK(std::get<int>(setup.runs.back().params.at("objective")) == 10);
     setup.pressSecond("objective:10", buttonText(areas::world::FAIL_OBJECTIVE));
     CHECK(setup.ran() == areas::world::FAIL_OBJECTIVE);
 
     setup.runs.clear();
-    setup.pressMain("objective:20");
+    test_panel::pressButton(setup.panel, "objective:20");
     CHECK(setup.runs.empty());
     setup.progress.state.running = false;
     drawFrames(setup.panel, 1);
-    setup.pressMain("objective:10");
+    test_panel::pressButton(setup.panel, "objective:10");
     CHECK(setup.runs.empty());
 }
 
@@ -253,19 +221,19 @@ TEST_CASE("QuestPageView: an objective not shown yet is listed after the shown o
 {
     TestSetup setup;
     setup.scrollToBottom();
-    CHECK(setup.rowOf("objective:20").Min.y < setup.rowOf("objective:30").Min.y);
+    CHECK(test_panel::rowRect("objective:20").Min.y < test_panel::rowRect("objective:30").Min.y);
     CHECK_FALSE(test_panel::targetAt("button", std::format("objective:30/{}", buttonText(areas::world::FAIL_OBJECTIVE))));
     test_panel::pointAt(setup.panel, ROW, "objective:30");
     CHECK(setup.panel.helpLine().text().find(common::text("questPage.objective.hidden.help")) != std::string::npos);
 
-    setup.pressMain("objective:30");
+    test_panel::pressButton(setup.panel, "objective:30");
     CHECK(setup.ran() == areas::world::SHOW_OBJECTIVE);
     CHECK(std::get<int>(setup.runs.back().params.at("objective")) == 30);
 
     setup.runs.clear();
     setup.progress.state.running = false;
     drawFrames(setup.panel, 1);
-    setup.pressMain("objective:30");
+    test_panel::pressButton(setup.panel, "objective:30");
     CHECK(setup.runs.empty());
 }
 
@@ -278,7 +246,7 @@ TEST_CASE("QuestPageView: the aliases are folded at first, and open list what ea
     test_panel::pointAt(setup.panel, ROW, "section:aliases");
     CHECK(setup.panel.helpLine().text().find(common::pluralText("questPage.aliases.helpFolded", 4, 4)) != std::string::npos);
 
-    setup.pressAt(setup.rowOf("section:aliases").GetCenter());
+    test_panel::pressTarget(setup.panel, ROW, "section:aliases");
     drawFrames(setup.panel, 1);
     setup.scrollToBottom();
     for (const auto* key : { "alias:1", "alias:2", "alias:3", "alias:4" }) {
@@ -372,11 +340,11 @@ TEST_CASE("QuestPageView: each script folds under its own heading and is read ag
     CHECK(test_panel::targetAt(ROW, "section:script:1"));
     CHECK_FALSE(test_panel::targetAt(ROW, "script:0:0"));
 
-    setup.pressAt(setup.rowOf("section:script:0").GetCenter());
+    test_panel::pressTarget(setup.panel, ROW, "section:script:0");
     setup.scrollToBottom();
     test_panel::pointAt(setup.panel, ROW, "script:0:0");
     CHECK(setup.panel.helpLine().text().find(common::text("scripts.variable.own.help")) != std::string::npos);
-    setup.pressAt(setup.rowOf("section:origin").GetCenter());
+    test_panel::pressTarget(setup.panel, ROW, "section:origin");
     setup.scrollToBottom();
     CHECK(test_panel::targetAt(ROW, "origin:1"));
 }
@@ -385,18 +353,18 @@ TEST_CASE("QuestPageView: Set sets a stage, a done one too, and Go is disabled w
 {
     TestSetup setup;
     setup.scrollToBottom();
-    setup.pressMain("stage:10");
+    test_panel::pressButton(setup.panel, "stage:10");
     CHECK(setup.ran() == areas::world::SET_QUEST_STAGE);
     CHECK(std::get<int>(setup.runs.back().params.at("stage")) == 10);
 
     setup.panel.openChild(setup.view, "The Molecular Level");
     drawFrames(setup.panel, 2);
-    setup.pressMain("quest:target");
+    test_panel::pressButton(setup.panel, "quest:target");
     CHECK(setup.ran() == areas::world::GO_TO_QUEST_TARGET);
     setup.runs.clear();
     setup.target.reset();
     drawFrames(setup.panel, 1);
-    setup.pressMain("quest:target");
+    test_panel::pressButton(setup.panel, "quest:target");
     CHECK(setup.runs.empty());
 }
 
@@ -421,7 +389,7 @@ TEST_CASE("QuestPageView: Logged stages only lists the stages with a log entry a
     CHECK(test_panel::targetAt(ROW, "stage:30"));
     CHECK_FALSE(test_panel::targetAt(ROW, "stage:40"));
 
-    setup.pressAt(setup.rowOf("questPage.loggedOnly").GetCenter());
+    test_panel::pressTarget(setup.panel, ROW, "questPage.loggedOnly");
     CHECK_FALSE(setup.loggedOnly);
     // the page grew: its bottom is further down once drawn
     setup.scrollToBottom();
@@ -435,10 +403,10 @@ TEST_CASE("QuestPageView: the objectives and the stages fold under their heading
     setup.scrollToBottom();
     test_panel::pointAt(setup.panel, ROW, "section:stages");
     CHECK(setup.panel.helpLine().text().find(common::pluralText("questPage.stages.help", 4, 4)) != std::string::npos);
-    setup.pressAt(setup.rowOf("section:stages").GetCenter());
+    test_panel::pressTarget(setup.panel, ROW, "section:stages");
     drawFrames(setup.panel, 1);
     CHECK_FALSE(test_panel::targetAt(ROW, "stage:10"));
-    setup.pressAt(setup.rowOf("section:objectives").GetCenter());
+    test_panel::pressTarget(setup.panel, ROW, "section:objectives");
     drawFrames(setup.panel, 1);
     CHECK_FALSE(test_panel::targetAt(ROW, "objective:10"));
 
@@ -455,7 +423,7 @@ TEST_CASE("QuestPageView: no stage of a stopped quest that runs once and has run
     TestSetup setup;
     setup.progress.state = { .ranOnce = true };
     setup.scrollToBottom();
-    setup.pressMain("stage:40");
+    test_panel::pressButton(setup.panel, "stage:40");
     CHECK(setup.runs.empty());
     test_panel::pointAt(setup.panel, ROW, "stage:40");
     CHECK(setup.panel.helpLine().text().find(common::text("questPage.stage.ranOnce")) != std::string::npos);

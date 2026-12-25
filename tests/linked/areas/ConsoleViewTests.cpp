@@ -6,7 +6,6 @@
 #include <string>
 #include <vector>
 
-#include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/developer/console/CommandLine.h"
 #include "areas/developer/console/ConsoleActions.h"
@@ -43,12 +42,8 @@ namespace
      * The panel with Developer » Console only, its view over a console that echoes each command and refuses "bad", and a
      * few of the game's commands.
      */
-    struct TestSetup
+    struct TestSetup : test_panel::PanelFixture
     {
-        test_panel::PanelContext context;
-        actions::ActionRegistry registry;
-        actions::SessionTracker tracker{ registry };
-        ui::ToolPanel panel{ registry, tracker };
         f4cf::game::ConsoleLines lines;
         std::vector<std::string> ran;
         std::vector<std::string> kept;
@@ -61,7 +56,6 @@ namespace
 
         TestSetup()
         {
-            test_texts::loadEnglish();
             view = std::make_shared<ConsoleView>(areas::developer::console::ConsoleViewHost{ .startCapture =
                                                                                                  [] {
                                                                                                      return true;
@@ -227,14 +221,7 @@ TEST_CASE("ConsoleView: the shortcuts start folded with their count, and a press
 
     // a press on the row's favorite star, in the slot at its right, runs nothing
     setup.ran.clear();
-    const auto row = std::ranges::find_if(controls::targets().targets(), [](const auto& target) {
-        return target.kind == "row" && target.key == "shortcut:Setup";
-    });
-    REQUIRE(row != controls::targets().targets().end());
-    const ImVec2 star(row->rect.Max.x - ui::look().controlHeight * 0.5f, row->rect.GetCenter().y);
-    for (const bool pressed : { false, false, true, false, false }) {
-        test_panel::drawFrame(setup.panel, star, pressed);
-    }
+    test_panel::pressStar(setup.panel, "shortcut:Setup");
     CHECK(setup.ran.empty());
     std::filesystem::remove(file);
 }
