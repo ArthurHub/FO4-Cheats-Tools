@@ -173,6 +173,7 @@ namespace cheats_tools::areas::world
         for (const auto* id : { NO_AI, NO_COMBAT_AI, NO_DETECTION, NO_MOVEMENT, NO_ANIMATIONS, NO_SCHEDULES }) {
             toggleRows.push_back({ .actionId = id, .section = "actors" });
         }
+        toggleRows.push_back({ .actionId = NO_GRASS, .section = "landscape" });
         for (const auto what : cheats_tools::world::CLEAR_AREA_ACTIONS) {
             toggleRows.push_back({ .actionId = clearAreaActionId(what), .section = "area" });
         }
@@ -232,7 +233,7 @@ namespace cheats_tools::areas::world
                            "damageDealt (multipliers, times the difficulty's own) and settings (each damage setting now and the game's); and "
                            "survival: rules (each Survival rule's global, on as World » Survival shows it, and the config's value), respawn (the "
                            "engine's hours and the multiplier globals) and survivalDenied (the game's lock on Survival, 0 for none); and runs: whether the game runs "
-                           "what each of World » Toggles' switches stops, by its console command (tai, tcai, tdetect, tmove, tanim, tais)",
+                           "what each of World » Toggles' switches stops, by its console command (tai, tcai, tdetect, tmove, tanim, tais, tg)",
             .handler = [](const nlohmann::json&) {
                 return readWorld();
             } });

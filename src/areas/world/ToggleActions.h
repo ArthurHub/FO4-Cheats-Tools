@@ -13,6 +13,7 @@ namespace cheats_tools::areas::world
     inline constexpr auto NO_MOVEMENT = "world.noMovement";
     inline constexpr auto NO_ANIMATIONS = "world.noAnimations";
     inline constexpr auto NO_SCHEDULES = "world.noSchedules";
+    inline constexpr auto NO_GRASS = "world.noGrass";
 
     void registerToggleActions(actions::ActionRegistry& registry);
     void onTogglesSessionLoaded();

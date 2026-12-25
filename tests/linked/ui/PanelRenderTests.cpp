@@ -1519,9 +1519,7 @@ TEST_CASE("Panel render: World » Toggles, combat AI stopped and the ray on it, 
     for (const auto* id : { "world.noAI", "world.noCombatAI", "world.noDetection", "world.noMovement", "world.noAnimations", "world.noSchedules" }) {
         add(id, "actors");
     }
-    for (const auto* id : { "world.noGrass", "world.noTrees" }) {
-        add(id, "landscape");
-    }
+    add("world.noGrass", "landscape");
     for (const auto* id : { "clearArea.kill", "clearArea.pacify", "clearArea.resurrect" }) {
         registry.add({ .id = id,
             .actionClass = actions::ActionClass::Destructive,

@@ -37,6 +37,15 @@ namespace
         return !lists || lists->*Flag;
     }
 
+    /**
+     * Whether the grass is drawn: the command hides the node all of it is under.
+     */
+    bool showsGrass()
+    {
+        const auto grass = RE::BGSGrassManager::GetSingleton();
+        return !grass || !grass->grassNode || !grass->grassNode->GetAppCulled();
+    }
+
     // each flag as its command's code reads and flips it (VR: tai 0x508AF0, tcai 0x50B420, tdetect 0x5089D0, tmove
     // 0x508C90, tanim 0x508D00, tais 0x509080)
     std::array g_toggles{
@@ -51,6 +60,7 @@ namespace
         Toggle{ .id = NO_MOVEMENT, .command = "tmove", .runs = processes<&RE::ProcessLists::runMovement> },
         Toggle{ .id = NO_ANIMATIONS, .command = "tanim", .runs = processes<&RE::ProcessLists::runAnimations> },
         Toggle{ .id = NO_SCHEDULES, .command = "tais", .runs = processes<&RE::ProcessLists::processSche> },
+        Toggle{ .id = NO_GRASS, .command = "tg", .runs = showsGrass },
     };
 
     /**

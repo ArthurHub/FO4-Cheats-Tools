@@ -1409,7 +1409,7 @@ $frontPage.benchRemoveHelp	Remove takes it out of the settlement and away.
 $actors.removeSpawned.benches.one	Removed {} workbench.
 $actors.removeSpawned.benches.other	Removed {} workbenches.
 $page.world.toggles	Toggles
-$page.world.toggles.help	What the game runs of everyone, stopped at will: AI, combat, detection, movement. And everyone near you killed, pacified or resurrected.
+$page.world.toggles.help	What the game runs of everyone, stopped at will: AI, combat, detection, movement. The grass not drawn. And everyone near you killed, pacified or resurrected.
 $page.world.toggles.actors	Actors
 $page.world.toggles.landscape	Landscape
 $page.world.toggles.area	Clear the area
@@ -1427,8 +1427,6 @@ $action.world.noSchedules	No schedules
 $action.world.noSchedules.help	People stop following their daily schedules: they go on with what they do now, as the console's tais. Reset turns it off; a load starts with it off.
 $action.world.noGrass	No grass
 $action.world.noGrass.help	The grass is not drawn, as the console's tg. Reset turns it off; a load starts with it off.
-$action.world.noTrees	No trees
-$action.world.noTrees.help	The trees are not drawn, and are still there to walk into, as the console's tt. Reset turns it off; a load starts with it off.
 $world.toggle.on	{} on.
 $world.toggle.off	{} off.
 $world.toggle.failed	{} not changed: the game did not take it.

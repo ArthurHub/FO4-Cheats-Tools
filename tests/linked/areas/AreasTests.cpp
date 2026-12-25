@@ -373,7 +373,8 @@ TEST_CASE("Areas: World's Toggles page has the switches of what runs of the acto
                           areas::world::NO_DETECTION,
                           areas::world::NO_MOVEMENT,
                           areas::world::NO_ANIMATIONS,
-                          areas::world::NO_SCHEDULES });
+                          areas::world::NO_SCHEDULES,
+                          areas::world::NO_GRASS });
     CHECK(clearing == std::vector<std::string>{ "clearArea.kill", "clearArea.pacify", "clearArea.resurrect" });
 }
 
