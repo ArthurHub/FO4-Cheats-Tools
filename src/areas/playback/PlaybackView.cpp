@@ -8,8 +8,8 @@
 #include "core/common/Texts.h"
 #include "core/perf/Perf.h"
 
-using cheats_tools::settings::ListedValue;
-using cheats_tools::settings::ValueIndex;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 
 namespace cheats_tools::areas::playback
 {
@@ -71,14 +71,14 @@ namespace cheats_tools::areas::playback
         _browser.markStale();
     }
 
-    void PlaybackView::refresh(const ValueIndex& index)
+    void PlaybackView::refresh(const RecordIndex& index)
     {
         _listed = index.find(_plugin, _browser.query());
         _browser.list().setSections({ { .id = "all", .name = {}, .count = _listed.size(), .rows = _listed.size() } }, ui::Headings::None);
         const auto everywhere = index.find(std::nullopt, _browser.query());
         std::vector<std::size_t> ofPlugin(index.plugins().size());
         for (const auto place : everywhere) {
-            ++ofPlugin[index.values()[place].plugin];
+            ++ofPlugin[index.records()[place].plugin];
         }
         _sourceOptions.assign(1, std::nullopt);
         _sourceNames.assign(1, common::text(_page.allPlugins));
@@ -96,7 +96,7 @@ namespace cheats_tools::areas::playback
         }
     }
 
-    ui::FilterLead PlaybackView::lead(const ValueIndex& index)
+    ui::FilterLead PlaybackView::lead(const RecordIndex& index)
     {
         const auto chosen = static_cast<std::size_t>(std::ranges::find(_sourceOptions, _plugin) - _sourceOptions.begin());
         ui::FilterLead lead{ .heading = _sourceNames[chosen], .listed = _listed.size() };
@@ -127,11 +127,11 @@ namespace cheats_tools::areas::playback
     /**
      * Stop, with what plays, so it is at hand whichever row played it.
      */
-    std::optional<ui::PointedRow> PlaybackView::drawStop(const ValueIndex& index, const ImVec2& pos)
+    std::optional<ui::PointedRow> PlaybackView::drawStop(const RecordIndex& index, const ImVec2& pos)
     {
         const auto playing = _host.playing();
-        const auto listed = std::ranges::find(index.values(), playing, &ListedValue::formId);
-        const auto name = playing == 0 ? std::string() : listed == index.values().end() ? std::format("{:08X}", playing) : listed->editorId;
+        const auto listed = std::ranges::find(index.records(), playing, &ListedRecord::formId);
+        const auto name = playing == 0 ? std::string() : listed == index.records().end() ? std::format("{:08X}", playing) : listed->editorId;
         const auto whyNot = _host.whyNotStop();
         const auto key = std::string("action.") + _page.stopAction;
         const auto label = common::text(key);
@@ -159,9 +159,9 @@ namespace cheats_tools::areas::playback
      * A row: its editor ID, Conditions where it has any, and Play; the one that plays, or played last, says so. The help line has its form ID
      * and plugin and what it plays, or why none can be played.
      */
-    std::optional<ui::PointedRow> PlaybackView::drawRow(const ValueIndex& index, const std::size_t place)
+    std::optional<ui::PointedRow> PlaybackView::drawRow(const RecordIndex& index, const std::size_t place)
     {
-        const auto& listed = index.values()[place];
+        const auto& listed = index.records()[place];
         const auto& plugin = index.plugins()[listed.plugin];
         const auto key = std::format("{}:0x{:X}", plugin, listed.localId);
         const auto whyNot = _host.whyNot(_atTarget);

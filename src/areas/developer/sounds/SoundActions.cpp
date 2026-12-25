@@ -16,8 +16,8 @@
 #include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
-using cheats_tools::settings::ListedValue;
-using cheats_tools::settings::ValueIndex;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using json = nlohmann::json;
 
 namespace
@@ -65,7 +65,7 @@ namespace
      * A worker: reads the load order's sound descriptors (copied on the game thread) by the editor ID the game finds each by,
      * or its form ID where the game has none.
      */
-    ValueIndex scan(const f4cf::game::FormArrays& forms)
+    RecordIndex scan(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
         const auto ranks = f4cf::game::getPluginRanks();
@@ -79,7 +79,7 @@ namespace
              })) {
             editorIds.emplace(form, std::move(editorId));
         }
-        std::vector<ListedValue> sounds;
+        std::vector<ListedRecord> sounds;
         for (const auto form : forms.of<RE::BGSSoundDescriptorForm>()) {
             const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
             const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
@@ -98,7 +98,7 @@ namespace
     }
 
     // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ValueIndex> g_index([] {
+    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
         return [forms = f4cf::game::FormArrays::copy({ kSNDR })] {
             return scan(forms);
         };
@@ -117,8 +117,8 @@ namespace
     {
         const auto index = cheats_tools::areas::developer::sounds::soundIndex(f4cf::common::Await::No);
         if (index) {
-            const auto found = std::ranges::find(index->values(), sound.GetFormID(), &ListedValue::formId);
-            if (found != index->values().end()) {
+            const auto found = std::ranges::find(index->records(), sound.GetFormID(), &ListedRecord::formId);
+            if (found != index->records().end()) {
                 return found->editorId;
             }
         }
@@ -192,7 +192,7 @@ namespace cheats_tools::areas::developer::sounds
      * The load order's sounds, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
-    const ValueIndex* soundIndex(const common::Await await)
+    const RecordIndex* soundIndex(const common::Await await)
     {
         return g_dataLoaded ? g_index.get(await) : nullptr;
     }
@@ -267,7 +267,7 @@ namespace cheats_tools::areas::developer::sounds
                 },
             .whyNot = whyNot,
             .help =
-                [](const ListedValue& listed, const std::string& plugin) {
+                [](const ListedRecord& listed, const std::string& plugin) {
                     const bool loop = isLoop(*static_cast<const RE::BGSSoundDescriptorForm*>(listed.record));
                     return common::formatText(loop ? "sounds.row.loop" : "sounds.row", std::format("{:08X}", listed.formId), plugin);
                 },
@@ -287,13 +287,13 @@ namespace cheats_tools::areas::developer::sounds
         const auto limit = tool::limitArg(args, 1000);
         auto sounds = json::array();
         for (std::size_t i = 0; i < found.size() && i < limit; ++i) {
-            const auto& listed = index->values()[found[i]];
+            const auto& listed = index->records()[found[i]];
             sounds.push_back({ { "formId", std::format("{:08X}", listed.formId) },
                 { "editorId", listed.editorId },
                 { "plugin", index->plugins()[listed.plugin] },
                 { "localId", std::format("0x{:X}", listed.localId) },
                 { "loop", isLoop(*static_cast<const RE::BGSSoundDescriptorForm*>(listed.record)) } });
         }
-        return { { "playing", isPlaying() ? json(g_played.name) : json(nullptr) }, { "all", index->values().size() }, { "total", found.size() }, { "sounds", std::move(sounds) } };
+        return { { "playing", isPlaying() ? json(g_played.name) : json(nullptr) }, { "all", index->records().size() }, { "total", found.size() }, { "sounds", std::move(sounds) } };
     }
 }

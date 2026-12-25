@@ -15,8 +15,8 @@ using cheats_tools::effects::SPELL_KIND_COUNT;
 using cheats_tools::effects::SPELL_KIND_IDS;
 using cheats_tools::effects::SpellHold;
 using cheats_tools::effects::SpellKind;
-using cheats_tools::settings::ListedValue;
-using cheats_tools::settings::ValueIndex;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 
 namespace
 {
@@ -149,7 +149,7 @@ namespace cheats_tools::areas::effects
         _effects = std::move(now);
     }
 
-    void EffectsView::refresh(const ValueIndex* index)
+    void EffectsView::refresh(const RecordIndex* index)
     {
         _showNames = { common::text("effects.show.active"), common::text("effects.show.heldOff"), common::text("effects.show.its"), common::text("effects.show.all") };
         std::size_t rows = 0;
@@ -170,12 +170,12 @@ namespace cheats_tools::areas::effects
      * Takes the spells again, and the options of From and Type with how many spells each has with the other's choice: each
      * with any to list, the one chosen always.
      */
-    void EffectsView::refreshSpells(const ValueIndex& index)
+    void EffectsView::refreshSpells(const RecordIndex& index)
     {
         auto everywhere = index.find(std::nullopt, _browser.query());
         if (_show == Show::Its) {
             std::erase_if(everywhere, [&](const std::size_t place) {
-                return _host.holdOf(index.values()[place]).value_or(SpellHold::None) == SpellHold::None;
+                return _host.holdOf(index.records()[place]).value_or(SpellHold::None) == SpellHold::None;
             });
         }
         std::vector<std::size_t> ofPlugin(index.plugins().size());
@@ -184,7 +184,7 @@ namespace cheats_tools::areas::effects
         std::size_t kindsAll = 0;
         _listed.clear();
         for (const auto place : everywhere) {
-            const auto& listed = index.values()[place];
+            const auto& listed = index.records()[place];
             const auto kind = _host.kindOf(listed);
             const bool pluginChosen = !_plugin || *_plugin == listed.plugin;
             const bool kindChosen = !_kind || *_kind == kind;
@@ -318,9 +318,9 @@ namespace cheats_tools::areas::effects
      * its own; one its record or race gives cannot be taken from it alone. The help line has the spell's name, form ID and
      * plugin, and how the actor has it.
      */
-    std::optional<ui::PointedRow> EffectsView::drawSpell(const ValueIndex& index, const std::size_t row)
+    std::optional<ui::PointedRow> EffectsView::drawSpell(const RecordIndex& index, const std::size_t row)
     {
-        const auto& listed = index.values()[_listed[row]];
+        const auto& listed = index.records()[_listed[row]];
         const auto& plugin = index.plugins()[listed.plugin];
         const auto key = std::format("spell:{}:0x{:X}", plugin, listed.localId);
         const actions::FormRef form{ .plugin = plugin, .localId = listed.localId };

@@ -33,9 +33,9 @@ using cheats_tools::changes::FactKind;
 using cheats_tools::changes::Facts;
 using cheats_tools::changes::SettingValue;
 using cheats_tools::player::Relation;
-using cheats_tools::settings::ListedValue;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using cheats_tools::settings::SettingIndex;
-using cheats_tools::settings::ValueIndex;
 using cheats_tools::settings::valueText;
 using cheats_tools::world::QuestIndex;
 using json = nlohmann::json;
@@ -94,10 +94,10 @@ namespace
      */
     struct Lists
     {
-        const ValueIndex* actorValues = nullptr;
-        const ValueIndex* factions = nullptr;
-        const ValueIndex* globals = nullptr;
-        const ValueIndex* spells = nullptr;
+        const RecordIndex* actorValues = nullptr;
+        const RecordIndex* factions = nullptr;
+        const RecordIndex* globals = nullptr;
+        const RecordIndex* spells = nullptr;
         const SettingIndex* settings = nullptr;
         const QuestIndex* quests = nullptr;
     };
@@ -124,7 +124,7 @@ namespace
     void readPlayer(RE::PlayerCharacter& player, const Lists& lists, Facts& facts)
     {
         facts.push_back({ { FactKind::Level }, static_cast<std::int32_t>(player.GetLevel()) });
-        for (const auto& listed : lists.actorValues->values()) {
+        for (const auto& listed : lists.actorValues->records()) {
             facts.push_back({ { FactKind::ActorValue, listed.formId }, player.GetActorValue(*static_cast<const RE::ActorValueInfo*>(listed.record)) });
         }
         PerkCollector perks;
@@ -137,7 +137,7 @@ namespace
                 facts.push_back({ { FactKind::Spell, spell->GetFormID() }, true });
             }
         }
-        for (const auto& listed : lists.factions->values()) {
+        for (const auto& listed : lists.factions->records()) {
             const auto faction = RE::TESForm::GetFormByID<RE::TESFaction>(listed.formId);
             if (!faction) {
                 continue;
@@ -198,7 +198,7 @@ namespace
         Facts facts;
         readPlayer(player, lists, facts);
         readQuests(*lists.quests, facts);
-        for (const auto& listed : lists.globals->values()) {
+        for (const auto& listed : lists.globals->records()) {
             facts.push_back({ { FactKind::Global, listed.formId }, areas::developer::settings::globalValue(listed) });
         }
         const auto& settings = lists.settings->settings();
@@ -241,10 +241,10 @@ namespace
     /**
      * A form's editor ID as its list has it, else the form's name.
      */
-    std::string idIn(const ValueIndex& index, const std::uint32_t formId)
+    std::string idIn(const RecordIndex& index, const std::uint32_t formId)
     {
-        const auto found = std::ranges::find(index.values(), formId, &ListedValue::formId);
-        return found == index.values().end() ? formName(formId) : found->editorId;
+        const auto found = std::ranges::find(index.records(), formId, &ListedRecord::formId);
+        return found == index.records().end() ? formName(formId) : found->editorId;
     }
 
     /**

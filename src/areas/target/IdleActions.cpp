@@ -13,8 +13,8 @@
 #include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
-using cheats_tools::settings::ListedValue;
-using cheats_tools::settings::ValueIndex;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using json = nlohmann::json;
 
 namespace
@@ -48,7 +48,7 @@ namespace
     /**
      * A worker: reads the load order's idles from the game's editor-ID map, as the data handler's arrays have none of them.
      */
-    ValueIndex scan()
+    RecordIndex scan()
     {
         F4CF_PERF_FUNCTION();
         const auto ranks = f4cf::game::getPluginRanks();
@@ -56,7 +56,7 @@ namespace
         for (const auto& [name, rank] : ranks) {
             plugins[rank] = name;
         }
-        std::vector<ListedValue> idles;
+        std::vector<ListedRecord> idles;
         for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
                  return type == kIDLE;
              })) {
@@ -71,12 +71,12 @@ namespace
     }
 
     // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ValueIndex> g_index([] {
+    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
         return scan;
     });
     bool g_dataLoaded = false;
 
-    const RE::TESIdleForm& idleOf(const ListedValue& listed)
+    const RE::TESIdleForm& idleOf(const ListedRecord& listed)
     {
         return *static_cast<const RE::TESIdleForm*>(listed.record);
     }
@@ -160,7 +160,7 @@ namespace cheats_tools::areas::target
      * The load order's idles, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
-    const ValueIndex* idleIndex(const common::Await await)
+    const RecordIndex* idleIndex(const common::Await await)
     {
         return g_dataLoaded ? g_index.get(await) : nullptr;
     }
@@ -224,17 +224,17 @@ namespace cheats_tools::areas::target
                     return whyNotActor(Needs::Alive);
                 },
             .help =
-                [](const ListedValue& listed, const std::string& plugin) {
+                [](const ListedRecord& listed, const std::string& plugin) {
                     const auto id = std::format("{:08X}", listed.formId);
                     const auto animation = animationOf(idleOf(listed));
                     return animation.empty() ? common::formatText("idles.row.group", id, plugin) : common::formatText("idles.row", id, plugin, animation);
                 },
             .hasConditions =
-                [](const ListedValue& listed) {
+                [](const ListedRecord& listed) {
                     return static_cast<bool>(idleOf(listed).conditions);
                 },
             .openConditions =
-                [open = std::move(openConditions)](const ListedValue& listed) {
+                [open = std::move(openConditions)](const ListedRecord& listed) {
                     const auto actor = pickedActor();
                     open({ .kind = conditions::OwnerKind::Idle, .formId = listed.formId, .actor = actor ? actor->GetFormID() : 0 }, listed.editorId);
                 },
@@ -254,7 +254,7 @@ namespace cheats_tools::areas::target
         const auto limit = tool::limitArg(args, 1000);
         auto idles = json::array();
         for (std::size_t i = 0; i < found.size() && i < limit; ++i) {
-            const auto& listed = index->values()[found[i]];
+            const auto& listed = index->records()[found[i]];
             idles.push_back({ { "formId", std::format("{:08X}", listed.formId) },
                 { "editorId", listed.editorId },
                 { "plugin", index->plugins()[listed.plugin] },
@@ -264,7 +264,7 @@ namespace cheats_tools::areas::target
         }
         const auto last = playedLast();
         return { { "playedLast", last ? json(std::format("{:08X}", last)) : json(nullptr) },
-            { "all", index->values().size() },
+            { "all", index->records().size() },
             { "total", found.size() },
             { "idles", std::move(idles) } };
     }

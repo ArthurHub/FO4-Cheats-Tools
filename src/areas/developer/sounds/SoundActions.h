@@ -7,7 +7,7 @@
 #include "actions/ActionRegistry.h"
 #include "areas/playback/PlaybackView.h"
 #include "core/common/BackgroundRead.h"
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 
 // The load order's sounds, played one at a time. Game thread only.
 namespace cheats_tools::areas::developer::sounds
@@ -19,7 +19,7 @@ namespace cheats_tools::areas::developer::sounds
     inline constexpr auto STOP_SOUND = "developer.stopSound";
 
     void setGameDataLoaded();
-    const cheats_tools::settings::ValueIndex* soundIndex(f4cf::common::Await await);
+    const cheats_tools::records::RecordIndex* soundIndex(f4cf::common::Await await);
     void registerSoundActions(actions::ActionRegistry& registry);
     void onSoundsSessionLoaded();
     playback::PlaybackPage soundsPage();

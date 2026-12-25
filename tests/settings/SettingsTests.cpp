@@ -6,7 +6,6 @@
 
 #include "settings/SettingIndex.h"
 #include "settings/SettingValues.h"
-#include "settings/ValueIndex.h"
 
 using namespace cheats_tools::settings;
 using Catch::Matchers::WithinAbs;
@@ -21,15 +20,6 @@ namespace
     {
         const auto range = rangeFor(start, now, whole);
         return valueText(range.min) + ".." + valueText(range.max) + " by " + valueText(range.step) + ", " + std::to_string(range.decimals);
-    }
-
-    std::vector<std::string> globalNames(const ValueIndex& index, const std::vector<std::size_t>& places)
-    {
-        std::vector<std::string> names;
-        for (const auto place : places) {
-            names.push_back(index.values()[place].editorId);
-        }
-        return names;
     }
 
     std::vector<std::string> settingNames(const SettingIndex& index, const std::vector<std::size_t>& places)
@@ -81,22 +71,6 @@ TEST_CASE("Setting values: a slider's range goes to a round number at least twic
     CHECK(rangeText(90.0, 90.0, false) == "0..200 by 1, 0");
     CHECK(rangeText(90.0, 90.25, false) == "0..200 by 1, 2");
     CHECK(rangeText(-0.3, -0.3, false) == "-1..1 by 0.01, 2");
-}
-
-TEST_CASE("Globals: by editor ID, those of a plugin, found by a word, the whole ID or a form ID")
-{
-    const ValueIndex index{ { "Fallout4.esm", "Empty.esp", "Mod.esp" },
-        { { .formId = 0x0002A1B2, .plugin = 0, .localId = 0x2A1B2, .editorId = "WorkshopRatingFood" },
-            { .formId = 0x07000801, .plugin = 2, .localId = 0x801, .editorId = "aMod_DebugOn" },
-            { .formId = 0x0000003A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale", .constant = true } } };
-
-    CHECK(index.sources() == std::vector<std::size_t>{ 0, 2 });
-    CHECK(globalNames(index, index.find(std::nullopt, {})) == std::vector<std::string>{ "aMod_DebugOn", "TimeScale", "WorkshopRatingFood" });
-    CHECK(globalNames(index, index.find(0, {})) == std::vector<std::string>{ "TimeScale", "WorkshopRatingFood" });
-    CHECK(globalNames(index, index.find(std::nullopt, SearchQuery("scale"))) == std::vector<std::string>{ "TimeScale" });
-    CHECK(globalNames(index, index.find(std::nullopt, SearchQuery("timescale"))) == std::vector<std::string>{ "TimeScale" });
-    CHECK(globalNames(index, index.find(std::nullopt, SearchQuery("0801"))) == std::vector<std::string>{ "aMod_DebugOn" });
-    CHECK(index.find(1, {}).empty());
 }
 
 TEST_CASE("Settings: the first letter of a name is its kind, and only a game setting that is no color is edited")

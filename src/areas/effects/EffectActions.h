@@ -9,7 +9,7 @@
 #include "actions/ActionRegistry.h"
 #include "areas/conditions/ConditionForms.h"
 #include "core/common/BackgroundRead.h"
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 
 // The effects on an actor and its spells: read, ended, given, taken away and cast. For the player, and for any actor a page
 // is about. Game thread only.
@@ -34,7 +34,7 @@ namespace cheats_tools::areas::effects
     inline constexpr auto SPELL_PARAM = "spell";
 
     void setGameDataLoaded();
-    const cheats_tools::settings::ValueIndex* spellIndex(f4cf::common::Await await);
+    const cheats_tools::records::RecordIndex* spellIndex(f4cf::common::Await await);
     void registerEffectActions(actions::ActionRegistry& registry, const Whose& whose);
     EffectsHost effectsHost(const Whose& whose, ui::RowRunner run, conditions::OpenConditions openConditions);
     nlohmann::json readSpells(const nlohmann::json& args, const Whose& whose);

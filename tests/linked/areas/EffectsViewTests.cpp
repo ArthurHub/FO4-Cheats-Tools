@@ -15,7 +15,7 @@ using areas::effects::EffectsView;
 using cheats_tools::effects::ActiveEffect;
 using cheats_tools::effects::SpellHold;
 using cheats_tools::effects::SpellKind;
-using cheats_tools::settings::ListedValue;
+using cheats_tools::records::ListedRecord;
 using test_panel::drawFrames;
 using test_panel::pointAt;
 
@@ -38,7 +38,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        settings::ValueIndex index{ { "Fallout4.esm", "Mine.esp" },
+        records::RecordIndex index{ { "Fallout4.esm", "Mine.esp" },
             { { .formId = 0x0002C5F8, .plugin = 0, .localId = 0x2C5F8, .editorId = "abSpeedBonus", .name = "Speed" },
                 { .formId = 0x0004F6DB, .plugin = 0, .localId = 0x4F6DB, .editorId = "RadsPoison" },
                 { .formId = 0x02000801, .plugin = 1, .localId = 0x801, .editorId = "abMyBonus" } } };
@@ -63,7 +63,7 @@ namespace
                         return &index;
                     },
                 .kindOf =
-                    [](const ListedValue& listed) {
+                    [](const ListedRecord& listed) {
                         return listed.editorId.starts_with("ab") ? SpellKind::Ability : SpellKind::Spell;
                     },
                 .actor =
@@ -78,7 +78,7 @@ namespace
                     [this] {
                         return actor ? effects : std::vector<ActiveEffect>{};
                     },
-                .holdOf = [this](const ListedValue& listed) -> std::optional<SpellHold> {
+                .holdOf = [this](const ListedRecord& listed) -> std::optional<SpellHold> {
                     if (!actor) {
                         return std::nullopt;
                     }
@@ -86,7 +86,7 @@ namespace
                     return found == holds.end() ? SpellHold::None : found->second;
                 },
                 .castable =
-                    [](const ListedValue& listed) {
+                    [](const ListedRecord& listed) {
                         return listed.editorId != "RadsPoison";
                     },
                 .openConditions =

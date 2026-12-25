@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "effects/ActiveEffects.h"
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 #include "ui/ActionRows.h"
 #include "ui/FilteredList.h"
 #include "ui/PageView.h"
@@ -27,17 +27,17 @@ namespace cheats_tools::areas::effects
         const char* setSpell = "";
         const char* castSpell = "";
         // the load order's spells; null before the game's data is loaded and while they are read
-        std::function<const cheats_tools::settings::ValueIndex*()> index;
-        std::function<cheats_tools::effects::SpellKind(const cheats_tools::settings::ListedValue&)> kindOf;
+        std::function<const cheats_tools::records::RecordIndex*()> index;
+        std::function<cheats_tools::effects::SpellKind(const cheats_tools::records::ListedRecord&)> kindOf;
         // the actor's form ID, 0 for none, and why there is none
         std::function<std::uint32_t()> actor;
         std::function<std::string()> whyNoActor;
         // the effects on the actor now, in the game's order
         std::function<std::vector<cheats_tools::effects::ActiveEffect>()> effects;
         // how the actor has a spell now; none with no actor
-        std::function<std::optional<cheats_tools::effects::SpellHold>(const cheats_tools::settings::ListedValue&)> holdOf;
+        std::function<std::optional<cheats_tools::effects::SpellHold>(const cheats_tools::records::ListedRecord&)> holdOf;
         // whether a spell can be cast on the one who casts it
-        std::function<bool(const cheats_tools::settings::ListedValue&)> castable;
+        std::function<bool(const cheats_tools::records::ListedRecord&)> castable;
         // opens the page of an effect's conditions
         std::function<void(const cheats_tools::effects::ActiveEffect&)> openConditions;
         // runs an action as a row's press (ToolPanel::runRow)
@@ -92,11 +92,11 @@ namespace cheats_tools::areas::effects
         }
 
         void readEffects();
-        void refresh(const cheats_tools::settings::ValueIndex* index);
-        void refreshSpells(const cheats_tools::settings::ValueIndex& index);
+        void refresh(const cheats_tools::records::RecordIndex* index);
+        void refreshSpells(const cheats_tools::records::RecordIndex& index);
         ui::FilterLead lead();
         std::optional<ui::PointedRow> drawEffect(std::size_t row);
-        std::optional<ui::PointedRow> drawSpell(const cheats_tools::settings::ValueIndex& index, std::size_t row);
+        std::optional<ui::PointedRow> drawSpell(const cheats_tools::records::RecordIndex& index, std::size_t row);
 
         EffectsHost _host;
         Show _show = Show::Active;

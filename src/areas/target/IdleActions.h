@@ -8,7 +8,7 @@
 #include "areas/conditions/ConditionForms.h"
 #include "areas/playback/PlaybackView.h"
 #include "core/common/BackgroundRead.h"
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 
 // The load order's idle animations, played on the picked actor. Game thread only.
 namespace cheats_tools::areas::target
@@ -20,7 +20,7 @@ namespace cheats_tools::areas::target
 
     void setIdleDataLoaded();
     void onIdlesSessionLoaded();
-    const cheats_tools::settings::ValueIndex* idleIndex(f4cf::common::Await await);
+    const cheats_tools::records::RecordIndex* idleIndex(f4cf::common::Await await);
     void registerIdleActions(actions::ActionRegistry& registry);
     playback::PlaybackPage idlesPage();
     playback::PlaybackHost idlesHost(ui::RowRunner run, conditions::OpenConditions openConditions);

@@ -17,8 +17,8 @@
 using cheats_tools::player::Relation;
 using cheats_tools::player::RELATION_COUNT;
 using cheats_tools::player::RELATION_IDS;
-using cheats_tools::settings::ListedValue;
-using cheats_tools::settings::ValueIndex;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 
 namespace
 {
@@ -119,12 +119,12 @@ namespace cheats_tools::areas::target
     /**
      * The places of a plugin's factions that the query finds, the picked actor's alone unless every one is asked for.
      */
-    std::vector<std::size_t> FactionsView::find(const ValueIndex& index, const std::optional<std::size_t> plugin, const bool all) const
+    std::vector<std::size_t> FactionsView::find(const RecordIndex& index, const std::optional<std::size_t> plugin, const bool all) const
     {
         auto places = index.find(plugin, _browser.query());
         if (!all) {
             std::erase_if(places, [&](const std::size_t place) {
-                return _host.rank(index.values()[place]).value_or(-1) < 0;
+                return _host.rank(index.records()[place]).value_or(-1) < 0;
             });
         }
         return places;
@@ -134,12 +134,12 @@ namespace cheats_tools::areas::target
      * Takes the page's factions again, and the options of From and Show with their counts: each plugin with any to list,
      * the one chosen always.
      */
-    void FactionsView::refresh(const ValueIndex& index)
+    void FactionsView::refresh(const RecordIndex& index)
     {
         const auto everywhere = find(index, std::nullopt, _all);
         std::vector<std::size_t> counts(index.plugins().size());
         for (const auto place : everywhere) {
-            ++counts[index.values()[place].plugin];
+            ++counts[index.records()[place].plugin];
         }
         _sourceOptions.assign(1, std::nullopt);
         _sourceNames.assign(1, common::text("factions.source.all"));
@@ -199,9 +199,9 @@ namespace cheats_tools::areas::target
      * A faction's row: its editor ID, what of it the search found, and what Set chooses. The help line has the faction's
      * name, its form ID and plugin, the actor's place in it and how it treats the player.
      */
-    std::optional<ui::PointedRow> FactionsView::drawFaction(const ValueIndex& index, const std::size_t place)
+    std::optional<ui::PointedRow> FactionsView::drawFaction(const RecordIndex& index, const std::size_t place)
     {
-        const auto& listed = index.values()[place];
+        const auto& listed = index.records()[place];
         const auto& plugin = index.plugins()[listed.plugin];
         const auto key = std::format("{}:0x{:X}", plugin, listed.localId);
         const actions::FormRef form{ .plugin = plugin, .localId = listed.localId };
@@ -232,7 +232,7 @@ namespace cheats_tools::areas::target
      * The switch of whether the picked actor is in the faction, off and disabled with no actor picked. Whether the ray is on
      * the row.
      */
-    bool FactionsView::drawMember(const ListedValue& listed, const std::string& key, const actions::FormRef& form)
+    bool FactionsView::drawMember(const ListedRecord& listed, const std::string& key, const actions::FormRef& form)
     {
         const auto rank = _host.rank(listed);
         const auto found = ui::foundInIdentifier(_browser.query(), listed.editorId);
@@ -247,7 +247,7 @@ namespace cheats_tools::areas::target
      * The stepper of how the faction treats the player, the relation just set shown until the game's read agrees, up to
      * SET_RELATION_SECONDS. Whether the ray is on the row.
      */
-    bool FactionsView::drawRelation(const ListedValue& listed, const std::string& key, const actions::FormRef& form)
+    bool FactionsView::drawRelation(const ListedRecord& listed, const std::string& key, const actions::FormRef& form)
     {
         auto relation = _host.relation(listed);
         if (_set && _set->faction == listed.formId && relation) {

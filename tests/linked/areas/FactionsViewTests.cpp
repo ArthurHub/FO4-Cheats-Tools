@@ -13,7 +13,7 @@
 
 using namespace cheats_tools;
 using cheats_tools::player::Relation;
-using cheats_tools::settings::ListedValue;
+using cheats_tools::records::ListedRecord;
 using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
@@ -35,7 +35,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        settings::ValueIndex index{ { "Fallout4.esm", "Raiders.esp" },
+        records::RecordIndex index{ { "Fallout4.esm", "Raiders.esp" },
             { { .formId = 0x0001CBED, .plugin = 0, .localId = 0x1CBED, .editorId = "RaiderFaction", .name = "Raider" },
                 { .formId = 0x00068043, .plugin = 0, .localId = 0x68043, .editorId = "MinutemenFaction" },
                 { .formId = 0x02000801, .plugin = 1, .localId = 0x801, .editorId = "RaidersOfMine" } } };
@@ -63,14 +63,14 @@ namespace
                     [] {
                         return std::string("Pick a target first.");
                     },
-                .rank = [this](const ListedValue& listed) -> std::optional<int> {
+                .rank = [this](const ListedRecord& listed) -> std::optional<int> {
                     if (actor == 0) {
                         return std::nullopt;
                     }
                     const auto found = ranks.find(listed.editorId);
                     return found == ranks.end() ? -1 : found->second;
                 },
-                .relation = [](const ListedValue&) -> std::optional<Relation> {
+                .relation = [](const ListedRecord&) -> std::optional<Relation> {
                     return Relation::Neutral;
                 },
                 .run =
@@ -86,7 +86,7 @@ namespace
         {
             std::vector<std::string> names;
             for (const auto place : view->listed()) {
-                names.push_back(index.values()[place].editorId);
+                names.push_back(index.records()[place].editorId);
             }
             return names;
         }

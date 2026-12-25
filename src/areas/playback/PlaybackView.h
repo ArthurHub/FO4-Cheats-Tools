@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 #include "ui/ActionRows.h"
 #include "ui/FilteredList.h"
 #include "ui/PageView.h"
@@ -41,7 +41,7 @@ namespace cheats_tools::areas::playback
     struct PlaybackHost
     {
         // the load order's idles or sounds; null before the game's data is loaded and while they are read
-        std::function<const cheats_tools::settings::ValueIndex*()> index;
+        std::function<const cheats_tools::records::RecordIndex*()> index;
         // the form ID of the one a row marks as playing, the last one played where the game does not tell; 0 for none
         std::function<std::uint32_t()> playing;
         // why there is nothing to stop; empty where Stop runs
@@ -49,10 +49,10 @@ namespace cheats_tools::areas::playback
         // why none can be played now, as nothing is picked; empty where one can
         std::function<std::string(bool atTarget)> whyNot;
         // a row's text in the help line
-        std::function<std::string(const cheats_tools::settings::ListedValue&, const std::string& plugin)> help;
+        std::function<std::string(const cheats_tools::records::ListedRecord&, const std::string& plugin)> help;
         // whether one has conditions, and opens their page; not given where the page's things have none
-        std::function<bool(const cheats_tools::settings::ListedValue&)> hasConditions;
-        std::function<void(const cheats_tools::settings::ListedValue&)> openConditions;
+        std::function<bool(const cheats_tools::records::ListedRecord&)> hasConditions;
+        std::function<void(const cheats_tools::records::ListedRecord&)> openConditions;
         ui::RowRunner run;
     };
 
@@ -88,10 +88,10 @@ namespace cheats_tools::areas::playback
         }
 
     private:
-        void refresh(const cheats_tools::settings::ValueIndex& index);
-        ui::FilterLead lead(const cheats_tools::settings::ValueIndex& index);
-        std::optional<ui::PointedRow> drawStop(const cheats_tools::settings::ValueIndex& index, const ImVec2& pos);
-        std::optional<ui::PointedRow> drawRow(const cheats_tools::settings::ValueIndex& index, std::size_t place);
+        void refresh(const cheats_tools::records::RecordIndex& index);
+        ui::FilterLead lead(const cheats_tools::records::RecordIndex& index);
+        std::optional<ui::PointedRow> drawStop(const cheats_tools::records::RecordIndex& index, const ImVec2& pos);
+        std::optional<ui::PointedRow> drawRow(const cheats_tools::records::RecordIndex& index, std::size_t place);
 
         PlaybackPage _page;
         PlaybackHost _host;

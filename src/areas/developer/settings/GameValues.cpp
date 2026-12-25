@@ -18,13 +18,13 @@
 namespace
 {
     using namespace cheats_tools::actions;
-    using cheats_tools::settings::ListedValue;
+    using cheats_tools::records::ListedRecord;
+    using cheats_tools::records::RecordIndex;
     using cheats_tools::settings::Setting;
     using cheats_tools::settings::SettingIndex;
     using cheats_tools::settings::SettingKind;
     using cheats_tools::settings::SettingSource;
     using cheats_tools::settings::SettingValue;
-    using cheats_tools::settings::ValueIndex;
     using json = nlohmann::json;
     using enum RE::ENUM_FORM_ID;
 
@@ -41,7 +41,7 @@ namespace
      * A worker: reads the load order's globals (copied on the game thread), each by the editor ID the game finds it by,
      * or its form ID where the game has none.
      */
-    ValueIndex scanGlobals(const f4cf::game::FormArrays& forms)
+    RecordIndex scanGlobals(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
         const auto ranks = f4cf::game::getPluginRanks();
@@ -49,7 +49,7 @@ namespace
         for (const auto& [name, rank] : ranks) {
             plugins[rank] = name;
         }
-        std::vector<ListedValue> globals;
+        std::vector<ListedRecord> globals;
         for (const auto form : forms.of<RE::TESGlobal>()) {
             const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
             const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
@@ -102,7 +102,7 @@ namespace
     }
 
     // both read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ValueIndex> g_globals([] {
+    f4cf::common::BackgroundRead<RecordIndex> g_globals([] {
         return [forms = f4cf::game::FormArrays::copy({ kGLOB })] {
             return scanGlobals(forms);
         };
@@ -303,7 +303,7 @@ namespace cheats_tools::areas::developer::settings
      * The load order's globals, read on a worker from the first ask once the game's data is loaded. Null before that,
      * and while the worker reads them unless the ask waits. Game thread only.
      */
-    const ValueIndex* globalIndex(const common::Await await)
+    const RecordIndex* globalIndex(const common::Await await)
     {
         return g_dataLoaded ? g_globals.get(await) : nullptr;
     }
@@ -316,7 +316,7 @@ namespace cheats_tools::areas::developer::settings
         return g_dataLoaded ? g_settingIndex.get(await) : nullptr;
     }
 
-    float globalValue(const ListedValue& global)
+    float globalValue(const ListedRecord& global)
     {
         return static_cast<const RE::TESGlobal*>(global.record)->value;
     }
@@ -324,7 +324,7 @@ namespace cheats_tools::areas::developer::settings
     /**
      * A changed global's value from before the first change in the session; none for one at that value.
      */
-    std::optional<float> globalStart(const ListedValue& global)
+    std::optional<float> globalStart(const ListedRecord& global)
     {
         const auto start = g_starts.find(global.formId);
         return start == g_starts.end() || cheats_tools::settings::sameValue(start->second, globalValue(global)) ? std::nullopt : std::optional(start->second);
@@ -357,7 +357,7 @@ namespace cheats_tools::areas::developer::settings
     /**
      * A global's text in the help line: its form ID and plugin, and what a save and a load do to a change.
      */
-    std::string globalHelp(const ListedValue& global, const std::string& plugin)
+    std::string globalHelp(const ListedRecord& global, const std::string& plugin)
     {
         return common::formatText(global.constant ? "globals.row.constant.help" : "globals.row.help", std::format("{:08X}", global.formId), plugin);
     }
@@ -445,7 +445,7 @@ namespace
         std::size_t total = 0;
         auto globals = json::array();
         for (const auto place : index->find(plugin, cheats_tools::search::SearchQuery(cheats_tools::tool::textArg(args, "query", "")))) {
-            const auto& global = index->values()[place];
+            const auto& global = index->records()[place];
             const auto start = settings::globalStart(global);
             if ((changedOnly && !start) || ++total > limit) {
                 continue;

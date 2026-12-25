@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 #include "ui/EditRow.h"
 #include "ui/FilteredList.h"
 #include "ui/PageView.h"
@@ -58,14 +58,14 @@ namespace cheats_tools::areas
     struct ValuesHost
     {
         // the load order's values; null before the game's data is loaded and while they are read
-        std::function<const cheats_tools::settings::ValueIndex*()> index;
+        std::function<const cheats_tools::records::RecordIndex*()> index;
         // what a value is at now, and what it was before its first change in the session, none while it is at that
-        std::function<float(const cheats_tools::settings::ListedValue&)> value;
-        std::function<std::optional<float>(const cheats_tools::settings::ListedValue&)> start;
+        std::function<float(const cheats_tools::records::ListedRecord&)> value;
+        std::function<std::optional<float>(const cheats_tools::records::ListedRecord&)> start;
         // whether something adds to a value or takes from it; needed for ValuesShown::Modified alone
-        std::function<bool(const cheats_tools::settings::ListedValue&)> modified;
+        std::function<bool(const cheats_tools::records::ListedRecord&)> modified;
         // a row's text in the help line, before what the value was
-        std::function<std::string(const cheats_tools::settings::ListedValue&, const std::string& plugin)> help;
+        std::function<std::string(const cheats_tools::records::ListedRecord&, const std::string& plugin)> help;
         // runs an action as a value's change (ToolPanel::runValue)
         ui::RowRunner run;
     };
@@ -103,10 +103,10 @@ namespace cheats_tools::areas
         }
 
     private:
-        void refresh(const cheats_tools::settings::ValueIndex& index);
-        bool isShown(const cheats_tools::settings::ListedValue& listed, ValuesShown shown) const;
+        void refresh(const cheats_tools::records::RecordIndex& index);
+        bool isShown(const cheats_tools::records::ListedRecord& listed, ValuesShown shown) const;
         ui::FilterLead lead();
-        std::optional<ui::PointedRow> drawValue(const cheats_tools::settings::ValueIndex& index, std::size_t row);
+        std::optional<ui::PointedRow> drawValue(const cheats_tools::records::RecordIndex& index, std::size_t row);
         [[nodiscard]] std::string textOf(std::string_view key) const;
 
         ValuesPage _page;

@@ -16,8 +16,8 @@
 #include "tool/QueryArgs.h"
 
 using cheats_tools::player::Relation;
-using cheats_tools::settings::ListedValue;
-using cheats_tools::settings::ValueIndex;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using json = nlohmann::json;
 
 namespace
@@ -42,7 +42,7 @@ namespace
      * A worker: reads the load order's factions (copied on the game thread) by the editor ID the game finds each by, or its
      * form ID where the game has none, with its name.
      */
-    ValueIndex scan(const f4cf::game::FormArrays& forms)
+    RecordIndex scan(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
         const auto ranks = f4cf::game::getPluginRanks();
@@ -56,7 +56,7 @@ namespace
              })) {
             editorIds.emplace(form, std::move(editorId));
         }
-        std::vector<ListedValue> factions;
+        std::vector<ListedRecord> factions;
         for (const auto form : forms.of<RE::TESFaction>()) {
             const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
             const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
@@ -76,14 +76,14 @@ namespace
     }
 
     // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ValueIndex> g_index([] {
+    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
         return [forms = f4cf::game::FormArrays::copy({ kFACT })] {
             return scan(forms);
         };
     });
     bool g_dataLoaded = false;
 
-    RE::TESFaction* factionOf(const ListedValue& listed)
+    RE::TESFaction* factionOf(const ListedRecord& listed)
     {
         return RE::TESForm::GetFormByID<RE::TESFaction>(listed.formId);
     }
@@ -127,14 +127,14 @@ namespace
         return result;
     }
 
-    std::optional<int> rankOf(const ListedValue& listed)
+    std::optional<int> rankOf(const ListedRecord& listed)
     {
         const auto actor = pickedActor();
         const auto faction = actor ? factionOf(listed) : nullptr;
         return faction ? std::optional(static_cast<int>(actor->GetFactionRank(faction, false))) : std::nullopt;
     }
 
-    std::optional<Relation> relationOf(const ListedValue& listed)
+    std::optional<Relation> relationOf(const ListedRecord& listed)
     {
         const auto faction = f4cf::game::isPlayerLoaded() ? factionOf(listed) : nullptr;
         return faction ? std::optional(cheats_tools::player::relationOf(static_cast<int>(f4cf::game::getReactionToPlayer(*faction)), false)) : std::nullopt;
@@ -155,7 +155,7 @@ namespace cheats_tools::areas::target
      * The load order's factions, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
-    const ValueIndex* factionIndex(const common::Await await)
+    const RecordIndex* factionIndex(const common::Await await)
     {
         return g_dataLoaded ? g_index.get(await) : nullptr;
     }
@@ -217,7 +217,7 @@ namespace cheats_tools::areas::target
         std::size_t total = 0;
         auto factions = json::array();
         for (const auto place : index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")))) {
-            const auto& listed = index->values()[place];
+            const auto& listed = index->records()[place];
             const auto rank = rankOf(listed);
             if ((membersOnly && rank.value_or(NOT_MEMBER) <= NOT_MEMBER) || ++total > limit) {
                 continue;
@@ -231,6 +231,6 @@ namespace cheats_tools::areas::target
                 { "rank", rank ? json(*rank) : json(nullptr) },
                 { "relation", relation ? json(cheats_tools::player::RELATION_IDS[static_cast<std::size_t>(*relation)]) : json(nullptr) } });
         }
-        return { { "total", total }, { "all", index->values().size() }, { "actor", pickedName() }, { "factions", std::move(factions) } };
+        return { { "total", total }, { "all", index->records().size() }, { "actor", pickedName() }, { "factions", std::move(factions) } };
     }
 }

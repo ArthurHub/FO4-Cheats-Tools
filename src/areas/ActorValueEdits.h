@@ -10,7 +10,7 @@
 #include "ValuesView.h"
 #include "actions/ActionRegistry.h"
 #include "core/common/BackgroundRead.h"
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 
 // The load order's actor values, as an actor has them: read, changed and put back. For the player, and for any actor a page
 // is about. Game thread only.
@@ -31,7 +31,7 @@ namespace cheats_tools::areas::actor_values
     inline constexpr auto ACTOR_VALUE_PARAM = "actorValue";
 
     void setGameDataLoaded();
-    const cheats_tools::settings::ValueIndex* actorValueIndex(f4cf::common::Await await);
+    const cheats_tools::records::RecordIndex* actorValueIndex(f4cf::common::Await await);
     void registerActorValueActions(actions::ActionRegistry& registry, const Whose& whose);
     void onSessionLoaded();
     ValuesPage actorValuesPage(const Whose& whose);

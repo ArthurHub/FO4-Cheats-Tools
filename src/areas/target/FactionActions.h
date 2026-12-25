@@ -5,7 +5,7 @@
 #include "FactionsView.h"
 #include "actions/ActionRegistry.h"
 #include "core/common/BackgroundRead.h"
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 
 // The load order's factions: the picked actor's place in them, and how each treats the player. Game thread only.
 namespace cheats_tools::areas::target
@@ -14,7 +14,7 @@ namespace cheats_tools::areas::target
     inline constexpr auto SET_MEMBER = "target.setFaction";
 
     void setFactionDataLoaded();
-    const cheats_tools::settings::ValueIndex* factionIndex(f4cf::common::Await await);
+    const cheats_tools::records::RecordIndex* factionIndex(f4cf::common::Await await);
     void registerFactionActions(actions::ActionRegistry& registry);
     void onFactionsSessionLoaded();
     FactionsHost factionsHost(ui::RowRunner run);

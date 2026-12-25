@@ -49,6 +49,7 @@ add_executable(${PROJECT_NAME}_tests
   pointing/PointingTests.cpp
   world/ClearAreaTests.cpp
   world/SurvivalRulesTests.cpp
+  records/RecordIndexTests.cpp
   search/SearchTests.cpp
   settings/SettingsTests.cpp
   changes/ChangesTests.cpp
@@ -98,12 +99,12 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/player/PerkChart.cpp
   ${SOURCE_DIR}/player/WeaponCheats.cpp
   ${SOURCE_DIR}/pointing/Pointing.cpp
+  ${SOURCE_DIR}/records/RecordIndex.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/changes/Changes.cpp
   ${SOURCE_DIR}/effects/ActiveEffects.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
   ${SOURCE_DIR}/session/Snapshot.cpp
-  ${SOURCE_DIR}/settings/ValueIndex.cpp
   ${SOURCE_DIR}/settings/SettingIndex.cpp
   ${SOURCE_DIR}/settings/SettingValues.cpp
   ${SOURCE_DIR}/target/Inspection.cpp

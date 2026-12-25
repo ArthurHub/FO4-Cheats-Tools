@@ -3100,12 +3100,12 @@ TEST_CASE("Panel render: Target » Factions, a raider's, then every faction and 
         "RaiderFriendFaction",
         "RailroadFaction",
         "SuperMutantFaction" };
-    std::vector<settings::ListedValue> listed;
+    std::vector<records::ListedRecord> listed;
     for (std::size_t place = 0; place < names.size(); ++place) {
         const auto id = static_cast<std::uint32_t>(0x1CBE7 + place);
         listed.push_back({ .formId = id, .localId = id, .editorId = names[place], .name = names[place] == "RaiderFaction" ? "Raider" : "" });
     }
-    const settings::ValueIndex index{ { "Fallout4.esm" }, std::move(listed) };
+    const records::RecordIndex index{ { "Fallout4.esm" }, std::move(listed) };
     const auto view = std::make_shared<areas::target::FactionsView>(areas::target::FactionsHost{ .index =
                                                                                                      [&] {
                                                                                                          return &index;
@@ -3123,11 +3123,11 @@ TEST_CASE("Panel render: Target » Factions, a raider's, then every faction and 
                 return std::string();
             },
         .rank =
-            [](const settings::ListedValue& faction) {
+            [](const records::ListedRecord& faction) {
                 return std::optional(faction.editorId.starts_with("Raider") ? 0 : -1);
             },
         .relation =
-            [](const settings::ListedValue& faction) {
+            [](const records::ListedRecord& faction) {
                 using enum player::Relation;
                 const auto& id = faction.editorId;
                 return std::optional(id.starts_with("Raider") || id.starts_with("Gunner") || id.starts_with("Super") ? Enemy : id.starts_with("Minute") ? Friend : Neutral);
@@ -3215,7 +3215,7 @@ TEST_CASE("Panel render: Target » Effects, the effects on a raider, then every 
             .sourcePlugin = "Fallout4.esm",
             .magnitude = 100.0f,
             .hasConditions = true } };
-    const settings::ValueIndex index{ { "Fallout4.esm", "DLCCoast.esm" },
+    const records::RecordIndex index{ { "Fallout4.esm", "DLCCoast.esm" },
         { { .formId = 0x0002C5F8, .plugin = 0, .localId = 0x2C5F8, .editorId = "abFortifyStrength", .name = "Fortify Strength" },
             { .formId = 0x001A56B7, .plugin = 0, .localId = 0x1A56B7, .editorId = "crRadiationImmunityAb" },
             { .formId = 0x0004F6DB, .plugin = 0, .localId = 0x4F6DB, .editorId = "MQ206TeleportSpell" },
@@ -3229,7 +3229,7 @@ TEST_CASE("Panel render: Target » Effects, the effects on a raider, then every 
                 return &index;
             },
         .kindOf =
-            [](const settings::ListedValue& listed) {
+            [](const records::ListedRecord& listed) {
                 return listed.editorId.starts_with("R") || listed.editorId.starts_with("M") ? SpellKind::Spell : SpellKind::Ability;
             },
         .actor =
@@ -3245,11 +3245,11 @@ TEST_CASE("Panel render: Target » Effects, the effects on a raider, then every 
                 return effects;
             },
         .holdOf =
-            [](const settings::ListedValue& listed) {
+            [](const records::ListedRecord& listed) {
                 return std::optional(listed.editorId.starts_with("cr") ? SpellHold::Record : listed.editorId.starts_with("ab") ? SpellHold::Own : SpellHold::None);
             },
         .castable =
-            [](const settings::ListedValue& listed) {
+            [](const records::ListedRecord& listed) {
                 return listed.editorId.starts_with("R");
             } });
     panel.setAreas(
@@ -3625,7 +3625,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        settings::ValueIndex globals{ { "Fallout4.esm", "DLCCoast.esm", "SettlementToggles.esp" },
+        records::RecordIndex globals{ { "Fallout4.esm", "DLCCoast.esm", "SettlementToggles.esp" },
             { { .formId = 0x3A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale" },
                 { .formId = 0x16556E, .plugin = 0, .localId = 0x16556E, .editorId = "ChanceLegendary" },
                 { .formId = 0x1D2B7A, .plugin = 0, .localId = 0x1D2B7A, .editorId = "HC_Rule_NoFastTravel" },
@@ -3673,11 +3673,11 @@ namespace
                                            return &globals;
                                        },
                     .value =
-                        [this](const settings::ListedValue& global) {
+                        [this](const records::ListedRecord& global) {
                             return globalValues.at(global.editorId);
                         },
                     .start =
-                        [this](const settings::ListedValue& global) {
+                        [this](const records::ListedRecord& global) {
                             const auto found = globalStarts.find(global.editorId);
                             return found == globalStarts.end() ? std::nullopt : std::optional(found->second);
                         },
@@ -3738,30 +3738,30 @@ TEST_CASE("Panel render: Player » Actor values, the ray on a changed one", "[.r
         { "CritChance", 0.0f },
         { "DamageResist", 35.0f },
         { "HC_Fatigue", 12.5f } };
-    std::vector<settings::ListedValue> listed;
+    std::vector<records::ListedRecord> listed;
     for (std::size_t place = 0; place < values.size(); ++place) {
         const auto id = static_cast<std::uint32_t>(0x2C0 + place);
         listed.push_back({ .formId = id, .localId = id, .editorId = values[place].first });
     }
-    const settings::ValueIndex index{ { "Fallout4.esm" }, std::move(listed) };
+    const records::RecordIndex index{ { "Fallout4.esm" }, std::move(listed) };
     const auto view = std::make_shared<areas::ValuesView>(areas::actor_values::actorValuesPage({}),
         areas::ValuesHost{ .index =
                                [&] {
                                    return &index;
                                },
             .value =
-                [&](const settings::ListedValue& value) {
+                [&](const records::ListedRecord& value) {
                     return std::ranges::find(values, value.editorId, &std::pair<std::string, float>::first)->second;
                 },
-            .start = [](const settings::ListedValue& value) -> std::optional<float> {
+            .start = [](const records::ListedRecord& value) -> std::optional<float> {
                 return value.editorId == "Agility" ? std::optional(3.0f) : std::nullopt;
             },
             .modified =
-                [](const settings::ListedValue& value) {
+                [](const records::ListedRecord& value) {
                     return value.editorId == "ActionPoints";
                 },
             .help =
-                [](const settings::ListedValue&, const std::string&) {
+                [](const records::ListedRecord&, const std::string&) {
                     return "Agility. " + common::formatText("actorValues.row.help", "000002C7", "Fallout4.esm", "9", "10");
                 } });
     panel.setAreas({ { .id = "player", .pages = { { .id = "cheats" }, { .id = "character" }, { .id = "perks" }, { .id = "actorValues", .view = view }, { .id = "reputation" } } },
@@ -3864,7 +3864,7 @@ TEST_CASE("Panel render: Target » Animations, one of them playing, and Develope
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
     test_texts::loadEnglish();
-    const settings::ValueIndex idles{ { "Fallout4.esm" },
+    const records::RecordIndex idles{ { "Fallout4.esm" },
         { { .formId = 0x00018BE7, .localId = 0x18BE7, .editorId = "IdleBarkeepWipeBar" },
             { .formId = 0x000A1F54, .localId = 0xA1F54, .editorId = "IdleSaluteBoS" },
             { .formId = 0x0004A1B2, .localId = 0x4A1B2, .editorId = "LooseHandgripRoot" } } };
@@ -3886,11 +3886,11 @@ TEST_CASE("Panel render: Target » Animations, one of them playing, and Develope
                     return std::string();
                 },
             .help =
-                [](const settings::ListedValue& listed, const std::string& plugin) {
+                [](const records::ListedRecord& listed, const std::string& plugin) {
                     return common::formatText("idles.row", std::format("{:08X}", listed.formId), plugin, "Animations\\Salute.hkx");
                 },
             .hasConditions =
-                [](const settings::ListedValue& listed) {
+                [](const records::ListedRecord& listed) {
                     return listed.editorId.starts_with("L");
                 } });
     panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } },
@@ -3901,7 +3901,7 @@ TEST_CASE("Panel render: Target » Animations, one of them playing, and Develope
     test_panel::pointAt(panel, "row", "Fallout4.esm:0xA1F54");
     WARN("Saved " << test_render::saveRender("target-animations"));
 
-    const settings::ValueIndex sounds{ { "Fallout4.esm", "NAC.esp" },
+    const records::RecordIndex sounds{ { "Fallout4.esm", "NAC.esp" },
         { { .formId = 0x0002E7B4, .localId = 0x2E7B4, .editorId = "AMBRadioStaticLP" },
             { .formId = 0x000F9A1C, .localId = 0xF9A1C, .editorId = "UIPipBoyOK" },
             { .formId = 0x1F001234, .plugin = 1, .localId = 0x1234, .editorId = "NAC_SirenLP" } } };
@@ -3923,7 +3923,7 @@ TEST_CASE("Panel render: Target » Animations, one of them playing, and Develope
                     return std::string();
                 },
             .help =
-                [](const settings::ListedValue& listed, const std::string& plugin) {
+                [](const records::ListedRecord& listed, const std::string& plugin) {
                     return common::formatText("sounds.row.loop", std::format("{:08X}", listed.formId), plugin);
                 } });
     panel.setAreas({ { .id = "target", .pages = { { .id = "nearby" } } },

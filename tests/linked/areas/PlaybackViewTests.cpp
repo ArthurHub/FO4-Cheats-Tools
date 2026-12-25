@@ -10,7 +10,7 @@
 #include "areas/playback/PlaybackView.h"
 
 using namespace cheats_tools;
-using cheats_tools::settings::ListedValue;
+using cheats_tools::records::ListedRecord;
 using test_panel::drawFrames;
 using test_panel::targetAt;
 
@@ -32,7 +32,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        settings::ValueIndex index{ { "Fallout4.esm", "Mine.esp" },
+        records::RecordIndex index{ { "Fallout4.esm", "Mine.esp" },
             { { .formId = 0x1234, .plugin = 0, .localId = 0x1234, .editorId = "AMBRadioLP" }, { .formId = 0x02000801, .plugin = 1, .localId = 0x801, .editorId = "MySound" } } };
         std::uint32_t playing = 0;
         std::string whyNot;
@@ -61,15 +61,15 @@ namespace
                             return atTarget ? whyNot : std::string();
                         },
                     .help =
-                        [](const ListedValue& listed, const std::string&) {
+                        [](const ListedRecord& listed, const std::string&) {
                             return listed.editorId;
                         },
                     .hasConditions =
-                        [](const ListedValue& listed) {
+                        [](const ListedRecord& listed) {
                             return listed.plugin == 0;
                         },
                     .openConditions =
-                        [this](const ListedValue& listed) {
+                        [this](const ListedRecord& listed) {
                             opened.push_back(listed.editorId);
                         },
                     .run =

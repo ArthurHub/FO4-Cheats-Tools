@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "player/Relation.h"
-#include "settings/ValueIndex.h"
+#include "records/RecordIndex.h"
 #include "ui/ActionRows.h"
 #include "ui/FilteredList.h"
 #include "ui/PageView.h"
@@ -22,15 +22,15 @@ namespace cheats_tools::areas::target
     struct FactionsHost
     {
         // the load order's factions; null before the game's data is loaded and while they are read
-        std::function<const cheats_tools::settings::ValueIndex*()> index;
+        std::function<const cheats_tools::records::RecordIndex*()> index;
         // the picked actor's form ID, 0 for none, its name, and why there is none
         std::function<std::uint32_t()> actor;
         std::function<std::string()> actorName;
         std::function<std::string()> whyNoActor;
         // the picked actor's rank in a faction, below 0 for not a member; none with no actor picked
-        std::function<std::optional<int>(const cheats_tools::settings::ListedValue&)> rank;
+        std::function<std::optional<int>(const cheats_tools::records::ListedRecord&)> rank;
         // how a faction treats the player now; none while no player is loaded
-        std::function<std::optional<cheats_tools::player::Relation>(const cheats_tools::settings::ListedValue&)> relation;
+        std::function<std::optional<cheats_tools::player::Relation>(const cheats_tools::records::ListedRecord&)> relation;
         // runs an action as a value's change (ToolPanel::runValue)
         ui::RowRunner run;
     };
@@ -78,12 +78,12 @@ namespace cheats_tools::areas::target
             double time = 0.0;
         };
 
-        void refresh(const cheats_tools::settings::ValueIndex& index);
-        [[nodiscard]] std::vector<std::size_t> find(const cheats_tools::settings::ValueIndex& index, std::optional<std::size_t> plugin, bool all) const;
+        void refresh(const cheats_tools::records::RecordIndex& index);
+        [[nodiscard]] std::vector<std::size_t> find(const cheats_tools::records::RecordIndex& index, std::optional<std::size_t> plugin, bool all) const;
         ui::FilterLead lead();
-        std::optional<ui::PointedRow> drawFaction(const cheats_tools::settings::ValueIndex& index, std::size_t place);
-        bool drawMember(const cheats_tools::settings::ListedValue& listed, const std::string& key, const actions::FormRef& form);
-        bool drawRelation(const cheats_tools::settings::ListedValue& listed, const std::string& key, const actions::FormRef& form);
+        std::optional<ui::PointedRow> drawFaction(const cheats_tools::records::RecordIndex& index, std::size_t place);
+        bool drawMember(const cheats_tools::records::ListedRecord& listed, const std::string& key, const actions::FormRef& form);
+        bool drawRelation(const cheats_tools::records::ListedRecord& listed, const std::string& key, const actions::FormRef& form);
 
         FactionsHost _host;
         // the plugin listed, every one with none

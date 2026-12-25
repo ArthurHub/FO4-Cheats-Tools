@@ -17,13 +17,13 @@
 
 using namespace cheats_tools;
 using namespace cheats_tools::areas::developer::settings;
-using cheats_tools::settings::ListedValue;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using cheats_tools::settings::Setting;
 using cheats_tools::settings::SettingIndex;
 using cheats_tools::settings::SettingKind;
 using cheats_tools::settings::SettingSource;
 using cheats_tools::settings::SettingValue;
-using cheats_tools::settings::ValueIndex;
 using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
@@ -46,7 +46,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        ValueIndex globals{ { "Fallout4.esm", "Mod.esp" },
+        RecordIndex globals{ { "Fallout4.esm", "Mod.esp" },
             { { .formId = 0x3A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale" },
                 { .formId = 0x07000801, .plugin = 1, .localId = 0x801, .editorId = "Mod_DebugOn" },
                 { .formId = 0x07000802, .plugin = 1, .localId = 0x802, .editorId = "Mod_Version", .constant = true } } };
@@ -84,11 +84,11 @@ namespace
                                            return &globals;
                                        },
                     .value =
-                        [this](const ListedValue& global) {
+                        [this](const ListedRecord& global) {
                             return globalValues.at(global.editorId);
                         },
                     .start =
-                        [this](const ListedValue& global) {
+                        [this](const ListedRecord& global) {
                             const auto found = globalStarts.find(global.editorId);
                             return found == globalStarts.end() ? std::nullopt : std::optional(found->second);
                         },
@@ -118,7 +118,7 @@ namespace
         {
             std::vector<std::string> names;
             for (const auto place : globalsView->listed()) {
-                names.push_back(globals.values()[place].editorId);
+                names.push_back(globals.records()[place].editorId);
             }
             return names;
         }
@@ -254,7 +254,7 @@ TEST_CASE("Actor values: found by the name the game shows too, narrowed to those
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
     test_texts::loadEnglish();
-    const ValueIndex index{ { "Fallout4.esm" },
+    const RecordIndex index{ { "Fallout4.esm" },
         { { .formId = 0x2C5, .localId = 0x2C5, .editorId = "Agility", .name = "Agility" },
             { .formId = 0x2D4, .localId = 0x2D4, .editorId = "Health", .name = "Health" },
             { .formId = 0x2E3, .localId = 0x2E3, .editorId = "DamageResist", .name = "Ballistic protection" } } };
@@ -265,18 +265,18 @@ TEST_CASE("Actor values: found by the name the game shows too, narrowed to those
                                    return &index;
                                },
             .value =
-                [](const ListedValue& listed) {
+                [](const ListedRecord& listed) {
                     return listed.editorId == "Agility" ? 7.0f : 0.0f;
                 },
-            .start = [](const ListedValue& listed) -> std::optional<float> {
+            .start = [](const ListedRecord& listed) -> std::optional<float> {
                 return listed.editorId == "Agility" ? std::optional(3.0f) : std::nullopt;
             },
             .modified =
-                [](const ListedValue& listed) {
+                [](const ListedRecord& listed) {
                     return listed.editorId == "Health";
                 },
             .help =
-                [](const ListedValue&, const std::string&) {
+                [](const ListedRecord&, const std::string&) {
                     return std::string("Help.");
                 },
             .run =
@@ -295,13 +295,13 @@ TEST_CASE("Actor values: found by the name the game shows too, narrowed to those
     view->setShown(areas::ValuesShown::Modified);
     drawFrames(panel, 2);
     REQUIRE(view->listed().size() == 1);
-    CHECK(index.values()[view->listed()[0]].editorId == "Health");
+    CHECK(index.records()[view->listed()[0]].editorId == "Health");
 
     view->setShown(areas::ValuesShown::All);
     panel.setSearchQuery("ballistic");
     drawFrames(panel, 2);
     REQUIRE(view->listed().size() == 1);
-    CHECK(index.values()[view->listed()[0]].editorId == "DamageResist");
+    CHECK(index.records()[view->listed()[0]].editorId == "DamageResist");
 
     const auto none = registry.run("test.setActorValue", { { "actorValue", actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x2C5 } }, { "value", 5.0f } });
     CHECK(none.status == actions::ResultStatus::Refused);

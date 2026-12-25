@@ -15,9 +15,9 @@
 #include "settings/SettingValues.h"
 #include "tool/QueryArgs.h"
 
-using cheats_tools::settings::ListedValue;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using cheats_tools::settings::sameValue;
-using cheats_tools::settings::ValueIndex;
 using json = nlohmann::json;
 
 namespace
@@ -42,7 +42,7 @@ namespace
      * A worker: reads the load order's actor values (copied on the game thread) by editor ID, each with the name the game
      * shows it by. Those the game has given up are left out.
      */
-    ValueIndex scan(const f4cf::game::FormArrays& forms)
+    RecordIndex scan(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
         const auto ranks = f4cf::game::getPluginRanks();
@@ -50,7 +50,7 @@ namespace
         for (const auto& [name, rank] : ranks) {
             plugins[rank] = name;
         }
-        std::vector<ListedValue> values;
+        std::vector<ListedRecord> values;
         for (const auto form : forms.of<RE::ActorValueInfo>()) {
             const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
             const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
@@ -70,14 +70,14 @@ namespace
     }
 
     // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ValueIndex> g_index([] {
+    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
         return [forms = f4cf::game::FormArrays::copy({ kAVIF })] {
             return scan(forms);
         };
     });
     bool g_dataLoaded = false;
 
-    const RE::ActorValueInfo& infoOf(const ListedValue& listed)
+    const RE::ActorValueInfo& infoOf(const ListedRecord& listed)
     {
         return *static_cast<const RE::ActorValueInfo*>(listed.record);
     }
@@ -199,7 +199,7 @@ namespace
      * A row's text in the help line: the name the game shows the value by, its form ID and plugin, and its base and the
      * permanent value, which what lasts adds to it.
      */
-    std::string helpOf(RE::Actor& actor, const ListedValue& listed, const std::string& plugin)
+    std::string helpOf(RE::Actor& actor, const ListedRecord& listed, const std::string& plugin)
     {
         const auto& info = infoOf(listed);
         const auto text = common::formatText("actorValues.row.help",
@@ -225,7 +225,7 @@ namespace cheats_tools::areas::actor_values
      * The load order's actor values, read on a worker from the first ask once the game's data is loaded. Null before that,
      * and while the worker reads them unless the ask waits.
      */
-    const ValueIndex* actorValueIndex(const common::Await await)
+    const RecordIndex* actorValueIndex(const common::Await await)
     {
         return g_dataLoaded ? g_index.get(await) : nullptr;
     }
@@ -290,22 +290,22 @@ namespace cheats_tools::areas::actor_values
                          return who() ? actorValueIndex(common::Await::No) : nullptr;
                      },
             .value =
-                [who](const ListedValue& listed) {
+                [who](const ListedRecord& listed) {
                     const auto actor = who();
                     return actor ? actor->GetActorValue(infoOf(listed)) : 0.0f;
                 },
             .start =
-                [who](const ListedValue& listed) {
+                [who](const ListedRecord& listed) {
                     const auto actor = who();
                     return actor ? startOf(*actor, infoOf(listed)) : std::nullopt;
                 },
             .modified =
-                [who](const ListedValue& listed) {
+                [who](const ListedRecord& listed) {
                     const auto actor = who();
                     return actor && !sameValue(modifiersOf(*actor, infoOf(listed)), 0.0f);
                 },
             .help =
-                [who](const ListedValue& listed, const std::string& plugin) {
+                [who](const ListedRecord& listed, const std::string& plugin) {
                     const auto actor = who();
                     return actor ? helpOf(*actor, listed, plugin) : std::string();
                 },
@@ -348,7 +348,7 @@ namespace cheats_tools::areas::actor_values
         std::size_t total = 0;
         auto values = json::array();
         for (const auto place : index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")))) {
-            const auto& listed = index->values()[place];
+            const auto& listed = index->records()[place];
             const auto& info = infoOf(listed);
             const auto start = startOf(actor, info);
             if ((changedOnly && !start) || ++total > limit) {
@@ -368,6 +368,6 @@ namespace cheats_tools::areas::actor_values
                 { "derived", info.GetFlags().any(RE::ActorValue::Flags::kDerived) },
                 { "start", start ? json(*start) : json(nullptr) } });
         }
-        return { { "total", total }, { "all", index->values().size() }, { "values", std::move(values) } };
+        return { { "total", total }, { "all", index->records().size() }, { "values", std::move(values) } };
     }
 }

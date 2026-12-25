@@ -6,9 +6,9 @@
 #include "core/common/Texts.h"
 #include "core/perf/Perf.h"
 
-using cheats_tools::settings::ListedValue;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using cheats_tools::settings::sameValue;
-using cheats_tools::settings::ValueIndex;
 
 namespace cheats_tools::areas
 {
@@ -94,7 +94,7 @@ namespace cheats_tools::areas
     /**
      * Whether a choice of Show has a value, by what it is at now.
      */
-    bool ValuesView::isShown(const ListedValue& listed, const ValuesShown shown) const
+    bool ValuesView::isShown(const ListedRecord& listed, const ValuesShown shown) const
     {
         const float value = _host.value(listed);
         const bool zero = sameValue(value, 0.0f);
@@ -117,9 +117,9 @@ namespace cheats_tools::areas
      * plugin with values Show has, the one chosen always, and every choice of Show. A row stays until the next time,
      * as a value changed under the ray may no longer be one Show has.
      */
-    void ValuesView::refresh(const ValueIndex& index)
+    void ValuesView::refresh(const RecordIndex& index)
     {
-        const auto& values = index.values();
+        const auto& values = index.records();
         std::vector<std::size_t> ofPlugin(index.plugins().size(), 0);
         std::vector<std::size_t> ofShown(_page.shows.size(), 0);
         std::size_t total = 0;
@@ -199,9 +199,9 @@ namespace cheats_tools::areas
      * switches, else as a slider in whole steps while it is a whole number; and Reset while it is changed. The help line
      * has the host's text and what the value was before.
      */
-    std::optional<ui::PointedRow> ValuesView::drawValue(const ValueIndex& index, const std::size_t row)
+    std::optional<ui::PointedRow> ValuesView::drawValue(const RecordIndex& index, const std::size_t row)
     {
-        const auto& listed = index.values()[_listed[row]];
+        const auto& listed = index.records()[_listed[row]];
         const auto& plugin = index.plugins()[listed.plugin];
         const auto key = std::format("{}:0x{:X}", plugin, listed.localId);
         const actions::FormRef form{ .plugin = plugin, .localId = listed.localId };

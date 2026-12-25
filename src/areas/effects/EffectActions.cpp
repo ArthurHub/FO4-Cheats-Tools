@@ -17,8 +17,8 @@
 using cheats_tools::effects::ActiveEffect;
 using cheats_tools::effects::SpellHold;
 using cheats_tools::effects::SpellKind;
-using cheats_tools::settings::ListedValue;
-using cheats_tools::settings::ValueIndex;
+using cheats_tools::records::ListedRecord;
+using cheats_tools::records::RecordIndex;
 using json = nlohmann::json;
 
 namespace
@@ -32,7 +32,7 @@ namespace
      * A worker: reads the load order's spells (copied on the game thread) by the editor ID the game finds each by, or its
      * form ID where the game has none, with its name.
      */
-    ValueIndex scan(const f4cf::game::FormArrays& forms)
+    RecordIndex scan(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
         const auto ranks = f4cf::game::getPluginRanks();
@@ -46,7 +46,7 @@ namespace
              })) {
             editorIds.emplace(form, std::move(editorId));
         }
-        std::vector<ListedValue> spells;
+        std::vector<ListedRecord> spells;
         for (const auto form : forms.of<RE::SpellItem>()) {
             const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
             const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
@@ -66,14 +66,14 @@ namespace
     }
 
     // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ValueIndex> g_index([] {
+    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
         return [forms = f4cf::game::FormArrays::copy({ kSPEL })] {
             return scan(forms);
         };
     });
     bool g_dataLoaded = false;
 
-    const RE::SpellItem& spellOf(const ListedValue& listed)
+    const RE::SpellItem& spellOf(const ListedRecord& listed)
     {
         return *static_cast<const RE::SpellItem*>(listed.record);
     }
@@ -223,7 +223,7 @@ namespace cheats_tools::areas::effects
      * The load order's spells, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
-    const ValueIndex* spellIndex(const common::Await await)
+    const RecordIndex* spellIndex(const common::Await await)
     {
         return g_dataLoaded ? g_index.get(await) : nullptr;
     }
@@ -279,7 +279,7 @@ namespace cheats_tools::areas::effects
                     return spellIndex(common::Await::No);
                 },
             .kindOf =
-                [](const ListedValue& listed) {
+                [](const ListedRecord& listed) {
                     return cheats_tools::effects::spellKindOf(static_cast<int>(spellOf(listed).GetSpellType()));
                 },
             .actor =
@@ -294,12 +294,12 @@ namespace cheats_tools::areas::effects
                     return actor ? effectsOf(*actor) : std::vector<ActiveEffect>{};
                 },
             .holdOf =
-                [whose](const ListedValue& listed) {
+                [whose](const ListedRecord& listed) {
                     const auto actor = whose.actor();
                     return actor ? std::optional(::holdOf(*actor, spellOf(listed))) : std::nullopt;
                 },
             .castable =
-                [](const ListedValue& listed) {
+                [](const ListedRecord& listed) {
                     return isCastOnSelf(spellOf(listed));
                 },
             .openConditions =
@@ -355,7 +355,7 @@ namespace cheats_tools::areas::effects
         std::size_t total = 0;
         auto spells = json::array();
         for (const auto place : index->find(std::nullopt, query)) {
-            const auto& listed = index->values()[place];
+            const auto& listed = index->records()[place];
             const auto& spell = spellOf(listed);
             const auto hold = ::holdOf(*actor, spell);
             if ((!every && hold == SpellHold::None) || ++total > limit) {
@@ -371,6 +371,6 @@ namespace cheats_tools::areas::effects
                 { "delivery", static_cast<int>(spell.GetDelivery()) },
                 { "hold", HOLDS[static_cast<std::size_t>(hold)] } });
         }
-        return { { "effects", std::move(effects) }, { "all", index->values().size() }, { "total", total }, { "spells", std::move(spells) } };
+        return { { "effects", std::move(effects) }, { "all", index->records().size() }, { "total", total }, { "spells", std::move(spells) } };
     }
 }
