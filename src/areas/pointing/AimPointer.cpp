@@ -35,6 +35,8 @@ namespace
     constexpr float TEXT_OVER = 14.0f;
     // the ray's end where it meets nothing
     constexpr float OPEN_RAY = 1000.0f;
+    // the arrow the way what is placed would face, past its box's middle
+    constexpr float FACING_ARROW = 60.0f;
 
     input::Hand handOf(const bool primary)
     {
@@ -51,6 +53,10 @@ namespace
 #else
     constexpr std::uint32_t ESCAPE_KEY = 0x1B;
     constexpr float LINE_WIDTH = 2.0f;
+    // what a notch of the mouse's wheel turns, 15 degrees
+    constexpr float WHEEL_RADIANS = 0.2617994f;
+    // the line the way what is placed would face, in game units
+    constexpr float FACING_LINE = 60.0f;
     constexpr float SPOT_RADIUS = 7.0f;
     // the text from the mouse, so the cursor does not cover it, and its plate's margin
     constexpr float TEXT_FROM_MOUSE = 24.0f;
@@ -64,11 +70,16 @@ namespace cheats_tools::areas::pointing
 {
 #ifdef ENABLE_FALLOUT_VR
     /**
-     * The hand is the one that pressed the panel last, and its two buttons are kept from the game until the end.
+     * The hand is the one that pressed the panel last, and its two buttons, and its thumbstick where it turns, are kept
+     * from the game until the end.
      */
-    AimPointer::AimPointer()
-        : _primaryHand(f4cf::imgui::pointer().state().primaryHand)
+    AimPointer::AimPointer(const bool turns)
+        : _primaryHand(f4cf::imgui::pointer().state().primaryHand),
+          _turns(turns)
     {
+        if (turns) {
+            input::suppressor().suppressAxis(SUPPRESS_KEY, handOf(_primaryHand), input::Axis::Thumbstick);
+        }
         input::suppressor().suppress(SUPPRESS_KEY, handOf(_primaryHand), PRESS_BUTTON);
         input::suppressor().suppress(SUPPRESS_KEY, handOf(_primaryHand), STOP_BUTTON);
     }
@@ -82,9 +93,13 @@ namespace cheats_tools::areas::pointing
     {
         const auto& controllers = input::controllers();
         const auto hand = handOf(_primaryHand);
+        const auto now = std::chrono::steady_clock::now();
+        const float seconds = _readAt ? std::chrono::duration<float>(now - *_readAt).count() : 0.0f;
+        _readAt = now;
         return { .ray = f4cf::imgui::pointer().handRay(_primaryHand),
             .press = _press.update(controllers.isPressHeldDown(hand, PRESS_BUTTON)),
-            .stop = _stop.update(controllers.isPressHeldDown(hand, STOP_BUTTON)) };
+            .stop = _stop.update(controllers.isPressHeldDown(hand, STOP_BUTTON)),
+            .turn = _turns ? cheats_tools::pointing::turnedBy(controllers.getThumbstickValue(hand).x, seconds) : 0.0f };
     }
 
     /**
@@ -100,6 +115,9 @@ namespace cheats_tools::areas::pointing
         } else if (mark.position) {
             debug::dd().sphere(end, SPOT_RADIUS, true, color);
         }
+        if (mark.box && mark.facing) {
+            debug::dd().arrow(mark.box->transform.translate, *mark.facing, mark.box->halfSize.y + FACING_ARROW, color);
+        }
         const auto at = mark.position ? end : ray.origin + ray.direction * (OPEN_RAY * 0.2f);
         debug::dd().label(mark.text, at + RE::NiPoint3(0.0f, 0.0f, TEXT_OVER), color);
     }
@@ -107,7 +125,7 @@ namespace cheats_tools::areas::pointing
     /**
      * A canvas over the whole screen that takes the mouse, showing only the marks.
      */
-    AimPointer::AimPointer()
+    AimPointer::AimPointer(const bool)
     {
         const auto screen = f4cf::render::screenSize();
         _screen = std::make_unique<f4cf::imgui::Canvas>("CheatsToolsPointing", screen.width, screen.height);
@@ -133,6 +151,7 @@ namespace cheats_tools::areas::pointing
             input.ray = f4cf::game::getScreenRay({ .x = _mouse->x, .y = _mouse->y });
         }
         input.press = _press.update((_mouse && _mouse->left) || keys.isHeld(f4cf::game::GameInput::GAMEPAD_A));
+        input.turn = std::exchange(_wheel, 0.0f) * WHEEL_RADIANS;
         input.stop = _stop.update((_mouse && _mouse->right) || keys.isHeld(f4cf::game::GameInput::GAMEPAD_B) || keys.isHeld(ESCAPE_KEY));
         return input;
     }
@@ -154,6 +173,7 @@ namespace cheats_tools::areas::pointing
         if (ImGui::IsMousePosValid(&at)) {
             _mouse = Mouse{ .x = at.x, .y = at.y, .left = ImGui::IsMouseDown(ImGuiMouseButton_Left), .right = ImGui::IsMouseDown(ImGuiMouseButton_Right) };
         }
+        _wheel += ImGui::GetIO().MouseWheel;
         const auto drawList = ImGui::GetWindowDrawList();
         constexpr auto color = theme::color::ACCENT;
         if (_mark.box) {
@@ -163,6 +183,15 @@ namespace cheats_tools::areas::pointing
                 const auto to = f4cf::game::getScreenPixel(corners[edge[1]]);
                 if (from && to) {
                     drawList->AddLine(ImVec2(from->x, from->y), ImVec2(to->x, to->y), color, LINE_WIDTH);
+                }
+            }
+            if (_mark.facing) {
+                const auto& middle = _mark.box->transform.translate;
+                const auto from = f4cf::game::getScreenPixel(middle);
+                const auto to = f4cf::game::getScreenPixel(middle + *_mark.facing * (_mark.box->halfSize.y + FACING_LINE));
+                if (from && to) {
+                    drawList->AddLine(ImVec2(from->x, from->y), ImVec2(to->x, to->y), color, LINE_WIDTH);
+                    drawList->AddCircleFilled(ImVec2(to->x, to->y), SPOT_RADIUS, color);
                 }
             }
         } else if (_mark.position) {

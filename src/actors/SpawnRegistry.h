@@ -18,14 +18,15 @@ namespace cheats_tools::actors
 
     /**
      * What a spawn placed: NPCs (Actors » Spawn), a power armor frame with its set (Items » Power armor), settlers given
-     * to a settlement or a workbench (World » Workshops).
+     * to a settlement or a workbench (World » Workshops), a world object (World » Objects).
      */
     enum class SpawnKind : std::uint8_t
     {
         Npc,
         PowerArmor,
         Settler,
-        Workbench
+        Workbench,
+        Object
     };
 
     /**

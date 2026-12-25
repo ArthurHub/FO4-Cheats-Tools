@@ -13,7 +13,7 @@ In the order to build. Everything is built and checked through devbench, which a
 | [pointing](pointing/spec.md) | Built: only its feel in the headset is left |  | How aiming feels |
 | [markers-and-volumes](markers-and-volumes/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [target-views](target-views/spec.md) | Built: only its look in the headset is left |  | The skeleton's look |
-| [placing-objects](placing-objects/spec.md) | World objects placed at the pointed spot with a preview |  | How turning and placing feel |
+| [placing-objects](placing-objects/spec.md) | Built: only its feel in the headset is left |  | How turning and placing feel |
 | [conditions](conditions/spec.md) | A form's conditions evaluated against an actor |  |  |
 | [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate |  |  |
 | [missing-models](missing-models/spec.md) | Built: only its look in the headset is left |  | The marks' look |

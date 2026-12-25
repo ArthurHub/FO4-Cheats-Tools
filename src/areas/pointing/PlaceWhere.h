@@ -28,5 +28,7 @@ namespace cheats_tools::areas::pointing
 
     actions::ParamDef whereParam();
     actions::ActionResult placeWhere(const actions::Params& params, const std::string& name, std::function<actions::ActionResult(const PlaceOrigin&)> place);
+    actions::ActionResult placeWithPreview(RE::TESBoundObject& object, const std::string& name,
+        std::function<actions::ActionResult(const RE::NiPoint3& position, float heading)> place);
     std::optional<ui::PointedRow> drawWhere(const ImVec2& pos);
 }

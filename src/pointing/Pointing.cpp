@@ -33,6 +33,20 @@ namespace cheats_tools::pointing
     }
 
     /**
+     * How far a thumbstick pushed sideways, -1 to 1, turns what is placed in some seconds, in radians clockwise: a little
+     * turns slowly, for a last touch, and under a quarter of the way not at all. A frame that took long turns no more
+     * than a tenth of a second does.
+     */
+    float turnedBy(const float stick, const float seconds)
+    {
+        constexpr float DEAD_ZONE = 0.25f;
+        constexpr float RADIANS_A_SECOND = 2.6f;
+        constexpr float MOST_SECONDS = 0.1f;
+        const float push = (std::clamp(std::abs(stick), DEAD_ZONE, 1.0f) - DEAD_ZONE) / (1.0f - DEAD_ZONE);
+        return std::copysign(push * push * RADIANS_A_SECOND * std::clamp(seconds, 0.0f, MOST_SECONDS), stick);
+    }
+
+    /**
      * The place of the thing a pick takes of those the ray meets, nearest first, by their form IDs: the nearest, or, where
      * what is picked already is among them, the one behind it, and after the last the nearest again. 0 for none met.
      */

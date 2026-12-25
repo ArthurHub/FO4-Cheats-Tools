@@ -16,6 +16,7 @@ namespace cheats_tools::areas
     };
 
     ReferenceBox boxOfReference(RE::TESObjectREFR& reference);
+    ReferenceBox boxAt(const RE::NiPoint3& low, const RE::NiPoint3& high, const RE::NiPoint3& position, float heading);
     std::array<RE::NiPoint3, 8> cornersOf(const ReferenceBox& box);
     bool isUnseen(RE::TESObjectREFR& reference);
     std::optional<float> distanceToBox(const ReferenceBox& box, const RE::NiPoint3& origin, const RE::NiPoint3& direction);

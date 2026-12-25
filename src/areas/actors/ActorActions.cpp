@@ -149,7 +149,7 @@ namespace
      * The result of a removal: a sentence for the actors (one, more), one for the power armor frames, one for none, and
      * where the frame the player is in was kept, that it stays.
      */
-    ActionResult removedResult(const int actors, const int frames = 0, const bool keptWorn = false, const int benches = 0)
+    ActionResult removedResult(const int actors, const int frames = 0, const bool keptWorn = false, const int benches = 0, const int objects = 0)
     {
         std::vector<std::string> sentences;
         if (actors > 0) {
@@ -160,6 +160,9 @@ namespace
         }
         if (benches > 0) {
             sentences.push_back(common::pluralText("actors.removeSpawned.benches", benches, benches));
+        }
+        if (objects > 0) {
+            sentences.push_back(common::pluralText("actors.removeSpawned.objects", objects, objects));
         }
         if (sentences.empty()) {
             sentences.push_back(common::text("actors.removeSpawned.none"));
@@ -172,7 +175,7 @@ namespace
             message += (message.empty() ? "" : " ") + sentence;
         }
         auto result = ActionResult::done(message);
-        result.data = { { "removed", actors + frames + benches }, { "frames", frames }, { "benches", benches }, { "keptWorn", keptWorn } };
+        result.data = { { "removed", actors + frames + benches + objects }, { "frames", frames }, { "benches", benches }, { "objects", objects }, { "keptWorn", keptWorn } };
         return result;
     }
 
@@ -424,7 +427,7 @@ namespace
         const auto kind = spawn->kind;
         const auto removed = removeReferences(*g_spawns->remove(number), kind);
         logger::info("Spawn {}: {} x {} removed", number, removed, name);
-        if ((kind == SpawnKind::PowerArmor || kind == SpawnKind::Workbench) && removed > 0) {
+        if ((kind == SpawnKind::PowerArmor || kind == SpawnKind::Workbench || kind == SpawnKind::Object) && removed > 0) {
             auto result = ActionResult::done(common::formatText("actors.removeSpawn.frameDone", name));
             result.data = { { "removed", removed }, { "frames", kind == SpawnKind::PowerArmor ? removed : 0 }, { "keptWorn", false } };
             return result;
@@ -449,26 +452,33 @@ namespace
         std::vector<std::uint32_t> frames;
         std::vector<std::uint32_t> settlers;
         std::vector<std::uint32_t> benches;
+        std::vector<std::uint32_t> objects;
         bool keptWorn = false;
         for (const auto& spawn : g_spawns->spawns()) {
             if (keep(spawn)) {
                 keptWorn = true;
                 continue;
             }
-            auto& into = spawn.kind == SpawnKind::PowerArmor ? frames : spawn.kind == SpawnKind::Settler ? settlers : spawn.kind == SpawnKind::Workbench ? benches : actors;
+            auto& into = spawn.kind == SpawnKind::PowerArmor  ? frames
+                         : spawn.kind == SpawnKind::Settler   ? settlers
+                         : spawn.kind == SpawnKind::Workbench ? benches
+                         : spawn.kind == SpawnKind::Object    ? objects
+                                                              : actors;
             into.insert(into.end(), spawn.references.begin(), spawn.references.end());
         }
         g_spawns->removeAll(keep);
         const auto removedActors = removeReferences(actors) + removeReferences(settlers, SpawnKind::Settler);
         const auto removedFrames = removeReferences(frames);
         const auto removedBenches = removeReferences(benches, SpawnKind::Workbench);
+        const auto removedObjects = removeReferences(objects);
         g_pendingFoes.clear();
-        logger::info("Spawn: {} spawned actors, {} power armor frames and {} workbenches removed{}",
+        logger::info("Spawn: {} spawned actors, {} power armor frames, {} workbenches and {} objects removed{}",
             removedActors,
             removedFrames,
             removedBenches,
+            removedObjects,
             keptWorn ? ", the worn frame kept" : "");
-        return removedResult(removedActors, removedFrames, keptWorn, removedBenches);
+        return removedResult(removedActors, removedFrames, keptWorn, removedBenches, removedObjects);
     }
 
     /**
@@ -858,6 +868,7 @@ namespace cheats_tools::areas::actors
                     spawn.kind == SpawnKind::PowerArmor  ? "powerArmor"
                     : spawn.kind == SpawnKind::Settler   ? "settler"
                     : spawn.kind == SpawnKind::Workbench ? "workbench"
+                    : spawn.kind == SpawnKind::Object    ? "object"
                                                          : "npc" },
                 { "name", spawn.name },
                 { "plugin", spawn.plugin },

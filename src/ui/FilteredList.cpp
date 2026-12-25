@@ -96,7 +96,9 @@ namespace cheats_tools::ui
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
                 .headingHelp = std::string(_keys.section),
                 .empty = _matchesElsewhere > 0 ? common::pluralText(_keys.matchesElsewhere, _matchesElsewhere, _matchesElsewhere)
-                                               : common::text(_list.query().empty() ? _keys.nothingHere : _keys.nothingMatches),
+                                               : common::text(!_list.query().empty()      ? _keys.nothingMatches
+                                                              : frame.nothingHere.empty() ? _keys.nothingHere
+                                                                                          : frame.nothingHere),
                 .leadHeight = ruleTop + look().frameBorderSize + look().space2,
                 .lead =
                     [&](float, float) {

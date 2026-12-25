@@ -3,6 +3,8 @@
 #include "ClearAreaActions.h"
 #include "Config.h"
 #include "DifficultyActions.h"
+#include "Objects.h"
+#include "ObjectsView.h"
 #include "QuestActions.h"
 #include "QuestQueries.h"
 #include "Quests.h"
@@ -55,6 +57,15 @@ namespace cheats_tools::areas::world
         registerSurvivalActions(context.registry);
         registerToggleActions(context.registry);
         registerClearAreaActions(context.registry);
+        registerObjectActions(context.registry);
+        _objectsView = std::make_shared<ObjectsView>(ObjectsHost{ .index =
+                                                                      [] {
+                                                                          return objectIndex(common::Await::No);
+                                                                      },
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runRow(actionId, params, std::move(onResult));
+                } });
         registerWorkshopActions(context.registry);
         actors::setBeforeRemove([](const cheats_tools::actors::SpawnKind kind, RE::TESObjectREFR& reference) {
             removeFromSettlement(kind == cheats_tools::actors::SpawnKind::Settler, reference);
@@ -140,7 +151,7 @@ namespace cheats_tools::areas::world
 
     /**
      * World: Time, the date and time, then the time's flow; Weather, its view; Difficulty, its values with no section,
-     * the difficulty's own damage under its row and the damage with the multipliers under theirs; Quests, its view; and
+     * the difficulty's own damage under its row and the damage with the multipliers under theirs; Objects and Quests, their views; and
      * Toggles, what the console's world switches stop, then Clear the area.
      */
     ui::Area WorldModule::panelArea() const
@@ -190,6 +201,7 @@ namespace cheats_tools::areas::world
                 { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } },
                 { .id = "survival", .rows = std::move(survivalRows) },
                 { .id = "workshops", .rows = std::move(workshopRows), .view = _workshopsView, .foldingSections = true, .openAtFirst = { "actions" } },
+                { .id = "objects", .view = _objectsView },
                 { .id = "quests", .view = _questsView },
                 { .id = "toggles", .rows = std::move(toggleRows) } } };
     }
@@ -259,6 +271,19 @@ namespace cheats_tools::areas::world
             .handler = [](const nlohmann::json& args) {
                 return readWeathers(args);
             } });
+        tool.addQuery({ .name = "objects",
+            .summary = "objects lists the load order's world objects, one placed where the player points with run world.placeObject",
+            .description = "the load order's world objects as World » Objects lists them, with a model or a light (read on the first call): total (how many the query finds), "
+                           "types (how many of each type the plugin has) and objects (at most limit, by editor ID), each its formId, editorId, name, plugin and localId (the "
+                           "object world.placeObject takes) and type",
+            .arguments = { { "query", { { "type", "string" }, { "description", "objects: a search, as the page's: words of the editor ID or the name, or a form ID" } } },
+                { "plugin", { { "type", "string" }, { "description", "objects: a plugin's file name, all at first" } } },
+                { "type",
+                    { { "type", "string" }, { "description", "objects: furniture, containers, activators, doors, lights, flora, movableStatics or statics, all at first" } } },
+                { "limit", { { "type", "integer" }, { "description", "objects: the most to list, 50 by default, up to 1000" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return readObjects(args);
+            } });
         tool.addQuery({ .name = "quests",
             .summary = "quests lists the load order's quests, and reads one raw",
             .description = "the quest index's quests, as World » Quests finds and lists them: total, quests (at most limit), each its formId, plugin, "
@@ -302,21 +327,23 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The weathers may be read from now on.
+     * The load order's records may be read from now on.
      */
     void WorldModule::onGameDataLoaded()
     {
         setWeatherDataLoaded();
         setQuestDataLoaded();
+        setObjectDataLoaded();
     }
 
     /**
-     * Starts reading the weathers and the quests on a worker, so the search finds them.
+     * Starts reading the weathers, the quests and the objects on a worker, so the search finds them.
      */
     void WorldModule::onSearchStarted()
     {
         weatherList(common::Await::No);
         questIndex(common::Await::No);
+        objectIndex(common::Await::No);
     }
 
     /**

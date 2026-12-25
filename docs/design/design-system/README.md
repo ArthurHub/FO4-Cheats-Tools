@@ -170,6 +170,7 @@ Every page built has a component:
 | Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel; `CharacterPage`: Chances; `ReputationPage` |
 | Survival | `SurvivalPage` |
 | World toggles | `TogglesPage` |
+| Placing objects | `ObjectsPage` |
 | Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | Companions and vendors | `CompanionsPage`, `VendorsPage` |
 | Target | `NearbyPage`, `TargetActionsPage`, `InspectList`, `TargetBar` |

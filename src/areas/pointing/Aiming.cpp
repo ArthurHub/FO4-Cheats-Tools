@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <format>
 #include <memory>
 #include <optional>
@@ -157,7 +158,14 @@ namespace
             if (input.stop) {
                 return stopped();
             }
-            const auto aimed = !input.ray ? std::nullopt : _aim.thing ? findThing(*input.ray, _unseen) : findSpot(*input.ray);
+            auto aimed = !input.ray ? std::nullopt : _aim.thing ? findThing(*input.ray, _unseen) : findSpot(*input.ray);
+            if (_aim.preview && input.ray) {
+                turnPreview(*input.ray, input.turn);
+                if (aimed) {
+                    aimed->position = cheats_tools::areas::pointing::standingSpot(*aimed) - RE::NiPoint3(0.0f, 0.0f, _aim.preview->low.z);
+                    aimed->heading = *_heading;
+                }
+            }
             g_lastAimed = aimed;
             if (input.ray) {
                 _pointer->draw(*input.ray, markOf(aimed));
@@ -191,7 +199,7 @@ namespace
             if (g_listener) {
                 g_listener(true);
             }
-            _pointer = std::make_unique<AimPointer>();
+            _pointer = std::make_unique<AimPointer>(_aim.preview.has_value());
         }
 
         void end()
@@ -212,6 +220,15 @@ namespace
             return ActionResult::refused(common::text("pointing.stopped"));
         }
 
+        /**
+         * The heading of what is placed: its front toward the player as the ray is first seen, then as they turn it,
+         * wherever they point.
+         */
+        void turnPreview(const Ray& ray, const float turn)
+        {
+            _heading = _heading.value_or(std::atan2(-ray.direction.x, -ray.direction.y) - _aim.preview->front) + turn;
+        }
+
         std::optional<ActionResult> pollInner()
         {
             if (auto result = _inner->poll()) {
@@ -221,8 +238,8 @@ namespace
         }
 
         /**
-         * How what the ray is on is marked: a thing's box for a pick, the spot for the others, and its name with what a
-         * press does.
+         * How what the ray is on is marked: a thing's box for a pick, the box of what is placed with a preview, the spot for
+         * the others, and its name with what a press does.
          */
         AimMark markOf(const std::optional<Aimed>& aimed) const
         {
@@ -230,7 +247,13 @@ namespace
                 return { .text = common::text("pointing.nothing") };
             }
             const auto name = aimed->reference ? cheats_tools::areas::target::nameOfReference(*aimed->reference) : common::text("pointing.ground");
-            AimMark mark{ .position = aimed->position, .text = common::formatText("pointing.hint", name, common::text(_aim.press)) };
+            AimMark mark{ .position = aimed->position,
+                .text = _aim.preview ? common::text("pointing.hintPreview") : common::formatText("pointing.hint", name, common::text(_aim.press)) };
+            if (_aim.preview) {
+                mark.box = cheats_tools::areas::boxAt(_aim.preview->low, _aim.preview->high, aimed->position, aimed->heading);
+                const float front = aimed->heading + _aim.preview->front;
+                mark.facing = RE::NiPoint3(std::sin(front), std::cos(front), 0.0f);
+            }
             if (_aim.thing && aimed->reference) {
                 mark.box = cheats_tools::areas::boxOfReference(*aimed->reference);
             }
@@ -240,6 +263,7 @@ namespace
         Aim _aim;
         bool _begun = false;
         std::unique_ptr<AimPointer> _pointer;
+        std::optional<float> _heading;
         UnseenThings _unseen;
         // the run after the press, while it waits for the game, and since when
         std::optional<ActionResult> _inner;
@@ -337,6 +361,7 @@ namespace cheats_tools::areas::pointing
             const auto reference = g_lastAimed->reference.get();
             answer["on"] = { { "position", { position.x, position.y, position.z } },
                 { "standingSpot", { spot.x, spot.y, spot.z } },
+                { "heading", g_lastAimed->heading },
                 { "reference", reference ? json(std::format("{:08X}", reference->formID)) : json(nullptr) },
                 { "name", reference ? json(target::nameOfReference(*reference)) : json(nullptr) } };
         }

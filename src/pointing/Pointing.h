@@ -40,6 +40,7 @@ namespace cheats_tools::pointing
         bool _pressed = false;
     };
 
+    float turnedBy(float stick, float seconds);
     std::size_t nextThing(std::span<const std::uint32_t> met, std::uint32_t picked);
     std::optional<float> distanceToBox(const std::array<float, 3>& origin, const std::array<float, 3>& direction, const std::array<float, 3>& halfSize);
 }

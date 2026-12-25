@@ -14,11 +14,11 @@ namespace
     namespace controls = f4cf::imgui::controls;
 
     /**
-     * Whether a spawn is a thing placed, a power armor frame or a workbench, and no actors.
+     * Whether a spawn is a thing placed, a power armor frame, a workbench or a world object, and no actors.
      */
     bool isPlaced(const Spawn& spawn)
     {
-        return spawn.kind == SpawnKind::PowerArmor || spawn.kind == SpawnKind::Workbench;
+        return spawn.kind == SpawnKind::PowerArmor || spawn.kind == SpawnKind::Workbench || spawn.kind == SpawnKind::Object;
     }
 }
 
@@ -105,7 +105,10 @@ namespace cheats_tools::areas::actors
                     help += " " + common::formatText("frontPage.spawnDistance", static_cast<int>(*states.nearestMeters + 0.5f));
                 }
             }
-            return help + " " + common::text(spawn.kind == SpawnKind::Workbench ? "frontPage.benchRemoveHelp" : "frontPage.frameRemoveHelp");
+            return help + " " +
+                   common::text(spawn.kind == SpawnKind::Workbench ? "frontPage.benchRemoveHelp"
+                                : spawn.kind == SpawnKind::Object  ? "frontPage.objectRemoveHelp"
+                                                                   : "frontPage.frameRemoveHelp");
         }
         auto help = spawn.where.empty() ? common::formatText("frontPage.spawnWhen", spawn.when) : common::formatText("frontPage.spawnWhenWhere", spawn.when, spawn.where);
         if (_host.states) {

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <utility>
 
 #include "Aiming.h"
@@ -33,6 +34,16 @@ namespace
         const auto offset = cheats_tools::actors::worldOffset({ .forward = cheats_tools::actors::FIRST_ROW_DISTANCE }, heading);
         return { .position = RE::NiPoint3(spot.x - offset.x, spot.y - offset.y, spot.z), .heading = heading };
     }
+
+    /**
+     * Where an object's front is from its heading, in radians. A seat's is along it, as the actor in it looks that way; the
+     * game's models have the side one uses behind it: a workbench, a container, a door.
+     */
+    float frontOf(const RE::TESBoundObject& object)
+    {
+        const auto furniture = object.As<RE::TESFurniture>();
+        return furniture && furniture->wbData.type == RE::WorkbenchData::Type::kNone ? 0.0f : std::numbers::pi_v<float>;
+    }
 }
 
 namespace cheats_tools::areas::pointing
@@ -62,6 +73,22 @@ namespace cheats_tools::areas::pointing
                         const auto player = f4cf::game::getLoadedPlayer();
                         return player ? place(originAt(*player, standingSpot(aimed))) : ActionResult::refused(common::text("player.noGame"));
                     } });
+    }
+
+    /**
+     * Places an object where the player points: its box is shown there, standing on the ground, and turned by them, until
+     * the press. `name` is what is placed, for the help line; `place` is given its position and heading. The player is
+     * loaded. An action that calls it is one that `pends`.
+     */
+    ActionResult placeWithPreview(RE::TESBoundObject& object, const std::string& name, std::function<ActionResult(const RE::NiPoint3&, float)> place)
+    {
+        return aim({ .waiting = common::formatText("pointing.waitingPreview", name),
+            .press = "pointing.press.place",
+            .then =
+                [place = std::move(place)](const Aimed& aimed) {
+                    return f4cf::game::getLoadedPlayer() ? place(aimed.position, aimed.heading) : ActionResult::refused(common::text("player.noGame"));
+                },
+            .preview = AimPreview{ .low = object.GetBoundMin(), .high = object.GetBoundMax(), .front = frontOf(object) } });
     }
 
     /**

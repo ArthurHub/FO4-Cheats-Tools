@@ -57,6 +57,8 @@
 #include "areas/target/InspectView.h"
 #include "areas/target/NearbyView.h"
 #include "areas/target/TargetBar.h"
+#include "areas/world/Objects.h"
+#include "areas/world/ObjectsView.h"
 #include "areas/world/QuestPageView.h"
 #include "areas/world/QuestsView.h"
 #include "areas/world/WeatherView.h"
@@ -3094,6 +3096,40 @@ TEST_CASE("Panel render: Developer » Leveled lists, the ray on a list", "[.rend
     LeveledListsSetup setup;
     test_panel::pointAt(setup.panel, "row", "Fallout4.esm:0x2D5A1");
     WARN("Saved " << test_render::saveRender("developer-lists"));
+}
+
+TEST_CASE("Panel render: World » Objects, the ray on a workbench", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    areas::world::registerObjectActions(registry);
+    const auto object = [](const std::uint32_t formId, const std::size_t plugin, std::string editorId, std::string name) {
+        return world::WorldObject{ .formId = formId,
+            .plugin = plugin,
+            .localId = formId & 0xFFFFFF,
+            .editorId = std::move(editorId),
+            .name = std::move(name),
+            .type = world::ObjectType::Furniture };
+    };
+    const world::ObjectIndex index{ { "Fallout4.esm", "BetterBenches.esp" },
+        { object(0x0012ACB3, 0, "WorkbenchArmorA", "Armor Workbench"),
+            object(0x0012ACB4, 0, "WorkbenchChemlab", "Chemistry Station"),
+            object(0x07000801, 1, "BB_WorkbenchSmallA", "Small Workbench"),
+            object(0x000A7D21, 0, "NpcChairFederalistKitchenSit01", "Chair"),
+            object(0x000A7D22, 0, "NpcBenchSubwaySit01", "Bench"),
+            object(0x000A7D23, 0, "NpcBedGroundSleepingBag01", "Sleeping Bag"),
+            object(0x000A7D24, 0, "AnimWallLeanMarkerA", "") } };
+    const auto view = std::make_shared<areas::world::ObjectsView>(areas::world::ObjectsHost{ .index = [&index] {
+        return &index;
+    } });
+    panel.setAreas({ { .id = "world", .pages = { { .id = "time" }, { .id = "weather" }, { .id = "objects", .view = view }, { .id = "quests" }, { .id = "toggles" } } } });
+    panel.openPage(0, 2);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "BetterBenches.esp:0x801");
+    WARN("Saved " << test_render::saveRender("world-objects"));
 }
 
 TEST_CASE("Panel render: a leveled list's page, the ray on what a script added, a list and an item", "[.render]")

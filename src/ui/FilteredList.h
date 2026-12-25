@@ -101,6 +101,8 @@ namespace cheats_tools::ui
         std::function<std::optional<ListRow>()> pinned;
         // draws a section's row at the cursor, in the width given
         std::function<std::optional<PointedRow>(std::size_t section, std::size_t row, float width)> drawRow;
+        // the key of what an empty list says in place of the view's own text, as what the player is to choose first
+        std::string_view nothingHere;
     };
 
     /**

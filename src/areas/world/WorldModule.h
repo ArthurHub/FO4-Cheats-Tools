@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#include "ObjectsView.h"
 #include "QuestPageView.h"
 #include "QuestsView.h"
 #include "WeatherView.h"
@@ -33,6 +34,8 @@ namespace cheats_tools::areas::world
         std::shared_ptr<WeatherView> _weatherView;
         // Quests' view, which keeps its filters and folds while the panel is closed
         std::shared_ptr<QuestsView> _questsView;
+        // Objects' view, which keeps its filters and folds while the panel is closed
+        std::shared_ptr<ObjectsView> _objectsView;
         std::shared_ptr<WorkshopsView> _workshopsView;
         // a quest's page, under Quests, which its Open shows a quest on
         std::shared_ptr<QuestPageView> _questPage;

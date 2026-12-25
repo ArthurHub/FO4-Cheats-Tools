@@ -1,5 +1,7 @@
 #include "ReferenceBox.h"
 
+#include <cmath>
+
 #include "core/common/MatrixUtils.h"
 #include "pointing/Pointing.h"
 
@@ -62,6 +64,28 @@ namespace cheats_tools::areas
             box = { .halfSize = RE::NiPoint3(radius, radius, radius) };
             box.transform.translate = node->worldBound.center;
         }
+        return box;
+    }
+
+    /**
+     * The box of what would be placed at a position, facing a heading in radians clockwise from the north, by its record's
+     * bounds; a small cube standing on the position where it has none, as a light.
+     */
+    ReferenceBox boxAt(const RE::NiPoint3& low, const RE::NiPoint3& high, const RE::NiPoint3& position, const float heading)
+    {
+        ReferenceBox box;
+        const float sin = std::sin(heading);
+        const float cos = std::cos(heading);
+        box.transform.rotate = MatrixUtils::getMatrix(cos, sin, 0.0f, -sin, cos, 0.0f, 0.0f, 0.0f, 1.0f);
+        box.transform.translate = position;
+        box.transform.scale = 1.0f;
+        auto middle = (low + high) * 0.5f;
+        box.halfSize = (high - low) * 0.5f;
+        if (!hasSize(box.halfSize)) {
+            box.halfSize = RE::NiPoint3(MARKER_HALF_SIZE, MARKER_HALF_SIZE, MARKER_HALF_SIZE);
+            middle = RE::NiPoint3(0.0f, 0.0f, MARKER_HALF_SIZE);
+        }
+        box.transform.translate = MatrixUtils::localToWorldPoint(box.transform, middle);
         return box;
     }
 

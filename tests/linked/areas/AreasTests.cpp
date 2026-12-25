@@ -172,7 +172,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "items", { "browser", "mods", "stats", "powerArmor", "kits", "bulk" } },
                         { "player", { "cheats", "character", "perks", "actorValues", "reputation" } },
                         { "navigation", { "markers", "bookmarks", "cells", "testCells" } },
-                        { "world", { "time", "weather", "difficulty", "survival", "workshops", "quests", "toggles" } },
+                        { "world", { "time", "weather", "difficulty", "survival", "workshops", "objects", "quests", "toggles" } },
                         { "actors", { "spawn", "companions", "vendors" } },
                         { "target", { "nearby", "actions", "inspect" } },
                         { "developer", { "console", "checkpoints", "lists", "globals", "settings", "debugViews", "damage" } } });
@@ -205,6 +205,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "world",
                                    "workshops",
                                    "weathers",
+                                   "objects",
                                    "quests",
                                    "npcs",
                                    "spawned",
@@ -355,7 +356,7 @@ TEST_CASE("Areas: World's Toggles page has the switches of what runs of the acto
 {
     const Modules made;
     const auto shown = made.areas();
-    const auto& toggles = areaOf(shown, "world").pages[6];
+    const auto& toggles = areaOf(shown, "world").pages[7];
     CHECK(toggles.id == "toggles");
     std::vector<std::string> switches;
     std::vector<std::string> clearing;

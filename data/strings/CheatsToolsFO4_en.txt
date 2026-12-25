@@ -1449,8 +1449,11 @@ $workshop.unlocks.done	Every workshop unlock added.
 $frontPage.settlerRow	{} · {}
 $frontPage.settlerRemoveHelp	Remove takes them out of the settlement and away.
 $frontPage.benchRemoveHelp	Remove takes it out of the settlement and away.
+$frontPage.objectRemoveHelp	Remove takes it away.
 $actors.removeSpawned.benches.one	Removed {} workbench.
 $actors.removeSpawned.benches.other	Removed {} workbenches.
+$actors.removeSpawned.objects.one	Removed {} placed object.
+$actors.removeSpawned.objects.other	Removed {} placed objects.
 $page.world.toggles	Toggles
 $page.world.toggles.help	What the game runs of everyone, stopped at will: AI, combat, detection, movement. The grass not drawn. And everyone near you killed, pacified or resurrected.
 $page.world.toggles.actors	Actors
@@ -1511,6 +1514,44 @@ $clearArea.resurrect.nobody	Not available: nobody dead to resurrect within {} me
 $clearArea.resurrect.done.one	Resurrected {} actor.
 $clearArea.resurrect.done.other	Resurrected {} actors.
 $clearArea.resurrect.failed	{} of {} did not stand up.
+$page.world.objects	Objects
+$page.world.objects.help	Everything of the load order that can stand in the world: furniture, workbenches, containers, doors, lights, statics. Place shows its box where you point, turned as you like, and sets it there. A placed object is in your save from then on; the front page lists it, with Remove, until you load.
+$action.world.placeObject	Place an object
+$action.world.placeObject.button	Place
+$action.world.placeObject.help	Places an object of the load order where you point. Its box shows where it will stand, and you turn it first.
+$objects.notReadYet	Reading the world objects…
+$objects.nothingHere	This plugin has no objects of this type.
+$objects.pickPlugin	Choose a plugin in From, or search: there are too many statics to list every plugin's.
+$objects.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
+$objects.matchesElsewhere.one	{} object matches the search with every plugin and type, none with this From and Type. Press Objects in the area list to show it.
+$objects.matchesElsewhere.other	{} objects match the search with every plugin and type, none with this From and Type. Press Objects in the area list to show them.
+$objects.filters.help	From and Type. A press folds them, so more of the list fits.
+$objects.filters.helpFolded	From and Type, folded. A press opens them.
+$objects.from	From
+$objects.from.help	Where the objects come from: every plugin, or one. The number is how many objects of the type it has.
+$objects.source.all	All plugins
+$objects.type	Type
+$objects.type.help	What the objects are, by their records. The statics, the most by far, are listed for one plugin, or for a search.
+$objects.type.all	All
+$objects.type.furniture	Furniture
+$objects.type.containers	Containers
+$objects.type.activators	Activators
+$objects.type.doors	Doors
+$objects.type.lights	Lights
+$objects.type.flora	Flora
+$objects.type.movableStatics	Movable statics
+$objects.type.statics	Statics
+$objects.heading.allTypes	All types
+$objects.section.help.one	{} object. A press folds the section.
+$objects.section.help.other	{} objects. A press folds the section.
+$objects.section.helpFolded.one	{} object, folded. A press opens the section.
+$objects.section.helpFolded.other	{} objects, folded. A press opens the section.
+$objects.row.help	{} of {}. Place shows its box where you point, for you to turn, then sets it there.
+$objects.row.named.help	{}, {} of {}. Place shows its box where you point, for you to turn, then sets it there.
+$objects.noGame	Not placed: no game is loaded.
+$objects.notFound	Not placed: {} of {} is no object to place.
+$objects.notPlaced	Not placed: the game did not take the {}.
+$objects.placed	Placed the {}. The front page lists it, with Remove.
 $page.world.quests	Quests
 $page.world.quests.help	Every quest of the load order by status, with Open, which shows its stage, objectives and stages. A search finds quests by name, editor ID or form ID.
 $quests.notReadYet	Reading the quests…
@@ -2163,8 +2204,12 @@ $pointing.where.pointed	Where I point
 $pointing.where.unknown	Not placed: there is no place {}, only inFront and pointed.
 $pointing.waiting	Point at the place for {} and pull the trigger. B stops.
 $pointing.waiting.flat	Click the place for {}. A right click stops.
+$pointing.waitingPreview	Point at the place for {}: the thumbstick turns it, the trigger places it. B stops.
+$pointing.waitingPreview.flat	Click the place for {}: the wheel turns it. A right click stops.
 $pointing.hint	{}: the trigger {}, B stops
 $pointing.hint.flat	{}: a click {}, a right click stops
+$pointing.hintPreview	The trigger places it, the stick turns it, B stops
+$pointing.hintPreview.flat	A click places it, the wheel turns it, a right click stops
 $pointing.press.pick	picks it
 $pointing.press.place	places it here
 $pointing.press.go	takes you here

@@ -16,6 +16,15 @@ TEST_CASE("Pointing: where a spawn goes by its id, both ways")
     CHECK(whereId(Where::Pointed) == "pointed");
 }
 
+TEST_CASE("Pointing: the thumbstick turns what is placed, the further the faster, not while it rests")
+{
+    CHECK(turnedBy(0.0f, 0.01f) == 0.0f);
+    CHECK(turnedBy(-0.2f, 0.01f) == 0.0f);
+    CHECK(turnedBy(1.0f, 0.01f) > turnedBy(0.6f, 0.01f) * 2.0f);
+    CHECK(turnedBy(-1.0f, 0.01f) == -turnedBy(1.0f, 0.01f));
+    CHECK(turnedBy(1.0f, 5.0f) == turnedBy(1.0f, 0.1f));
+}
+
 TEST_CASE("Pointing: a press counts as it is let go, and not the one that started the pointing")
 {
     PressWatch watch;
