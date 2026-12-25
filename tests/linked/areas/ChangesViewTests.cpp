@@ -31,6 +31,7 @@ namespace
         std::optional<std::vector<ChangeLine>> lines;
         std::uint32_t revision = 0;
         std::vector<std::string> runs;
+        std::function<void()> onRun;
         std::shared_ptr<areas::developer::changes::ChangesView> view;
 
         TestSetup()
@@ -50,6 +51,9 @@ namespace
                 .run =
                     [this](const std::string& actionId, const actions::ParamValues&, const ui::RowResultHandler&) {
                         runs.push_back(actionId);
+                        if (onRun) {
+                            onRun();
+                        }
                     } });
             panel.setAreas({ { .id = "developer", .pages = { { .id = "changes", .view = view } } } });
             panel.openPage(0, 0);
@@ -68,6 +72,27 @@ TEST_CASE("ChangesView: Compare waits for a mark")
     drawFrames(setup.panel, 2);
     test_panel::pressTarget(setup.panel, "row", areas::developer::changes::COMPARE);
     CHECK(setup.runs == std::vector<std::string>{ areas::developer::changes::MARK, areas::developer::changes::COMPARE });
+}
+
+TEST_CASE("ChangesView: a Compare that finds fewer changes shows those in the frame it is pressed in")
+{
+    TestSetup setup;
+    setup.marked = "at 13:45";
+    setup.lines.emplace();
+    for (int item = 0; item < 8; ++item) {
+        setup.lines->push_back({ .section = ChangeSection::Items, .name = "Item " + std::to_string(item), .before = "2", .now = "3" });
+    }
+    ++setup.revision;
+    drawFrames(setup.panel, 3);
+    REQUIRE(targetAt("row", "section:items"));
+    setup.onRun = [&setup] {
+        // a list of its own, so a row drawn by the last Compare's places reads past its end
+        setup.lines = std::vector<ChangeLine>{ { .section = ChangeSection::Globals, .name = "MyModStarted", .before = "0", .now = "1" } };
+        ++setup.revision;
+    };
+    test_panel::pressTarget(setup.panel, "row", areas::developer::changes::COMPARE);
+    CHECK(targetAt("row", "section:globals"));
+    CHECK_FALSE(targetAt("row", "section:items"));
 }
 
 TEST_CASE("ChangesView: the changes in the sections that have any, by themselves folded, and a search narrows them")

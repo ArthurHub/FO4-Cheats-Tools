@@ -31,22 +31,23 @@ namespace cheats_tools::areas::developer::changes
     }
 
     /**
-     * Mark and Compare, then in the height left, scrolling, the changes in their sections; with none, why.
+     * Mark and Compare, then in the height left, scrolling, the changes in their sections; with none, why. The changes are
+     * taken after the two are drawn, as a press runs the action at once and Compare gives other lines.
      */
     std::optional<ui::PointedRow> ChangesView::draw(const float width, const float height)
     {
+        const float top = ImGui::GetCursorPosY();
+        const auto marked = _host.markedAt();
+        auto pointed = drawAction(MARK, marked, true);
+        if (auto compare = drawAction(COMPARE, {}, !marked.empty())) {
+            pointed = std::move(compare);
+        }
         if (const auto revision = _host.revision(); revision != _revision) {
             _revision = revision;
             _list.markStale();
         }
         if (_list.stale()) {
             refresh();
-        }
-        const float top = ImGui::GetCursorPosY();
-        const auto marked = _host.markedAt();
-        auto pointed = drawAction(MARK, marked, true);
-        if (auto compare = drawAction(COMPARE, {}, !marked.empty())) {
-            pointed = std::move(compare);
         }
         const auto& lines = _host.lines();
         const auto empty = marked.empty() ? "changes.noMark" : !lines ? "changes.notCompared" : lines->empty() ? "changes.none" : "changes.nothingMatches";
