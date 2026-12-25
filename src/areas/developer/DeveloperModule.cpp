@@ -298,7 +298,7 @@ namespace cheats_tools::areas::developer
 
     /**
      * Developer: Console, Checkpoints, Leveled lists, Globals and Game settings, their views; Debug views, which references
-     * then what to draw of them; and Damage, the readout's switch and Last hits, its view.
+     * then what to draw of them, what the player never sees and the target; and Damage, the readout's switch and Last hits, its view.
      */
     ui::Area DeveloperModule::panelArea() const
     {
@@ -313,7 +313,12 @@ namespace cheats_tools::areas::developer
                         { .actionId = debugviews::WITHIN, .section = "which" },
                         { .actionId = debugviews::BOUNDS, .section = "draw" },
                         { .actionId = debugviews::AXES, .section = "draw" },
-                        { .actionId = debugviews::NAMES, .section = "draw", .below = debugviews::drawKindsLegend } } },
+                        { .actionId = debugviews::NAMES, .section = "draw" },
+                        { .actionId = debugviews::MARKERS, .section = "unseen" },
+                        { .actionId = debugviews::VOLUMES, .section = "unseen" },
+                        { .actionId = debugviews::PRECOMBINED, .section = "unseen", .below = debugviews::drawKindsLegend },
+                        { .actionId = debugviews::SKELETON, .section = "target" },
+                        { .actionId = debugviews::BONE_NAMES, .section = "target" } } },
                 { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE, debugviews::DAMAGE_TAKEN } } } };
     }
 }

@@ -11,8 +11,8 @@ In the order to build. Everything is built and checked through devbench, which a
 | [target](target/spec.md) | Built: only its look in the headset is left |  | The outline's look |
 | [weapon-armor-inspectors](weapon-armor-inspectors/spec.md) | Built: only a changed weapon's feel in the headset is left |  | How a changed weapon feels |
 | [pointing](pointing/spec.md) | Built: only its feel in the headset is left |  | How aiming feels |
-| [markers-and-volumes](markers-and-volumes/spec.md) | Editor markers, trigger volumes and precombined references, drawn in the world |  | The marks' look |
-| [target-views](target-views/spec.md) | The debug views narrowed to the pick: an actor's skeleton |  | The skeleton's look |
+| [markers-and-volumes](markers-and-volumes/spec.md) | Built: only its look in the headset is left |  | The marks' look |
+| [target-views](target-views/spec.md) | Built: only its look in the headset is left |  | The skeleton's look |
 | [placing-objects](placing-objects/spec.md) | World objects placed at the pointed spot with a preview |  | How turning and placing feel |
 | [conditions](conditions/spec.md) | A form's conditions evaluated against an actor |  |  |
 | [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate |  |  |

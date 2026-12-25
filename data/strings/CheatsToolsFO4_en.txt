@@ -294,10 +294,12 @@ $settings.set	{} set to {}.
 $settings.reset	{} put back to {}.
 $settings.notChanged	Not reset: {} is at the game's own value.
 $page.developer.debugViews	Debug views
-$page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked.
+$page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked; markers, volumes and precombined references; and the target's skeleton.
 $page.developer.debugViews.help.flat	The world views draw in VR only: not available on flat Fallout 4.
 $page.developer.debugViews.which	Which references
 $page.developer.debugViews.draw	Draw
+$page.developer.debugViews.unseen	Draw what you never see
+$page.developer.debugViews.target	Draw of the target
 $page.developer.damage	Damage
 $page.developer.damage.help	The damage readout: the damage of each hit you deal where it lands, and the last hits you dealt, and took while Hits you take is on.
 $page.developer.damage.help.flat	The damage readout: the last hits you dealt, and took while Hits you take is on.
@@ -310,7 +312,17 @@ $action.debug.bounds.help	A box round each reference near you, from its object b
 $action.debug.axes	Reference axes
 $action.debug.axes.help	Each reference's orientation at its origin, X red, Y green, Z blue, drawn through walls. Reset turns it off; a load starts with it off.
 $action.debug.names	Reference names
-$action.debug.names.help	Each reference's name and form ID above it, or its record's type and form ID where it has no name, drawn through walls, for the nearest 50; their size is in the mod's settings. Reset turns it off; a load starts with it off.
+$action.debug.names.help	Each reference's name and form ID above it, or its record's editor ID where it has no name, drawn through walls, for the nearest 50; their size is in the mod's settings. Reset turns it off; a load starts with it off.
+$action.debug.markers	Markers
+$action.debug.markers.help	The editor markers near you, whatever the Kinds: where a quest or a package sends an actor, where one idles or appears, where fast travel lands. Each a ball at its place with an arrow the way it faces, drawn through walls. Reset turns it off; a load starts with it off.
+$action.debug.volumes	Volumes
+$action.debug.volumes.help	The boxes of the trigger volumes near you and the other shapes with no model, whatever the Kinds: a quest, a trap or a scene starts as you walk into one. Drawn through walls. Reset turns it off; a load starts with it off.
+$action.debug.precombined	Precombined references
+$action.debug.precombined.help	A box round each reference near you whose geometry is in its cell's precombined mesh, whatever the Kinds: it has no 3D of its own, so the game's console cannot click it. Drawn through walls. Reset turns it off; a load starts with it off.
+$action.debug.skeleton	Skeleton
+$action.debug.skeleton.help	The bones of the picked actor, a line from each to the one it hangs on, drawn through walls as the actor moves. It follows the pick. Reset turns it off; a load starts with it off.
+$action.debug.boneNames	Bone names
+$action.debug.boneNames.help	The names of the picked actor's bones, as a mesh or an animation names them, each at its joint. Reset turns it off; a load starts with it off.
 $action.debug.kinds	Kinds
 $action.debug.kinds.help	The kinds of references the views draw. Kept while the game runs; Reset leaves it.
 $action.debug.within	Within
@@ -336,6 +348,11 @@ $debug.kind.doorsAndContainers	doors and containers
 $debug.kind.activatorsAndFurniture	activators and furniture
 $debug.kind.statics	statics
 $debug.kind.other	other
+$debug.skeleton.drawing	Drawing the skeleton of {}, {} bones.
+$debug.skeleton.noTarget	Nothing is picked: pick an actor as the target to see its skeleton.
+$debug.unseen.markers	markers
+$debug.unseen.volumes	volumes
+$debug.unseen.precombined	precombined
 $debug.kinds.unknown	Not changed: no kind {}.
 $debug.kinds.set	Kinds: {}.
 $debug.kinds.default	(Default: {})

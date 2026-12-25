@@ -1,15 +1,9 @@
 # Views on the target
 
-Status: ready-for-agent
+Status: ready-for-human
 
-The debug views narrowed to the picked thing.
+Built: Developer » Debug views, Draw of the target: the picked actor's skeleton and its bones' names, drawn in the world ([DebugViewsPage](../../design/design-system/components/DebugViewsPage/README.md)). VR only.
 
-## Done when
+## Left
 
-A picked actor's skeleton is drawn in the world.
-
-## What it holds
-
-| Feature | What it does | Source |
-| --- | --- | --- |
-| Skeleton | The picked actor's skeleton and bones, drawn in the world | New |
+- **The skeleton's look**, in the headset: the lines' weight and color, and the size of the bones' names, half of the names' size setting.

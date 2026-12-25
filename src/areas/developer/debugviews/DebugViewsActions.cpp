@@ -6,9 +6,13 @@
 #include <unordered_map>
 
 #include "Config.h"
-#include "areas/ReferenceBounds.h"
+#include "SkeletonView.h"
+#include "areas/ReferenceBox.h"
+#include "areas/target/TargetActions.h"
+#include "core/common/BackgroundRead.h"
 #include "core/common/Texts.h"
 #include "core/game/GameText.h"
+#include "core/game/LoadOrder.h"
 #include "core/game/Places.h"
 #include "debugviews/ReferenceSelection.h"
 #include "items/ItemIndex.h"
@@ -27,28 +31,47 @@ namespace
     using namespace cheats_tools::actions;
     using namespace cheats_tools::debugviews;
     using cheats_tools::areas::developer::debugviews::AXES;
+    using cheats_tools::areas::developer::debugviews::BONE_NAMES;
     using cheats_tools::areas::developer::debugviews::BOUNDS;
     using cheats_tools::areas::developer::debugviews::KINDS;
+    using cheats_tools::areas::developer::debugviews::MARKERS;
     using cheats_tools::areas::developer::debugviews::NAMES;
+    using cheats_tools::areas::developer::debugviews::PRECOMBINED;
+    using cheats_tools::areas::developer::debugviews::SKELETON;
+    using cheats_tools::areas::developer::debugviews::VOLUMES;
     using cheats_tools::areas::developer::debugviews::WITHIN;
 
     // how often the references in range are found again while a view is on
     constexpr auto RESCAN_INTERVAL = std::chrono::milliseconds(250);
 
+    // a volume or a precombined wall reaches the range though its middle is this much further, in game units
+    constexpr float BOX_REACH = 2048.0f;
+
+    // a marker's mark, in game units: a ball at its place and an arrow the way it faces
+    constexpr float MARKER_RADIUS = 6.0f;
+    constexpr float MARKER_ARROW = 40.0f;
+
     /**
-     * A reference the views draw: its handle, resolved again each frame, its kind and its name label, made as it was
-     * found.
+     * A reference the views draw: its handle, resolved again each frame, its kind, which unseen one it is where it is
+     * drawn by one of their switches, its distance as it was found and its name label, made then.
      */
     struct DrawnReference
     {
         RE::ObjectRefHandle handle;
         ReferenceKind kind = ReferenceKind::Other;
+        std::optional<UnseenKind> unseen;
+        float distance = 0.0f;
         std::string label;
     };
 
     bool g_bounds = false;
     bool g_axes = false;
     bool g_names = false;
+    bool g_markers = false;
+    bool g_volumes = false;
+    bool g_precombined = false;
+    bool g_skeleton = false;
+    bool g_boneNames = false;
 
     // Kinds and Within as their rows set them, kept while the game runs
     KindsFilter g_kinds = KINDS_DEFAULT;
@@ -59,9 +82,58 @@ namespace
     double g_scanMs = 0.0;
     std::optional<std::chrono::steady_clock::time_point> g_lastScan;
 
-    bool anyViewOn()
+    /**
+     * The editor IDs of what can be placed in the world, by form ID, read on a worker once names are first drawn: the
+     * names of the many with no other.
+     */
+    f4cf::common::BackgroundRead<std::unordered_map<std::uint32_t, std::string>> g_editorIds([] {
+        return [] {
+            std::unordered_map<std::uint32_t, std::string> ids;
+            auto entries = f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
+                using enum RE::ENUM_FORM_ID;
+                constexpr std::array placed{ kSTAT, kSCOL, kMSTT, kTREE, kFLOR, kACTI, kFURN, kTERM, kIDLM, kSOUN, kASPC, kTXST, kLIGH, kCONT, kDOOR, kHAZD, kBNDS };
+                return std::ranges::contains(placed, type);
+            });
+            ids.reserve(entries.size());
+            for (auto& entry : entries) {
+                ids.emplace(entry.form->GetFormID(), std::move(entry.editorId));
+            }
+            return ids;
+        };
+    });
+
+    /**
+     * A view of the references Kinds picks is on.
+     */
+    bool anyKindsViewOn()
     {
         return g_bounds || g_axes || g_names;
+    }
+
+    bool anyUnseenViewOn()
+    {
+        return g_markers || g_volumes || g_precombined;
+    }
+
+    /**
+     * A view of the references near the player is on.
+     */
+    bool anyViewOn()
+    {
+        return anyKindsViewOn() || anyUnseenViewOn();
+    }
+
+    bool isShown(const UnseenKind kind)
+    {
+        switch (kind) {
+        case UnseenKind::Marker:
+            return g_markers;
+        case UnseenKind::Volume:
+            return g_volumes;
+        case UnseenKind::Precombined:
+            break;
+        }
+        return g_precombined;
     }
 
     /**
@@ -78,7 +150,49 @@ namespace
     }
 
     /**
-     * Finds the references in range again and picks those to draw, with their kinds and labels.
+     * Which unseen reference a reference is, none for one the player may see and for a disabled one.
+     */
+    std::optional<UnseenKind> unseenKindOfReference(RE::TESObjectREFR& reference, const RE::TESBoundObject& base)
+    {
+        if (reference.IsDisabled() || reference.IsDeleted()) {
+            return std::nullopt;
+        }
+        const auto cell = reference.GetParentCell();
+        const bool has3D = reference.Get3D() != nullptr;
+        return unseenKindOf({ .recordType = RE::TESForm::GetFormTypeString(base.GetFormType()),
+            .hasVolume = reference.extraList && reference.extraList->GetPrimitive(),
+            .isMarker = reference.IsMarker(),
+            .has3D = has3D,
+            .isCombined = !has3D && cell && cell->IsCombinedObjectRef(reference) });
+    }
+
+    /**
+     * How far a reference's box may reach from its middle, in game units.
+     */
+    float reachOf(RE::TESObjectREFR& reference)
+    {
+        const auto box = cheats_tools::areas::boxOfReference(reference);
+        return box.halfSize.Length() * box.transform.scale;
+    }
+
+    /**
+     * A reference's name label, its base's editor ID in it where it has no name and they are read.
+     */
+    std::string labelOf(RE::TESObjectREFR& reference, const RE::TESBoundObject& base)
+    {
+        const auto stored = reference.GetDisplayFullName();
+        const auto name = stored ? std::string(cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(stored))) : std::string();
+        std::string_view editorId;
+        if (const auto ids = name.empty() && g_names ? g_editorIds.get() : nullptr) {
+            const auto found = ids->find(base.formID);
+            editorId = found != ids->end() ? std::string_view(found->second) : std::string_view();
+        }
+        return referenceLabel(name, reference.formID, RE::TESForm::GetFormTypeString(base.GetFormType()), base.formID, editorId);
+    }
+
+    /**
+     * Finds the references in range again and picks those to draw, with their kinds and labels: the nearest of the kinds
+     * picked and the nearest of the unseen ones, each as many as may be drawn, nearest first.
      */
     void rescan()
     {
@@ -90,99 +204,141 @@ namespace
             return;
         }
         const float within = static_cast<float>(g_within) * UNITS_PER_METER;
-        const auto nearby = f4cf::game::findReferencesNear(player->data.location, within);
+        const bool boxes = g_volumes || g_precombined;
+        const auto nearby = f4cf::game::findReferencesNear(player->data.location, boxes ? within + BOX_REACH : within);
         g_scanMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - *g_lastScan).count();
         std::vector<Candidate> candidates;
+        std::vector<Candidate> unseen;
         std::unordered_map<std::uint32_t, RE::NiPointer<RE::TESObjectREFR>> refs;
-        candidates.reserve(nearby.size());
+        std::unordered_map<std::uint32_t, UnseenKind> unseenKinds;
         for (const auto& [ref, distance] : nearby) {
             const auto base = ref->GetObjectReference();
             if (!base) {
                 continue;
             }
-            const auto node = ref->Get3D();
-            candidates.push_back({ .formId = ref->formID,
-                .kind = kindOfRecordType(RE::TESForm::GetFormTypeString(base->GetFormType())),
-                .distance = distance,
-                .shown = !ref->IsDisabled() && !ref->IsDeleted() && node && !node->GetAppCulled() });
-            refs.emplace(ref->formID, ref);
+            const auto kind = kindOfRecordType(RE::TESForm::GetFormTypeString(base->GetFormType()));
+            const auto unseenKind = anyUnseenViewOn() ? unseenKindOfReference(*ref, *base) : std::nullopt;
+            if (unseenKind && isShown(*unseenKind)) {
+                // as near as its box's nearest corner may be, so the volume the player stands in is drawn
+                const float reach = *unseenKind == UnseenKind::Marker ? 0.0f : reachOf(*ref);
+                unseen.push_back({ .formId = ref->formID, .kind = kind, .distance = (std::max)(0.0f, distance - reach) });
+                unseenKinds.emplace(ref->formID, *unseenKind);
+                refs.emplace(ref->formID, ref);
+            } else if (anyKindsViewOn()) {
+                const auto node = ref->Get3D();
+                candidates.push_back(
+                    { .formId = ref->formID, .kind = kind, .distance = distance, .shown = !ref->IsDisabled() && !ref->IsDeleted() && node && !node->GetAppCulled() });
+                refs.emplace(ref->formID, ref);
+            }
         }
-        const auto selection = selectReferences(std::move(candidates), g_kinds, within);
-        g_inRange = selection.inRange;
-        g_drawn.reserve(selection.drawn.size());
-        for (const auto& candidate : selection.drawn) {
-            const auto& ref = refs.at(candidate.formId);
-            const auto base = ref->GetObjectReference();
-            const auto name = ref->GetDisplayFullName();
-            g_drawn.push_back({ .handle = ref->GetHandle(),
-                .kind = candidate.kind,
-                .label = referenceLabel(name ? std::string(cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(name))) : std::string(),
-                    ref->formID,
-                    RE::TESForm::GetFormTypeString(base->GetFormType()),
-                    base->formID) });
+        for (const auto& selection : { selectReferences(std::move(candidates), g_kinds, within), selectNearest(std::move(unseen), within) }) {
+            g_inRange += selection.inRange;
+            for (const auto& candidate : selection.drawn) {
+                const auto& ref = refs.at(candidate.formId);
+                const auto unseenKind = unseenKinds.find(candidate.formId);
+                g_drawn.push_back({ .handle = ref->GetHandle(),
+                    .kind = candidate.kind,
+                    .unseen = unseenKind != unseenKinds.end() ? std::optional(unseenKind->second) : std::nullopt,
+                    .distance = candidate.distance,
+                    .label = labelOf(*ref, *ref->GetObjectReference()) });
+            }
         }
+        std::ranges::stable_sort(g_drawn, {}, &DrawnReference::distance);
     }
 
 #ifdef ENABLE_FALLOUT_VR
     /**
-     * Draws one reference's views that are on, in its kind's color: the box of its base's object bounds turned and
-     * scaled with its 3D (the 3D's culling sphere where the bounds are empty), its axes at its origin, and its label
-     * above the box, at the config's names size, where it is one of the MAX_NAMED nearest.
+     * Draws a marker at its place: a ball, and an arrow the way it faces, from its data as it has no 3D.
+     */
+    void drawMarker(const RE::TESObjectREFR& marker, const debug::Color& color)
+    {
+        const auto& at = marker.data.location;
+        const float heading = marker.data.angle.z;
+        debug::dd().sphere(at, MARKER_RADIUS, false, color);
+        debug::dd().arrow(at, RE::NiPoint3(std::sin(heading), std::cos(heading), 0.0f), MARKER_ARROW, color);
+    }
+
+    /**
+     * Draws one reference's views that are on, in its kind's color: its box turned and scaled with it, its axes at its
+     * origin, and its label above the box, at the config's names size, where it is one of the MAX_NAMED nearest. An
+     * unseen one is drawn as its own switch has it, a marker's mark or its box.
      */
     void drawReference(const DrawnReference& drawn, const bool named)
     {
         const auto ref = drawn.handle.get();
-        const auto node = ref ? ref->Get3D() : nullptr;
-        const auto base = ref ? ref->GetObjectReference() : nullptr;
-        if (!node || !base || node->GetAppCulled() || ref->IsDisabled()) {
+        if (!ref || !ref->GetObjectReference() || ref->IsDisabled()) {
+            return;
+        }
+        const auto node = ref->Get3D();
+        if (!drawn.unseen && (!node || node->GetAppCulled())) {
             return;
         }
         auto& dd = debug::dd();
-        const auto [r, g, b] = kindColor(drawn.kind);
+        const auto [r, g, b] = drawn.unseen ? unseenColor(*drawn.unseen) : kindColor(drawn.kind);
         const auto color = debug::Color::rgba(r, g, b);
-        const auto bounds = cheats_tools::areas::boundsOf(*base);
-        if (g_bounds) {
-            cheats_tools::areas::drawBoundsBox(*node, bounds, color);
+        const auto box = cheats_tools::areas::boxOfReference(*ref);
+        const bool isMarker = drawn.unseen == UnseenKind::Marker;
+        if (isMarker) {
+            drawMarker(*ref, color);
+        } else if (drawn.unseen || g_bounds) {
+            dd.boxObb(box.transform, box.halfSize, false, color);
         }
-        if (g_axes) {
-            const auto& half = bounds.halfSize;
-            const float largest = (bounds.empty ? node->worldBound.fRadius : (std::max)({ half.x, half.y, half.z }) * node->world.scale) * 2.0f;
+        if (g_axes && !drawn.unseen) {
+            const float largest = (std::max)({ box.halfSize.x, box.halfSize.y, box.halfSize.z }) * box.transform.scale * 2.0f;
             dd.axes(node->world, axesLength(largest));
         }
         if (g_names && named) {
-            const auto top = bounds.empty ? node->worldBound.center + RE::NiPoint3(0.0f, 0.0f, node->worldBound.fRadius)
-                                          : common::MatrixUtils::localToWorldPoint(node->world, bounds.center + RE::NiPoint3(0.0f, 0.0f, bounds.halfSize.z));
+            const auto top = isMarker ? ref->data.location : common::MatrixUtils::localToWorldPoint(box.transform, RE::NiPoint3(0.0f, 0.0f, box.halfSize.z));
             dd.label(drawn.label, top + RE::NiPoint3(0.0f, 0.0f, 8.0f), color, cheats_tools::g_config.debugNamesSize);
         }
     }
 #endif
 
+    /**
+     * What the target's switches draw: whose skeleton and how many bones, or why nothing; with `draw`, draws it for this
+     * frame.
+     */
+    std::string targetView(const bool draw)
+    {
+        const auto reference = cheats_tools::areas::target::pickedReference();
+        if (!reference) {
+            return common::text("debug.skeleton.noTarget");
+        }
+        const auto name = cheats_tools::areas::target::nameOfReference(*reference);
+        const auto actor = reference->As<RE::Actor>();
+        if (!actor) {
+            return common::formatText("target.notActor", name);
+        }
+        const auto bones = cheats_tools::areas::developer::debugviews::drawSkeleton(*actor, draw && g_skeleton, draw && g_boneNames);
+        return bones > 0 ? common::formatText("debug.skeleton.drawing", name, bones) : common::formatText("target.isNotLoaded", name);
+    }
+
     std::string drawnDetail();
 
     /**
      * A view's switch result: turned on, how many references it draws ("Drawing the nearest 200 of 412."), found at
-     * once; turned off, that it is.
+     * once, or whose skeleton; turned off, that it is.
      */
-    ActionResult switched(const std::string& id, const bool on)
+    ActionResult switched(const std::string& id, const bool on, const bool ofTarget)
     {
-        if (on) {
+        if (on && !ofTarget) {
             rescan();
         }
-        auto result = ActionResult::done(on ? drawnDetail() : common::formatText("debug.off", common::text("action." + id)));
+        auto result = ActionResult::done(on ? (ofTarget ? targetView(false) : drawnDetail()) : common::formatText("debug.off", common::text("action." + id)));
         result.data = { { "on", on } };
         return result;
     }
 
     /**
-     * A world view's switch: on, it draws its part of the references in range each frame; refused on flat, where
-     * there is no overlay to draw on.
+     * A world view's switch: on, it draws its part of the references in range each frame, or of the target's pick;
+     * refused on flat, where there is no overlay to draw on.
      */
-    Action viewSwitch(const char* id, bool* flag)
+    Action viewSwitch(const char* id, bool* flag, const bool ofTarget = false)
     {
         auto turn = [=](const bool on) {
             *flag = on;
             logger::info("Debug views: {} {}", id, on ? "on" : "off");
-            return switched(id, on);
+            return switched(id, on, ofTarget);
         };
         return { .id = id,
             .actionClass = ActionClass::Temporary,
@@ -307,23 +463,36 @@ namespace
 namespace cheats_tools::areas::developer::debugviews
 {
     /**
-     * Registers the world views' switches, Reference bounds, axes and names, and Kinds and Within, which pick the
-     * references they draw.
+     * Registers the world views' switches, Reference bounds, axes and names, those of what the player never sees and those
+     * of the target's pick, and Kinds and Within, which pick the references they draw.
      */
     void registerDebugViewsActions(ActionRegistry& registry)
     {
         registry.add(viewSwitch(BOUNDS, &g_bounds));
         registry.add(viewSwitch(AXES, &g_axes));
         registry.add(viewSwitch(NAMES, &g_names));
+        registry.add(viewSwitch(MARKERS, &g_markers));
+        registry.add(viewSwitch(VOLUMES, &g_volumes));
+        registry.add(viewSwitch(PRECOMBINED, &g_precombined));
+        registry.add(viewSwitch(SKELETON, &g_skeleton, true));
+        registry.add(viewSwitch(BONE_NAMES, &g_boneNames, true));
         registry.add(kindsAction());
         registry.add(withinAction());
     }
 
     /**
-     * Each frame while a view is on: the references in range found again every RESCAN_INTERVAL, then each drawn.
+     * Each frame while a view is on: the picked actor's skeleton, and the references in range, found again every
+     * RESCAN_INTERVAL, then each drawn.
      */
     void onReferenceViewsFrameUpdate()
     {
+#ifdef ENABLE_FALLOUT_VR
+        // under the panel, so it stays readable over what the views draw
+        const auto layer = debug::dd().layerScope(debug::Layer::UnderPanels);
+        if (g_skeleton || g_boneNames) {
+            targetView(true);
+        }
+#endif
         if (!anyViewOn()) {
             return;
         }
@@ -332,8 +501,6 @@ namespace cheats_tools::areas::developer::debugviews
             rescan();
         }
 #ifdef ENABLE_FALLOUT_VR
-        // under the panel, so it stays readable over the references it picks
-        const auto layer = debug::dd().layerScope(debug::Layer::UnderPanels);
         for (std::size_t i = 0; i < g_drawn.size(); ++i) {
             drawReference(g_drawn[i], i < MAX_NAMED);
         }
@@ -349,31 +516,42 @@ namespace cheats_tools::areas::developer::debugviews
         g_bounds = false;
         g_axes = false;
         g_names = false;
+        g_markers = false;
+        g_volumes = false;
+        g_precombined = false;
+        g_skeleton = false;
+        g_boneNames = false;
         g_drawn.clear();
         g_inRange = 0;
         g_lastScan.reset();
     }
 
     /**
-     * The legend of the kinds' colors, under the page's switches: "Colors:" then each kind's name in its color, as the
-     * world views draw it.
+     * The legend of the colors, under the page's switches: "Colors:" then the name of each kind, and of what the player
+     * never sees, in its color, as the world views draw it.
      */
     void drawKindsLegend(const float width)
     {
         std::vector<std::string> texts;
-        texts.reserve(REFERENCE_KINDS.size() * 2 + 1);
+        // the pieces point into it, so it never grows past this
+        texts.reserve((REFERENCE_KINDS.size() + UNSEEN_KINDS.size()) * 2 + 1);
         std::vector<ui::controls::TextPiece> pieces;
         const auto muted = ui::colors().muted;
         texts.push_back(common::text("debug.legend") + " ");
         pieces.push_back({ .text = texts.back(), .color = muted });
-        for (const auto kind : REFERENCE_KINDS) {
-            const auto [r, g, b] = kindColor(kind);
-            texts.push_back(common::text(std::format("debug.kind.{}", kindId(kind))));
-            pieces.push_back({ .text = texts.back(), .color = IM_COL32(r, g, b, 255) });
-            if (kind != REFERENCE_KINDS.back()) {
+        const auto add = [&](std::string name, const KindColor& color) {
+            if (pieces.size() > 1) {
                 texts.emplace_back(", ");
                 pieces.push_back({ .text = texts.back(), .color = muted });
             }
+            texts.push_back(std::move(name));
+            pieces.push_back({ .text = texts.back(), .color = IM_COL32(color.r, color.g, color.b, 255) });
+        };
+        for (const auto kind : REFERENCE_KINDS) {
+            add(common::text(std::format("debug.kind.{}", kindId(kind))), kindColor(kind));
+        }
+        for (const auto kind : UNSEEN_KINDS) {
+            add(common::text(std::format("debug.unseen.{}", unseenId(kind))), unseenColor(kind));
         }
         ui::drawTextPieces(pieces, width);
     }
@@ -386,7 +564,11 @@ namespace cheats_tools::areas::developer::debugviews
         json drawn = json::array();
         for (const auto& reference : g_drawn) {
             const auto ref = reference.handle.get();
-            drawn.push_back({ { "formId", ref ? std::format("{:08X}", ref->formID) : "" }, { "label", reference.label }, { "kind", static_cast<int>(reference.kind) } });
+            drawn.push_back({ { "formId", ref ? std::format("{:08X}", ref->formID) : "" },
+                { "label", reference.label },
+                { "kind", static_cast<int>(reference.kind) },
+                { "unseen", reference.unseen ? json(unseenId(*reference.unseen)) : json(nullptr) },
+                { "distance", reference.distance } });
         }
         bool overlay = false;
 #ifdef ENABLE_FALLOUT_VR
@@ -395,6 +577,10 @@ namespace cheats_tools::areas::developer::debugviews
         return { { "bounds", g_bounds },
             { "axes", g_axes },
             { "names", g_names },
+            { "markers", g_markers },
+            { "volumes", g_volumes },
+            { "precombined", g_precombined },
+            { "skeleton", g_skeleton || g_boneNames ? json(targetView(false)) : json(nullptr) },
             { "kinds", kindsFilterId(g_kinds) },
             { "within", g_within },
             { "namesSize", g_config.debugNamesSize },

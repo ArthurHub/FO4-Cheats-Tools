@@ -2652,7 +2652,16 @@ namespace
             REQUIRE(developer != shown.end());
             const auto views = std::ranges::find(developer->pages, std::string("debugViews"), &ui::Page::id);
             REQUIRE(views != developer->pages.end());
-            for (const auto id : { "debug.bounds", "debug.axes", "debug.names", "debug.damage", "debug.damageTaken" }) {
+            for (const auto id : { "debug.bounds",
+                     "debug.axes",
+                     "debug.names",
+                     "debug.markers",
+                     "debug.volumes",
+                     "debug.precombined",
+                     "debug.skeleton",
+                     "debug.boneNames",
+                     "debug.damage",
+                     "debug.damageTaken" }) {
                 addSwitch(id);
             }
             addValue("debug.kinds",
@@ -2745,6 +2754,21 @@ TEST_CASE("Panel render: Developer » Debug views, Reference bounds and names on
     setup.on["debug.names"] = true;
     test_panel::pointAt(setup.panel, "row", "debug.within");
     WARN("Saved " << test_render::saveRender("developer-debug-views"));
+}
+
+TEST_CASE("Panel render: Developer » Debug views, scrolled to what the player never sees and the target", "[.render]")
+{
+    DebugViewsSetup setup(2);
+    setup.on["debug.markers"] = true;
+    setup.on["debug.skeleton"] = true;
+    for (auto* window : GImGui->Windows) {
+        if (std::string_view(window->Name).find("Content") != std::string_view::npos) {
+            ImGui::SetScrollY(window, window->ScrollMax.y);
+        }
+    }
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "row", "debug.boneNames");
+    WARN("Saved " << test_render::saveRender("developer-debug-views-unseen"));
 }
 
 TEST_CASE("Panel render: Developer » Damage, the readout and Hits you take on with four hits, the ray on the switch", "[.render]")

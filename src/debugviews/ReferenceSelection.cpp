@@ -102,6 +102,65 @@ namespace cheats_tools::debugviews
     }
 
     /**
+     * The kind of a reference the player never sees, none for one they may see, as a decal, whose box is its size, and a
+     * light. A volume first, as a trigger's base has no model; one with no 3D that is not in the precombined mesh is a
+     * marker where its record type is one that may do without, as an idle marker or a sound: a static, an item or an
+     * actor without is only not loaded.
+     */
+    std::optional<UnseenKind> unseenKindOf(const UnseenFacts& facts)
+    {
+        if (facts.recordType == "TXST" || facts.recordType == "LIGH") {
+            return std::nullopt;
+        }
+        if (facts.hasVolume) {
+            return UnseenKind::Volume;
+        }
+        if (facts.isMarker) {
+            return UnseenKind::Marker;
+        }
+        if (facts.has3D) {
+            return std::nullopt;
+        }
+        if (facts.isCombined) {
+            return UnseenKind::Precombined;
+        }
+        const auto kind = kindOfRecordType(facts.recordType);
+        return kind == ReferenceKind::Other || kind == ReferenceKind::ActivatorOrFurniture ? std::optional(UnseenKind::Marker) : std::nullopt;
+    }
+
+    /**
+     * An unseen kind's color, apart from the kinds': markers pink, volumes white, precombined references grey.
+     */
+    KindColor unseenColor(const UnseenKind kind)
+    {
+        switch (kind) {
+        case UnseenKind::Marker:
+            return { 255, 120, 220 };
+        case UnseenKind::Volume:
+            return { 255, 255, 255 };
+        case UnseenKind::Precombined:
+            break;
+        }
+        return { 150, 160, 170 };
+    }
+
+    /**
+     * An unseen kind's id, as its text's key in the legend ends (`debug.unseen.markers`).
+     */
+    std::string_view unseenId(const UnseenKind kind)
+    {
+        switch (kind) {
+        case UnseenKind::Marker:
+            return "markers";
+        case UnseenKind::Volume:
+            return "volumes";
+        case UnseenKind::Precombined:
+            break;
+        }
+        return "precombined";
+    }
+
+    /**
      * A Kinds choice's id, as devbench names it and its text's key ends.
      */
     std::string_view kindsFilterId(const KindsFilter filter)
@@ -145,7 +204,18 @@ namespace cheats_tools::debugviews
     Selection selectReferences(std::vector<Candidate> candidates, const KindsFilter filter, const float withinUnits, const std::size_t max)
     {
         std::erase_if(candidates, [&](const Candidate& candidate) {
-            return !candidate.shown || candidate.distance > withinUnits || !kindPasses(filter, candidate.kind);
+            return !kindPasses(filter, candidate.kind);
+        });
+        return selectNearest(std::move(candidates), withinUnits, max);
+    }
+
+    /**
+     * selectReferences of every candidate, whatever its kind.
+     */
+    Selection selectNearest(std::vector<Candidate> candidates, const float withinUnits, const std::size_t max)
+    {
+        std::erase_if(candidates, [&](const Candidate& candidate) {
+            return !candidate.shown || candidate.distance > withinUnits;
         });
         Selection selection{ .inRange = candidates.size() };
         const auto kept = (std::min)(max, candidates.size());
@@ -156,13 +226,18 @@ namespace cheats_tools::debugviews
     }
 
     /**
-     * A reference's name label: its name and form ID ("Raider Waster · FF001B2F"), or for one with no name its base's
-     * record type and form ID before its own ("STAT 0001F3A2 · 0010C4D1").
+     * A reference's name label: its name and form ID ("Raider Waster · FF001B2F"); for one with no name its base's editor
+     * ID ("XMarkerHeading · 0018DE99"), or where that is not known its base's record type and form ID ("STAT 0001F3A2 ·
+     * 0010C4D1").
      */
-    std::string referenceLabel(const std::string_view name, const std::uint32_t formId, const std::string_view recordType, const std::uint32_t baseFormId)
+    std::string referenceLabel(const std::string_view name, const std::uint32_t formId, const std::string_view recordType, const std::uint32_t baseFormId,
+        const std::string_view baseEditorId)
     {
         if (!name.empty()) {
             return std::format("{} · {:08X}", name, formId);
+        }
+        if (!baseEditorId.empty()) {
+            return std::format("{} · {:08X}", baseEditorId, formId);
         }
         return std::format("{} {:08X} · {:08X}", recordType, baseFormId, formId);
     }

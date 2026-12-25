@@ -43,6 +43,32 @@ namespace cheats_tools::debugviews
     };
 
     /**
+     * What the player never sees, each drawn by a switch of its own whatever the Kinds: an editor marker, a volume, as a
+     * trigger's, and a reference whose geometry is in its cell's precombined mesh.
+     */
+    enum class UnseenKind : std::uint8_t
+    {
+        Marker,
+        Volume,
+        Precombined
+    };
+
+    inline constexpr std::array UNSEEN_KINDS{ UnseenKind::Marker, UnseenKind::Volume, UnseenKind::Precombined };
+
+    /**
+     * What tells an unseen reference's kind: its base's record type, and whether it has a primitive's shape, its base is
+     * flagged a marker, its 3D is loaded, and it is part of its cell's precombined mesh.
+     */
+    struct UnseenFacts
+    {
+        std::string_view recordType;
+        bool hasVolume = false;
+        bool isMarker = false;
+        bool has3D = false;
+        bool isCombined = false;
+    };
+
+    /**
      * The Kinds list of Developer » Debug views, in its order.
      */
     enum class KindsFilter : std::uint8_t
@@ -108,7 +134,11 @@ namespace cheats_tools::debugviews
     std::string_view kindId(ReferenceKind kind);
     std::string_view kindsFilterId(KindsFilter filter);
     std::optional<KindsFilter> kindsFilterOf(std::string_view id);
+    std::optional<UnseenKind> unseenKindOf(const UnseenFacts& facts);
+    KindColor unseenColor(UnseenKind kind);
+    std::string_view unseenId(UnseenKind kind);
     Selection selectReferences(std::vector<Candidate> candidates, KindsFilter filter, float withinUnits, std::size_t max = MAX_DRAWN);
-    std::string referenceLabel(std::string_view name, std::uint32_t formId, std::string_view recordType, std::uint32_t baseFormId);
+    Selection selectNearest(std::vector<Candidate> candidates, float withinUnits, std::size_t max = MAX_DRAWN);
+    std::string referenceLabel(std::string_view name, std::uint32_t formId, std::string_view recordType, std::uint32_t baseFormId, std::string_view baseEditorId = {});
     float axesLength(float largestSide);
 }

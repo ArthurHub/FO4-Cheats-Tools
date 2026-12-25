@@ -57,10 +57,30 @@ TEST_CASE("ReferenceSelection: the nearest shown references of the kinds within 
     CHECK(selection.drawn[1].formId == 1);
 }
 
-TEST_CASE("ReferenceSelection: a reference's label is its name and form ID, or its base's type and form ID with no name")
+TEST_CASE("ReferenceSelection: a reference the player never sees is a volume, a marker or part of the precombined mesh")
+{
+    CHECK(unseenKindOf({ .recordType = "ACTI", .hasVolume = true }) == UnseenKind::Volume);
+    CHECK(unseenKindOf({ .recordType = "STAT", .isMarker = true }) == UnseenKind::Marker);
+    CHECK(unseenKindOf({ .recordType = "IDLM" }) == UnseenKind::Marker);
+    CHECK(unseenKindOf({ .recordType = "STAT", .isCombined = true }) == UnseenKind::Precombined);
+}
+
+TEST_CASE("ReferenceSelection: a reference with its 3D, or whose 3D is only not loaded, is no unseen one")
+{
+    CHECK_FALSE(unseenKindOf({ .recordType = "ACTI", .has3D = true }));
+    CHECK_FALSE(unseenKindOf({ .recordType = "STAT", .has3D = true, .isCombined = true }));
+    CHECK_FALSE(unseenKindOf({ .recordType = "STAT" }));
+    CHECK_FALSE(unseenKindOf({ .recordType = "TXST", .hasVolume = true }));
+    CHECK_FALSE(unseenKindOf({ .recordType = "LIGH" }));
+    CHECK_FALSE(unseenKindOf({ .recordType = "NPC_" }));
+    CHECK_FALSE(unseenKindOf({ .recordType = "WEAP" }));
+}
+
+TEST_CASE("ReferenceSelection: a reference's label is its name and form ID, its base's editor ID with no name, or its type and form ID")
 {
     CHECK(referenceLabel("Raider Waster", 0xFF001B2F, "NPC_", 0x184753) == "Raider Waster · FF001B2F");
     CHECK(referenceLabel("", 0x0010C4D1, "STAT", 0x0001F3A2) == "STAT 0001F3A2 · 0010C4D1");
+    CHECK(referenceLabel("", 0x0018DE99, "STAT", 0x34, "XMarkerHeading") == "XMarkerHeading · 0018DE99");
 }
 
 TEST_CASE("ReferenceSelection: the axes are half the box's largest side, from 10 to 100 units")

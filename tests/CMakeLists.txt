@@ -22,6 +22,7 @@ add_executable(${PROJECT_NAME}_tests
   console/CommandTableTests.cpp
   console/ConsoleCommandsTests.cpp
   console/FormIndexTests.cpp
+  debugviews/BonesTests.cpp
   debugviews/HitLogTests.cpp
   debugviews/ReferenceSelectionTests.cpp
   favorites/FavoritesStoreTests.cpp
@@ -68,6 +69,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/areas/developer/console/CommandTable.cpp
   ${SOURCE_DIR}/areas/developer/console/ConsoleCommands.cpp
   ${SOURCE_DIR}/areas/developer/console/FormIndex.cpp
+  ${SOURCE_DIR}/debugviews/Bones.cpp
   ${SOURCE_DIR}/debugviews/HitLog.cpp
   ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp
