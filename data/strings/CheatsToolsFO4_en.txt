@@ -337,6 +337,13 @@ $conditions.group.magicEffect	The effect's own conditions
 $conditions.group.magicEffect.help	The game asks them once, as the effect is put on: it lasts whether they hold now or not.
 $conditions.group.perkRank.of	Rank {}
 $conditions.group.perkRank.help	What the rank needs to be taken in the perk chart, with a perk point.
+$conditions.entryPoint	Rank {}, {}: {}
+$conditions.group.entryPoint.of	{}
+$conditions.group.entryPoint.help	What has to hold of you each time this part of the rank may work, once you have the rank.
+$conditions.group.entryPointTarget.of	{}
+$conditions.group.entryPointTarget.help	What has to hold of your target each time this part of the rank may work, here of the actor you picked.
+$conditions.group.entryPointOther.of	{}
+$conditions.group.entryPointOther.help	What has to hold of the weapon, the item or the other actor the game gives this part of the rank as it may work. A target's are asked of the actor you pick as the target.
 $conditions.group.dialogue	Dialogue conditions
 $conditions.group.dialogue.help	What has to hold for the quest's lines to be said. The game asks them of who speaks, here of you.
 $conditions.group.story	Its conditions on the event
@@ -358,6 +365,7 @@ $conditions.needs.questAlias	Not evaluated: it needs an alias of a quest, and th
 $conditions.needs.packageData	Not evaluated: it needs the data of a running package.
 $conditions.needs.eventData	Not evaluated: it needs the event it is asked for.
 $conditions.needs.function	Not evaluated: the game has no such condition function.
+$conditions.needs.entryPoint	Not evaluated: it is asked of what the perk is given as it may work, as a weapon, an item or a target.
 $conditions.line.if	If
 $conditions.line.and	and
 $conditions.line.or	or

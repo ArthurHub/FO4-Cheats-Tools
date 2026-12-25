@@ -186,4 +186,5 @@ TEST_CASE("ConditionTexts: the word that ties a line to the one before it")
     CHECK(areas::conditions::wordText(false, false) == "and");
     CHECK(areas::conditions::wordText(false, true) == "or");
     CHECK(areas::conditions::needText(ConditionNeed::None).empty());
+    CHECK(areas::conditions::needText(ConditionNeed::EntryPoint).starts_with("Not evaluated"));
 }

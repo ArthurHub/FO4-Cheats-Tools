@@ -8,8 +8,11 @@
 #include "ConditionTexts.h"
 #include "areas/GameForms.h"
 #include "areas/player/PerkActions.h"
+#include "areas/target/TargetActions.h"
+#include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/PerkEntryPoints.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/Spells.h"
 #include "core/game/StoryManager.h"
@@ -116,8 +119,28 @@ namespace
     }
 
     /**
+     * Adds the conditions of the entry points of a perk's rank, which the game asks each time one may fire: the owner's of
+     * the player and the target's of the picked actor, with no target, as the game does; those of a weapon, an item or
+     * whoever else the game gives it are not evaluated.
+     */
+    void addEntryPoints(OwnerConditions& owner, RE::PlayerCharacter& player, const RE::BGSPerk& rank, const std::size_t number)
+    {
+        const auto picked = cheats_tools::areas::target::pickedReference();
+        const auto target = picked ? picked->As<RE::Actor>() : nullptr;
+        for (const auto& entry : f4cf::game::getPerkEntryConditions(rank)) {
+            const bool ofTarget = !entry.isItem && entry.argument == "Target" && target;
+            const auto asked = entry.place == 0 ? &player : (ofTarget ? target : nullptr);
+            owner.groups.push_back({ .id = entry.place == 0 ? "entryPoint" : (ofTarget ? "entryPointTarget" : "entryPointOther"),
+                .part = common::formatText("conditions.entryPoint", number, entry.name, entry.argument),
+                .conditions = asked ? f4cf::game::checkConditions(*entry.conditions, { .subject = asked })
+                                    : f4cf::game::uncheckedConditions(*entry.conditions, f4cf::game::ConditionNeed::EntryPoint) });
+        }
+    }
+
+    /**
      * A perk's ranks' conditions, each with the level it needs, asked of the player with no target, as the perk chart asks
-     * them (PerkAccumulatorFunc::PopulateItem). The result is of the rank the player takes next, the last at the top.
+     * them (PerkAccumulatorFunc::PopulateItem), then those of each rank's entry points. The result is of the rank the
+     * player takes next, the last at the top.
      */
     std::optional<OwnerConditions> readPerk(RE::PlayerCharacter& player, const Owner& wanted)
     {
@@ -145,6 +168,11 @@ namespace
             }
             if (rank->perkConditions || level > 0) {
                 owner.groups.push_back(std::move(group));
+            }
+        }
+        for (std::size_t place = 0; place < perk->ranks.size(); ++place) {
+            if (const auto rank = RE::TESForm::GetFormByID<RE::BGSPerk>(perk->ranks[place])) {
+                addEntryPoints(owner, player, *rank, place + 1);
             }
         }
         return owner;

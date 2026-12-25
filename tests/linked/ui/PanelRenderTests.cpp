@@ -3340,7 +3340,15 @@ TEST_CASE("Panel render: Developer » Conditions, the ray on a perk, and the per
                         { .result = ConditionResult::True },
                         { .needs = ConditionNeed::QuestAlias } } },
                 .level = 9,
-                .levelReached = false } } };
+                .levelReached = false },
+            { .id = "entryPoint",
+                .part = "Rank 1, Mod Attack Damage: Perk Owner",
+                .conditions = { .lines = { line("HasPerk", { { .kind = Kind::Form, .text = "Iron Fist" } }, "==", 0) }, .checks = { { .result = ConditionResult::True } } } },
+            { .id = "entryPointOther",
+                .part = "Rank 1, Mod Attack Damage: Weapon",
+                .conditions = { .lines = { line("HasKeyword", { { .kind = Kind::Form, .text = "WeaponTypeUnarmed" } }, "==", 1) },
+                    .checks = { { .needs = ConditionNeed::EntryPoint } },
+                    .result = ConditionResult::NotEvaluated } } } };
     panel.openChild(std::make_shared<ConditionsPageView>(
                         [&fist](const Owner&) {
                             return std::optional(fist);
@@ -3350,6 +3358,15 @@ TEST_CASE("Panel render: Developer » Conditions, the ray on a perk, and the per
     test_panel::drawFrames(panel, 3);
     test_panel::pointAt(panel, "row", "list:1:3");
     WARN("Saved " << test_render::saveRender("developer-conditions-page"));
+
+    for (auto* window : GImGui->Windows) {
+        if (std::string_view(window->Name).find("Content") != std::string_view::npos) {
+            ImGui::SetScrollY(window, window->ScrollMax.y);
+        }
+    }
+    test_panel::drawFrames(panel, 2);
+    test_panel::pointAt(panel, "row", "list:3:0");
+    WARN("Saved " << test_render::saveRender("developer-conditions-page-entry-points"));
 }
 
 TEST_CASE("Panel render: World » Objects, the ray on a workbench", "[.render]")

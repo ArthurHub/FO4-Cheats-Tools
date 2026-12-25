@@ -58,6 +58,8 @@ namespace cheats_tools::areas::conditions
             return common::text("conditions.needs.eventData");
         case ConditionNeed::Function:
             return common::text("conditions.needs.function");
+        case ConditionNeed::EntryPoint:
+            return common::text("conditions.needs.entryPoint");
         default:
             return {};
         }
