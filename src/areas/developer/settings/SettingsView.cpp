@@ -207,30 +207,20 @@ namespace cheats_tools::areas::developer::settings
         const auto start = _host.start(setting);
         const auto found = ui::foundInIdentifier(_browser.query(), setting.name);
         const auto value = _host.value(setting);
+        const auto help = [&] {
+            auto text = common::text(setting.source == SettingSource::Game && !setting.editable() ? "settings.row.color.help" : "settings.row." + source + ".help");
+            if (const auto whole = std::get_if<std::string>(&value); whole && setting.kind == SettingKind::Text && !whole->empty()) {
+                text += " " + common::formatText("settings.row.text", *whole);
+            }
+            return start ? text + " " + common::formatText("values.was", cheats_tools::settings::valueText(*start)) : text;
+        };
         const auto drawn =
-            _typed.draw({ .key = key, .name = setting.name, .found = found, .mark = _results.mark(key), .value = value, .start = start, .readOnly = !setting.editable() }, place);
+            _typed.draw({ .key = key, .name = setting.name, .found = found, .value = value, .start = start, .readOnly = !setting.editable() }, place, _results, help);
         if (drawn.set) {
             _host.run(SET_SETTING, { { "setting", setting.name }, { actions::VALUE_PARAM, cheats_tools::settings::valueText(*drawn.set) } }, ui::keepRefusal(_results, key));
         } else if (drawn.reset) {
             _host.run(RESET_SETTING, { { "setting", setting.name } }, ui::keepRefusal(_results, key));
         }
-        _results.follow(key, drawn.hovered);
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        const auto startText = start ? cheats_tools::settings::valueText(*start) : std::string();
-        if (drawn.onReset) {
-            return ui::PointedRow{ .text = common::text("values.reset"), .help = common::formatText("values.reset.help", setting.name, startText) };
-        }
-        auto help = common::text(setting.source == SettingSource::Game && !setting.editable() ? "settings.row.color.help" : "settings.row." + source + ".help");
-        if (const auto text = std::get_if<std::string>(&value); text && setting.kind == SettingKind::Text && !text->empty()) {
-            help += " " + common::formatText("settings.row.text", *text);
-        }
-        if (start) {
-            help += " " + common::formatText("values.was", startText);
-        }
-        ui::PointedRow pointed{ .text = setting.name, .help = std::move(help) };
-        _results.tell(key, pointed);
-        return pointed;
+        return drawn.pointed;
     }
 }

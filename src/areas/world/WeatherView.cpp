@@ -183,7 +183,6 @@ namespace cheats_tools::areas::world
     std::optional<ui::PointedRow> WeatherView::drawWeatherRows(const std::optional<WeatherNow>& now, const float left, const float top)
     {
         std::optional<ui::PointedRow> pointed;
-        const float rowWidth = controls::rowWidth();
         const float rowStep = look().controlHeight + look().space2;
 
         ImGui::SetCursorPos(ImVec2(left, top));
@@ -203,34 +202,23 @@ namespace cheats_tools::areas::world
             pointed = ui::PointedRow{ .text = nowName, .help = help };
         }
 
-        const auto offText = common::text("row.off");
-        const auto onText = common::text("row.on");
         const auto holdName = common::text(std::string("action.") + HOLD_WEATHER);
         const bool held = _host.held();
         ImGui::SetCursorPos(ImVec2(left, top + rowStep));
-        bool hold = held;
-        const auto holdPos = ImGui::GetCursorScreenPos();
-        const bool holdPressed = controls::labelledSwitcher(holdName,
-            hold,
-            { .mark = _results.mark(HOLD_WEATHER), .tone = held ? controls::Tone::Warning : controls::Tone::Normal, .dot = held, .slot = ui::slotWidth(), .key = HOLD_WEATHER },
-            offText.c_str(),
-            onText.c_str());
-        const bool holdHovered = ImGui::IsItemHovered();
-        const ui::RowFavorite holdFavorite{ .action = HOLD_WEATHER };
-        const bool onStar = ui::drawFavoriteStar(ui::slotBox(holdPos.x + rowWidth, holdPos.y), holdHovered, holdFavorite, HOLD_WEATHER);
-        _results.follow(HOLD_WEATHER, holdHovered);
-        if (holdPressed) {
+        const ui::RowFavorite favorite{ .action = HOLD_WEATHER };
+        const auto hold = ui::drawSwitchRow({ .name = holdName, .on = held, .key = HOLD_WEATHER, .favorite = &favorite }, _results, [] {
+            return common::text(std::string("action.") + HOLD_WEATHER + ".help");
+        });
+        if (hold.pressed) {
             _host.run(HOLD_WEATHER, { { actions::ON_PARAM, !held } }, _results.keeper(HOLD_WEATHER));
         }
-        if (onStar) {
-            pointed = ui::favoritePointed();
-        } else if (holdHovered) {
-            ui::PointedRow row{ .text = holdName, .help = common::text(std::string("action.") + HOLD_WEATHER + ".help") };
-            _results.tell(HOLD_WEATHER, row);
-            pointed = std::move(row);
+        if (hold.pointed) {
+            pointed = hold.pointed;
         }
 
         ImGui::SetCursorPos(ImVec2(left, top + rowStep * 2.0f));
+        const auto offText = common::text("row.off");
+        const auto onText = common::text("row.on");
         const auto blendName = common::text(BLEND_KEY);
         controls::labelledSwitcher(blendName, _blend, { .slot = ui::slotWidth(), .key = BLEND_KEY }, offText.c_str(), onText.c_str());
         if (ImGui::IsItemHovered()) {

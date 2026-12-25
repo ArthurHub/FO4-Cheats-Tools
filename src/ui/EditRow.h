@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -51,13 +52,21 @@ namespace cheats_tools::ui
     };
 
     /**
+     * What a row drawn with its list's results did: with it, what the help line has where the ray is on it.
+     */
+    struct KeptEditDrawn : EditDrawn
+    {
+        std::optional<PointedRow> pointed;
+    };
+
+    /**
      * The row of a list whose text or number is typed, which is drawn wherever the list is scrolled, as a text input
      * lasts only while it is drawn.
      */
     class TypedRow
     {
     public:
-        EditDrawn draw(const EditRow& row, ListRow place);
+        KeptEditDrawn draw(EditRow row, ListRow place, RowResults& results, const std::function<std::string()>& help);
         void keep(ImGuiID before, ListRow place);
         [[nodiscard]] std::optional<ListRow> pinned() const;
 

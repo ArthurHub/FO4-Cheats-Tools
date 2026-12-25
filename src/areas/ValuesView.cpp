@@ -191,31 +191,21 @@ namespace cheats_tools::areas
         const auto drawn = _typed.draw({ .key = key,
                                            .name = listed.editorId,
                                            .found = found,
-                                           .mark = _results.mark(key),
                                            .value = value,
                                            .start = start ? std::optional<cheats_tools::settings::SettingValue>(*start) : std::nullopt,
                                            .asSwitch = _shown == ValuesShown::Switches && isSwitch,
                                            .wholeSteps = true },
-            { 0, row });
+            { 0, row },
+            _results,
+            [&] {
+                auto help = _host.help(listed, plugin);
+                return start ? help + " " + common::formatText("values.was", cheats_tools::settings::valueText(*start)) : help;
+            });
         if (drawn.set) {
             _host.run(_page.setAction, { { _page.formParam, form }, { actions::VALUE_PARAM, std::get<float>(*drawn.set) } }, ui::keepRefusal(_results, key));
         } else if (drawn.reset) {
             _host.run(_page.resetAction, { { _page.formParam, form } }, ui::keepRefusal(_results, key));
         }
-        _results.follow(key, drawn.hovered);
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        const auto startText = start ? cheats_tools::settings::valueText(*start) : std::string();
-        if (drawn.onReset) {
-            return ui::PointedRow{ .text = common::text("values.reset"), .help = common::formatText("values.reset.help", listed.editorId, startText) };
-        }
-        auto help = _host.help(listed, plugin);
-        if (start) {
-            help += " " + common::formatText("values.was", startText);
-        }
-        ui::PointedRow pointed{ .text = listed.editorId, .help = std::move(help) };
-        _results.tell(key, pointed);
-        return pointed;
+        return drawn.pointed;
     }
 }

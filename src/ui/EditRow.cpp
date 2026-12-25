@@ -158,13 +158,28 @@ namespace cheats_tools::ui
     }
 
     /**
-     * Draws a list's row, and keeps it as the one typed in where a press on it started a text input.
+     * Draws a list's row with the list's results: its mark, and what the help line tells of it, `help` and the result of
+     * its last change, or on Reset the value Reset puts back. Keeps the row as the one typed in where a press on it
+     * started a text input. The caller runs what was set or reset, its result kept with `keepRefusal`.
      */
-    EditDrawn TypedRow::draw(const EditRow& row, const ListRow place)
+    KeptEditDrawn TypedRow::draw(EditRow row, const ListRow place, RowResults& results, const std::function<std::string()>& help)
     {
         const auto before = controls::get().text().edited;
-        const auto drawn = drawEditRow(row);
+        row.mark = results.mark(row.key);
+        KeptEditDrawn drawn{ drawEditRow(row) };
         keep(before, place);
+        results.follow(row.key, drawn.hovered);
+        if (!drawn.hovered) {
+            return drawn;
+        }
+        if (drawn.onReset) {
+            drawn.pointed =
+                PointedRow{ .text = common::text("values.reset"), .help = common::formatText("values.reset.help", row.name, cheats_tools::settings::valueText(*row.start)) };
+            return drawn;
+        }
+        PointedRow pointed{ .text = std::string(row.name), .help = help() };
+        results.tell(row.key, pointed);
+        drawn.pointed = std::move(pointed);
         return drawn;
     }
 

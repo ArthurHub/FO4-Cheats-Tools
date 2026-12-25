@@ -227,19 +227,15 @@ namespace cheats_tools::areas::items
     std::optional<ui::PointedRow> ItemStatsView::drawStat(const Row& row, const ui::ListRow place)
     {
         const auto& stat = _sheet.stats[*row.stat];
-        const auto start = stat.start ? cheats_tools::settings::valueText(*stat.start) : std::string();
-        const auto tag = stat.start ? common::formatText("statsPage.was", start) : std::string();
+        const auto tag = stat.start ? common::formatText("statsPage.was", cheats_tools::settings::valueText(*stat.start)) : std::string();
         const auto found = ui::foundIn(_browser.query(), row.name);
-        const auto drawn = _typed.draw({ .key = row.key,
-                                           .name = row.name,
-                                           .found = found,
-                                           .mark = _results.mark(row.key),
-                                           .value = stat.value,
-                                           .start = stat.start,
-                                           .readOnly = stat.readOnly,
-                                           .amber = true,
-                                           .tag = tag },
-            place);
+        const auto drawn =
+            _typed.draw({ .key = row.key, .name = row.name, .found = found, .value = stat.value, .start = stat.start, .readOnly = stat.readOnly, .amber = true, .tag = tag },
+                place,
+                _results,
+                [&] {
+                    return statHelp(stat);
+                });
         if (const auto* shown = _choice.item(); shown && (drawn.set || drawn.reset)) {
             actions::ParamValues params{ { "stat", stat.id },
                 { "item", actions::FormRef{ .plugin = shown->plugin, .localId = shown->localId } },
@@ -249,16 +245,7 @@ namespace cheats_tools::areas::items
             }
             _host.run(drawn.set ? SET_STAT : RESET_STAT, params, ui::keepRefusal(_results, row.key));
         }
-        _results.follow(row.key, drawn.hovered);
-        if (!drawn.hovered) {
-            return std::nullopt;
-        }
-        if (drawn.onReset) {
-            return ui::PointedRow{ .text = common::text("values.reset"), .help = common::formatText("values.reset.help", row.name, start) };
-        }
-        ui::PointedRow pointed{ .text = row.name, .help = statHelp(stat) };
-        _results.tell(row.key, pointed);
-        return pointed;
+        return drawn.pointed;
     }
 
     /**
