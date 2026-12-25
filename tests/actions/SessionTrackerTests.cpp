@@ -198,7 +198,7 @@ TEST_CASE("SessionTracker: the end of the session forgets what was on")
     CHECK(tracker.resetAll().empty());
 }
 
-TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps what was on to turn on again, and the last action, not the spawns")
+TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps what was on to turn on again, and the recent runs, not the spawns")
 {
     ActionRegistry registry;
     SessionTracker tracker(registry);
@@ -222,8 +222,8 @@ TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps what was on to turn
     CHECK(kept == std::vector<std::string>{ "player.noClip", "player.godMode" });
     CHECK(tracker.onActions().empty());
     CHECK(tracker.spawns().spawns().empty());
-    REQUIRE(tracker.lastAction());
-    CHECK(tracker.lastAction()->action == "items.add");
+    REQUIRE(tracker.recent().size() == 1);
+    CHECK(tracker.recent()[0].action == "items.add");
 
     // the load turned them off in the game
     godMode.on = noClip.on = false;
@@ -234,7 +234,7 @@ TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps what was on to turn
     CHECK(godMode.on);
     CHECK(noClip.on);
     CHECK(ids(tracker.onActions()) == std::vector<std::string>{ "player.noClip", "player.godMode" });
-    CHECK(tracker.lastAction()->action == "items.add");
+    CHECK(tracker.recent()[0].action == "items.add");
 }
 
 TEST_CASE("SessionTracker: a temporary value is on while changed, Reset puts it back, and a checkpoint's load does not keep it")
@@ -264,7 +264,7 @@ TEST_CASE("SessionTracker: a temporary value is on while changed, Reset puts it 
     CHECK(tracker.onActions().empty());
 }
 
-TEST_CASE("SessionTracker: the last action is the last run of a persistent action a favorite can keep, whatever its result")
+TEST_CASE("SessionTracker: the recent runs are the last three of persistent actions a favorite can keep, whatever their result")
 {
     ActionRegistry registry;
     SessionTracker tracker(registry);
@@ -290,38 +290,56 @@ TEST_CASE("SessionTracker: the last action is the last run of a persistent actio
                   } });
     registry.add({ .id = "items.removeAll", .actionClass = ActionClass::Destructive, .run = done });
     registry.add({ .id = "actors.removeSpawn", .actionClass = ActionClass::Persistent, .run = done, .favorite = false });
-    registry.add({ .id = "session.save", .actionClass = ActionClass::Persistent, .run = done, .rerun = false });
+    registry.add({ .id = "session.save", .actionClass = ActionClass::Persistent, .run = done, .recent = false });
     registry.add({ .id = "developer.whereAmI", .run = done });
 
-    CHECK_FALSE(tracker.lastAction());
+    CHECK(tracker.recent().empty());
     registry.run("items.add", { { "count", 25 } });
-    REQUIRE(tracker.lastAction());
-    CHECK(tracker.lastAction()->action == "items.add");
-    CHECK(std::get<int>(tracker.lastAction()->params.at("count")) == 25);
-    CHECK(tracker.lastAction()->name == "Stimpak ×25");
-    CHECK(tracker.lastAction()->result.message == "Added.");
-    const auto serial = tracker.lastAction()->serial;
+    REQUIRE(tracker.recent().size() == 1);
+    CHECK(tracker.recent()[0].action == "items.add");
+    CHECK(std::get<int>(tracker.recent()[0].params.at("count")) == 25);
+    CHECK(tracker.recent()[0].name == "Stimpak ×25");
+    CHECK(tracker.recent()[0].result.message == "Added.");
+    const auto serial = tracker.recent()[0].serial;
 
-    // a switch, a value, a destructive action, a Remove, a save and a read do not replace it
+    // a switch, a value, a destructive action, a Remove, a save and a read are not listed
     registry.run("player.godMode", { { "on", true } });
     registry.run("player.health", { { "value", 50.0f } });
     registry.run("items.removeAll", { { "confirm", true } });
     registry.run("actors.removeSpawn", {});
     registry.run("session.save", {});
     registry.run("developer.whereAmI", {});
-    CHECK(tracker.lastAction()->serial == serial);
+    REQUIRE(tracker.recent().size() == 1);
+    CHECK(tracker.recent()[0].serial == serial);
 
-    // a refused run is kept too, so Rerun tries it again
+    // a refused run is kept too, to be tried again
     refuse = true;
     registry.run("items.add", { { "count", 5 } });
-    CHECK(tracker.lastAction()->serial > serial);
-    CHECK(tracker.lastAction()->result.status == ResultStatus::Refused);
+    CHECK(tracker.recent()[0].serial > serial);
+    CHECK(tracker.recent()[0].result.status == ResultStatus::Refused);
+    REQUIRE(tracker.recent().size() == 2);
+    CHECK(tracker.recent()[1].serial == serial);
+
+    // run again it moves to the head, in place of its earlier run
+    refuse = false;
+    registry.run("items.add", { { "count", 25 } });
+    REQUIRE(tracker.recent().size() == 2);
+    CHECK(tracker.recent()[0].name == "Stimpak ×25");
+    CHECK(tracker.recent()[0].serial > serial);
+    CHECK(tracker.recent()[1].name == "Stimpak ×5");
+
+    // a fourth drops the oldest
+    registry.run("items.add", { { "count", 1 } });
+    registry.run("items.add", { { "count", 2 } });
+    REQUIRE(tracker.recent().size() == MAX_RECENT);
+    CHECK(tracker.recent()[0].name == "Stimpak ×2");
+    CHECK(tracker.recent()[2].name == "Stimpak ×25");
 
     tracker.clear();
-    CHECK_FALSE(tracker.lastAction());
+    CHECK(tracker.recent().empty());
 }
 
-TEST_CASE("SessionTracker: the last action leaves out its targets, so Rerun acts on their default")
+TEST_CASE("SessionTracker: a recent run leaves out its targets, so it acts on their default")
 {
     ActionRegistry registry;
     SessionTracker tracker(registry);
@@ -334,9 +352,9 @@ TEST_CASE("SessionTracker: the last action leaves out its targets, so Rerun acts
 
     registry.run("items.attachMod", { { "mod", 7 }, { "stack", 2 } });
 
-    REQUIRE(tracker.lastAction());
-    CHECK(tracker.lastAction()->params.size() == 1);
-    CHECK(std::get<int>(tracker.lastAction()->params.at("mod")) == 7);
+    REQUIRE(tracker.recent().size() == 1);
+    CHECK(tracker.recent()[0].params.size() == 1);
+    CHECK(std::get<int>(tracker.recent()[0].params.at("mod")) == 7);
 }
 
 TEST_CASE("SessionTracker: the mod is in use from the panel's open or the first run, until a load the mod did not start")

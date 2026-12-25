@@ -56,7 +56,7 @@ namespace cheats_tools::actions
 
     /**
      * A parameter an action takes. One with no default is required. A target is what a run acts on, as the item a page
-     * has picked: a favorite and the last action leave it out, so theirs runs with its default (the held weapon).
+     * has picked: a favorite and a recent run leave it out, so theirs runs with its default (the held weapon).
      */
     struct ParamDef
     {
@@ -219,7 +219,7 @@ namespace cheats_tools::actions
     };
 
     /**
-     * An operation of the mod, registered once and run the same way from a row, a favorite, Run again and devbench.
+     * An operation of the mod, registered once and run the same way from a row, a favorite, Recent and devbench.
      * Its id is dotted by area (`player.godMode`, `items.add`), and the panel's strings are found by it.
      * A temporary action also tells whether it is on, as the game has it now, and turns itself off for Reset. An
      * override, which holds the game's own choice off (a held weather), is released rather than turned off, and names
@@ -227,11 +227,11 @@ namespace cheats_tools::actions
      * One that answers Pending, until a save is done or the game has done the run, says so with `pends`: it runs only
      * while no other run waits.
      * A value action takes `value` and reads the game's with `readValue`, empty while there is none to show.
-     * A favorite keeps an action with its parameters unless it is not `favorite` (a Remove, the favorites' own, Rerun)
+     * A favorite keeps an action with its parameters unless it is not `favorite` (a Remove, the favorites' own)
      * or `canFavorite` refuses it. `describe` names what its parameters pick ("Raider Waster, as foes"), empty to use
      * the action's own name, and `check` says why its parameters cannot run now (a bookmark gone), empty where they can.
-     * A run of a persistent action a favorite can keep becomes the front page's last action, which Rerun runs again,
-     * unless it is not `rerun` (a save, a bookmark made, a perk's rank set as a value).
+     * A run of a persistent action a favorite can keep is listed in the front page's Recent, to run again in a press,
+     * unless it is not `recent` (a save, a bookmark made, a perk's rank set as a value).
      * A destructive action's row opens the panel's confirmation first unless it does not `ask` (Remove every item),
      * which runs it at once, with `confirm`. Its confirmation's texts are its strings' unless `confirmTexts` makes
      * them from the run's parameters.
@@ -244,7 +244,7 @@ namespace cheats_tools::actions
         std::function<ActionResult(const Params&)> run;
         bool pends = false;
         bool favorite = true;
-        bool rerun = true;
+        bool recent = true;
         std::function<std::string(const Params&)> describe;
         std::function<std::string(const Params&)> check;
 

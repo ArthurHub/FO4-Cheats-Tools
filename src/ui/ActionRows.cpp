@@ -7,6 +7,7 @@
 #include <imgui_internal.h>
 
 #include "Drawing.h"
+#include "Pages.h"
 #include "Rows.h"
 #include "Theme.h"
 #include "core/imgui/controls/Choices.h"
@@ -18,6 +19,25 @@
 
 namespace cheats_tools::ui
 {
+    /**
+     * The button of a run kept with its parameters, a favorite or a recent one: its action's button text
+     * (`action.<id>.button`), with the amount of its `count` where it has one ("Add 25"), else Run.
+     */
+    std::string runText(const actions::ActionRegistry& registry, const std::string& actionId, const actions::ParamValues& params)
+    {
+        const auto key = actionKey(actionId) + ".button";
+        if (!common::Texts::get().has(key)) {
+            return common::text("row.run");
+        }
+        // the defaults filled in, so a count left out says the one it runs with
+        const auto filled = registry.favoriteParams(actionId, params);
+        const auto values = std::get_if<actions::ParamValues>(&filled);
+        const auto& given = values ? *values : params;
+        const auto found = given.find(actions::COUNT_PARAM);
+        const auto count = found == given.end() ? nullptr : std::get_if<int>(&found->second);
+        return count ? common::formatText(key, *count) : common::text(key);
+    }
+
     /**
      * Where a query matched a name, as the framework's controls underline it. None without a query.
      */

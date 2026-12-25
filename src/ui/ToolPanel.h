@@ -64,7 +64,7 @@ namespace cheats_tools::ui
      * The content of the panel, drawn with ImGui as the design system's ToolPanel: the title bar with its breadcrumbs,
      * Settings, Minimize and Close; the area list beside the content pane, which shows the front page or a page of an area; and
      * the help line at the foot. Each row runs its action through the registry, and the front page lists what the
-     * session tracker has on and its last action, then the sections the areas give it. It knows nothing of the game,
+     * session tracker has on and its recent runs, then the sections the areas give it. It knows nothing of the game,
      * so a test draws it too.
      */
     class ToolPanel
@@ -92,7 +92,7 @@ namespace cheats_tools::ui
         }
 
         /**
-         * Adds a section to the front page, under the panel's own On now and Last action, in the order added: the area
+         * Adds a section to the front page, under the panel's own On now and Recent, in the order added: the area
          * that owns it draws it, heading and all, as a page's view (Spawned this session, Saves).
          */
         void addFrontPageView(std::shared_ptr<PageView> view)
@@ -212,7 +212,8 @@ namespace cheats_tools::ui
         void drawAreaRows(std::size_t areaPlace, const search::AreaFound* found, float rowWidth, Drawn& drawn, std::optional<std::pair<std::size_t, std::size_t>>& pressed);
         Drawn drawContent(float height);
         Drawn drawFrontPage();
-        void drawLastAction(Drawn& drawn);
+        void refreshRecent();
+        void drawRecent(Drawn& drawn);
         Drawn drawPage(const Area& area, const Page& page);
         std::string drawValueRow(const actions::Action& action, const std::string& name, const std::vector<controls::TextRange>& found, bool amber = false, bool dot = false);
         bool drawFoldingSection(const Area& area, const Page& page, const std::string& section, bool searching, Drawn& drawn);
@@ -261,12 +262,19 @@ namespace cheats_tools::ui
             bool isOverride = false;
         };
 
-        // the last action's result, its mark until it is read, kept as another page is shown; the last action it is of,
-        // by its serial; and why it cannot run now, asked as it changes and as a page is shown, as a check may read a file
-        RowResult _lastActionResult;
-        std::uint64_t _lastActionSerial = 0;
-        std::string _lastActionWhyNot;
-        bool _lastActionStale = true;
+        /**
+         * A row of the front page's Recent: the run it is of, its result, its mark until it is read, kept as another page
+         * is shown, and why it cannot run now, asked as it changes and as a page is shown, as a check may read a file.
+         */
+        struct RecentRow
+        {
+            actions::SessionTracker::RecentRun run;
+            RowResult result;
+            std::string whyNot;
+        };
+
+        std::vector<RecentRow> _recent;
+        bool _recentStale = true;
 
         // the actions that are on, as the tracker had them as the frame began
         std::vector<OnRow> _on;

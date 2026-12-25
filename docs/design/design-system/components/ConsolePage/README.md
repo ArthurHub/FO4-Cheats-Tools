@@ -15,4 +15,4 @@ Developer » Console: the game console's output, the shortcuts from `ConsoleShor
 - **Flat** has the same page, the offers in the output's place and the usage line on top, though nothing covers its help line.
 - **The panel's search** finds the game's commands too, by name, short name and help, and the area list counts them on this page (`SearchPage`). Filtered, the page lists them in the output's place, as offers, the match underlined; a press on one ends the search and puts it on the line, edited. The commands are read as the search is first used, not as the panel opens.
 - The selected reference is set by the console's own `prid`. With the target bar (the target ticket) it can be the target bar's pick, so the mod has one selection.
-- A command is an action like any other: the help line says it ran, and the front page's Rerun runs it again.
+- A command is an action like any other: the help line says it ran, and the front page's Recent runs it again.

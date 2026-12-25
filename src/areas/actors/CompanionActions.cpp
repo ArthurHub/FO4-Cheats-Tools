@@ -491,7 +491,7 @@ namespace
     }
 
     /**
-     * The name a run of Bring or Go acts on, for the favorites and the last action.
+     * The name a run of Bring or Go acts on, for the favorites and the recent runs.
      */
     std::string describeActor(const Params& params)
     {
@@ -529,14 +529,14 @@ namespace cheats_tools::areas::actors
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
             .run = nextAffinity,
-            .rerun = false });
+            .recent = false });
         registry.add({ .id = COMPANION_MAKE_FRIENDLY,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
             .run = makeFriendly,
             .pends = true,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .describe = describeActor });
         registry.add({ .id = ACTOR_BRING, .actionClass = ActionClass::Persistent, .params = { actor }, .run = bring, .describe = describeActor });
         registry.add({ .id = ACTOR_GO_TO, .actionClass = ActionClass::Persistent, .params = { actor }, .run = goTo, .describe = describeActor });

@@ -9,4 +9,4 @@ Developer » Checkpoints: named saves made from the panel, and loaded from it. A
 - **Which saves:** only the saves made from the panel, for the character loaded, kept in the mod's own file, `Mods_Config\CheatsToolsFO4VR\Checkpoints.toml`. The game's own saves stay in its menu. A save deleted in the game's Load menu drops out of the list.
 - **Survival:** Save here saves in a Survival save too: a cheats mod does not keep the game's rule that Survival saves only in a bed.
 - **Empty:** with no checkpoint yet, the list says "No checkpoints yet: Save here saves where you are."
-- No star: Load and Delete are destructive, so no favorite and not the front page's last action. Save is no last action either.
+- No star: Load and Delete are destructive, so no favorite and not in the front page's Recent. Save is not there either.

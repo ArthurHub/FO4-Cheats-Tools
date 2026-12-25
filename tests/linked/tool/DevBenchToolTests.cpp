@@ -248,7 +248,7 @@ TEST_CASE("DevBenchTool: the state has the confirmation while it is open")
     CHECK(tool::DevBenchTool::stateToJson(after)["confirmation"].is_null());
 }
 
-TEST_CASE("DevBenchTool: the state has the last action, with its parameters and result")
+TEST_CASE("DevBenchTool: the state has the recent runs, with their parameters and results")
 {
     TestSetup setup;
     setup.registry.add({ .id = "test.give",
@@ -260,12 +260,14 @@ TEST_CASE("DevBenchTool: the state has the last action, with its parameters and 
 
     tool::ToolState before;
     setup.tool.captureState(before);
-    CHECK(tool::DevBenchTool::stateToJson(before)["lastAction"].is_null());
+    CHECK(tool::DevBenchTool::stateToJson(before)["recent"].empty());
 
     setup.tool.run({ { "id", "test.give" }, { "params", { { "count", 5 } } } });
     tool::ToolState state;
     setup.tool.captureState(state);
-    const auto last = tool::DevBenchTool::stateToJson(state)["lastAction"];
+    const auto recent = tool::DevBenchTool::stateToJson(state)["recent"];
+    REQUIRE(recent.size() == 1);
+    const auto& last = recent[0];
     CHECK(last["action"] == "test.give");
     CHECK(last["params"]["count"] == 5);
     CHECK(last["result"]["status"] == "done");

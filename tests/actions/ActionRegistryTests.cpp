@@ -595,3 +595,15 @@ TEST_CASE("ActionRegistry: a row asks why its action cannot run now only of a sw
     CHECK(whyNotAsRow(picks).empty());
     CHECK(whyNotAsRow(unchecked).empty());
 }
+
+TEST_CASE("ActionRegistry: the same parameters are the same names with the same values, a float within a part in ten thousand")
+{
+    const ParamValues place{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1000.0f }, { "heading", 90.0f } };
+
+    CHECK(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1000.04f }, { "heading", 90.0f } }));
+    CHECK_FALSE(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1001.0f }, { "heading", 90.0f } }));
+    CHECK_FALSE(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "DLCCoast.esm", .localId = 0x3C } }, { "x", 1000.0f }, { "heading", 90.0f } }));
+    CHECK_FALSE(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1000.0f } }));
+    CHECK_FALSE(sameParams(ParamValues{ { "count", 1 } }, ParamValues{ { "count", 1.0f } }));
+    CHECK(sameParams({}, {}));
+}

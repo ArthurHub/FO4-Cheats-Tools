@@ -87,8 +87,8 @@ namespace cheats_tools::tool
             "temporary actions that are on; inUse: whether the mod is in use in the session (the panel opened or an action run since a load "
             "the mod did not start), which its work each frame waits for; "
             "lastResult: the name, "
-            "status and message of the result the help line tells last, null before any; lastAction: the front page's last action, which "
-            "session.rerun runs again (action, params, name: what its describe names, empty for the action's own, result), null before any; pending: the run waiting for a save "
+            "status and message of the result the help line tells last, null before any; recent: the front page's Recent, the last "
+            "runs, the latest first, each its action, params, name (what its describe names, empty for the action's own) and result; pending: the run waiting for a save "
             "(action, save, waitedMs), "
             "null when none; confirmation: the destructive action the panel's confirmation asks about (action), null while none is open; console: capturing, lastLine (the latest "
             "line's number), "
@@ -318,12 +318,13 @@ namespace cheats_tools::tool
             state.lastStatus = statusName(last->result.status);
             state.lastMessage = last->result.message;
         }
-        if (const auto& action = _tracker.lastAction()) {
+        state.recent = json::array();
+        for (const auto& run : _tracker.recent()) {
             json params = json::object();
-            for (const auto& [name, value] : action->params) {
+            for (const auto& [name, value] : run.params) {
                 params[name] = toJson(value);
             }
-            state.lastAction = { { "action", action->action }, { "params", std::move(params) }, { "name", action->name }, { "result", toJson(action->result) } };
+            state.recent.push_back({ { "action", run.action }, { "params", std::move(params) }, { "name", run.name }, { "result", toJson(run.result) } });
         }
         if (const auto pending = _registry.pending()) {
             state.pendingAction = pending->actionId;
@@ -359,7 +360,7 @@ namespace cheats_tools::tool
             { "on", state.on },
             { "inUse", state.inUse },
             { "lastResult", std::move(last) },
-            { "lastAction", state.lastAction },
+            { "recent", state.recent },
             { "pending", std::move(pending) },
             { "confirmation", std::move(confirmation) },
             { "console", { { "capturing", state.consoleCapturing }, { "lastLine", state.consoleLastLine }, { "selected", state.selectedReference } } } };

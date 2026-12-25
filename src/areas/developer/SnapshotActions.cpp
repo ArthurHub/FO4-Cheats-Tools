@@ -95,7 +95,7 @@ namespace
 
     /**
      * What the mod has on and what it changed: the front page's On now by id and name, an action with a value with it,
-     * each stat of an item, game setting, global and actor value changed with its value from before, and the last action.
+     * each stat of an item, game setting, global and actor value changed with its value from before, and the recent actions.
      */
     SnapshotSection modSection(const SessionTracker& tracker, const std::vector<f4cf::game::HeldSettings::Held>& settings)
     {
@@ -120,8 +120,8 @@ namespace
         for (const auto& change : cheats_tools::areas::actor_values::changedLines()) {
             lines.push_back("Actor value: " + change);
         }
-        if (const auto& last = tracker.lastAction()) {
-            lines.push_back(std::format("Last action: {}{}: {}", last->action, last->name.empty() ? "" : " (" + last->name + ")", last->result.message));
+        for (const auto& run : tracker.recent()) {
+            lines.push_back(std::format("Recent: {}{}: {}", run.action, run.name.empty() ? "" : " (" + run.name + ")", run.result.message));
         }
         return section;
     }

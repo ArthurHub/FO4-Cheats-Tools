@@ -639,7 +639,7 @@ TEST_CASE("Panel render: the front page, god mode on and the weather held, the r
     WARN("Saved " << test_render::saveRender("front-page-on-now"));
 }
 
-TEST_CASE("Panel render: the front page, a spawn as the last action, the ray on Rerun", "[.render]")
+TEST_CASE("Panel render: the front page, three recent runs, the ray on the spawn", "[.render]")
 {
     test_panel::PanelContext context;
     test_texts::loadEnglish();
@@ -658,15 +658,32 @@ TEST_CASE("Panel render: the front page, a spawn as the last action, the ray on 
                 return std::string("Raider Waster, as foes");
             } });
     addSpawned(panel, tracker);
+    const auto addNamed = [&registry](const char* id, const char* name, const char* result) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Persistent,
+            .params = { { .name = "count", .type = actions::ParamType::Int, .defaultValue = actions::Value(1) } },
+            .run =
+                [result](const actions::Params&) {
+                    return actions::ActionResult::done(result);
+                },
+            .describe =
+                [name](const actions::Params&) {
+                    return std::string(name);
+                } });
+    };
+    addNamed("items.add", "Stimpak", "Added 25 × Stimpak.");
+    addNamed("navigation.goMarker", "Sanctuary Hills", "At Sanctuary Hills.");
     panel.setAreas(frontPageAreas());
+    registry.run("navigation.goMarker", {});
+    registry.run("items.add", { { "count", 25 } });
     registry.run("actors.spawn", { { "count", 5 } });
     test_panel::drawFrames(panel, 2);
-    const auto at = test_panel::targetAt("row", "frontPage.lastAction");
+    const auto at = test_panel::targetAt("row", "frontPage.recent.0");
     REQUIRE(at);
     for (int i = 0; i < 3; ++i) {
         test_panel::drawFrame(panel, *at);
     }
-    WARN("Saved " << test_render::saveRender("front-page-last-action"));
+    WARN("Saved " << test_render::saveRender("front-page-recent"));
 }
 
 TEST_CASE("Panel render: the front page's Saves, the newest checkpoint with Load, the ray on it", "[.render]")
@@ -1355,7 +1372,7 @@ TEST_CASE("Panel render: World » Time, the game at 25% speed, the ray on it, th
                 return actions::ActionResult::done("Set.");
             },
         .favorite = false,
-        .rerun = false,
+        .recent = false,
         .isOn =
             [&speed] {
                 return !common::fEqual(speed, 1.0f);
@@ -2672,7 +2689,7 @@ namespace
                         return actions::ActionResult::done("Set.");
                     },
                 .favorite = false,
-                .rerun = false,
+                .recent = false,
                 .readValue =
                     [spec] {
                         return std::optional(spec);

@@ -55,7 +55,6 @@ namespace cheats_tools::favorites
         std::vector<std::size_t> favorites;
     };
 
-    bool sameParams(const actions::ParamValues& a, const actions::ParamValues& b);
     std::optional<std::size_t> findFavorite(const std::vector<Favorite>& favorites, std::string_view action, const actions::ParamValues& params);
     void fillDefaults(std::vector<Favorite>& favorites, const actions::ActionRegistry& registry);
     std::size_t keepFavorite(std::vector<Favorite>& favorites, Favorite favorite);

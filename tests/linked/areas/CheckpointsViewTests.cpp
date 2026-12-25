@@ -86,7 +86,7 @@ namespace
                         return actions::ActionResult::done("Deleted.");
                     },
                 .favorite = false,
-                .rerun = false });
+                .recent = false });
             view = std::make_shared<CheckpointsView>(areas::developer::CheckpointsHost{ .read =
                                                                                             [this] {
                                                                                                 return session::CheckpointsRead{ .checkpoints = file };

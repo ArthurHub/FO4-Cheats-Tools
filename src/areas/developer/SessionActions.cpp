@@ -324,11 +324,9 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and no last action, each save
-     * done kept in the checkpoints file; Load, destructive and run at once, no favorite nor last action; Delete,
-     * destructive and asking first, no favorite nor last action; and the front
-     * page's Rerun, which runs the tracker's last action again with its parameters, answering that run's result,
-     * and is no favorite nor a last action itself.
+     * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and not in Recent, each save
+     * done kept in the checkpoints file; Load, destructive and run at once, no favorite nor in Recent; and Delete,
+     * destructive and asking first, no favorite nor in Recent.
      */
     void registerSessionActions(ActionRegistry& registry, const SessionTracker& tracker, const std::filesystem::path& checkpointsFile)
     {
@@ -339,7 +337,7 @@ namespace cheats_tools::areas::developer
             .params = { { .name = "name", .type = ParamType::String, .defaultValue = Value(std::string()) } },
             .run = saveGame,
             .pends = true,
-            .rerun = false });
+            .recent = false });
         registry.add({ .id = LOAD,
             .actionClass = ActionClass::Destructive,
             .params = { { .name = "save", .type = ParamType::String } },
@@ -348,7 +346,7 @@ namespace cheats_tools::areas::developer
                     return loadCheckpoint(registry, params.getString("save"));
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .ask = false });
         registry.add({ .id = DELETE_CHECKPOINT,
             .actionClass = ActionClass::Destructive,
@@ -358,20 +356,6 @@ namespace cheats_tools::areas::developer
                     return deleteCheckpoint(registry, params.getString("save"));
                 },
             .favorite = false,
-            .rerun = false });
-        registry.add({ .id = RERUN,
-            .actionClass = ActionClass::Persistent,
-            .run =
-                [&registry, &tracker](const Params&) {
-                    const auto& last = tracker.lastAction();
-                    if (!last) {
-                        return ActionResult::refused(common::text("session.rerun.none"));
-                    }
-                    // copies, as the run replaces the last action
-                    const auto action = last->action;
-                    const auto params = last->params;
-                    return registry.run(action, params);
-                },
-            .favorite = false });
+            .recent = false });
     }
 }

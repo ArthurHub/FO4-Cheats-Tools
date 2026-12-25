@@ -10,29 +10,6 @@
 namespace
 {
     /**
-     * Whether two floats are the same number as a parameter: within a part in ten thousand of the larger, as a value
-     * read back from the file with its decimals is not exactly the one written.
-     */
-    bool sameFloat(const float a, const float b)
-    {
-        return std::abs(a - b) <= 1e-4f * (std::max)({ 1.0f, std::abs(a), std::abs(b) });
-    }
-
-    /**
-     * Whether two parameter values are the same: of the same type and equal, a float within sameFloat.
-     */
-    bool sameValue(const cheats_tools::actions::Value& a, const cheats_tools::actions::Value& b)
-    {
-        if (a.index() != b.index()) {
-            return false;
-        }
-        if (const auto x = std::get_if<float>(&a)) {
-            return sameFloat(*x, std::get<float>(b));
-        }
-        return a == b;
-    }
-
-    /**
      * A float as TOML writes it: always with a decimal point, so it is read back as a float.
      */
     std::string floatText(const float value)
@@ -62,24 +39,12 @@ namespace
 namespace cheats_tools::favorites
 {
     /**
-     * Whether two runs' parameters are the same: the same names, each the same value, a float within a part in ten
-     * thousand. Both are as a run gets them, the defaults filled in, so a default left out matches one given.
-     */
-    bool sameParams(const actions::ParamValues& a, const actions::ParamValues& b)
-    {
-        return a.size() == b.size() && std::ranges::all_of(a, [&b](const auto& entry) {
-            const auto it = b.find(entry.first);
-            return it != b.end() && sameValue(entry.second, it->second);
-        });
-    }
-
-    /**
      * The place of the favorite of the action with exactly these parameters, as the star is filled for a row's.
      */
     std::optional<std::size_t> findFavorite(const std::vector<Favorite>& favorites, const std::string_view action, const actions::ParamValues& params)
     {
         for (std::size_t i = 0; i < favorites.size(); ++i) {
-            if (favorites[i].action == action && sameParams(favorites[i].params, params)) {
+            if (favorites[i].action == action && actions::sameParams(favorites[i].params, params)) {
                 return i;
             }
         }

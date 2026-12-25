@@ -7,7 +7,6 @@
 
 using namespace cheats_tools::favorites;
 using cheats_tools::actions::FormRef;
-using cheats_tools::actions::ParamValues;
 
 namespace
 {
@@ -17,18 +16,6 @@ namespace
     {
         return { .action = "items.add", .params = { { "item", STIMPAK }, { "count", count } }, .name = "Stimpak", .kept = std::move(kept) };
     }
-}
-
-TEST_CASE("Favorites: the same parameters are the same names with the same values, a float within a part in ten thousand")
-{
-    const ParamValues place{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1000.0f }, { "heading", 90.0f } };
-
-    CHECK(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1000.04f }, { "heading", 90.0f } }));
-    CHECK_FALSE(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1001.0f }, { "heading", 90.0f } }));
-    CHECK_FALSE(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "DLCCoast.esm", .localId = 0x3C } }, { "x", 1000.0f }, { "heading", 90.0f } }));
-    CHECK_FALSE(sameParams(place, ParamValues{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1000.0f } }));
-    CHECK_FALSE(sameParams(ParamValues{ { "count", 1 } }, ParamValues{ { "count", 1.0f } }));
-    CHECK(sameParams({}, {}));
 }
 
 TEST_CASE("Favorites: a row's parameters find the favorite that has exactly them")

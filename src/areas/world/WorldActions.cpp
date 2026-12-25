@@ -227,7 +227,7 @@ namespace
                     return changed(common::formatText("world.gameSpeed.done", speedText(value)), value);
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .isOn =
                 [] {
                     return !common::fEqual(getGameSpeed(), NORMAL_SPEED);

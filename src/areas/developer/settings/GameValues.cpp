@@ -268,7 +268,7 @@ namespace cheats_tools::areas::developer::settings
     {
         g_settings = &settings;
         const auto add = [&registry](const char* id, std::vector<ParamDef> params, std::function<ActionResult(const Params&)> run) {
-            registry.add({ .id = id, .actionClass = ActionClass::Persistent, .params = std::move(params), .run = std::move(run), .favorite = false, .rerun = false });
+            registry.add({ .id = id, .actionClass = ActionClass::Persistent, .params = std::move(params), .run = std::move(run), .favorite = false, .recent = false });
         };
         add(SET_GLOBAL, { { .name = "global", .type = ParamType::Form }, { .name = VALUE_PARAM, .type = ParamType::Float } }, setGlobal);
         add(RESET_GLOBAL, { { .name = "global", .type = ParamType::Form } }, resetGlobal);

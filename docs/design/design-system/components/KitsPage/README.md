@@ -5,4 +5,4 @@ Items » Kits: the kits of `ItemKits.toml` in the mod's folder, each a named set
 - The help line says how many items it adds and where the kits are: "Chems: Adds the kit's 15 items, a weapon with its ammo. The kits are in ItemKits.toml in the mod's folder." The result: "Added Chems: 61 items.", with how many are not in the load order and how many mods were skipped where there are.
 - The file is read again each time the page is shown, so a change shows. A newer version's kits come from the mod's Mods Config page: Add new shipped entries adds the kits the file has no name of, after the player's own; Restore the shipped lists writes it as shipped, the old file kept as `.bak`. With no kits, the list says where they go; a file that is not TOML, what is wrong with it.
 - A search finds a kit by its name.
-- Persistent: Reset does not take the items back; an Add is the front page's last action, for Rerun.
+- Persistent: Reset does not take the items back; an Add is in the front page's Recent.

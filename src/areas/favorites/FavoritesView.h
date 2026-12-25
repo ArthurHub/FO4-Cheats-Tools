@@ -60,7 +60,6 @@ namespace cheats_tools::areas::favorites
         void takeRead();
         void refresh();
         std::optional<ui::PointedRow> drawFavorite(std::size_t place);
-        [[nodiscard]] std::string verb(const cheats_tools::favorites::Favorite& favorite) const;
         [[nodiscard]] std::string rowHelp(std::size_t place, bool kept) const;
 
         actions::ActionRegistry& _registry;

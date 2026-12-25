@@ -337,7 +337,7 @@ namespace
 namespace cheats_tools::areas::world
 {
     /**
-     * Registers the quest actions. None has a star or is the last action: a quest is reached from its page.
+     * Registers the quest actions. None has a star or is a recent run: a quest is reached from its page.
      */
     void registerQuestActions(ActionRegistry& registry)
     {
@@ -348,7 +348,7 @@ namespace cheats_tools::areas::world
             .run = setStage,
             .pends = true,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .confirmTexts = [](const Params& params) {
                 const auto target = questOf(params.getForm("quest"));
                 auto text = common::text("action.quest.setStage.confirm.text");
@@ -363,28 +363,28 @@ namespace cheats_tools::areas::world
             .run = startQuest,
             .pends = true,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .confirmTexts = confirmFor("action.quest.start") });
         registry.add({ .id = STOP_QUEST,
             .actionClass = ActionClass::Destructive,
             .params = { quest },
             .run = stopQuest,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .confirmTexts = confirmFor("action.quest.stop") });
         registry.add({ .id = COMPLETE_QUEST,
             .actionClass = ActionClass::Destructive,
             .params = { quest },
             .run = completeQuest,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .confirmTexts = confirmFor("action.quest.complete") });
         registry.add({ .id = RESET_QUEST,
             .actionClass = ActionClass::Destructive,
             .params = { quest },
             .run = resetQuest,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .confirmTexts = confirmFor("action.quest.reset") });
         const ParamDef objective{ .name = "objective", .type = ParamType::Int };
         registry.add({ .id = COMPLETE_OBJECTIVE,
@@ -395,7 +395,7 @@ namespace cheats_tools::areas::world
                     return setObjective(params, true);
                 },
             .favorite = false,
-            .rerun = false });
+            .recent = false });
         registry.add({ .id = FAIL_OBJECTIVE,
             .actionClass = ActionClass::Persistent,
             .params = { quest, objective },
@@ -404,9 +404,9 @@ namespace cheats_tools::areas::world
                     return setObjective(params, false);
                 },
             .favorite = false,
-            .rerun = false });
-        registry.add({ .id = SHOW_OBJECTIVE, .actionClass = ActionClass::Persistent, .params = { quest, objective }, .run = showObjective, .favorite = false, .rerun = false });
-        registry.add({ .id = GO_TO_QUEST_TARGET, .actionClass = ActionClass::Persistent, .params = { quest }, .run = goToTarget, .favorite = false, .rerun = false });
+            .recent = false });
+        registry.add({ .id = SHOW_OBJECTIVE, .actionClass = ActionClass::Persistent, .params = { quest, objective }, .run = showObjective, .favorite = false, .recent = false });
+        registry.add({ .id = GO_TO_QUEST_TARGET, .actionClass = ActionClass::Persistent, .params = { quest }, .run = goToTarget, .favorite = false, .recent = false });
     }
 
     /**

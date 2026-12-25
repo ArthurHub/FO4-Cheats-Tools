@@ -42,8 +42,8 @@ namespace
     // the key of the front page's Reset all row, its target's too
     constexpr auto RESET_ALL_KEY = "frontPage.resetAll";
 
-    // the key of the front page's last action row, its target's too
-    constexpr auto LAST_ACTION_KEY = "frontPage.lastAction";
+    // the targets of Recent's rows, by their place
+    constexpr auto RECENT_KEY = "frontPage.recent.";
 
     // the area list's least width, and the page's least room beside it: the page's at the least panel with the design's
     // list, 24 units, for which its rows are laid out
@@ -466,7 +466,7 @@ namespace cheats_tools::ui
 
     /**
      * The front page: On now, each cheat on with its own Turn off and each override held, named by what it holds, with
-     * Release; then the last action (drawLastAction); then the sections the areas give, in the order given
+     * Release; then the recent actions (drawRecent); then the sections the areas give, in the order given
      * (addFrontPageView): what the mod spawned this session, the Actors area's, and the Saves, the Developer area's.
      * A section with nothing in it says so. Reset all is devbench's `reset`, with no row.
      */
@@ -509,7 +509,7 @@ namespace cheats_tools::ui
             }
         }
 
-        drawLastAction(drawn);
+        drawRecent(drawn);
         for (const auto& view : _frontPageViews) {
             if (auto pointed = view->draw(controls::rowWidth(), ImGui::GetContentRegionAvail().y)) {
                 drawn.pointed = std::move(pointed);
@@ -519,54 +519,98 @@ namespace cheats_tools::ui
     }
 
     /**
-     * The front page's Last action, the session tracker's: one row, named by what its parameters pick (its describe,
-     * else the action's name), with Rerun, pressed on its button only as a Go goes through a loading screen, and the
-     * star, which keeps it in Favorites. Its result has the info mark until it is read, whatever ran it. One that cannot
-     * run now is disabled and says why.
+     * Takes Recent's rows from the session tracker, the latest first. While the page stays shown a run again keeps its
+     * row's place, so no row moves under the ray; a run not listed yet, and a page shown, order them anew.
      */
-    void ToolPanel::drawLastAction(Drawn& drawn)
+    void ToolPanel::refreshRecent()
     {
-        controls::sectionHeading(common::text("frontPage.lastAction"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
-        const auto& last = _tracker.lastAction();
-        if (!last) {
+        const auto& runs = _tracker.recent();
+        const auto sameRun = [](const actions::SessionTracker::RecentRun& a, const actions::SessionTracker::RecentRun& b) {
+            return a.action == b.action && actions::sameParams(a.params, b.params);
+        };
+        const auto rowOf = [&](const actions::SessionTracker::RecentRun& run) {
+            return std::ranges::find_if(_recent, [&](const RecentRow& row) {
+                return sameRun(row.run, run);
+            });
+        };
+        const bool stale = std::exchange(_recentStale, false);
+        const bool sameRuns = runs.size() == _recent.size() && std::ranges::all_of(runs, [&](const auto& run) {
+            return rowOf(run) != _recent.end();
+        });
+        if (stale || !sameRuns) {
+            std::vector<RecentRow> rows;
+            for (const auto& run : runs) {
+                const auto row = rowOf(run);
+                rows.push_back(row == _recent.end() ? RecentRow{ .run = { .action = run.action, .params = run.params } } : std::move(*row));
+            }
+            _recent = std::move(rows);
+        }
+        for (const auto& run : runs) {
+            auto& row = *rowOf(run);
+            const bool changed = row.run.serial != run.serial;
+            if (changed) {
+                row.run = run;
+                row.result.set(run.result);
+            }
+            if (changed || stale) {
+                row.whyNot = _registry.whyNot(run.action, run.params);
+            }
+        }
+    }
+
+    /**
+     * The front page's Recent, the session tracker's: a row for each of the last runs, named by what its parameters pick
+     * (its describe, else the action's name), with its action's own button ("Add 25"), pressed on the button only as a Go
+     * goes through a loading screen, and the star, which keeps it in Favorites. Its result has the info mark until it is
+     * read, whatever ran it. One that cannot run now is disabled and says why.
+     */
+    void ToolPanel::drawRecent(Drawn& drawn)
+    {
+        controls::sectionHeading(common::text("frontPage.recent"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
+        refreshRecent();
+        if (_recent.empty()) {
             ui::drawText(common::text("frontPage.nothingDone"), controls::rowWidth());
             return;
         }
-        if (last->serial != _lastActionSerial) {
-            _lastActionSerial = last->serial;
-            _lastActionResult.set(last->result);
-            _lastActionStale = true;
+        std::optional<std::size_t> pressed;
+        for (std::size_t place = 0; place < _recent.size(); ++place) {
+            auto& recent = _recent[place];
+            const auto& run = recent.run;
+            const auto name = run.name.empty() ? actionName(run.action) : run.name;
+            const auto key = RECENT_KEY + std::to_string(place);
+            const RowFavorite favorite{ .action = run.action, .params = run.params, .name = run.name };
+            const auto buttonText = runText(_registry, run.action, run.params);
+            std::size_t noStop = 0;
+            const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
+                { .key = key,
+                    .label = name,
+                    .buttonText =
+                        [&buttonText](int) {
+                            return buttonText;
+                        },
+                    .enabled = recent.whyNot.empty(),
+                    .mark = recent.result.mark(),
+                    .wholeRow = false,
+                    .favorite = starOf(favorite) },
+                noStop);
+            recent.result.follow(row.hovered);
+            if (row.pressed) {
+                pressed = place;
+            }
+            if (row.onStar) {
+                drawn.pointed = favoritePointed();
+            } else if (row.hovered) {
+                // what the action does is told as on its own page, where its name alone does not say it
+                PointedRow pointed{ .text = run.name.empty() ? name : std::format("{}: {}", actionName(run.action), name),
+                    .help = recent.whyNot.empty() ? common::text("frontPage.recentHelp") : common::formatText("favorites.row.cannotRun", recent.whyNot) };
+                recent.result.tell(pointed);
+                drawn.pointed = std::move(pointed);
+            }
         }
-        if (std::exchange(_lastActionStale, false)) {
-            _lastActionWhyNot = _registry.whyNot(last->action, last->params);
-        }
-        const auto name = last->name.empty() ? actionName(last->action) : last->name;
-        const RowFavorite favorite{ .action = last->action, .params = last->params, .name = last->name };
-        const auto rerunText = common::text("frontPage.rerun");
-        std::size_t noStop = 0;
-        const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
-            { .key = LAST_ACTION_KEY,
-                .label = name,
-                .buttonText =
-                    [&rerunText](int) {
-                        return rerunText;
-                    },
-                .enabled = _lastActionWhyNot.empty(),
-                .mark = _lastActionResult.mark(),
-                .wholeRow = false,
-                .favorite = starOf(favorite) },
-            noStop);
-        _lastActionResult.follow(row.hovered);
-        if (row.pressed) {
-            runRow(actions::RERUN_ACTION, {});
-        }
-        if (row.onStar) {
-            drawn.pointed = favoritePointed();
-        } else if (row.hovered) {
-            PointedRow pointed{ .text = name,
-                .help = _lastActionWhyNot.empty() ? common::text("frontPage.lastActionHelp") : common::formatText("favorites.row.cannotRun", _lastActionWhyNot) };
-            _lastActionResult.tell(pointed);
-            drawn.pointed = std::move(pointed);
+        if (pressed) {
+            // copies, as the run changes the rows
+            const auto run = _recent[*pressed].run;
+            runRow(run.action, run.params);
         }
     }
 
@@ -1172,7 +1216,7 @@ namespace cheats_tools::ui
         _rowResults.clear();
         _pageChanged = true;
         _backFrames = 0;
-        _lastActionStale = true;
+        _recentStale = true;
         if (!_navigation.selection().child) {
             _children.clear();
         }
@@ -1216,7 +1260,7 @@ namespace cheats_tools::ui
             child.view->textsChanged();
         }
         _searchStale = true;
-        _lastActionStale = true;
+        _recentStale = true;
     }
 
     /**

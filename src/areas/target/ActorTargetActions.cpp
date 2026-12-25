@@ -231,7 +231,7 @@ namespace
                     return ActionResult::done(common::formatText(std::string(id) + (on ? ".on" : ".off"), name));
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .readValue =
                 [=] {
                     auto why = whyNotActor(Needs::Actor);

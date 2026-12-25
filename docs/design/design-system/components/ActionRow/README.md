@@ -9,6 +9,6 @@ A one-shot action: its name, its parameter, and its verb on a button.
 - Persistent: no amber mark, because Reset does not undo it; the result says what changed.
 - Destructive (remove every item, delete a reference): the button is outlined in `red`, and pressing it opens the `ConfirmDialog`, but for an action that runs at once, as Remove every item.
 - The slot holds the favorite star: a favorite is the action with these parameters, run from Favorites. It is filled while a favorite has the row's parameters now. A destructive row and a Remove have none; where Remove is a row's second button, the star keeps the row's other action.
-- An action on a target does not keep its target: run from Favorites or by Rerun, it acts on what is picked now, and is disabled while nothing is picked.
+- An action on a target does not keep its target: run from Favorites or Recent, it acts on what is picked now, and is disabled while nothing is picked.
 - An action that cannot run here (no target picked, a plugin not loaded, a teleport that needs the ray) is disabled, and the help line says what it needs: "Pick a target first." Nothing is written in the row.
 - Nothing else goes after the name but marks and tags: how many are in the inventory, the plugin, what the action does in more words, all in the help line.

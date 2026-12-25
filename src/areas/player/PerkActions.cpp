@@ -276,7 +276,7 @@ namespace cheats_tools::areas::player
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "perk", .type = ParamType::Form }, { .name = "rank", .type = ParamType::Int } },
             .run = setPerkRank,
-            .rerun = false,
+            .recent = false,
             .describe = describePerkRank });
     }
 

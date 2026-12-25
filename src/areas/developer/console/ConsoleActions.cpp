@@ -93,7 +93,7 @@ namespace cheats_tools::areas::developer::console
     /**
      * Registers the console's actions: a command given to the game as typed into the console, persistent, as what a
      * command changes is the game's, and the game queues it, so a press may run it while the panel's frame is built; and
-     * Keep, which keeps a command as a shortcut in `shortcutsFile`, persistent too, and neither a favorite nor rerun.
+     * Keep, which keeps a command as a shortcut in `shortcutsFile`, persistent too, and neither a favorite nor a recent run.
      */
     void registerConsoleActions(ActionRegistry& registry, const std::filesystem::path& shortcutsFile)
     {
@@ -110,7 +110,7 @@ namespace cheats_tools::areas::developer::console
                     return keepCommand(shortcutsFile, params);
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .describe = describeCommand });
     }
 }

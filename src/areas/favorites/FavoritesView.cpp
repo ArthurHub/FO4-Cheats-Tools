@@ -29,19 +29,6 @@ namespace
         localtime_s(&local, &now);
         return local.tm_year + 1900;
     }
-
-    /**
-     * The int `count` of a favorite's parameters, the amount its verb says ("Add 25"), where it has one.
-     */
-    std::optional<int> countOf(const cheats_tools::actions::ParamValues& params)
-    {
-        const auto found = params.find(cheats_tools::actions::COUNT_PARAM);
-        if (found == params.end()) {
-            return std::nullopt;
-        }
-        const auto count = std::get_if<int>(&found->second);
-        return count ? std::optional(*count) : std::nullopt;
-    }
 }
 
 namespace cheats_tools::areas::favorites
@@ -173,7 +160,7 @@ namespace cheats_tools::areas::favorites
             return row.pointed;
         }
         std::size_t stop = 0;
-        const auto verbText = verb(favorite);
+        const auto verbText = ui::runText(_registry, favorite.action, favorite.params);
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = key,
                 .label = name,
@@ -193,23 +180,6 @@ namespace cheats_tools::areas::favorites
             _host.run(favorite.action, favorite.params, _results.keeper(key));
         }
         return drawn.pointed;
-    }
-
-    /**
-     * The verb of a favorite's action row: its action's button text (`action.<id>.button`), with the amount of its
-     * `count` where it has one ("Add 25"), else Run.
-     */
-    std::string FavoritesView::verb(const Favorite& favorite) const
-    {
-        const auto key = "action." + favorite.action + ".button";
-        if (!common::Texts::get().has(key)) {
-            return common::text("row.run");
-        }
-        // the defaults filled in, so a count left out of the file says the one it runs with
-        const auto filled = _registry.favoriteParams(favorite.action, favorite.params);
-        const auto values = std::get_if<actions::ParamValues>(&filled);
-        const auto count = countOf(values ? *values : favorite.params);
-        return count ? common::formatText(key, *count) : common::text(key);
     }
 
     /**

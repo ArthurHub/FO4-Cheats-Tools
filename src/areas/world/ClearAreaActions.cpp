@@ -249,7 +249,7 @@ namespace cheats_tools::areas::world
                     },
                 .pends = true,
                 .favorite = false,
-                .rerun = false,
+                .recent = false,
                 .check =
                     [what](const Params&) {
                         return whyNot(what, false);

@@ -237,7 +237,7 @@ namespace cheats_tools::areas::actor_values
     void registerActorValueActions(ActionRegistry& registry, const Whose& whose)
     {
         const auto add = [&registry](const char* id, std::vector<ParamDef> params, std::function<ActionResult(const Params&)> run) {
-            registry.add({ .id = id, .actionClass = ActionClass::Persistent, .params = std::move(params), .run = std::move(run), .favorite = false, .rerun = false });
+            registry.add({ .id = id, .actionClass = ActionClass::Persistent, .params = std::move(params), .run = std::move(run), .favorite = false, .recent = false });
         };
         add(whose.setAction, { { .name = ACTOR_VALUE_PARAM, .type = ParamType::Form }, { .name = VALUE_PARAM, .type = ParamType::Float } }, [whose](const Params& params) {
             return setValue(params, whose);

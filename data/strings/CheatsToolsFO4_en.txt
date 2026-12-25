@@ -62,10 +62,9 @@ $frontPage.onNow	On now
 $frontPage.nothingOn	Nothing is on.
 $frontPage.turnOff	Turn off
 $frontPage.release	Release
-$frontPage.lastAction	Last action
+$frontPage.recent	Recent
 $frontPage.nothingDone	Nothing done yet this session.
-$frontPage.rerun	Rerun
-$frontPage.lastActionHelp	Rerun runs it again as it ran, with the same amount and options; the star keeps it in Favorites.
+$frontPage.recentHelp	The button runs it again as it ran, with the same amount and options; the star keeps it in Favorites.
 $frontPage.onHelp	On {} » {}. {}
 $frontPage.turnOffHelp	Turn off turns it off.
 $frontPage.releaseHelp	Release lets the game choose its own again.
@@ -130,9 +129,6 @@ $developer.snapshot.missing.other	{} plugins miss a master.
 $developer.snapshot.failed	Not written: {}.
 $action.session.save	Save
 $action.session.save.button	Save
-$action.session.rerun	Rerun
-$action.session.rerun.help	Runs the front page's last action again, with its parameters.
-$session.rerun.none	Not run: nothing has run yet this session.
 $action.session.save.help	Makes a named save of now, under the name given, else where you are; a name a save has already gets a number, so no save is written over. The way back from what Reset does not undo.
 $session.save.saving	Saving as {}.
 $session.save.saved	Saved as {}.

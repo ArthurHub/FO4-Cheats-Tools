@@ -176,7 +176,7 @@ namespace
 namespace cheats_tools::areas::target
 {
     /**
-     * Registers Pick and Clear. Neither is a favorite or the last action: a pick is a form ID of this session.
+     * Registers Pick and Clear. Neither is a favorite or a recent run: a pick is a form ID of this session.
      */
     void registerTargetActions(ActionRegistry& registry, const cheats_tools::actors::SpawnRegistry& spawns)
     {
@@ -186,7 +186,7 @@ namespace cheats_tools::areas::target
             .params = { { .name = REFERENCE_PARAM, .type = ParamType::String } },
             .run = pick,
             .favorite = false,
-            .rerun = false });
+            .recent = false });
         registry.add({ .id = CLEAR,
             .actionClass = ActionClass::ReadOnly,
             .run =
@@ -194,7 +194,7 @@ namespace cheats_tools::areas::target
                     return clearPick();
                 },
             .favorite = false,
-            .rerun = false });
+            .recent = false });
     }
 
     /**

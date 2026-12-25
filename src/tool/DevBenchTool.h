@@ -71,8 +71,8 @@ namespace cheats_tools::tool
         std::optional<std::string> lastName;
         std::string lastStatus;
         std::string lastMessage;
-        // the front page's last action, as JSON, null before any
-        nlohmann::json lastAction;
+        // the front page's recent runs, as a JSON list, the latest first
+        nlohmann::json recent;
         std::optional<std::string> pendingAction;
         std::string pendingSave;
         std::int64_t pendingMs = 0;

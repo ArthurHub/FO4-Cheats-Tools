@@ -15,14 +15,14 @@
 
 namespace cheats_tools::actions
 {
-    // the id of the front page's Rerun, which runs the last action again
-    inline constexpr auto RERUN_ACTION = "session.rerun";
+    // how many runs the front page's Recent lists
+    inline constexpr std::size_t MAX_RECENT = 3;
 
     /**
      * What the mod changed in this session: the temporary actions the mod turned on, which the front page lists and
      * Reset puts back, the game settings it holds, which their cheat or a load puts back, the cheats' holds on what the
      * game saves, which a load ends, and what it spawned, which Remove spawned takes away. Scoped to the mod's own runs, and emptied when the session ends (a save load or a new
-     * game), but for a checkpoint the mod loaded, which keeps what was on, the settings and the last action. It also
+     * game), but for a checkpoint the mod loaded, which keeps what was on, the settings and the recent runs. It also
      * knows whether the mod is in use in the session (inUse), which the mod's work each frame waits for.
      */
     class SessionTracker
@@ -38,11 +38,11 @@ namespace cheats_tools::actions
         };
 
         /**
-         * The last run of an action `canRerun` allows, whatever ran it and whatever its result: its id, its parameters
-         * as it ran with them but its targets, what its `describe` named them (empty for none), its result, and a number that grows with
-         * each, so the panel sees a new one.
+         * A run of an action `canBeRecent` allows, whatever ran it and whatever its result: its id, its parameters as it
+         * ran with them but its targets, what its `describe` named them (empty for none), its result, and a number that
+         * grows with each, so the panel sees a new one.
          */
-        struct LastAction
+        struct RecentRun
         {
             std::string action;
             ParamValues params;
@@ -72,9 +72,10 @@ namespace cheats_tools::actions
 
         [[nodiscard]] bool inUse() const;
 
-        [[nodiscard]] const std::optional<LastAction>& lastAction() const
+        // the last runs, the latest first, one for each action and its parameters
+        [[nodiscard]] const std::vector<RecentRun>& recent() const
         {
-            return _lastAction;
+            return _recent;
         }
 
         [[nodiscard]] f4cf::game::HeldSettings& settings()
@@ -101,7 +102,7 @@ namespace cheats_tools::actions
         // the ids the mod turned on, in that order
         std::vector<std::string> _turnedOn;
         actors::SpawnRegistry _spawns;
-        std::optional<LastAction> _lastAction;
+        std::vector<RecentRun> _recent;
         std::uint64_t _lastSerial = 0;
         // whether the panel opened or an action ran in this session, which the mod's frame work waits for
         bool _used = false;

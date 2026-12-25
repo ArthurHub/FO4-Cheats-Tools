@@ -935,10 +935,9 @@ TEST_CASE("ToolPanel: a row's star keeps its action with the amount picked, and 
     ui::setFavoriteStars(nullptr);
 }
 
-TEST_CASE("ToolPanel: the front page's last action, with Rerun, which runs it again with its parameters")
+TEST_CASE("ToolPanel: the front page's Recent, the last runs, each run again by its action's own button")
 {
     TestSetup setup;
-    areas::developer::registerSessionActions(setup.registry, setup.tracker, std::filesystem::temp_directory_path() / "CheatsToolsFO4VR-rerun-checkpoints.toml");
     std::vector<int> added;
     setup.registry.add({ .id = "test.add",
         .actionClass = actions::ActionClass::Persistent,
@@ -946,42 +945,52 @@ TEST_CASE("ToolPanel: the front page's last action, with Rerun, which runs it ag
         .run =
             [&added](const actions::Params& params) {
                 added.push_back(params.getInt("count"));
-                return actions::ActionResult::done("Added.");
+                return actions::ActionResult::done("Added " + std::to_string(params.getInt("count")) + ".");
             },
         .describe =
             [](const actions::Params&) {
                 return std::string("Stimpak");
             } });
-    CHECK_FALSE(targetAt(ROW, "frontPage.lastAction"));
-    CHECK(setup.registry.run(areas::developer::RERUN, {}).status == actions::ResultStatus::Refused);
+    CHECK_FALSE(targetAt(ROW, "frontPage.recent.0"));
 
     setup.registry.run("test.add", { { "count", 25 } });
-    // a switch turned on does not replace it
+    setup.registry.run("test.add", { { "count", 5 } });
+    // a switch turned on is not listed
     setup.registry.run("test.switch", { { "on", true } });
     drawFrames(setup.panel, 2);
-    REQUIRE(targetAt(ROW, "frontPage.lastAction"));
-    pointAt(setup.panel, ROW, "frontPage.lastAction");
+    REQUIRE(targetAt(ROW, "frontPage.recent.0"));
+    REQUIRE(targetAt(ROW, "frontPage.recent.1"));
+    CHECK_FALSE(targetAt(ROW, "frontPage.recent.2"));
+    pointAt(setup.panel, ROW, "frontPage.recent.1");
     CHECK(setup.panel.helpLine().text().find("Stimpak") != std::string::npos);
-    CHECK(setup.panel.helpLine().text().find("Added.") != std::string::npos);
+    CHECK(setup.panel.helpLine().text().find("Added 25.") != std::string::npos);
 
-    // Rerun is pressed on its button, in the value's place before the slot
-    for (const auto& target : controls::targets().targets()) {
-        if (target.kind == ROW && target.key == "frontPage.lastAction") {
-            const controls::SliderLayout layout;
-            const ImVec2 at(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
-            for (const bool pressed : { false, false, true, false, false }) {
-                test_panel::drawFrame(setup.panel, at, pressed);
+    // pressed on its button, in the value's place before the slot
+    const auto pressButton = [&setup](const std::string_view key) {
+        for (const auto& target : controls::targets().targets()) {
+            if (target.kind == ROW && target.key == key) {
+                const controls::SliderLayout layout;
+                const ImVec2 at(target.rect.Max.x - ui::slotWidth() - layout.valueWidth * 0.5f, target.rect.GetCenter().y);
+                for (const bool pressed : { false, false, true, false, false }) {
+                    test_panel::drawFrame(setup.panel, at, pressed);
+                }
+                return;
             }
-            break;
         }
-    }
-    CHECK(added == std::vector<int>{ 25, 25 });
-    CHECK(setup.tracker.lastAction()->action == "test.add");
+    };
+    pressButton("frontPage.recent.1");
+    CHECK(added == std::vector<int>{ 25, 5, 25 });
+    REQUIRE(setup.tracker.recent().size() == 2);
+    CHECK(std::get<int>(setup.tracker.recent()[0].params.at("count")) == 25);
 
-    // the end of the session forgets it
+    // its row stays under the ray, though it is the latest now
+    pressButton("frontPage.recent.1");
+    CHECK(added == std::vector<int>{ 25, 5, 25, 25 });
+
+    // the end of the session forgets them
     setup.tracker.clear();
     drawFrames(setup.panel, 2);
-    CHECK_FALSE(targetAt(ROW, "frontPage.lastAction"));
+    CHECK_FALSE(targetAt(ROW, "frontPage.recent.0"));
 }
 
 TEST_CASE("ToolPanel: runValue tells nothing of a done change, and keeps one refused, its handler given each")

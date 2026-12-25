@@ -81,7 +81,7 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Forgets what was tracked, as the session ends: a load starts with the mod's cheats off and no last action,
+     * Forgets what was tracked, as the session ends: a load starts with the mod's cheats off and no recent runs,
      * every setting the mod held is put back, as the game does not save settings, and every hold of a cheat ends. With
      * nothing left on, the mod is no longer in use until the panel opens or an action runs again.
      */
@@ -92,12 +92,12 @@ namespace cheats_tools::actions
         _settings.putBackAll();
         _holds.endAll();
         _spawns.clear();
-        _lastAction.reset();
+        _recent.clear();
     }
 
     /**
      * Ends the session for a load the mod started, a checkpoint: the player asked for that load, so the switches that
-     * were on are to be turned on again, and the held settings and the last action stay. A temporary value (game speed)
+     * were on are to be turned on again, and the held settings and the recent runs stay. A temporary value (game speed)
      * ends with the load, as at any other. The spawns go, as the save has them as its own, and the cheats' holds end,
      * after what is on is read, as turnBackOn makes them again. Answers the switches that were on, in the order turned
      * on, for turnBackOn once the save has loaded.
@@ -140,20 +140,27 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Keeps a run as the last action where `canRerun` allows it, refused or failed too, so Rerun tries it again, its
-     * targets left out as a favorite leaves them, so Rerun acts on their default. Records
-     * a temporary action a run left on, keeping its place if it was on already, and drops one a run left off. Any run
+     * Keeps a run at the head of the recent ones where `canBeRecent` allows it, refused or failed too, so it can be tried
+     * again, in place of one of the same action and parameters; its targets are left out as a favorite leaves them, so it
+     * acts on their default. Records a temporary action a run left on, keeping its place if it was on already, and drops one a run left off. Any run
      * puts the mod in use.
      */
     void SessionTracker::onRun(const Action& action, const Params& params, const ActionResult& result)
     {
         _used = true;
-        if (canRerun(action)) {
-            _lastAction = LastAction{ .action = action.id,
+        if (canBeRecent(action)) {
+            RecentRun run{ .action = action.id,
                 .params = withoutTargets(action, params.values()),
                 .name = action.describe ? action.describe(params) : std::string(),
                 .result = result,
                 .serial = ++_lastSerial };
+            std::erase_if(_recent, [&run](const RecentRun& other) {
+                return other.action == run.action && sameParams(other.params, run.params);
+            });
+            _recent.insert(_recent.begin(), std::move(run));
+            if (_recent.size() > MAX_RECENT) {
+                _recent.pop_back();
+            }
         }
         if (action.actionClass != ActionClass::Temporary || !result.isDone()) {
             return;

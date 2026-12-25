@@ -316,7 +316,7 @@ namespace
     }
 
     /**
-     * Why Attach with no item cannot run now, as a favorite or Rerun runs it: nothing held or worn takes the mod, or no
+     * Why Attach with no item cannot run now, as a favorite or a recent run runs it: nothing held or worn takes the mod, or no
      * game is loaded. Empty with an item given, which the run checks, and for a mod the index does not have, which the
      * run names.
      */
@@ -592,7 +592,7 @@ namespace cheats_tools::areas::items
      * Registers the mods' actions, persistent as the item they change is the save's, each pending until the game has
      * made it: Attach, the Remove of a legendary effect, and Equip, which act on a carried item, `item` and its
      * `stack` (its place in the item's chain of stacks; -1 the equipped one, else the first), both targets, which
-     * Attach's favorite and the last action leave out, so theirs goes on the held weapon or a worn piece. The Remove is
+     * Attach's favorite and its recent run leave out, so theirs goes on the held weapon or a worn piece. The Remove is
      * not a favorite, as no Remove is, nor is Equip, which acts on the item picked.
      */
     void registerModActions(ActionRegistry& registry)

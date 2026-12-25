@@ -108,7 +108,7 @@ TEST_CASE("FavoriteActions: add keeps the action with its parameters filled in, 
     const auto read = s.read();
     REQUIRE(read.favorites.size() == 1);
     CHECK(read.favorites[0].action == "test.add");
-    CHECK(favorites::sameParams(read.favorites[0].params, { { "item", FormRef{ .plugin = "Fallout4.esm", .localId = 0x023736 } }, { "count", 1 } }));
+    CHECK(actions::sameParams(read.favorites[0].params, { { "item", FormRef{ .plugin = "Fallout4.esm", .localId = 0x023736 } }, { "count", 1 } }));
     CHECK(read.favorites[0].name == "Stimpak");
     CHECK(read.favorites[0].kept.size() == 19);
 

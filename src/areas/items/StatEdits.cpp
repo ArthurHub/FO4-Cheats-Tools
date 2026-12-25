@@ -320,7 +320,7 @@ namespace cheats_tools::areas::items
             .params = { stat, { .name = VALUE_PARAM, .type = ParamType::String }, item, stack },
             .run = setStat,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .isOn =
                 [] {
                     return !g_edited.empty();
@@ -337,7 +337,7 @@ namespace cheats_tools::areas::items
                     return g_edited.size() == 1 ? common::formatText("statsPage.onName", g_edited.front().item.name)
                                                 : common::pluralText("statsPage.onNames", g_edited.size(), g_edited.size());
                 } });
-        registry.add({ .id = RESET_STAT, .actionClass = ActionClass::Persistent, .params = { stat, item, stack }, .run = resetStat, .favorite = false, .rerun = false });
+        registry.add({ .id = RESET_STAT, .actionClass = ActionClass::Persistent, .params = { stat, item, stack }, .run = resetStat, .favorite = false, .recent = false });
     }
 
     /**

@@ -137,6 +137,19 @@ TEST_CASE("Areas: every area, page and action has its name in the English, and a
     }
 }
 
+TEST_CASE("Areas: every action Recent and Favorites run by a button has its own button's text, but a console command, which is run")
+{
+    const Modules made;
+    test_texts::loadEnglish();
+
+    for (const auto* action : made.registry.actions()) {
+        if (actions::canBeRecent(*action) && action->id != areas::developer::console::RUN_COMMAND) {
+            INFO(action->id);
+            CHECK(common::Texts::get().has(ui::actionKey(action->id) + ".button"));
+        }
+    }
+}
+
 TEST_CASE("Areas: the areas in the order a test session uses them, each with its pages, a page of its own a view")
 {
     const Modules made;

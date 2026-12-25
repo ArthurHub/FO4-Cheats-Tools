@@ -246,7 +246,7 @@ namespace
                     return ActionResult::done(common::formatText("debug.kinds.set", common::text(std::format("debug.kinds.{}", kindsFilterId(g_kinds)))));
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .readValue =
                 [] {
                     std::vector<std::string> choices;
@@ -282,7 +282,7 @@ namespace
                     return ActionResult::done(common::formatText("debug.within.set", g_within));
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .readValue =
                 [] {
                     std::vector<float> stops(WITHIN_STOPS.begin(), WITHIN_STOPS.end());

@@ -103,7 +103,7 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Registers the faction relation's set, persistent: no favorite and no last action, a faction being reached from its
+     * Registers the faction relation's set, persistent: no favorite and no recent run, a faction being reached from its
      * row.
      */
     void registerReputationActions(ActionRegistry& registry)
@@ -113,7 +113,7 @@ namespace cheats_tools::areas::player
             .params = { { .name = "faction", .type = ParamType::Form, .target = true }, { .name = "relation", .type = ParamType::Int } },
             .run = setRelation,
             .favorite = false,
-            .rerun = false });
+            .recent = false });
     }
 
     /**

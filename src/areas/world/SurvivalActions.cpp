@@ -104,7 +104,7 @@ namespace
                     return result;
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .readValue = [place]() -> std::optional<ValueSpec> {
                 const auto& each = SURVIVAL_RULES[place];
                 const auto global = globalOf(each.globalFormId);
@@ -153,7 +153,7 @@ namespace
                     return result;
                 },
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .readValue = [=]() -> std::optional<ValueSpec> {
                 const auto hours = getIntSetting(hoursSetting);
                 const auto global = globalOf(multGlobal);
@@ -241,7 +241,7 @@ namespace cheats_tools::areas::world
         registry.add(respawnAction(CELL_RESPAWN_DAYS, CELL_HOURS_SETTING, CELL_MULT_GLOBAL, false));
         registry.add(respawnAction(CLEARED_CELL_RESPAWN_DAYS, CLEARED_CELL_HOURS_SETTING, CLEARED_CELL_MULT_GLOBAL, true));
         registry.add(
-            { .id = ALLOW_SURVIVAL_AGAIN, .actionClass = ActionClass::Destructive, .run = allowSurvivalAgain, .favorite = false, .rerun = false, .check = [](const Params&) {
+            { .id = ALLOW_SURVIVAL_AGAIN, .actionClass = ActionClass::Destructive, .run = allowSurvivalAgain, .favorite = false, .recent = false, .check = [](const Params&) {
                  return whyNotAllow();
              } });
     }

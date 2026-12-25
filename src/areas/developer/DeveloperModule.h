@@ -16,7 +16,7 @@
 namespace cheats_tools::areas::developer
 {
     /**
-     * Developer: the session's actions (Where am I, Save, Load, Delete, Rerun), the console, the Console and Checkpoints
+     * Developer: the session's actions (Where am I, Save, Load, Delete), the console, the Console and Checkpoints
      * pages' views, the leveled lists with their pages, the globals and the game settings, and the front page's Saves.
      */
     class DeveloperModule : public AreaModule

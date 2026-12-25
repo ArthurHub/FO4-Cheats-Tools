@@ -542,7 +542,7 @@ namespace
     }
 
     /**
-     * A value of the pick that the game saves, run with `value`; neither a favorite nor the last action.
+     * A value of the pick that the game saves, run with `value`; neither a favorite nor a recent run.
      */
     Action valueAction(const char* id, ActionResult (*run)(const Params&), std::optional<ValueSpec> (*read)())
     {
@@ -551,7 +551,7 @@ namespace
             .params = { { .name = VALUE_PARAM, .type = ParamType::Int } },
             .run = run,
             .favorite = false,
-            .rerun = false,
+            .recent = false,
             .readValue = read };
     }
 }
@@ -609,7 +609,7 @@ namespace cheats_tools::areas::target
         registry.add(std::move(enabling));
         auto deleting = plainAction(DELETE_REFERENCE, ActionClass::Destructive, deletePick, whyNotDelete);
         deleting.favorite = false;
-        deleting.rerun = false;
+        deleting.recent = false;
         deleting.confirmTexts = [](const Params&) {
             const auto facts = readTarget();
             return ConfirmTexts{ .title = common::formatText("target.delete.confirm", facts ? facts->name : std::string()), .text = common::text("target.delete.confirmText") };

@@ -1,6 +1,7 @@
 #include "ActionRegistry.h"
 
 #include <algorithm>
+#include <cmath>
 #include <exception>
 #include <format>
 #include <optional>
@@ -18,6 +19,29 @@ namespace cheats_tools::actions
         static_assert(std::is_same_v<std::variant_alternative_t<static_cast<std::size_t>(ParamType::Float), Value>, float>);
         static_assert(std::is_same_v<std::variant_alternative_t<static_cast<std::size_t>(ParamType::String), Value>, std::string>);
         static_assert(std::is_same_v<std::variant_alternative_t<static_cast<std::size_t>(ParamType::Form), Value>, FormRef>);
+
+        /**
+         * Whether two floats are the same number as a parameter: within a part in ten thousand of the larger, as a value
+         * read back from the file with its decimals is not exactly the one written.
+         */
+        bool sameFloat(const float a, const float b)
+        {
+            return std::abs(a - b) <= 1e-4f * (std::max)({ 1.0f, std::abs(a), std::abs(b) });
+        }
+
+        /**
+         * Whether two parameter values are the same: of the same type and equal, a float within sameFloat.
+         */
+        bool sameValue(const Value& a, const Value& b)
+        {
+            if (a.index() != b.index()) {
+                return false;
+            }
+            if (const auto x = std::get_if<float>(&a)) {
+                return sameFloat(*x, std::get<float>(b));
+            }
+            return a == b;
+        }
 
         bool isOfType(const Value& value, const ParamType type)
         {
@@ -100,7 +124,7 @@ namespace cheats_tools::actions
 
     /**
      * Whether a favorite can keep the action: not a value, which the player sets once and it stays, nor a destructive
-     * action, nor one that is not `favorite` (a Remove, the favorites' own, Rerun). The star and `favorites.add` both ask.
+     * action, nor one that is not `favorite` (a Remove, the favorites' own). The star and `favorites.add` both ask.
      */
     bool canFavorite(const Action& action)
     {
@@ -108,12 +132,24 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Whether a run of the action becomes the last action, which Rerun runs again: one a favorite can keep that is
-     * persistent (an add, a spawn, a Go, a Set) and `rerun`, so turning a cheat on or setting a value does not replace it.
+     * Whether a run of the action is listed in the front page's Recent: one a favorite can keep that is persistent (an
+     * add, a spawn, a Go, a Set) and `recent`, so turning a cheat on or setting a value takes no place there.
      */
-    bool canRerun(const Action& action)
+    bool canBeRecent(const Action& action)
     {
-        return canFavorite(action) && action.actionClass == ActionClass::Persistent && action.rerun;
+        return canFavorite(action) && action.actionClass == ActionClass::Persistent && action.recent;
+    }
+
+    /**
+     * Whether two runs' parameters are the same: the same names, each the same value, a float within a part in ten
+     * thousand. Both are as a run gets them, the defaults filled in, so a default left out matches one given.
+     */
+    bool sameParams(const ParamValues& a, const ParamValues& b)
+    {
+        return a.size() == b.size() && std::ranges::all_of(a, [&b](const auto& entry) {
+            const auto it = b.find(entry.first);
+            return it != b.end() && sameValue(entry.second, it->second);
+        });
     }
 
     /**
@@ -134,7 +170,7 @@ namespace cheats_tools::actions
     }
 
     /**
-     * The parameters given without the action's targets, as a favorite and the last action keep them.
+     * The parameters given without the action's targets, as a favorite and a recent run keep them.
      */
     ParamValues withoutTargets(const Action& action, ParamValues values)
     {
@@ -239,7 +275,7 @@ namespace cheats_tools::actions
     }
 
     /**
-     * Why a run of the action of the id with these parameters cannot run now, as a favorite or Rerun would: no such
+     * Why a run of the action of the id with these parameters cannot run now, as a favorite or Recent would: no such
      * action or bad parameters, a form not in the game (the form check, naming its plugin; an empty form, a target's
      * default, names none), or the action's own check. A switch's favorite has no `on`, so it is checked as turned on.
      * Empty where it can run.
