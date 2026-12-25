@@ -28,6 +28,7 @@ namespace
     constexpr auto TARGET_KEY = "quest:target";
     constexpr auto START_STOP_KEY = "quest:startStop";
     constexpr auto COMPLETE_RESET_KEY = "quest:completeReset";
+    constexpr auto CONDITIONS_KEY = "quest:conditions";
 
     // how often the scripts are read again while the page is drawn, in seconds
     constexpr double SCRIPTS_EVERY = 0.5;
@@ -136,6 +137,7 @@ namespace cheats_tools::areas::world
     void QuestPageView::shown(bool)
     {
         _logs = _host.logs ? _host.logs(_facts.formId) : std::vector<cheats_tools::world::StageLog>{};
+        _hasConditions = _host.hasConditions && _host.hasConditions(_facts.formId);
         const auto origin = _host.origin ? _host.origin(_facts.formId) : QuestOrigin{};
         _event = !origin.event.empty() || origin.starts.empty() ? origin.event : origin.starts.front().event;
         _originLines = originLines(origin);
@@ -162,6 +164,7 @@ namespace cheats_tools::areas::world
         keep(drawTable(progress->state, width));
         keep(drawTarget());
         keep(drawLifecycle(progress->state));
+        keep(drawConditions());
         keep(drawObjectives(*progress, width));
         keep(drawAliases(*progress, width));
         readScripts();
@@ -262,6 +265,32 @@ namespace cheats_tools::areas::world
                                            : common::formatText("questPage.target.help", *place);
         follow(TARGET_KEY, drawn, pointed, { .text = label, .help = help });
         return pointed;
+    }
+
+    /**
+     * Conditions, whose Open shows whether each holds now on a page of their own; disabled for a quest with none.
+     */
+    std::optional<ui::PointedRow> QuestPageView::drawConditions() const
+    {
+        const auto label = common::text("questPage.conditions");
+        std::size_t stop = 0;
+        const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
+            { .key = CONDITIONS_KEY,
+                .label = label,
+                .buttonText =
+                    [](int) {
+                        return common::text("conditions.open");
+                    },
+                .enabled = _hasConditions,
+                .wholeRow = false },
+            stop);
+        if (drawn.pressed) {
+            _host.openConditions(_facts.formId, _facts.name);
+        }
+        if (!drawn.hovered) {
+            return std::nullopt;
+        }
+        return ui::PointedRow{ .text = label, .help = common::text(_hasConditions ? "questPage.conditions.help" : "questPage.conditions.none") };
     }
 
     /**

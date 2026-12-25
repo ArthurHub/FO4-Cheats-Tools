@@ -31,7 +31,8 @@ namespace cheats_tools::ui
     std::vector<controls::TextRange> foundInIdentifier(const search::SearchQuery& query, std::string_view id);
     std::string runText(const actions::ActionRegistry& registry, const std::string& actionId, const actions::ParamValues& params);
     void drawMutedText(const std::string& text, float width);
-    bool drawPropLine(std::string_view key, std::string_view value, float width, std::string_view note = {}, float keyWidth = theme::PROP_KEY_WIDTH);
+    bool drawPropLine(std::string_view key, std::string_view value, float width, std::string_view note = {}, float keyWidth = theme::PROP_KEY_WIDTH,
+        const controls::TextPiece& end = {});
     bool drawFoldingHeading(const std::string& title, const std::string& id, bool& folded, const std::string& countText, float width, bool dotted = false);
     void drawText(const std::string& text, float width);
     void drawTextPieces(std::span<const controls::TextPiece> pieces, float width);

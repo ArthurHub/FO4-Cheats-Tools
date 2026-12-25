@@ -3,11 +3,14 @@
 #include "Config.h"
 #include "SessionActions.h"
 #include "SnapshotActions.h"
+#include "areas/conditions/ConditionsPageView.h"
+#include "areas/player/PerkActions.h"
 #include "console/ConsoleActions.h"
 #include "console/GameCommands.h"
 #include "console/GameConsole.h"
 #include "console/GameFormOffers.h"
 #include "core/game/Console.h"
+#include "core/game/PlayerNodes.h"
 #include "core/game/SavedGames.h"
 #include "debugviews/DebugViewsActions.h"
 #include "debugviews/DebugViewsQueries.h"
@@ -68,6 +71,21 @@ namespace cheats_tools::areas::developer
             .value = settings::settingValue,
             .start = settings::settingStart,
             .run = runValue });
+        _conditionsView = std::make_shared<conditions::ConditionsView>(conditions::ConditionsHost{ .active =
+                                                                                                       [] {
+                                                                                                           const auto player = f4cf::game::getLoadedPlayer();
+                                                                                                           return player ? conditions::packageAndEffects(*player)
+                                                                                                                         : std::vector<conditions::NamedOwner>{};
+                                                                                                       },
+            .chart =
+                [] {
+                    return player::perkChart(common::Await::No);
+                },
+            .read = conditions::readOwnerConditions,
+            .open =
+                [this](const conditions::Owner& owner, const std::string& name) {
+                    _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), name);
+                } });
         _consoleView = std::make_shared<console::ConsoleView>(console::ConsoleViewHost{ .startCapture =
                                                                                             [] {
                                                                                                 return f4cf::game::console::startCapture();
@@ -157,6 +175,18 @@ namespace cheats_tools::areas::developer
                 }
                 return lists::readLists(args);
             } });
+        tool.addQuery({ .name = "conditions",
+            .summary = "conditions reads whether the conditions of the player's AI package, an effect on them, a perk or a quest hold now",
+            .description =
+                "the conditions of Developer » Conditions, evaluated now against the player: with no of, owners, the player's AI package and the effects on them that have "
+                "conditions, each its of, form, effect, name, detail, result and, for an effect, gameStatus (what the game itself found last: 0 false, 1 true, -1 "
+                "not asked); with of and form, conditions: name, plugin, formId, result (null for a quest) and groups, each its list (package, effectItem, magicEffect, perkRank, "
+                "dialogue, story, node), part, level (a perk's rank's) with levelReached, result, and lines, each its text, on (what it is asked of), orNext (tied to the "
+                "next by or), result (True, False, Not evaluated) and needs (why it was not); null for one that is gone",
+            .arguments = { { "of", { { "type", "string" }, { "description", "conditions: package, effect, perk (its first rank) or quest; none lists the player's" } } },
+                { "form", { { "type", "string" }, { "description", "conditions: the form's ID in hex; for package, the actor's reference that runs it, the player by default" } } },
+                { "effect", { { "type", "integer" }, { "description", "conditions: an effect's number, as the list has it" } } } },
+            .handler = conditions::readConditionsQuery });
         settings::addValueQueries(tool);
         debugviews::addDebugViewsQuery(tool);
         console::addCommandsQuery(tool);
@@ -265,6 +295,7 @@ namespace cheats_tools::areas::developer
         lists::leveledIndex(common::Await::No);
         settings::globalIndex(common::Await::No);
         settings::settingIndex(common::Await::No);
+        player::perkChart(common::Await::No);
     }
 
     /**
@@ -297,7 +328,7 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Developer: Console, Checkpoints, Leveled lists, Globals and Game settings, their views; Debug views, which references
+     * Developer: Console, Checkpoints, Leveled lists, Globals, Game settings and Conditions, their views; Debug views, which references
      * then what to draw of them, what the player never sees and the target; and Damage, the readout's switch and Last hits, its view.
      */
     ui::Area DeveloperModule::panelArea() const
@@ -308,6 +339,7 @@ namespace cheats_tools::areas::developer
                 { .id = "lists", .view = _listsView },
                 { .id = "globals", .view = _globalsView },
                 { .id = "settings", .view = _settingsView },
+                { .id = "conditions", .view = _conditionsView },
                 { .id = "debugViews",
                     .rows = { { .actionId = debugviews::KINDS, .section = "which" },
                         { .actionId = debugviews::WITHIN, .section = "which" },

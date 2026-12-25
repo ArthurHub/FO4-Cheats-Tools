@@ -16,6 +16,7 @@
 #include "WorkshopsView.h"
 #include "WorldActions.h"
 #include "areas/actors/ActorActions.h"
+#include "areas/conditions/ConditionsPageView.h"
 #include "core/game/Settlements.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
@@ -114,6 +115,12 @@ namespace cheats_tools::areas::world
             .run =
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
+                },
+            .hasConditions = conditions::questHasConditions,
+            .openConditions =
+                [this](const std::uint32_t formId, const std::string&) {
+                    const conditions::Owner owner{ .kind = conditions::OwnerKind::Quest, .formId = formId };
+                    _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), common::text("questPage.conditions"));
                 },
             .loggedOnly =
                 [] {

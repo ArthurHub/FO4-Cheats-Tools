@@ -600,6 +600,10 @@ svg.ct-info .i { fill: var(--green); stroke: none; }
 .ct-prop .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .ct-prop .v .sub { color: var(--green-muted); margin-left: var(--space-2); }
 .ct-prop .v.is-changed { color: var(--amber); }
+/* a condition: the word that ties it to the one before, the condition, its result now at the right */
+.ct-prop.is-cond { grid-template-columns: 64px minmax(0, 1fr) auto; }
+.ct-prop .r.is-false { color: var(--red); }
+.ct-prop .r.is-unknown { color: var(--green-muted); }
 
 /* the front page: what the session changed, and the actions on all of it */
 .mc-crumb.is-selected { background: var(--green); color: var(--on-green); }

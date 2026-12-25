@@ -14,7 +14,7 @@ In the order to build. Everything is built and checked through devbench, which a
 | [markers-and-volumes](markers-and-volumes/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [target-views](target-views/spec.md) | Built: only its look in the headset is left |  | The skeleton's look |
 | [placing-objects](placing-objects/spec.md) | Built: only its feel in the headset is left |  | How turning and placing feel |
-| [conditions](conditions/spec.md) | A form's conditions evaluated against an actor |  |  |
+| [conditions](conditions/spec.md) | Built but for a perk's entry points, which come after the others |  |  |
 | [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate |  |  |
 | [missing-models](missing-models/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [game-events](game-events/spec.md) | Chosen game events as they happen |  |  |

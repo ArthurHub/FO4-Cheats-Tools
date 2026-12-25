@@ -33,6 +33,9 @@ namespace cheats_tools::areas::world
         std::function<std::optional<std::string>(std::uint32_t formId)> target;
         // runs a row's action with its params as a press does (the panel's runRow), giving the row its result
         ui::RowRunner run;
+        // whether it has conditions, and opens their page, a level down
+        std::function<bool(std::uint32_t formId)> hasConditions;
+        std::function<void(std::uint32_t formId, const std::string& name)> openConditions;
         // whether the stages list those with a log entry and the current one only, else every stage, and its session
         // switch
         std::function<bool()> loggedOnly;
@@ -56,7 +59,7 @@ namespace cheats_tools::areas::world
 
     /**
      * A quest's page, as the design system's QuestPage, a page under World » Quests: the quest's table, Quest target
-     * with Go, Start or stop and Complete or reset, its objectives with Fail and Complete or Show, what its aliases hold, each
+     * with Go, Start or stop and Complete or reset, Conditions with Open, its objectives with Fail and Complete or Show, what its aliases hold, each
      * of its scripts with its variables and properties, what starts it, and its stages with Set, those under folding headings with their
      * counts, kept folded or open for the session. It reads the quest as it draws, so a change shows at once, its scripts every half a second,
      * and the stages' log entries and what starts it once as it is shown.
@@ -93,6 +96,7 @@ namespace cheats_tools::areas::world
         [[nodiscard]] std::string typeName() const;
         std::optional<ui::PointedRow> drawTable(const cheats_tools::world::QuestState& state, float width);
         std::optional<ui::PointedRow> drawTarget();
+        std::optional<ui::PointedRow> drawConditions() const;
         std::optional<ui::PointedRow> drawLifecycle(const cheats_tools::world::QuestState& state);
         std::optional<ui::PointedRow> drawObjectives(const cheats_tools::world::QuestProgress& progress, float width);
         std::optional<ui::PointedRow> drawAliases(const cheats_tools::world::QuestProgress& progress, float width);
@@ -112,6 +116,7 @@ namespace cheats_tools::areas::world
         double _scriptsAt = 0.0;
         // what starts the quest: its event's name, empty for a quest no event starts, and the section's lines
         std::string _event;
+        bool _hasConditions = false;
         std::vector<QuestLine> _originLines;
         bool _objectivesFolded = false;
         // the aliases, often many, are folded at first

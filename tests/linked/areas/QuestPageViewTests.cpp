@@ -348,7 +348,7 @@ TEST_CASE("QuestPageView: what starts a quest: its event, the node that holds it
     CHECK(lines[2].key == "    If");
     CHECK(lines[2].value == "GetLevel >= 5");
     CHECK(lines[3].key == "    or");
-    CHECK(lines[3].note == common::text("questPage.condition.on.eventData"));
+    CHECK(lines[3].note == common::text("conditions.line.on.eventData"));
     CHECK(lines[4].key == "    and");
     CHECK(lines[5].value == "00029152");
     CHECK(lines[6].key == "    If");

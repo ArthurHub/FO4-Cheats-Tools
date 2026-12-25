@@ -171,6 +171,7 @@ Every page built has a component:
 | Survival | `SurvivalPage` |
 | World toggles | `TogglesPage` |
 | Placing objects | `ObjectsPage` |
+| Conditions | `ConditionsPage`; a quest's on `QuestPage` |
 | Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | Companions and vendors | `CompanionsPage`, `VendorsPage` |
 | Target | `NearbyPage`, `TargetActionsPage`, `InspectList`, `TargetBar` |
@@ -179,4 +180,4 @@ Every page built has a component:
 
 ## What this system does not have yet
 
-- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); events (game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).
+- In [tickets](../../tickets/README.md): the actor page: AI, factions, equipment, actor values (changing-actors); events (game-events); the collision view (collision-view).

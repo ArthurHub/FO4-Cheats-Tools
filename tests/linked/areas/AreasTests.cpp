@@ -175,7 +175,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "world", { "time", "weather", "difficulty", "survival", "workshops", "objects", "quests", "toggles" } },
                         { "actors", { "spawn", "companions", "vendors" } },
                         { "target", { "nearby", "actions", "inspect" } },
-                        { "developer", { "console", "checkpoints", "lists", "globals", "settings", "debugViews", "damage" } } });
+                        { "developer", { "console", "checkpoints", "lists", "globals", "settings", "conditions", "debugViews", "damage" } } });
 }
 
 TEST_CASE("Areas: the modules add their devbench queries, in the area list's order")
@@ -214,6 +214,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "pointing",
                                    "checkpoints",
                                    "lists",
+                                   "conditions",
                                    "globals",
                                    "settings",
                                    "debugviews",

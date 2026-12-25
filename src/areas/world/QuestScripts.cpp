@@ -4,15 +4,16 @@
 #include <format>
 #include <string_view>
 
+#include "areas/conditions/ConditionTexts.h"
 #include "core/common/Texts.h"
 
 using f4cf::game::ConditionLine;
-using f4cf::game::ConditionSubject;
 using f4cf::game::ScriptValue;
 using f4cf::game::ScriptVariable;
 
 namespace
 {
+    namespace conditions = cheats_tools::areas::conditions;
     using cheats_tools::areas::world::QuestLine;
     using Kind = ScriptValue::Kind;
 
@@ -146,32 +147,16 @@ namespace
     }
 
     /**
-     * What a condition is asked of, muted after it; empty for the quest's subject, which most are asked of.
-     */
-    std::string subjectNote(const ConditionLine& line)
-    {
-        if (line.subject == ConditionSubject::Self) {
-            return line.swapped ? common::text("questPage.condition.swapped") : std::string();
-        }
-        if (line.subject == ConditionSubject::Reference) {
-            return common::formatText("questPage.condition.on.reference", f4cf::game::conditionValueText(line.reference));
-        }
-        constexpr std::array ON{ "", "target", "", "combatTarget", "linkedReference", "questAlias", "packageData", "eventData", "commandTarget", "cameraReference", "myKiller" };
-        const auto place = static_cast<std::size_t>(line.subject);
-        return place < ON.size() ? common::text(std::string("questPage.condition.on.") + ON[place]) : std::string();
-    }
-
-    /**
      * The conditions of a node, each with the word that ties it to the one before: if, and, or.
      */
-    void addConditions(std::vector<QuestLine>& lines, const std::vector<ConditionLine>& conditions)
+    void addConditions(std::vector<QuestLine>& lines, const std::vector<ConditionLine>& all)
     {
         bool first = true;
         bool either = false;
-        for (const auto& condition : conditions) {
-            const auto word = common::text(first ? "questPage.condition.if" : either ? "questPage.condition.or" : "questPage.condition.and");
+        for (const auto& condition : all) {
+            const auto word = conditions::wordText(first, either);
             const auto text = f4cf::game::conditionText(condition);
-            const auto note = subjectNote(condition);
+            const auto note = conditions::subjectText(condition);
             lines.push_back(
                 { .key = "    " + word, .value = text, .note = note, .help = (note.empty() ? text : text + " (" + note + ")") + ". " + common::text("questPage.condition.help") });
             first = false;

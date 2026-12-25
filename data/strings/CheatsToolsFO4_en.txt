@@ -293,6 +293,86 @@ $settings.badValue	Not set: {} is no value of {}.
 $settings.set	{} set to {}.
 $settings.reset	{} put back to {}.
 $settings.notChanged	Not reset: {} is at the game's own value.
+$page.developer.conditions	Conditions
+$page.developer.conditions.help	Why a perk, a package or an effect does not work: its conditions now, each true or false. Your AI package, the effects on you and the perks; a quest's are on its page, in World » Quests.
+$conditions.notReadYet	Reading the perks…
+$conditions.nothingHere	Nothing of yours has conditions now.
+$conditions.nothingMatches	Nothing here matches the search.
+$conditions.section.package	Your AI package
+$conditions.section.effects	Effects on you
+$conditions.section.perks	Perks
+$conditions.section.help.one	{} with conditions. A press folds the section.
+$conditions.section.help.other	{} with conditions. A press folds the section.
+$conditions.section.helpFolded.one	{} with conditions, folded. A press opens the section.
+$conditions.section.helpFolded.other	{} with conditions, folded. A press opens the section.
+$conditions.open	Open
+$conditions.tag.holds	Holds
+$conditions.tag.doesNotHold	Does not hold
+$conditions.tag.notKnown	Not known
+$conditions.row.holds	Its conditions hold now.
+$conditions.row.doesNotHold	Its conditions do not hold now: Open shows which.
+$conditions.row.notKnown	Whether its conditions hold is not known: Open shows which was not evaluated.
+$conditions.row.package	What the game runs you by, picked by its conditions among your packages.
+$conditions.row.effect	An effect on you now, which works while its spell's conditions for it hold.
+$conditions.row.perk	Whether you can take its next rank now: its conditions and level, not your perk points.
+$conditions.page.gone	This is no longer on you.
+$conditions.page.none	It has no conditions: it always holds.
+$conditions.page.package	AI package
+$conditions.page.effect	Effect
+$conditions.page.perk	Perk
+$conditions.page.quest	Quest
+$conditions.page.name	Name
+$conditions.page.name.help	Its name, its editor ID where it has none, else its form ID.
+$conditions.page.plugin	Plugin
+$conditions.page.plugin.help	The plugin it comes from. Another plugin may have changed its conditions since.
+$conditions.page.madeInGame	Made as the game runs
+$conditions.page.formId	Form ID
+$conditions.page.formId.help	Its form ID in this load order, as the console takes it.
+$conditions.group.package	Its conditions
+$conditions.group.package.help	The game asks them of you, with the package's target, as it picks which package you run.
+$conditions.group.effectItem	Its spell's conditions
+$conditions.group.effectItem.of	Conditions in {}
+$conditions.group.effectItem.help	The game asks them of who the effect is on, its caster the target, again and again: it works only while they hold.
+$conditions.group.magicEffect	The effect's own conditions
+$conditions.group.magicEffect.help	The game asks them once, as the effect is put on: it lasts whether they hold now or not.
+$conditions.group.perkRank.of	Rank {}
+$conditions.group.perkRank.help	What the rank needs to be taken in the perk chart, with a perk point.
+$conditions.group.dialogue	Dialogue conditions
+$conditions.group.dialogue.help	What has to hold for the quest's lines to be said. The game asks them of who speaks, here of you.
+$conditions.group.story	Its conditions on the event
+$conditions.group.story.help	What the quest's record asks as its event comes. What an event brings is not known until it does.
+$conditions.group.node.of	Story Manager node {}
+$conditions.group.node.help	What a node of the Story Manager asks before its event reaches the quest. What an event brings is not known until it does.
+$conditions.whole	Now
+$conditions.whole.holds	They hold
+$conditions.whole.doesNotHold	They do not hold
+$conditions.whole.notKnown	Not known: a line not evaluated decides
+$conditions.level	Level {} or higher
+$conditions.level.help	The level the rank needs, which the game asks beside its conditions.
+$conditions.result.true	True
+$conditions.result.false	False
+$conditions.result.notEvaluated	Not evaluated
+$conditions.line.true.help	It holds now.
+$conditions.line.false.help	It does not hold now.
+$conditions.needs.questAlias	Not evaluated: it needs an alias of a quest, and this has no quest.
+$conditions.needs.packageData	Not evaluated: it needs the data of a running package.
+$conditions.needs.eventData	Not evaluated: it needs the event it is asked for.
+$conditions.needs.function	Not evaluated: the game has no such condition function.
+$conditions.line.if	If
+$conditions.line.and	and
+$conditions.line.or	or
+$conditions.line.swapped	subject and target swapped
+$conditions.line.on.target	on the target
+$conditions.line.on.player	on you
+$conditions.line.on.reference	on {}
+$conditions.line.on.combatTarget	on the combat target
+$conditions.line.on.linkedReference	on the linked reference
+$conditions.line.on.questAlias	on a quest alias
+$conditions.line.on.packageData	on the package's data
+$conditions.line.on.eventData	on the event's data
+$conditions.line.on.commandTarget	on the command target
+$conditions.line.on.cameraReference	on the event camera's reference
+$conditions.line.on.myKiller	on its killer
 $page.developer.debugViews	Debug views
 $page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked; markers, volumes and precombined references; and the target's skeleton.
 $page.developer.debugViews.help.flat	The world views draw in VR only: not available on flat Fallout 4.
@@ -1698,21 +1778,10 @@ $questPage.origin.quests.one	{} quest
 $questPage.origin.quests.other	one of {} quests
 $questPage.origin.random.one	{} quest
 $questPage.origin.random.other	one of {} quests, at random
-$questPage.condition.if	If
-$questPage.condition.and	and
-$questPage.condition.or	or
-$questPage.condition.help	A condition as the Creation Kit has it; whether it holds now is not checked.
-$questPage.condition.swapped	subject and target swapped
-$questPage.condition.on.target	on the target
-$questPage.condition.on.reference	on {}
-$questPage.condition.on.combatTarget	on the combat target
-$questPage.condition.on.linkedReference	on the linked reference
-$questPage.condition.on.questAlias	on a quest alias
-$questPage.condition.on.packageData	on the package's data
-$questPage.condition.on.eventData	on the event's data
-$questPage.condition.on.commandTarget	on the command target
-$questPage.condition.on.cameraReference	on the event camera's reference
-$questPage.condition.on.myKiller	on its killer
+$questPage.condition.help	A condition as the Creation Kit has it. Conditions, above, shows whether it holds now.
+$questPage.conditions	Conditions
+$questPage.conditions.help	Whether the quest's conditions hold now, line by line: its dialogue's, and what has to hold for an event to start it.
+$questPage.conditions.none	This quest has no conditions.
 $questPage.stages.none	It has no stages.
 $questPage.stages.noneWithLog	No stage has a log entry: turn off Logged stages only to list them all.
 $questPage.stages.count	{} of {}

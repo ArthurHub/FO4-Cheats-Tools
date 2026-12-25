@@ -98,10 +98,11 @@ namespace cheats_tools::ui
     /**
      * A read-only line of an inspection at the cursor, as the design's `prop-row`: its key in the muted color in a column
      * of `keyWidth`, its value beside it in the text color and a note after that in the muted one, cut where they
-     * are too long, a rule under it; `PROP_ROW` tall, set in by `space3` as the design's table is. Pressed by nothing.
+     * are too long, a short text of its own color at the right edge (`end`, as a condition's result), a rule under it; `PROP_ROW` tall, set in by `space3` as the design's table is. Pressed by nothing.
      * Returns whether the ray is on it.
      */
-    bool drawPropLine(const std::string_view key, const std::string_view value, const float width, const std::string_view note, const float keyWidth)
+    bool drawPropLine(const std::string_view key, const std::string_view value, const float width, const std::string_view note, const float keyWidth,
+        const controls::TextPiece& end)
     {
         const auto pos = ImGui::GetCursorScreenPos();
         const float height = theme::PROP_ROW;
@@ -115,7 +116,11 @@ namespace cheats_tools::ui
             const auto noteText = "  " + std::string(note);
             const std::array pieces{ controls::TextPiece{ .text = value, .color = ImGui::GetColorU32(ImGuiCol_Text) },
                 controls::TextPiece{ .text = noteText, .color = colors().muted } };
-            controls::drawTextLine(valueLeft, right, pos.y, height, std::span(pieces).first(note.empty() ? 1 : 2));
+            const float endLeft = end.text.empty() ? right : (std::max)(valueLeft, right - controls::textWidth(end.text));
+            controls::drawTextLine(valueLeft, end.text.empty() ? right : endLeft - look().space3, pos.y, height, std::span(pieces).first(note.empty() ? 1 : 2));
+            if (!end.text.empty()) {
+                controls::drawTextLine(endLeft, right, pos.y, height, std::span(&end, 1));
+            }
             ImGui::GetWindowDrawList()->AddLine(ImVec2(left, pos.y + height), ImVec2(right, pos.y + height), colors().rule, 1.0f);
         }
         return hovered;

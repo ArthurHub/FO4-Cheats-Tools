@@ -28,6 +28,8 @@
 #include "areas/actors/SpawnedView.h"
 #include "areas/actors/VendorsFile.h"
 #include "areas/actors/VendorsView.h"
+#include "areas/conditions/ConditionsPageView.h"
+#include "areas/conditions/ConditionsView.h"
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SavesView.h"
 #include "areas/developer/SessionActions.h"
@@ -3096,6 +3098,81 @@ TEST_CASE("Panel render: Developer » Leveled lists, the ray on a list", "[.rend
     LeveledListsSetup setup;
     test_panel::pointAt(setup.panel, "row", "Fallout4.esm:0x2D5A1");
     WARN("Saved " << test_render::saveRender("developer-lists"));
+}
+
+TEST_CASE("Panel render: Developer » Conditions, the ray on a perk, and the perk's page", "[.render]")
+{
+    using namespace areas::conditions;
+    using f4cf::game::ConditionLine;
+    using f4cf::game::ConditionNeed;
+    using f4cf::game::ConditionResult;
+    using Kind = f4cf::game::ConditionValue::Kind;
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto perk = [](const std::uint32_t formId, std::string name, const int value) {
+        return player::PerkRecord{ .formId = formId, .plugin = "Fallout4.esm", .localId = formId, .name = std::move(name), .playable = true, .special = 0, .specialValue = value };
+    };
+    const player::PerkChart chart{ { perk(0x0001DAFE, "Iron Fist", 1), perk(0x0004A0B5, "Big Leagues", 2), perk(0x0004B254, "Armorer", 3) } };
+    const auto view = std::make_shared<ConditionsView>(
+        ConditionsHost{ .active =
+                            [] {
+                                return std::vector<NamedOwner>{ { .owner = { .kind = OwnerKind::Package, .formId = 1 }, .name = "PlayerDefaultPackage" },
+                                    { .owner = { .kind = OwnerKind::Effect, .formId = 2 }, .name = "Fortify Strength", .detail = "Raider Leather Set" },
+                                    { .owner = { .kind = OwnerKind::Effect, .formId = 3 }, .name = "Rad Resistance", .detail = "Mysterious Serum" } };
+                            },
+            .chart =
+                [&chart] {
+                    return &chart;
+                },
+            .read =
+                [](const Owner& owner) {
+                    return std::optional(OwnerConditions{ .result = owner.formId == 3 || owner.formId == 0x0001DAFE ? ConditionResult::False : ConditionResult::True });
+                },
+            .open =
+                [](const Owner&, const std::string&) {
+                } });
+    addSpawned(panel, tracker);
+    panel.setAreas({ { .id = "world", .pages = { { .id = "time" } } },
+        { .id = "developer", .pages = { { .id = "console" }, { .id = "globals" }, { .id = "settings" }, { .id = "conditions", .view = view }, { .id = "debugViews" } } } });
+    panel.openPage(1, 3);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "perk:0001DAFE:0");
+    WARN("Saved " << test_render::saveRender("developer-conditions"));
+
+    const auto line = [](std::string function, std::vector<f4cf::game::ConditionValue> parameters, std::string_view comparison, const int value, const bool orNext = false) {
+        return ConditionLine{ .function = std::move(function), .parameters = std::move(parameters), .comparison = comparison, .value = { .whole = value }, .orNext = orNext };
+    };
+    const auto strength = line("GetBaseActorValue", { { .kind = Kind::Form, .text = "Strength" } }, ">=", 1);
+    auto alias = line("GetIsAliasRef", { { .whole = 4 } }, "==", 1);
+    alias.subject = f4cf::game::ConditionSubject::QuestAlias;
+    const OwnerConditions fist{ .name = "Iron Fist",
+        .plugin = "Fallout4.esm",
+        .formId = 0x0001DAFE,
+        .groups = { { .id = "perkRank", .part = "1", .conditions = { .lines = { strength }, .checks = { { .result = ConditionResult::True } } } },
+            { .id = "perkRank",
+                .part = "2",
+                .conditions = { .lines = { strength,
+                                    line("HasPerk", { { .kind = Kind::Form, .text = "Iron Fist" } }, "==", 1),
+                                    line("GetStageDone", { { .kind = Kind::Form, .text = "MQ101" }, { .whole = 100 } }, "==", 1, true),
+                                    alias },
+                    .checks = { { .result = ConditionResult::True },
+                        { .result = ConditionResult::True },
+                        { .result = ConditionResult::True },
+                        { .needs = ConditionNeed::QuestAlias } } },
+                .level = 9,
+                .levelReached = false } } };
+    panel.openChild(std::make_shared<ConditionsPageView>(
+                        [&fist](const Owner&) {
+                            return std::optional(fist);
+                        },
+                        Owner{ .kind = OwnerKind::Perk, .formId = 0x0001DAFE }),
+        "Iron Fist");
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "list:1:3");
+    WARN("Saved " << test_render::saveRender("developer-conditions-page"));
 }
 
 TEST_CASE("Panel render: World » Objects, the ray on a workbench", "[.render]")
