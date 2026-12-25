@@ -156,7 +156,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
     }
     CHECK(listed == std::vector<std::pair<std::string, std::vector<std::string>>>{ { "favorites", { "favorites" } },
                         { "items", { "browser", "mods", "stats", "powerArmor", "kits", "bulk" } },
-                        { "player", { "cheats", "character", "perks", "reputation" } },
+                        { "player", { "cheats", "character", "perks", "actorValues", "reputation" } },
                         { "navigation", { "markers", "bookmarks", "testCells" } },
                         { "world", { "time", "weather", "difficulty", "survival", "workshops", "quests", "toggles" } },
                         { "actors", { "spawn", "companions", "vendors" } },
@@ -180,6 +180,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "itemStats",
                                    "powerArmor",
                                    "player",
+                                   "actorValues",
                                    "effects",
                                    "perks",
                                    "reputation",

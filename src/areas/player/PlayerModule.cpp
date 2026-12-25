@@ -8,14 +8,38 @@
 #include "ReputationActions.h"
 #include "ReputationView.h"
 #include "WeaponActions.h"
+#include "areas/ActorValueEdits.h"
+#include "core/common/Texts.h"
 #include "core/game/PerkEntryPoints.h"
+#include "core/game/PlayerNodes.h"
 #include "game/EntryPointHook.h"
 #include "tool/DevBenchTool.h"
+
+namespace
+{
+    /**
+     * The player, whose actor values Player » Actor values is of.
+     */
+    const cheats_tools::areas::actor_values::Whose& ofPlayer()
+    {
+        static const cheats_tools::areas::actor_values::Whose whose{ .setAction = cheats_tools::areas::player::SET_ACTOR_VALUE,
+            .resetAction = cheats_tools::areas::player::RESET_ACTOR_VALUE,
+            .actor =
+                [] {
+                    return RE::NiPointer<RE::Actor>(f4cf::game::getLoadedPlayer());
+                },
+            .whyNone =
+                [] {
+                    return common::text("player.noGame");
+                } };
+        return whose;
+    }
+}
 
 namespace cheats_tools::areas::player
 {
     /**
-     * Registers the area's actions, and makes the views of Perks and Reputation over the game.
+     * Registers the area's actions, and makes the views of Perks, Reputation and Actor values over the game.
      */
     PlayerModule::PlayerModule(const ModuleContext& context)
         : AreaModule(context)
@@ -26,6 +50,7 @@ namespace cheats_tools::areas::player
         registerGameplayCheats(context.registry, context.tracker.holds());
         registerPerkActions(context.registry);
         registerReputationActions(context.registry);
+        actor_values::registerActorValueActions(context.registry, ofPlayer());
         _perksView = std::make_shared<PerksView>(PerksHost{ .chart =
                                                                 [] {
                                                                     return perkChart(common::Await::No);
@@ -64,12 +89,16 @@ namespace cheats_tools::areas::player
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runValue(actionId, params, std::move(onResult));
                 } });
+        _actorValuesView = std::make_shared<ValuesView>(actor_values::actorValuesPage(ofPlayer()),
+            actor_values::actorValuesHost(ofPlayer(), [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                _context.panel.runValue(actionId, params, std::move(onResult));
+            }));
     }
 
     /**
      * Player: Cheats, the cheats' switches in the design's four sections that fold, Common open at first, each magnitude
      * under its cheat; Character, the player's values in theirs; then
-     * Perks and Reputation, their views.
+     * Perks, Actor values and Reputation, their views.
      */
     ui::Area PlayerModule::panelArea() const
     {
@@ -128,6 +157,7 @@ namespace cheats_tools::areas::player
                            .openAtFirst = { "common" } },
                 { .id = "character", .rows = std::move(characterRows) },
                 { .id = "perks", .view = _perksView },
+                { .id = "actorValues", .view = _actorValuesView },
                 { .id = "reputation", .view = _reputationView } } };
     }
 
@@ -153,6 +183,18 @@ namespace cheats_tools::areas::player
                 "cheats changed, from what), null for none)",
             .handler = [](const nlohmann::json&) {
                 return readPlayer();
+            } });
+        tool.addQuery({ .name = "actorValues",
+            .summary = "actorValues lists every actor value of the player, changed with run player.setActorValue and put back with run player.resetActorValue",
+            .description = "the actor values of the load order as the player has them, as Player » Actor values lists them: all (how many there are), total (how many the "
+                           "query finds) and values (at most limit, by editor ID), each its formId, editorId, name, plugin, localId, value (now), base, the permanent, temporary "
+                           "and damage modifiers, derived (the game works it out from others) and start (what it was before the first change in the session, null while its base "
+                           "is as it was)",
+            .arguments = { { "query", { { "type", "string" }, { "description", "actorValues: a search, as the page's: words of the editor ID or the name, or a form ID" } } },
+                { "changed", { { "type", "boolean" }, { "description", "actorValues: true lists only those changed in the session" } } } },
+            .handler = [](const nlohmann::json& args) {
+                const auto player = f4cf::game::getLoadedPlayer();
+                return player ? actor_values::readActorValues(args, *player) : nlohmann::json{ { "loaded", false } };
             } });
         tool.addQuery({ .name = "effects",
             .summary = "effects lists the player's active effects",
@@ -230,14 +272,16 @@ namespace cheats_tools::areas::player
         setGameDataLoaded();
         f4cf::game::preparePerkEntryPointHook();
         onReputationGameDataLoaded();
+        actor_values::setGameDataLoaded();
     }
 
     /**
-     * Starts reading the perk chart on a worker, so the search finds its perks.
+     * Starts reading the perk chart and the actor values on a worker, so the search finds them.
      */
     void PlayerModule::onSearchStarted()
     {
         perkChart(common::Await::No);
+        actor_values::actorValueIndex(common::Await::No);
     }
 
     /**
@@ -249,6 +293,7 @@ namespace cheats_tools::areas::player
         player::onSessionLoaded();
         onPowerArmorSessionLoaded();
         onGameplaySessionLoaded();
+        actor_values::onSessionLoaded();
     }
 
     /**

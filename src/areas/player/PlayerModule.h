@@ -5,12 +5,13 @@
 #include "PerksView.h"
 #include "ReputationView.h"
 #include "areas/AreaModule.h"
+#include "areas/ValuesView.h"
 
 namespace cheats_tools::areas::player
 {
     /**
-     * Player: the cheats and values, their pages, and the perk chart, read once the game's data is loaded, with its
-     * page's view.
+     * Player: the cheats and values, their pages, and the perk chart and the actor values, read once the game's data
+     * is loaded, with their pages' views.
      */
     class PlayerModule : public AreaModule
     {
@@ -27,5 +28,7 @@ namespace cheats_tools::areas::player
         // Perks' view, which keeps its folds while the panel is closed
         std::shared_ptr<PerksView> _perksView;
         std::shared_ptr<ReputationView> _reputationView;
+        // Actor values' view, which keeps its filters while the panel is closed
+        std::shared_ptr<ValuesView> _actorValuesView;
     };
 }

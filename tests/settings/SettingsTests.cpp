@@ -4,9 +4,9 @@
 #include <string>
 #include <vector>
 
-#include "settings/GlobalIndex.h"
 #include "settings/SettingIndex.h"
 #include "settings/SettingValues.h"
+#include "settings/ValueIndex.h"
 
 using namespace cheats_tools::settings;
 using Catch::Matchers::WithinAbs;
@@ -23,11 +23,11 @@ namespace
         return valueText(range.min) + ".." + valueText(range.max) + " by " + valueText(range.step) + ", " + std::to_string(range.decimals);
     }
 
-    std::vector<std::string> globalNames(const GlobalIndex& index, const std::vector<std::size_t>& places)
+    std::vector<std::string> globalNames(const ValueIndex& index, const std::vector<std::size_t>& places)
     {
         std::vector<std::string> names;
         for (const auto place : places) {
-            names.push_back(index.globals()[place].editorId);
+            names.push_back(index.values()[place].editorId);
         }
         return names;
     }
@@ -85,7 +85,7 @@ TEST_CASE("Setting values: a slider's range goes to a round number at least twic
 
 TEST_CASE("Globals: by editor ID, those of a plugin, found by a word, the whole ID or a form ID")
 {
-    const GlobalIndex index{ { "Fallout4.esm", "Empty.esp", "Mod.esp" },
+    const ValueIndex index{ { "Fallout4.esm", "Empty.esp", "Mod.esp" },
         { { .formId = 0x0002A1B2, .plugin = 0, .localId = 0x2A1B2, .editorId = "WorkshopRatingFood" },
             { .formId = 0x07000801, .plugin = 2, .localId = 0x801, .editorId = "aMod_DebugOn" },
             { .formId = 0x0000003A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale", .constant = true } } };

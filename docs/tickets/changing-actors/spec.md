@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-Target » Actor: the picked actor's AI, state, factions, equipment and values, for any actor, the player's companion among them. The player's own values are [player-actor-values](../player-actor-values/spec.md)', the world's switches [world-toggles](../world-toggles/spec.md)'.
+Target » Actor: the picked actor's AI, state, factions, equipment and values, for any actor, the player's companion among them. The player's own values are Player » Actor values, whose reading, setting and putting back (`areas/ActorValueEdits`) take any actor; the world's switches are World » Toggles.
 
 ## Done when
 

@@ -3,6 +3,7 @@
 #include <ctime>
 #include <format>
 
+#include "areas/ActorValueEdits.h"
 #include "areas/items/StatEdits.h"
 #include "areas/navigation/NavigationActions.h"
 #include "areas/target/Inspector.h"
@@ -94,7 +95,7 @@ namespace
 
     /**
      * What the mod has on and what it changed: the front page's On now by id and name, an action with a value with it,
-     * each stat of an item, game setting and global changed with its value from before, and the last action.
+     * each stat of an item, game setting, global and actor value changed with its value from before, and the last action.
      */
     SnapshotSection modSection(const SessionTracker& tracker, const std::vector<f4cf::game::HeldSettings::Held>& settings)
     {
@@ -115,6 +116,9 @@ namespace
         }
         for (const auto& change : cheats_tools::areas::developer::settings::changedGlobalLines()) {
             lines.push_back("Global: " + change);
+        }
+        for (const auto& change : cheats_tools::areas::actor_values::changedLines()) {
+            lines.push_back("Actor value: " + change);
         }
         if (const auto& last = tracker.lastAction()) {
             lines.push_back(std::format("Last action: {}{}: {}", last->action, last->name.empty() ? "" : " (" + last->name + ")", last->result.message));

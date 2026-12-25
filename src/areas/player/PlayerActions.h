@@ -59,6 +59,10 @@ namespace cheats_tools::areas::player
     inline constexpr auto ADD_XP = "player.addXP";
     inline constexpr auto ADD_PERK_POINTS = "player.addPerkPoints";
 
+    // any actor value of the player, by its form (ActorValueEdits.h), and its way back
+    inline constexpr auto SET_ACTOR_VALUE = "player.setActorValue";
+    inline constexpr auto RESET_ACTOR_VALUE = "player.resetActorValue";
+
     void registerPlayerActions(actions::ActionRegistry& registry, f4cf::game::HeldSettings& settings);
     void onFrameUpdate();
     void onSessionLoaded();

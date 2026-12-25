@@ -8,21 +8,22 @@
 
 #include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
+#include "areas/ActorValueEdits.h"
+#include "areas/ValuesView.h"
 #include "areas/developer/settings/GameValues.h"
-#include "areas/developer/settings/GlobalsView.h"
 #include "areas/developer/settings/SettingsView.h"
 #include "core/imgui/controls/Targets.h"
 #include "ui/Rows.h"
 
 using namespace cheats_tools;
 using namespace cheats_tools::areas::developer::settings;
-using cheats_tools::settings::Global;
-using cheats_tools::settings::GlobalIndex;
+using cheats_tools::settings::ListedValue;
 using cheats_tools::settings::Setting;
 using cheats_tools::settings::SettingIndex;
 using cheats_tools::settings::SettingKind;
 using cheats_tools::settings::SettingSource;
 using cheats_tools::settings::SettingValue;
+using cheats_tools::settings::ValueIndex;
 using test_panel::drawFrame;
 using test_panel::drawFrames;
 using test_panel::pointAt;
@@ -45,7 +46,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        GlobalIndex globals{ { "Fallout4.esm", "Mod.esp" },
+        ValueIndex globals{ { "Fallout4.esm", "Mod.esp" },
             { { .formId = 0x3A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale" },
                 { .formId = 0x07000801, .plugin = 1, .localId = 0x801, .editorId = "Mod_DebugOn" },
                 { .formId = 0x07000802, .plugin = 1, .localId = 0x802, .editorId = "Mod_Version", .constant = true } } };
@@ -64,7 +65,7 @@ namespace
             { "rColor", std::string("255, 128, 0") },
             { "fDefaultWorldFOV:Display", 80.0f } };
         std::map<std::string, SettingValue> settingStarts;
-        std::shared_ptr<GlobalsView> globalsView;
+        std::shared_ptr<areas::ValuesView> globalsView;
         std::shared_ptr<SettingsView> settingsView;
         std::vector<std::pair<std::string, actions::ParamValues>> runs;
         actions::ActionResult result = actions::ActionResult::done("");
@@ -77,20 +78,22 @@ namespace
                 runs.emplace_back(action, params);
                 onResult(result);
             };
-            globalsView = std::make_shared<GlobalsView>(GlobalsHost{ .index =
-                                                                         [this] {
-                                                                             return &globals;
-                                                                         },
-                .value =
-                    [this](const Global& global) {
-                        return globalValues.at(global.editorId);
-                    },
-                .start =
-                    [this](const Global& global) {
-                        const auto found = globalStarts.find(global.editorId);
-                        return found == globalStarts.end() ? std::nullopt : std::optional(found->second);
-                    },
-                .run = run });
+            globalsView = std::make_shared<areas::ValuesView>(globalsPage(),
+                areas::ValuesHost{ .index =
+                                       [this] {
+                                           return &globals;
+                                       },
+                    .value =
+                        [this](const ListedValue& global) {
+                            return globalValues.at(global.editorId);
+                        },
+                    .start =
+                        [this](const ListedValue& global) {
+                            const auto found = globalStarts.find(global.editorId);
+                            return found == globalStarts.end() ? std::nullopt : std::optional(found->second);
+                        },
+                    .help = globalHelp,
+                    .run = run });
             settingsView = std::make_shared<SettingsView>(SettingsHost{ .index =
                                                                             [this] {
                                                                                 return &settings;
@@ -115,7 +118,7 @@ namespace
         {
             std::vector<std::string> names;
             for (const auto place : globalsView->listed()) {
-                names.push_back(globals.globals()[place].editorId);
+                names.push_back(globals.values()[place].editorId);
             }
             return names;
         }
@@ -180,20 +183,20 @@ TEST_CASE("Globals: every global by editor ID, narrowed by From, Show and the se
     setup.globalsView->setSource(1);
     drawFrames(setup.panel, 2);
     CHECK(setup.shownGlobals() == std::vector<std::string>{ "Mod_DebugOn", "Mod_Version" });
-    setup.globalsView->setShown(GlobalsShown::NotZero);
+    setup.globalsView->setShown(areas::ValuesShown::NotZero);
     drawFrames(setup.panel, 2);
     CHECK(setup.shownGlobals() == std::vector<std::string>{ "Mod_Version" });
     setup.globalsView->setSource(std::nullopt);
-    setup.globalsView->setShown(GlobalsShown::Switches);
+    setup.globalsView->setShown(areas::ValuesShown::Switches);
     drawFrames(setup.panel, 2);
     CHECK(setup.shownGlobals() == std::vector<std::string>{ "Mod_DebugOn" });
 
     setup.globalStarts["TimeScale"] = 16.0f;
-    setup.globalsView->setShown(GlobalsShown::Changed);
+    setup.globalsView->setShown(areas::ValuesShown::Changed);
     drawFrames(setup.panel, 2);
     CHECK(setup.shownGlobals() == std::vector<std::string>{ "TimeScale" });
 
-    setup.globalsView->setShown(GlobalsShown::All);
+    setup.globalsView->setShown(areas::ValuesShown::All);
     setup.panel.setSearchQuery("debug");
     drawFrames(setup.panel, 2);
     CHECK(setup.shownGlobals() == std::vector<std::string>{ "Mod_DebugOn" });
@@ -207,7 +210,7 @@ TEST_CASE("Globals: a typed value sets the global, past the slider's range and w
     REQUIRE(setup.runs.size() == 1);
     CHECK(setup.runs[0] == std::pair<std::string, actions::ParamValues>{ SET_GLOBAL, { { "global", TIME_SCALE_FORM }, { "value", 1234.5f } } });
 
-    setup.globalsView->setShown(GlobalsShown::Switches);
+    setup.globalsView->setShown(areas::ValuesShown::Switches);
     drawFrames(setup.panel, 2);
     pressValue(setup.panel, DEBUG_ON);
     REQUIRE(setup.runs.size() == 2);
@@ -231,6 +234,78 @@ TEST_CASE("Globals: Reset is on a changed row only, and puts it back; the help l
 
     pointAt(setup.panel, ROW, "Mod.esp:0x802");
     CHECK(setup.help().find("a constant") != std::string::npos);
+}
+
+TEST_CASE("Actor values: found by the name the game shows too, narrowed to those raised or lowered, set and reset by their form")
+{
+    const areas::actor_values::Whose whose{ .setAction = "test.setActorValue",
+        .resetAction = "test.resetActorValue",
+        .actor =
+            [] {
+                return RE::NiPointer<RE::Actor>();
+            },
+        .whyNone =
+            [] {
+                return std::string("Nobody.");
+            } };
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    areas::actor_values::registerActorValueActions(registry, whose);
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const ValueIndex index{ { "Fallout4.esm" },
+        { { .formId = 0x2C5, .localId = 0x2C5, .editorId = "Agility", .name = "Agility" },
+            { .formId = 0x2D4, .localId = 0x2D4, .editorId = "Health", .name = "Health" },
+            { .formId = 0x2E3, .localId = 0x2E3, .editorId = "DamageResist", .name = "Ballistic protection" } } };
+    std::vector<std::pair<std::string, actions::ParamValues>> runs;
+    const auto view = std::make_shared<areas::ValuesView>(areas::actor_values::actorValuesPage(whose),
+        areas::ValuesHost{ .index =
+                               [&] {
+                                   return &index;
+                               },
+            .value =
+                [](const ListedValue& listed) {
+                    return listed.editorId == "Agility" ? 7.0f : 0.0f;
+                },
+            .start = [](const ListedValue& listed) -> std::optional<float> {
+                return listed.editorId == "Agility" ? std::optional(3.0f) : std::nullopt;
+            },
+            .modified =
+                [](const ListedValue& listed) {
+                    return listed.editorId == "Health";
+                },
+            .help =
+                [](const ListedValue&, const std::string&) {
+                    return std::string("Help.");
+                },
+            .run =
+                [&](const std::string& action, const actions::ParamValues& params, const ui::RowResultHandler&) {
+                    runs.emplace_back(action, params);
+                } });
+    panel.setAreas({ { .id = "player", .pages = { { .id = "actorValues", .view = view } } } });
+    panel.openPage(0, 0);
+    drawFrames(panel, 2);
+    CHECK(view->listed() == std::vector<std::size_t>{ 0, 1, 2 });
+
+    pressTarget(panel, ui::RESET_TARGET, "Fallout4.esm:0x2C5");
+    CHECK(runs == std::vector{ std::pair<std::string, actions::ParamValues>{ "test.resetActorValue",
+                      { { "actorValue", actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x2C5 } } } } });
+
+    view->setShown(areas::ValuesShown::Modified);
+    drawFrames(panel, 2);
+    REQUIRE(view->listed().size() == 1);
+    CHECK(index.values()[view->listed()[0]].editorId == "Health");
+
+    view->setShown(areas::ValuesShown::All);
+    panel.setSearchQuery("ballistic");
+    drawFrames(panel, 2);
+    REQUIRE(view->listed().size() == 1);
+    CHECK(index.values()[view->listed()[0]].editorId == "DamageResist");
+
+    const auto none = registry.run("test.setActorValue", { { "actorValue", actions::FormRef{ .plugin = "Fallout4.esm", .localId = 0x2C5 } }, { "value", 5.0f } });
+    CHECK(none.status == actions::ResultStatus::Refused);
+    CHECK(none.message == "Nobody.");
 }
 
 TEST_CASE("Globals: a refused change stays with its row, a done one tells nothing")

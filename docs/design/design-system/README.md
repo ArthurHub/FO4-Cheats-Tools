@@ -158,7 +158,7 @@ Every page built has a component:
 | Foundation | `ToolPanel`, `AreaNav`, `SearchField`, `SearchPage`, `HelpLine`, `FrontPage`, `EmptyStates`; the mod's settings live in Mods Config FO4 VR's own design system |
 | Console | `ConsolePage` |
 | Item browser | `ItemBrowser`, `SourcePicker`, `BulkAddsPage`, `ConfirmDialog` |
-| Player | `CheatsPage`, `CharacterPage`, `PerksPage` |
+| Player | `CheatsPage`, `CharacterPage`, `PerksPage`, `ActorValuesPage` |
 | Teleport | `MapMarkersPage`, `BookmarksPage`, `TestCellsPage` |
 | NPCs | `NpcSpawnPage`; the spawns on the front page (`FrontPage`) |
 | World | `TimePage`, `WeatherPage`, `DifficultyPage` |
@@ -179,4 +179,4 @@ Every page built has a component:
 
 ## What this system does not have yet
 
-- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the player's values (player-actor-values); events (game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).
+- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); events (game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).

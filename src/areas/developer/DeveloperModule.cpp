@@ -52,13 +52,15 @@ namespace cheats_tools::areas::developer
         const auto runValue = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
             _context.panel.runValue(actionId, params, std::move(onResult));
         };
-        _globalsView = std::make_shared<settings::GlobalsView>(settings::GlobalsHost{ .index =
-                                                                                          [] {
-                                                                                              return settings::globalIndex(common::Await::No);
-                                                                                          },
-            .value = settings::globalValue,
-            .start = settings::globalStart,
-            .run = runValue });
+        _globalsView = std::make_shared<ValuesView>(settings::globalsPage(),
+            ValuesHost{ .index =
+                            [] {
+                                return settings::globalIndex(common::Await::No);
+                            },
+                .value = settings::globalValue,
+                .start = settings::globalStart,
+                .help = settings::globalHelp,
+                .run = runValue });
         _settingsView = std::make_shared<settings::SettingsView>(settings::SettingsHost{ .index =
                                                                                              [] {
                                                                                                  return settings::settingIndex(common::Await::No);

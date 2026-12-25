@@ -18,7 +18,9 @@
 #include "TestPanel.h"
 #include "TestRender.h"
 #include "actors/NpcIndex.h"
+#include "areas/ActorValueEdits.h"
 #include "areas/Areas.h"
+#include "areas/ValuesView.h"
 #include "areas/actors/CompanionsFile.h"
 #include "areas/actors/CompanionsView.h"
 #include "areas/actors/NpcSpawnView.h"
@@ -36,7 +38,6 @@
 #include "areas/developer/lists/ListPageView.h"
 #include "areas/developer/lists/ListsView.h"
 #include "areas/developer/settings/GameValues.h"
-#include "areas/developer/settings/GlobalsView.h"
 #include "areas/developer/settings/SettingsView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
@@ -3051,7 +3052,7 @@ namespace
         actions::ActionRegistry registry;
         actions::SessionTracker tracker{ registry };
         ui::ToolPanel panel{ registry, tracker };
-        settings::GlobalIndex globals{ { "Fallout4.esm", "DLCCoast.esm", "SettlementToggles.esp" },
+        settings::ValueIndex globals{ { "Fallout4.esm", "DLCCoast.esm", "SettlementToggles.esp" },
             { { .formId = 0x3A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale" },
                 { .formId = 0x16556E, .plugin = 0, .localId = 0x16556E, .editorId = "ChanceLegendary" },
                 { .formId = 0x1D2B7A, .plugin = 0, .localId = 0x1D2B7A, .editorId = "HC_Rule_NoFastTravel" },
@@ -3085,7 +3086,7 @@ namespace
             { "uGridsToLoad:General", std::uint32_t{ 5 } },
             { "sLocalSavePath:General", std::string("Saves\\") },
             { "bSaveOnPause:SaveGame", true } };
-        std::shared_ptr<areas::developer::settings::GlobalsView> globalsView;
+        std::shared_ptr<areas::ValuesView> globalsView;
         std::shared_ptr<areas::developer::settings::SettingsView> settingsView;
 
         SettingsSetup()
@@ -3093,20 +3094,22 @@ namespace
             test_texts::loadEnglish();
             const auto run = [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler&) {
             };
-            globalsView = std::make_shared<areas::developer::settings::GlobalsView>(areas::developer::settings::GlobalsHost{ .index =
-                                                                                                                                 [this] {
-                                                                                                                                     return &globals;
-                                                                                                                                 },
-                .value =
-                    [this](const settings::Global& global) {
-                        return globalValues.at(global.editorId);
-                    },
-                .start =
-                    [this](const settings::Global& global) {
-                        const auto found = globalStarts.find(global.editorId);
-                        return found == globalStarts.end() ? std::nullopt : std::optional(found->second);
-                    },
-                .run = run });
+            globalsView = std::make_shared<areas::ValuesView>(areas::developer::settings::globalsPage(),
+                areas::ValuesHost{ .index =
+                                       [this] {
+                                           return &globals;
+                                       },
+                    .value =
+                        [this](const settings::ListedValue& global) {
+                            return globalValues.at(global.editorId);
+                        },
+                    .start =
+                        [this](const settings::ListedValue& global) {
+                            const auto found = globalStarts.find(global.editorId);
+                            return found == globalStarts.end() ? std::nullopt : std::optional(found->second);
+                        },
+                    .help = areas::developer::settings::globalHelp,
+                    .run = run });
             settingsView = std::make_shared<areas::developer::settings::SettingsView>(areas::developer::settings::SettingsHost{ .index =
                                                                                                                                     [this] {
                                                                                                                                         return &index;
@@ -3141,10 +3144,59 @@ TEST_CASE("Panel render: Developer » Globals, the ray on a changed one, and its
     test_panel::pointAt(setup.panel, "row", "Fallout4.esm:0x16556E");
     WARN("Saved " << test_render::saveRender("developer-globals"));
 
-    setup.globalsView->setShown(areas::developer::settings::GlobalsShown::Switches);
+    setup.globalsView->setShown(areas::ValuesShown::Switches);
     test_panel::drawFrames(setup.panel, 2);
     test_panel::pointAt(setup.panel, "reset", "SettlementToggles.esp:0x801");
     WARN("Saved " << test_render::saveRender("developer-globals-switches"));
+}
+
+TEST_CASE("Panel render: Player » Actor values, the ray on a changed one", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const std::vector<std::pair<std::string, float>> values{ { "ActionPoints", 105.0f },
+        { "Agility", 10.0f },
+        { "AttackDamageMult", 1.0f },
+        { "CarryWeight", 260.0f },
+        { "Charisma", 4.0f },
+        { "CritChance", 0.0f },
+        { "DamageResist", 35.0f },
+        { "HC_Fatigue", 12.5f } };
+    std::vector<settings::ListedValue> listed;
+    for (std::size_t place = 0; place < values.size(); ++place) {
+        const auto id = static_cast<std::uint32_t>(0x2C0 + place);
+        listed.push_back({ .formId = id, .localId = id, .editorId = values[place].first });
+    }
+    const settings::ValueIndex index{ { "Fallout4.esm" }, std::move(listed) };
+    const auto view = std::make_shared<areas::ValuesView>(areas::actor_values::actorValuesPage({}),
+        areas::ValuesHost{ .index =
+                               [&] {
+                                   return &index;
+                               },
+            .value =
+                [&](const settings::ListedValue& value) {
+                    return std::ranges::find(values, value.editorId, &std::pair<std::string, float>::first)->second;
+                },
+            .start = [](const settings::ListedValue& value) -> std::optional<float> {
+                return value.editorId == "Agility" ? std::optional(3.0f) : std::nullopt;
+            },
+            .modified =
+                [](const settings::ListedValue& value) {
+                    return value.editorId == "ActionPoints";
+                },
+            .help =
+                [](const settings::ListedValue&, const std::string&) {
+                    return "Agility. " + common::formatText("actorValues.row.help", "000002C7", "Fallout4.esm", "9", "10");
+                } });
+    panel.setAreas({ { .id = "player", .pages = { { .id = "cheats" }, { .id = "character" }, { .id = "perks" }, { .id = "actorValues", .view = view }, { .id = "reputation" } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 3);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "Fallout4.esm:0x2C1");
+    WARN("Saved " << test_render::saveRender("player-actor-values"));
 }
 
 TEST_CASE("Panel render: Developer » Game settings, the ray on a changed one", "[.render]")

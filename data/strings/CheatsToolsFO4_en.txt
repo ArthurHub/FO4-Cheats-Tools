@@ -1121,6 +1121,36 @@ $action.player.perkRank	Perk rank
 $action.player.perkRank.button	Set
 $action.faction.setRelation	Faction relation
 $action.faction.setRelation.help	Sets how a faction treats you, as Player » Reputation's row does.
+$page.player.actorValues	Actor values
+$page.player.actorValues.help	Every number the game keeps of you, of every plugin: attributes, resistances, limbs, what mods add. Each with what it is now, to change and to put back. A search finds them by editor ID, name or form ID.
+$action.player.setActorValue	Set an actor value
+$action.player.setActorValue.help	Sets one of your actor values, as Player » Actor values' row does.
+$action.player.resetActorValue	Put an actor value back
+$action.player.resetActorValue.help	Puts one of your actor values back to what it was before its first change in this session.
+$actorValues.notReadYet	Reading the actor values…
+$actorValues.nothingHere	No actor values to show here with this From and Show.
+$actorValues.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
+$actorValues.matchesElsewhere.one	{} actor value matches the search with every plugin and value, none with this From and Show. Press Actor values in the area list to show it.
+$actorValues.matchesElsewhere.other	{} actor values match the search with every plugin and value, none with this From and Show. Press Actor values in the area list to show them.
+$actorValues.filters.help	From and Show. A press folds them, so more of the list fits.
+$actorValues.filters.helpFolded	From and Show, folded. A press opens them.
+$actorValues.from	From
+$actorValues.from.help	Where the actor values come from: every plugin, or one. The number is how many of its values Show has.
+$actorValues.source.all	All plugins
+$actorValues.show	Show
+$actorValues.show.help	All, only those not at 0, only those a perk, an effect or damage adds to or takes from, or only those changed in this session, by what they were as the page was opened.
+$actorValues.show.all	All
+$actorValues.show.notZero	Not zero
+$actorValues.show.modified	Raised or lowered
+$actorValues.show.changed	Changed
+$actorValues.heading.all	All values
+$actorValues.row.help	Form ID {} of {}. Base {}, permanent {}. A change moves the base, and the save keeps it.
+$actorValues.none	Not done: {} of {} is no actor value.
+$actorValues.notFinite	Not set: an actor value takes a number.
+$actorValues.set	{} set to {}.
+$actorValues.kept	{} not set to {}: the game keeps it at {}.
+$actorValues.reset	{} put back to {}.
+$actorValues.notChanged	Not reset: {} was not changed in this session.
 $player.perk.notFound	Not changed: the perk chart has no perk {} of {}.
 $player.perk.range	Not changed: {} has ranks 0 to {}.
 $player.perk.done	{}: rank {} of {}.

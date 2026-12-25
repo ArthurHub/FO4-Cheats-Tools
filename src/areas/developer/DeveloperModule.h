@@ -7,10 +7,10 @@
 #include "CheckpointsView.h"
 #include "SavesView.h"
 #include "areas/AreaModule.h"
+#include "areas/ValuesView.h"
 #include "console/ConsoleView.h"
 #include "debugviews/DamageView.h"
 #include "lists/ListsView.h"
-#include "settings/GlobalsView.h"
 #include "settings/SettingsView.h"
 
 namespace cheats_tools::areas::developer
@@ -48,7 +48,7 @@ namespace cheats_tools::areas::developer
         std::shared_ptr<lists::ListsView> _listsView;
 
         // the Globals and the Game settings pages' views, which keep their filters while the panel is closed
-        std::shared_ptr<settings::GlobalsView> _globalsView;
+        std::shared_ptr<ValuesView> _globalsView;
         std::shared_ptr<settings::SettingsView> _settingsView;
 
         // the front page's Saves, which keeps Save here's name and the last Load's result while the panel is closed

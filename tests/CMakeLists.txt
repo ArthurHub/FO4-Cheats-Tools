@@ -86,7 +86,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
   ${SOURCE_DIR}/session/Snapshot.cpp
-  ${SOURCE_DIR}/settings/GlobalIndex.cpp
+  ${SOURCE_DIR}/settings/ValueIndex.cpp
   ${SOURCE_DIR}/settings/SettingIndex.cpp
   ${SOURCE_DIR}/settings/SettingValues.cpp
   ${SOURCE_DIR}/target/Inspection.cpp
