@@ -386,6 +386,65 @@ $conditions.line.on.eventData	on the event's data
 $conditions.line.on.commandTarget	on the command target
 $conditions.line.on.cameraReference	on the event camera's reference
 $conditions.line.on.myKiller	on its killer
+$page.developer.changes	What changed
+$page.developer.changes.help	What a quest stage, a terminal or a mod just did: a mark set now, and later what differs from it, of you, your items, the quests, the globals and the settings. It changes nothing in the game.
+$action.developer.mark	Mark
+$action.developer.mark.button	Mark
+$action.developer.mark.help	Keeps how everything is, in memory, for Compare. It watches for three seconds first, to know what changes by itself. A second mark replaces it, and a load leaves it, so two saves can be compared.
+$action.developer.compare	Compare
+$action.developer.compare.button	Compare
+$action.developer.compare.help	Lists what differs from the mark now. It is read again only by a press.
+$changes.marking	Watching what changes by itself, for three seconds…
+$changes.marked	Marked. Do what you want to check, then press Compare.
+$changes.markedAt	at {}
+$changes.markedBeforeLoad	at {}, before a load
+$changes.noMark	Press Mark first, then do what you want to check.
+$changes.notCompared	Marked. Do what you want to check, then press Compare.
+$changes.none	Nothing changed since the mark.
+$changes.nothingMatches	No change matches the search.
+$changes.found.one	{} change since the mark.
+$changes.found.other	{} changes since the mark.
+$changes.change	{} » {}
+$changes.was	It was {}, and is {} now.
+$changes.form	Form ID {} of {}.
+$changes.formMade	Form ID {}, made in the game.
+$changes.section.you	You
+$changes.section.items	Items you carry
+$changes.section.quests	Quests
+$changes.section.globals	Globals
+$changes.section.settings	Game settings
+$changes.section.byItself	Changes by itself
+$changes.section.help.one	{} change. A press folds the section.
+$changes.section.help.other	{} changes. A press folds the section.
+$changes.section.helpFolded.one	{} change, folded. A press opens the section.
+$changes.section.helpFolded.other	{} changes, folded. A press opens the section.
+$changes.level	Level
+$changes.perk	Perk {}
+$changes.spell	Spell {}
+$changes.stage	{}, stage {}
+$changes.objective	{}, objective {}
+$changes.has	Yes
+$changes.hasNot	No
+$changes.rank	In it, rank {}
+$changes.notMember	Not in it
+$changes.done	Done
+$changes.notDone	Not done
+$changes.objective.dormant	Not shown
+$changes.objective.shown	Shown
+$changes.objective.completed	Completed
+$changes.objective.failed	Failed
+$changes.kind.level	Your level.
+$changes.kind.actorValue	An actor value of yours.
+$changes.kind.perk	A perk of yours.
+$changes.kind.spell	A spell given to you.
+$changes.kind.faction	Your place in a faction.
+$changes.kind.relation	How a faction treats you.
+$changes.kind.item	How many you carry.
+$changes.kind.quest	A quest.
+$changes.kind.stage	A quest's stage.
+$changes.kind.objective	A quest's objective.
+$changes.kind.global	A global.
+$changes.kind.setting	A setting of the game.
 $page.developer.events	Events
 $page.developer.events.help	The game's own events as they come, for a mod that waits for one: which the game raises, in what order, with what in them. A search finds them by their kind and by what is in them.
 $action.developer.watchEvents	Watch events

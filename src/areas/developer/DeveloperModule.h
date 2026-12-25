@@ -9,6 +9,7 @@
 #include "areas/AreaModule.h"
 #include "areas/ValuesView.h"
 #include "areas/conditions/ConditionsView.h"
+#include "changes/ChangesView.h"
 #include "console/ConsoleView.h"
 #include "debugviews/DamageView.h"
 #include "events/EventsView.h"
@@ -20,7 +21,7 @@ namespace cheats_tools::areas::developer
     /**
      * Developer: the session's actions (Where am I, Save, Load, Delete), the console, the Console and Checkpoints
      * pages' views, the leveled lists with their pages, the globals, the game settings, the conditions, the game's
-     * events, and the front page's Saves.
+     * events, what changed since a mark, and the front page's Saves.
      */
     class DeveloperModule : public AreaModule
     {
@@ -59,6 +60,9 @@ namespace cheats_tools::areas::developer
 
         // the Events page's view, which keeps its switch's last result while the panel is closed
         std::shared_ptr<events::EventsView> _eventsView;
+
+        // the What changed page's view, which keeps its folds and last result while the panel is closed
+        std::shared_ptr<changes::ChangesView> _changesView;
 
         // the front page's Saves, which keeps Save here's name and the last Load's result while the panel is closed
         std::shared_ptr<SavesView> _savesView;

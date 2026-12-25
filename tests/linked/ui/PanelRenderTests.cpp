@@ -33,6 +33,7 @@
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SavesView.h"
 #include "areas/developer/SessionActions.h"
+#include "areas/developer/changes/ChangesView.h"
 #include "areas/developer/console/CommandTable.h"
 #include "areas/developer/console/ConsoleView.h"
 #include "areas/developer/console/FormIndex.h"
@@ -3818,6 +3819,40 @@ TEST_CASE("Panel render: Navigation » Cells, then By square opened", "[.render]
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("navigation-cells-square"));
+}
+
+TEST_CASE("Panel render: Developer » What changed, a stage that gave an item and set a global", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    using areas::developer::changes::ChangeLine;
+    using enum cheats_tools::changes::ChangeSection;
+    const std::optional<std::vector<ChangeLine>> lines(std::vector<ChangeLine>{ { .section = You, .name = "Perk Lone Wanderer", .before = "No", .now = "Yes" },
+        { .section = Items, .name = "10mm Round", .before = "24", .now = "72" },
+        { .section = Items, .name = "Stimpak", .before = "0", .now = "2", .help = "How many you carry. Form ID 00023736 of Fallout4.esm. It was 0, and is 2 now." },
+        { .section = Quests, .name = "When Freedom Calls", .before = "Running, stage 10", .now = "Running, stage 40" },
+        { .section = Quests, .name = "When Freedom Calls, objective 20", .before = "Not shown", .now = "Shown" },
+        { .section = Globals, .name = "MinRadiantOwnedSettlements", .before = "0", .now = "1" },
+        { .section = ByItself, .name = "GameHour", .before = "13.75", .now = "13.81" } });
+    const auto view = std::make_shared<areas::developer::changes::ChangesView>(areas::developer::changes::ChangesHost{ .markedAt =
+                                                                                                                           [] {
+                                                                                                                               return std::string("at 13:45");
+                                                                                                                           },
+        .lines = [&]() -> const auto& {
+            return lines;
+        },
+        .revision =
+            [] {
+                return 1u;
+            } });
+    panel.setAreas({ { .id = "target", .pages = { { .id = "nearby" } } },
+        { .id = "developer", .pages = { { .id = "console" }, { .id = "checkpoints" }, { .id = "damage" }, { .id = "events" }, { .id = "changes", .view = view } } } });
+    panel.openPage(1, 4);
+    test_panel::drawFrames(panel, 3);
+    WARN("Saved " << test_render::saveRender("developer-changes"));
 }
 
 TEST_CASE("Panel render: Developer » Events, watched in Concord, the choices folded and open", "[.render]")

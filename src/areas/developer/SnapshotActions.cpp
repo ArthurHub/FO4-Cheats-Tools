@@ -9,6 +9,7 @@
 #include "areas/target/Inspector.h"
 #include "areas/target/TargetActions.h"
 #include "areas/world/WorldActions.h"
+#include "changes/ChangesActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameSettings.h"
@@ -127,6 +128,20 @@ namespace
     }
 
     /**
+     * What differs from the mark of What changed now, but for what changes by itself.
+     */
+    SnapshotSection changesSection(const std::string& markedAt)
+    {
+        SnapshotSection section{ .title = "Changed since the mark (" + markedAt + ")", .none = "nothing" };
+        for (const auto& line : cheats_tools::areas::developer::changes::changesNow()) {
+            if (line.section != cheats_tools::changes::ChangeSection::ByItself) {
+                section.lines.push_back(std::format("{}: {}, now {}", line.name, line.before, line.now));
+            }
+        }
+        return section;
+    }
+
+    /**
      * What the mod spawned in this session and is still there.
      */
     SnapshotSection spawnsSection(const cheats_tools::actors::SpawnRegistry& spawns)
@@ -166,6 +181,9 @@ namespace
         const auto time = timeNow();
         const auto plugins = f4cf::game::getPlugins();
         std::vector<SnapshotSection> sections{ gameSection(), modSection(tracker, tracker.settings().held()), spawnsSection(tracker.spawns()), targetSection() };
+        if (const auto markedAt = cheats_tools::areas::developer::changes::markedAt(); !markedAt.empty()) {
+            sections.push_back(changesSection(markedAt));
+        }
         for (auto& section : cheats_tools::session::pluginSections(plugins)) {
             sections.push_back(std::move(section));
         }

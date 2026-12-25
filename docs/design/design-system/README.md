@@ -173,6 +173,7 @@ Every page built has a component:
 | Placing objects | `ObjectsPage` |
 | Conditions | `ConditionsPage`; a quest's on `QuestPage` |
 | Game events | `EventsPage` |
+| What changed since a mark | `ChangesPage` |
 | Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | Companions and vendors | `CompanionsPage`, `VendorsPage` |
 | Target | `NearbyPage`, `TargetActionsPage`, `ActorPage`, `FactionsPage`, `InventoryPage`, `EffectsPage` (the player's too), `InspectList`, `TargetBar`; Actor values is `ActorValuesPage` |

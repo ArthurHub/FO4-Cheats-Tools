@@ -5,6 +5,7 @@
 #include "SnapshotActions.h"
 #include "areas/conditions/ConditionsPageView.h"
 #include "areas/player/PerkActions.h"
+#include "changes/ChangesActions.h"
 #include "console/ConsoleActions.h"
 #include "console/GameCommands.h"
 #include "console/GameConsole.h"
@@ -45,6 +46,7 @@ namespace cheats_tools::areas::developer
         debugviews::registerDebugViewsActions(context.registry);
         debugviews::registerHitReadout(context.registry);
         events::registerEventsActions(context.registry);
+        changes::registerChangesActions(context.registry);
         lists::registerListActions(context.registry);
         settings::registerValueActions(context.registry, context.tracker.settings());
         _listsView = std::make_shared<lists::ListsView>(lists::ListsHost{ .index = []() -> const cheats_tools::lists::LeveledIndex* {
@@ -154,6 +156,10 @@ namespace cheats_tools::areas::developer
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
                 } });
+        _changesView =
+            std::make_shared<changes::ChangesView>(changes::changesHost([this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                _context.panel.runRow(actionId, params, std::move(onResult));
+            }));
     }
 
     /**
@@ -208,6 +214,7 @@ namespace cheats_tools::areas::developer
         settings::addValueQueries(tool);
         debugviews::addDebugViewsQuery(tool);
         events::addEventsQuery(tool);
+        changes::addChangesQuery(tool);
         console::addCommandsQuery(tool);
         console::addFormsQuery(tool);
         tool.addQuery({ .name = "commandLine",
@@ -319,7 +326,7 @@ namespace cheats_tools::areas::developer
 
     /**
      * On a new game and each save load: what the debug views kept of the session before dropped, and the globals' values
-     * from before their changes.
+     * from before their changes. What changed keeps its mark.
      */
     void DeveloperModule::onSessionLoaded()
     {
@@ -327,6 +334,7 @@ namespace cheats_tools::areas::developer
         debugviews::onReferenceViewsSessionLoaded();
         debugviews::onHitReadoutSessionLoaded();
         events::onEventsSessionLoaded();
+        changes::onChangesSessionLoaded();
         settings::onValuesSessionLoaded();
     }
 
@@ -350,7 +358,7 @@ namespace cheats_tools::areas::developer
     /**
      * Developer: Console, Checkpoints, Leveled lists, Globals, Game settings and Conditions, their views; Debug views, which references
      * then what to draw of them, what the player never sees and the target; Damage, the readout's switch and Last hits,
-     * and Events, the watch's switch, what to watch and the events, their views.
+     * Events, the watch's switch, what to watch and the events, and What changed, their views.
      */
     ui::Area DeveloperModule::panelArea() const
     {
@@ -378,6 +386,7 @@ namespace cheats_tools::areas::developer
                         { .actionId = debugviews::SKELETON, .section = "target" },
                         { .actionId = debugviews::BONE_NAMES, .section = "target" } } },
                 { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE, debugviews::DAMAGE_TAKEN } },
-                { .id = "events", .view = _eventsView, .viewActions = { events::WATCH } } } };
+                { .id = "events", .view = _eventsView, .viewActions = { events::WATCH } },
+                { .id = "changes", .view = _changesView } } };
     }
 }
