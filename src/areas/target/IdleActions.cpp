@@ -95,9 +95,6 @@ namespace
 
     ActionResult playIdle(const Params& params)
     {
-        if (const auto why = whyNotActor(Needs::Alive); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto idle = idleParam(params);
         if (!idle) {
             const auto& ref = params.getForm(IDLE_PARAM);
@@ -115,9 +112,6 @@ namespace
 
     ActionResult stopIdle(const Params&)
     {
-        if (const auto why = whyNotActor(Needs::Alive); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto actor = pickedActor();
         const bool stopped = f4cf::game::stopIdle(*actor);
         logger::info("Target: idle stopped on {:08X}: {}", actor->GetFormID(), stopped);
@@ -159,15 +153,19 @@ namespace cheats_tools::areas::target
 
     void registerIdleActions(ActionRegistry& registry)
     {
+        const auto check = [](const Params&) {
+            return whyNotActor(Needs::Alive);
+        };
         registry.add({ .id = PLAY_IDLE,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = IDLE_PARAM, .type = ParamType::Form } },
             .run = playIdle,
+            .check = check,
             .describe = [](const Params& params) {
                 const auto idle = idleParam(params);
                 return idle ? idleName(*idle) : std::string();
             } });
-        registry.add({ .id = STOP_IDLE, .actionClass = ActionClass::Persistent, .run = stopIdle, .recent = false });
+        registry.add({ .id = STOP_IDLE, .actionClass = ActionClass::Persistent, .run = stopIdle, .check = check, .recent = false });
     }
 
     /**

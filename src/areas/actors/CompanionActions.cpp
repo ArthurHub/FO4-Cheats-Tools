@@ -374,6 +374,22 @@ namespace
     }
 
     /**
+     * Why Next affinity talk cannot run on the actor a run names: none, dead, or at its last step.
+     */
+    std::string whyNotNextAffinity(const Params& params)
+    {
+        const auto actor = actorOf(params.getForm("actor"));
+        if (!actor) {
+            return noneText();
+        }
+        if (isDead(*actor)) {
+            return common::text("companions.dead");
+        }
+        const auto value = affinityValue();
+        return value && !nextStep(actor->GetActorValue(*value)) ? common::formatText("companions.affinity.last", nameOf(*actor)) : std::string();
+    }
+
+    /**
      * Next affinity talk, as Cheat Terminal unlocks it: the companion's relationship rank to the player set to 4, its
      * affinity raised to the next step, then every loaded companion's Loves event sent through the Followers quest
      * (FollowersScript.SendAffinityEvent), so the companion's own script crosses its threshold and queues its talk, which
@@ -383,11 +399,8 @@ namespace
     {
         const auto player = getLoadedPlayer();
         const auto actor = actorOf(params.getForm("actor"));
-        if (!player || !actor) {
+        if (!player) {
             return ActionResult::refused(noneText());
-        }
-        if (isDead(*actor)) {
-            return ActionResult::refused(common::text("companions.dead"));
         }
         const auto value = affinityValue();
         const auto quest = RE::TESForm::GetFormByID<RE::TESQuest>(f4cf::game::FOLLOWERS_QUEST_FORM_ID);
@@ -396,9 +409,6 @@ namespace
         }
         const float affinity = actor->GetActorValue(*value);
         const auto step = nextStep(affinity);
-        if (!step) {
-            return ActionResult::refused(common::formatText("companions.affinity.last", nameOf(*actor)));
-        }
         actor->SetRelationshipRank(player, AFFINITY_RANK);
         actor->SetBaseActorValue(*value, step->value);
         int sent = 0;
@@ -550,6 +560,7 @@ namespace cheats_tools::areas::actors
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
             .run = nextAffinity,
+            .check = whyNotNextAffinity,
             .recent = false });
         registry.add({ .id = COMPANION_MAKE_FRIENDLY,
             .actionClass = ActionClass::Persistent,

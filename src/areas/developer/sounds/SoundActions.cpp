@@ -101,9 +101,6 @@ namespace
     ActionResult playSound(const Params& params)
     {
         const bool atTarget = params.getBool(AT_TARGET_PARAM);
-        if (const auto why = whyNot(atTarget); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto sound = soundParam(params);
         if (!sound) {
             const auto& ref = params.getForm(SOUND_PARAM);
@@ -150,6 +147,10 @@ namespace cheats_tools::areas::developer::sounds
             .actionClass = ActionClass::Temporary,
             .params = { { .name = SOUND_PARAM, .type = ParamType::Form }, { .name = AT_TARGET_PARAM, .type = ParamType::Bool, .defaultValue = false } },
             .run = playSound,
+            .check =
+                [](const Params& params) {
+                    return whyNot(params.getBool(AT_TARGET_PARAM));
+                },
             .describe =
                 [](const Params& params) {
                     const auto sound = soundParam(params);
@@ -161,9 +162,16 @@ namespace cheats_tools::areas::developer::sounds
                 [] {
                     return common::formatText("sounds.on", g_played.name);
                 } });
-        registry.add({ .id = STOP_SOUND, .actionClass = ActionClass::ReadOnly, .run = [](const Params&) {
-                          return stopSound();
-                      } });
+        registry.add({ .id = STOP_SOUND,
+            .actionClass = ActionClass::ReadOnly,
+            .run =
+                [](const Params&) {
+                    return stopSound();
+                },
+            .check =
+                [](const Params&) {
+                    return isPlaying() ? std::string() : common::text("sounds.nothingPlays");
+                } });
     }
 
     /**
