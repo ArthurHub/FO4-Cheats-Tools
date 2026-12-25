@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "lists/LeveledIndex.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas::developer::lists
@@ -65,13 +65,9 @@ namespace cheats_tools::areas::developer::lists
         std::optional<std::size_t> _plugin;
         std::optional<cheats_tools::lists::ListKind> _kind;
 
-        // the From and Type lists' options (each what it chooses, its name and its count), taken again with the rows
-        std::vector<std::optional<std::size_t>> _sourceOptions;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::optional<cheats_tools::lists::ListKind>> _kindOptions;
-        std::vector<std::string> _kindNames;
-        std::vector<std::string> _kindCounts;
+        // the From and Type lists' options, taken again with the rows
+        ui::PluginOptions _sources;
+        ui::FilterOptions<std::optional<cheats_tools::lists::ListKind>> _kinds;
 
         ui::FilteredList _browser{ { .filters = "lists.filters",
             .options = "",

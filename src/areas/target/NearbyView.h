@@ -11,7 +11,7 @@
 
 #include "target/NearbyList.h"
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas::target
@@ -91,10 +91,9 @@ namespace cheats_tools::areas::target
             .nothingMatches = "nearby.nothingMatches",
             .matchesElsewhere = "nearby.matchesElsewhere" } };
         std::vector<cheats_tools::target::NearbySection> _sections;
-        std::vector<std::string> _kindNames;
-        std::vector<std::string> _kindCounts;
-        std::vector<std::string> _withinNames;
-        std::vector<std::string> _withinCounts;
+        // the options of Kinds and Within, taken again with the rows
+        ui::FilterOptions<cheats_tools::debugviews::KindsFilter> _kinds;
+        ui::FilterOptions<int> _withins;
 
         // the last pick's row and its result, its mark on the row until it is read
         ui::RowResults _results;

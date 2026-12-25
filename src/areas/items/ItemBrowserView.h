@@ -15,7 +15,7 @@
 #include "items/ItemParts.h"
 #include "items/ItemStats.h"
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
 #include "ui/ToolPanel.h"
@@ -146,23 +146,13 @@ namespace cheats_tools::areas::items
         // Add to's choice: the player's inventory, or what they point at once an Add is pressed
         bool _toPointed = false;
 
-        // the items of the source and the type that match the query, in name order, and the From and Type lists' texts,
-        // taken again as one of those or the index changes
+        // the items of the source and the type that match the query, in name order, and the From, Type and Slot lists'
+        // options by their places in the index (a slot by its own, after All slots), taken again as one of those or the index
+        // changes; Slot has none while no armor is chosen
         std::vector<std::size_t> _shown;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::string> _sourceLeads;
-        std::vector<std::size_t> _sourcePlaces;
-        std::vector<std::string> _filterNames;
-        std::vector<std::string> _filterCounts;
-        std::vector<std::string> _filterLeads;
-        // the places of the types and groups the Type list shows: those the source has items of, and the chosen one
-        std::vector<std::size_t> _filterPlaces;
-        // the Slot list's texts, All slots then each slot, and the places it shows: those with items, and the chosen one
-        std::vector<std::string> _slotNames;
-        std::vector<std::string> _slotCounts;
-        std::vector<std::string> _slotLeads;
-        std::vector<std::size_t> _slotPlaces;
+        ui::FilterOptions<std::size_t> _sources;
+        ui::FilterOptions<std::size_t> _filters;
+        ui::FilterOptions<std::size_t> _slots;
 
         // each row's amount, by its place among the stops, kept for the session; a row not moved is at the first
         std::map<std::size_t, std::size_t> _amounts;

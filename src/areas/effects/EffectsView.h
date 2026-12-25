@@ -12,7 +12,7 @@
 #include "effects/ActiveEffects.h"
 #include "records/RecordIndex.h"
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas::effects
@@ -113,14 +113,10 @@ namespace cheats_tools::areas::effects
         // the places in the index of the spells listed
         std::vector<std::size_t> _listed;
 
-        std::vector<std::string> _showNames;
-        std::vector<std::string> _showCounts;
-        std::vector<std::optional<std::size_t>> _sourceOptions;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::optional<cheats_tools::effects::SpellKind>> _kindOptions;
-        std::vector<std::string> _kindNames;
-        std::vector<std::string> _kindCounts;
+        // the options of Show, and of From and Type for the spells, taken again with the rows
+        ui::FilterOptions<Show> _shows;
+        ui::PluginOptions _sources;
+        ui::FilterOptions<std::optional<cheats_tools::effects::SpellKind>> _kinds;
 
         ui::FilteredList _browser{ { .filters = "effects.filters",
             .options = "",

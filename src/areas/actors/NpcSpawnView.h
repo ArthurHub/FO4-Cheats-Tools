@@ -14,7 +14,7 @@
 #include "actors/NpcIndex.h"
 #include "actors/Spawning.h"
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
 #include "ui/ToolPanel.h"
@@ -113,15 +113,11 @@ namespace cheats_tools::areas::actors
         std::size_t _type = 0;
         cheats_tools::actors::Disposition _disposition = cheats_tools::actors::Disposition::Default;
 
-        // the NPCs of the source and the type that match the query, and the From and Type lists' texts, taken again as
-        // one of those or the index changes
+        // the NPCs of the source and the type that match the query, and the From and Type lists' options by their
+        // places, taken again as one of those or the index changes
         std::vector<std::size_t> _shown;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::size_t> _sourcePlaces;
-        std::vector<std::string> _typeNames;
-        std::vector<std::string> _typeCounts;
-        std::vector<std::size_t> _typePlaces;
+        ui::FilterOptions<std::size_t> _sources;
+        ui::FilterOptions<std::size_t> _types;
 
         // each NPC's amount, by its place among the stops, kept for the session; a row not moved is at 1
         std::map<std::size_t, std::size_t> _amounts;

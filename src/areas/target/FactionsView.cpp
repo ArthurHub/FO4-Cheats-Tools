@@ -141,19 +141,15 @@ namespace cheats_tools::areas::target
         for (const auto place : everywhere) {
             ++counts[index.records()[place].plugin];
         }
-        _sourceOptions.assign(1, std::nullopt);
-        _sourceNames.assign(1, common::text("factions.source.all"));
-        _sourceCounts.assign(1, std::to_string(everywhere.size()));
-        for (const auto plugin : index.sources()) {
-            if (counts[plugin] > 0 || plugin == _plugin) {
-                _sourceOptions.emplace_back(plugin);
-                _sourceNames.push_back(index.plugins()[plugin]);
-                _sourceCounts.push_back(std::to_string(counts[plugin]));
-            }
-        }
-        _showNames = { common::text("factions.show.its"), common::text("factions.show.all") };
-        _showCounts = { std::to_string(find(index, _plugin, false).size()), std::to_string(find(index, _plugin, true).size()) };
-        _setNames = { common::text("factions.set.member"), common::text("factions.set.relation") };
+        _sources = ui::pluginOptions(common::text("factions.source.all"), index, _plugin, [&](const std::optional<std::size_t> plugin) {
+            return plugin ? counts[*plugin] : everywhere.size();
+        });
+        _shows.clear();
+        _shows.add(false, common::text("factions.show.its"), find(index, _plugin, false).size());
+        _shows.add(true, common::text("factions.show.all"), find(index, _plugin, true).size());
+        _sets.clear();
+        _sets.add(false, common::text("factions.set.member"));
+        _sets.add(true, common::text("factions.set.relation"));
         _listed = _plugin ? find(index, _plugin, _all) : everywhere;
         _browser.list().setSections({ { .id = "factions", .name = {}, .count = _listed.size(), .rows = _listed.size() } }, ui::Headings::None);
     }
@@ -164,34 +160,16 @@ namespace cheats_tools::areas::target
      */
     ui::FilterLead FactionsView::lead()
     {
-        const auto found = std::ranges::find(_sourceOptions, _plugin);
-        const auto source = found == _sourceOptions.end() ? std::size_t{ 0 } : static_cast<std::size_t>(found - _sourceOptions.begin());
-        const std::size_t show = _all ? 1 : 0;
-        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sourceNames[source], _showNames[show]), .listed = _listed.size() };
-        lead.choices.push_back({ .key = FROM_KEY,
-            .names = { _sourceNames.begin(), _sourceNames.end() },
-            .chosen = source,
-            .counts = { _sourceCounts.begin(), _sourceCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text("factions.from.help"),
-            .pick = [this](const std::size_t option) {
-                setSource(_sourceOptions[option]);
-            } });
-        lead.choices.push_back({ .key = SHOW_KEY,
-            .names = { _showNames.begin(), _showNames.end() },
-            .chosen = show,
-            .counts = { _showCounts.begin(), _showCounts.end() },
-            .help = common::text("factions.show.help"),
-            .pick = [this](const std::size_t option) {
-                setShowAll(option == 1);
-            } });
-        lead.choices.push_back({ .key = SET_KEY,
-            .names = { _setNames.begin(), _setNames.end() },
-            .chosen = _relations ? std::size_t{ 1 } : std::size_t{ 0 },
-            .help = common::text("factions.set.help"),
-            .pick = [this](const std::size_t option) {
-                setRelations(option == 1);
-            } });
+        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _shows.nameOf(_all)), .listed = _listed.size() };
+        lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("factions.from.help"), [this](const auto chosen) {
+            setSource(chosen);
+        }));
+        lead.choices.push_back(_shows.choice(SHOW_KEY, _all, common::text("factions.show.help"), [this](const auto chosen) {
+            setShowAll(chosen);
+        }));
+        lead.choices.push_back(_sets.choice(SET_KEY, _relations, common::text("factions.set.help"), [this](const auto chosen) {
+            setRelations(chosen);
+        }));
         return lead;
     }
 

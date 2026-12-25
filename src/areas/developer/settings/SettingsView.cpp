@@ -2,6 +2,7 @@
 
 #include <array>
 #include <format>
+#include <numeric>
 
 #include "GameValues.h"
 #include "core/common/Texts.h"
@@ -21,37 +22,19 @@ namespace
     constexpr auto SHOW_KEY = "settings.show";
 
     /**
-     * An option's place in a choice whose first option is every one.
+     * Takes a choice's options again: every one with the sum of the counts, a rule, then each of an enumeration's ids by
+     * its place, with its count.
      */
-    template <typename Enum>
-    std::size_t placeOf(const std::optional<Enum> chosen)
+    template <typename Enum, std::size_t N>
+    void takeOptions(cheats_tools::ui::FilterOptions<std::optional<Enum>>& options, const std::string& key, const std::array<std::string_view, N>& ids,
+        const std::array<std::size_t, N>& counts)
     {
-        return chosen ? static_cast<std::size_t>(*chosen) + 1 : 0;
-    }
-
-    /**
-     * The option at a place of such a choice, none for every one.
-     */
-    template <typename Enum>
-    std::optional<Enum> optionAt(const std::size_t place)
-    {
-        return place == 0 ? std::nullopt : std::optional(static_cast<Enum>(place - 1));
-    }
-
-    /**
-     * The texts of counts, before them their sum's.
-     */
-    template <std::size_t N>
-    std::vector<std::string> countTexts(const std::array<std::size_t, N>& counts)
-    {
-        std::vector<std::string> texts{ "" };
-        std::size_t sum = 0;
-        for (const auto count : counts) {
-            texts.push_back(std::to_string(count));
-            sum += count;
+        options.clear();
+        options.add(std::nullopt, common::text(key + ".all"), std::accumulate(counts.begin(), counts.end(), std::size_t{ 0 }));
+        options.addRule();
+        for (std::size_t place = 0; place < N; ++place) {
+            options.add(static_cast<Enum>(place), common::text(key + "." + std::string(ids[place])), counts[place]);
         }
-        texts.front() = std::to_string(sum);
-        return texts;
     }
 }
 
@@ -156,18 +139,12 @@ namespace cheats_tools::areas::developer::settings
             ofShown[0] += inSource && inKind ? 1 : 0;
             ofShown[1] += inSource && inKind && changed ? 1 : 0;
         }
-        _sourceNames.assign(1, common::text("settings.source.all"));
-        for (const auto id : SETTING_SOURCE_IDS) {
-            _sourceNames.push_back(common::text("settings.source." + std::string(id)));
-        }
-        _sourceCounts = countTexts(ofSource);
-        _kindNames.assign(1, common::text("settings.type.all"));
-        for (const auto id : SETTING_KIND_IDS) {
-            _kindNames.push_back(common::text("settings.type." + std::string(id)));
-        }
-        _kindCounts = countTexts(ofKind);
-        _shownNames = { common::text("settings.show.all"), common::text("settings.show.changed") };
-        _shownCounts = { std::to_string(ofShown[0]), std::to_string(ofShown[1]) };
+        takeOptions(_sources, SOURCE_KEY, SETTING_SOURCE_IDS, ofSource);
+        takeOptions(_kinds, KIND_KEY, SETTING_KIND_IDS, ofKind);
+        _shows.clear();
+        _shows.add(false, common::text("settings.show.all"), ofShown[0]);
+        _shows.addRule();
+        _shows.add(true, common::text("settings.show.changed"), ofShown[1]);
 
         _sections.clear();
         _listed = 0;
@@ -185,7 +162,7 @@ namespace cheats_tools::areas::developer::settings
             }
             const std::string id(SETTING_SOURCE_IDS[place]);
             _listed += places.size();
-            sections.push_back({ .id = id, .name = _sourceNames[place + 1], .count = places.size(), .rows = places.size() });
+            sections.push_back({ .id = id, .name = _sources.nameOf(source), .count = places.size(), .rows = places.size() });
             _sections.emplace_back(id, std::move(places));
         }
         const auto headings = _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain;
@@ -198,38 +175,22 @@ namespace cheats_tools::areas::developer::settings
      */
     ui::FilterLead SettingsView::lead()
     {
-        const auto source = placeOf(_source);
-        const auto kind = placeOf(_kind);
         auto heading = std::format("{} \xC2\xB7 {}",
-            _source ? _sourceNames[source] : common::text("settings.heading.allSources"),
-            _kind ? _kindNames[kind] : common::text("settings.heading.allTypes"));
+            _source ? _sources.nameOf(_source) : common::text("settings.heading.allSources"),
+            _kind ? _kinds.nameOf(_kind) : common::text("settings.heading.allTypes"));
         if (_changedOnly) {
-            heading += " \xC2\xB7 " + _shownNames[1];
+            heading += " \xC2\xB7 " + _shows.nameOf(true);
         }
         ui::FilterLead lead{ .heading = std::move(heading), .listed = _listed };
-        const auto add = [&lead](const char* key,
-                             const std::vector<std::string>& names,
-                             const std::vector<std::string>& counts,
-                             const std::size_t chosen,
-                             std::function<void(std::size_t)>
-                                 pick) {
-            lead.choices.push_back({ .key = key,
-                .names = { names.begin(), names.end() },
-                .chosen = chosen,
-                .counts = { counts.begin(), counts.end() },
-                .ruleAfter = 0,
-                .help = common::text(std::string(key) + ".help"),
-                .pick = std::move(pick) });
-        };
-        add(SOURCE_KEY, _sourceNames, _sourceCounts, source, [this](const std::size_t option) {
-            setSource(optionAt<SettingSource>(option));
-        });
-        add(KIND_KEY, _kindNames, _kindCounts, kind, [this](const std::size_t option) {
-            setKind(optionAt<SettingKind>(option));
-        });
-        add(SHOW_KEY, _shownNames, _shownCounts, _changedOnly ? 1 : 0, [this](const std::size_t option) {
-            setChangedOnly(option == 1);
-        });
+        lead.choices.push_back(_sources.choice(SOURCE_KEY, _source, common::text("settings.source.help"), [this](const auto chosen) {
+            setSource(chosen);
+        }));
+        lead.choices.push_back(_kinds.choice(KIND_KEY, _kind, common::text("settings.type.help"), [this](const auto chosen) {
+            setKind(chosen);
+        }));
+        lead.choices.push_back(_shows.choice(SHOW_KEY, _changedOnly, common::text("settings.show.help"), [this](const auto chosen) {
+            setChangedOnly(chosen);
+        }));
         return lead;
     }
 

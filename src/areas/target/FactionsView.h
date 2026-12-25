@@ -11,7 +11,7 @@
 #include "player/Relation.h"
 #include "records/RecordIndex.h"
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas::target
@@ -94,13 +94,11 @@ namespace cheats_tools::areas::target
         // the actor whose factions were listed
         std::uint32_t _actor = 0;
 
-        // the From list's options (each what it chooses, its name and its count), taken again with the rows, and Show's
-        std::vector<std::optional<std::size_t>> _sourceOptions;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::string> _showNames;
-        std::vector<std::string> _showCounts;
-        std::vector<std::string> _setNames;
+        // the options of From, of Show (every faction, or the actor's) and of Set (the relation, or being a member), taken
+        // again with the rows
+        ui::PluginOptions _sources;
+        ui::FilterOptions<bool> _shows;
+        ui::FilterOptions<bool> _sets;
 
         ui::FilteredList _browser{ { .filters = "factions.filters",
             .options = "",

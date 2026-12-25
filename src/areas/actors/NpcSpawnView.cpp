@@ -168,37 +168,28 @@ namespace cheats_tools::areas::actors
         }
         _browser.list().setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain);
 
-        _sourceNames.clear();
-        _sourceCounts.clear();
-        _sourcePlaces.clear();
+        _sources.clear();
         for (std::size_t place = 0; place < index.sources().size(); ++place) {
             const auto& source = index.sources()[place];
             const auto count = index.count(place, type);
-            if (place <= ALL_PLUGINS || place == _source || count > 0) {
-                _sourcePlaces.push_back(place);
+            if (place > ALL_PLUGINS && place != _source && count == 0) {
+                continue;
             }
-            switch (source.kind) {
-            case NpcSource::Kind::Common:
-                _sourceNames.push_back(common::text("actors.source.common"));
-                break;
-            case NpcSource::Kind::AllPlugins:
-                _sourceNames.push_back(common::text("actors.source.all"));
-                break;
-            default:
-                _sourceNames.push_back(index.plugins()[source.plugin]);
+            _sources.add(place,
+                source.kind == NpcSource::Kind::Common       ? common::text("actors.source.common")
+                : source.kind == NpcSource::Kind::AllPlugins ? common::text("actors.source.all")
+                                                             : index.plugins()[source.plugin],
+                count);
+            if (place == ALL_PLUGINS) {
+                _sources.addRule();
             }
-            _sourceCounts.push_back(std::to_string(count));
         }
 
-        _typeNames.clear();
-        _typeCounts.clear();
-        _typePlaces.clear();
+        _types.clear();
         for (std::size_t place = 0; place <= cheats_tools::actors::NPC_TYPE_IDS.size(); ++place) {
             const auto count = index.count(_source, typeAt(place));
-            _typeNames.push_back(typeName(typeAt(place)));
-            _typeCounts.push_back(std::to_string(count));
             if (place == 0 || place == _type || count > 0) {
-                _typePlaces.push_back(place);
+                _types.add(place, typeName(typeAt(place)), count);
             }
         }
     }
@@ -246,28 +237,20 @@ namespace cheats_tools::areas::actors
      */
     ui::FilterLead NpcSpawnView::lead(const NpcIndex& index)
     {
-        auto heading = _source < _sourceNames.size() ? _sourceNames[_source] : std::string();
+        auto heading = _sources.nameOf(_source);
         if (_type != 0) {
             heading += " \xC2\xB7 " + typeName(typeAt(_type));
         }
         heading += " \xC2\xB7 " + common::text("actors.heading." + std::string(cheats_tools::actors::dispositionId(_disposition)));
         ui::FilterLead lead{ .heading = std::move(heading), .listed = _shown.size() };
         const auto fromCount = index.count(_source, std::nullopt);
-        lead.choices.push_back(ui::placedChoice(FROM_KEY,
-            _source,
-            { .places = _sourcePlaces, .names = _sourceNames, .counts = _sourceCounts, .ruleAfter = ALL_PLUGINS },
-            common::pluralText("actors.from.help", fromCount, fromCount),
-            [this](const std::size_t place) {
-                _source = place;
-            }));
+        lead.choices.push_back(_sources.choice(FROM_KEY, _source, common::pluralText("actors.from.help", fromCount, fromCount), [this](const auto chosen) {
+            _source = chosen;
+        }));
         const auto typeCount = index.count(_source, typeAt(_type));
-        lead.choices.push_back(ui::placedChoice(TYPE_KEY,
-            _type,
-            { .places = _typePlaces, .names = _typeNames, .counts = _typeCounts },
-            common::pluralText("actors.type.help", typeCount, typeCount),
-            [this](const std::size_t place) {
-                _type = place;
-            }));
+        lead.choices.push_back(_types.choice(TYPE_KEY, _type, common::pluralText("actors.type.help", typeCount, typeCount), [this](const auto chosen) {
+            _type = chosen;
+        }));
         lead.ownRows.emplace_back([this](const ImVec2& pos) {
             return drawSpawnAs(pos);
         });

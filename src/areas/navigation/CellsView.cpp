@@ -41,16 +41,6 @@ namespace
     {
         return common::text(kind ? "cells.kind." + std::string(CELL_KIND_IDS[static_cast<std::size_t>(*kind)]) : "cells.kind.all");
     }
-
-    /**
-     * An option's place in a choice, the first where it is not listed.
-     */
-    template <typename T>
-    std::size_t placeOf(const std::vector<T>& options, const T& option)
-    {
-        const auto found = std::ranges::find(options, option);
-        return found == options.end() ? 0 : static_cast<std::size_t>(found - options.begin());
-    }
 }
 
 namespace cheats_tools::areas::navigation
@@ -143,24 +133,14 @@ namespace cheats_tools::areas::navigation
      */
     void CellsView::refresh(const CellIndex& index)
     {
-        _sourceOptions.assign(1, std::nullopt);
-        _sourceNames.assign(1, common::text("cells.source.all"));
-        _sourceCounts.assign(1, std::to_string(index.count(std::nullopt, _kind)));
-        for (const auto plugin : index.sources()) {
-            const auto count = index.count(plugin, _kind);
-            if (count > 0 || plugin == _plugin) {
-                _sourceOptions.emplace_back(plugin);
-                _sourceNames.push_back(index.plugins()[plugin]);
-                _sourceCounts.push_back(std::to_string(count));
-            }
-        }
-        _kindOptions.clear();
-        _kindNames.clear();
-        _kindCounts.clear();
-        for (const auto kind : { std::optional<CellKind>(), std::optional(CellKind::Interior), std::optional(CellKind::Exterior) }) {
-            _kindOptions.push_back(kind);
-            _kindNames.push_back(kindName(kind));
-            _kindCounts.push_back(std::to_string(index.count(_plugin, kind)));
+        _sources = ui::pluginOptions(common::text("cells.source.all"), index, _plugin, [&](const std::optional<std::size_t> plugin) {
+            return index.count(plugin, _kind);
+        });
+        _kinds.clear();
+        _kinds.add(std::nullopt, kindName(std::nullopt), index.count(_plugin, std::nullopt));
+        _kinds.addRule();
+        for (const auto kind : { CellKind::Interior, CellKind::Exterior }) {
+            _kinds.add(kind, kindName(kind), index.count(_plugin, kind));
         }
 
         _sections.clear();
@@ -191,27 +171,14 @@ namespace cheats_tools::areas::navigation
      */
     ui::FilterLead CellsView::lead()
     {
-        const auto source = placeOf(_sourceOptions, _plugin);
-        const auto kind = placeOf(_kindOptions, _kind);
-        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sourceNames[source], _kind ? _kindNames[kind] : common::text("cells.heading.allKinds")), .listed = _listed };
-        lead.choices.push_back({ .key = FROM_KEY,
-            .names = { _sourceNames.begin(), _sourceNames.end() },
-            .chosen = source,
-            .counts = { _sourceCounts.begin(), _sourceCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text("cells.from.help"),
-            .pick = [this](const std::size_t option) {
-                setSource(_sourceOptions[option]);
-            } });
-        lead.choices.push_back({ .key = TYPE_KEY,
-            .names = { _kindNames.begin(), _kindNames.end() },
-            .chosen = kind,
-            .counts = { _kindCounts.begin(), _kindCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text("cells.type.help"),
-            .pick = [this](const std::size_t option) {
-                setKind(_kindOptions[option]);
-            } });
+        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _kind ? _kinds.nameOf(_kind) : common::text("cells.heading.allKinds")),
+            .listed = _listed };
+        lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("cells.from.help"), [this](const auto chosen) {
+            setSource(chosen);
+        }));
+        lead.choices.push_back(_kinds.choice(TYPE_KEY, _kind, common::text("cells.type.help"), [this](const auto chosen) {
+            setKind(chosen);
+        }));
         return lead;
     }
 

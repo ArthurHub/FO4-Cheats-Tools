@@ -134,21 +134,15 @@ namespace cheats_tools::areas
                 }
             }
         }
-        _sourceOptions.assign(1, std::nullopt);
-        _sourceNames.assign(1, common::text(_page.allPlugins));
-        _sourceCounts.assign(1, std::to_string(total));
-        for (const auto plugin : index.sources()) {
-            if (ofPlugin[plugin] > 0 || plugin == _plugin) {
-                _sourceOptions.emplace_back(plugin);
-                _sourceNames.push_back(index.plugins()[plugin]);
-                _sourceCounts.push_back(std::to_string(ofPlugin[plugin]));
-            }
-        }
-        _shownNames.clear();
-        _shownCounts.clear();
+        _sources = ui::pluginOptions(common::text(_page.allPlugins), index, _plugin, [&](const std::optional<std::size_t> plugin) {
+            return plugin ? ofPlugin[*plugin] : total;
+        });
+        _shows.clear();
         for (std::size_t shown = 0; shown < ofShown.size(); ++shown) {
-            _shownNames.push_back(textOf(std::format("show.{}", VALUES_SHOWN_IDS[static_cast<std::size_t>(_page.shows[shown])])));
-            _shownCounts.push_back(std::to_string(ofShown[shown]));
+            _shows.add(_page.shows[shown], textOf(std::format("show.{}", VALUES_SHOWN_IDS[static_cast<std::size_t>(_page.shows[shown])])), ofShown[shown]);
+            if (shown == 0) {
+                _shows.addRule();
+            }
         }
 
         _listed = index.find(_plugin, _browser.query());
@@ -168,29 +162,14 @@ namespace cheats_tools::areas
      */
     ui::FilterLead ValuesView::lead()
     {
-        const auto found = std::ranges::find(_sourceOptions, _plugin);
-        const auto source = found == _sourceOptions.end() ? 0 : static_cast<std::size_t>(found - _sourceOptions.begin());
-        const auto shown = static_cast<std::size_t>(std::ranges::find(_page.shows, _shown) - _page.shows.begin());
-        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sourceNames[source], _shown == ValuesShown::All ? common::text(_page.allValues) : _shownNames[shown]),
+        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _shown == ValuesShown::All ? common::text(_page.allValues) : _shows.nameOf(_shown)),
             .listed = _listed.size() };
-        lead.choices.push_back({ .key = _page.fromKey,
-            .names = { _sourceNames.begin(), _sourceNames.end() },
-            .chosen = source,
-            .counts = { _sourceCounts.begin(), _sourceCounts.end() },
-            .ruleAfter = 0,
-            .help = textOf("from.help"),
-            .pick = [this](const std::size_t option) {
-                setSource(_sourceOptions[option]);
-            } });
-        lead.choices.push_back({ .key = _page.showKey,
-            .names = { _shownNames.begin(), _shownNames.end() },
-            .chosen = shown,
-            .counts = { _shownCounts.begin(), _shownCounts.end() },
-            .ruleAfter = 0,
-            .help = textOf("show.help"),
-            .pick = [this](const std::size_t option) {
-                setShown(_page.shows[option]);
-            } });
+        lead.choices.push_back(_sources.choice(_page.fromKey, _plugin, textOf("from.help"), [this](const auto chosen) {
+            setSource(chosen);
+        }));
+        lead.choices.push_back(_shows.choice(_page.showKey, _shown, textOf("show.help"), [this](const auto chosen) {
+            setShown(chosen);
+        }));
         return lead;
     }
 

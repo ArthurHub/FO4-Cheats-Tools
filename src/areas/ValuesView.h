@@ -12,7 +12,7 @@
 
 #include "records/RecordIndex.h"
 #include "ui/EditRow.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas
@@ -116,11 +116,8 @@ namespace cheats_tools::areas
         ValuesShown _shown = ValuesShown::All;
 
         // the From and Show lists' options, taken again with the rows
-        std::vector<std::optional<std::size_t>> _sourceOptions;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::string> _shownNames;
-        std::vector<std::string> _shownCounts;
+        ui::PluginOptions _sources;
+        ui::FilterOptions<ValuesShown> _shows;
 
         ui::FilteredList _browser;
         std::vector<std::size_t> _listed;

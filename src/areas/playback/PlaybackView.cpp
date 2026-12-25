@@ -80,43 +80,27 @@ namespace cheats_tools::areas::playback
         for (const auto place : everywhere) {
             ++ofPlugin[index.records()[place].plugin];
         }
-        _sourceOptions.assign(1, std::nullopt);
-        _sourceNames.assign(1, common::text(_page.allPlugins));
-        _sourceCounts.assign(1, std::to_string(everywhere.size()));
-        for (const auto plugin : index.sources()) {
-            if (ofPlugin[plugin] > 0 || plugin == _plugin) {
-                _sourceOptions.emplace_back(plugin);
-                _sourceNames.push_back(index.plugins()[plugin]);
-                _sourceCounts.push_back(std::to_string(ofPlugin[plugin]));
-            }
-        }
+        _sources = ui::pluginOptions(common::text(_page.allPlugins), index, _plugin, [&](const std::optional<std::size_t> plugin) {
+            return plugin ? ofPlugin[*plugin] : everywhere.size();
+        });
         if (*_page.whereKey) {
             const std::string where(_page.whereKey);
-            _whereNames = { common::text(where + ".you"), common::text(where + ".target") };
+            _places.clear();
+            _places.add(false, common::text(where + ".you"));
+            _places.add(true, common::text(where + ".target"));
         }
     }
 
     ui::FilterLead PlaybackView::lead(const RecordIndex& index)
     {
-        const auto chosen = static_cast<std::size_t>(std::ranges::find(_sourceOptions, _plugin) - _sourceOptions.begin());
-        ui::FilterLead lead{ .heading = _sourceNames[chosen], .listed = _listed.size() };
-        lead.choices.push_back({ .key = _page.fromKey,
-            .names = { _sourceNames.begin(), _sourceNames.end() },
-            .chosen = chosen,
-            .counts = { _sourceCounts.begin(), _sourceCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text(std::string(_page.fromKey) + ".help"),
-            .pick = [this](const std::size_t option) {
-                setSource(_sourceOptions[option]);
-            } });
+        ui::FilterLead lead{ .heading = _sources.nameOf(_plugin), .listed = _listed.size() };
+        lead.choices.push_back(_sources.choice(_page.fromKey, _plugin, common::text(std::string(_page.fromKey) + ".help"), [this](const auto chosen) {
+            setSource(chosen);
+        }));
         if (*_page.whereKey) {
-            lead.choices.push_back({ .key = _page.whereKey,
-                .names = { _whereNames.begin(), _whereNames.end() },
-                .chosen = _atTarget ? 1u : 0u,
-                .help = common::text(std::string(_page.whereKey) + ".help"),
-                .pick = [this](const std::size_t option) {
-                    _atTarget = option == 1;
-                } });
+            lead.choices.push_back(_places.choice(_page.whereKey, _atTarget, common::text(std::string(_page.whereKey) + ".help"), [this](const bool atTarget) {
+                _atTarget = atTarget;
+            }));
         }
         lead.ownRows.push_back([this, &index](const ImVec2& pos) {
             return drawStop(index, pos);

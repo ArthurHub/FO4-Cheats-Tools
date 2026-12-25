@@ -32,16 +32,6 @@ namespace
     {
         return common::text(std::format("debug.kinds.{}", id));
     }
-
-    /**
-     * The place of a value among some, the first where it is not one of them.
-     */
-    template <typename Range, typename Value>
-    std::size_t placeOf(const Range& values, const Value value)
-    {
-        const auto found = std::ranges::find(values, value);
-        return found == values.end() ? 0 : static_cast<std::size_t>(found - values.begin());
-    }
 }
 
 namespace cheats_tools::areas::target
@@ -157,21 +147,17 @@ namespace cheats_tools::areas::target
         const auto headings = _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::None;
         _browser.list().setSections(std::move(sections), headings, toTop);
 
-        _kindNames.clear();
-        _kindCounts.clear();
+        _kinds.clear();
         for (const auto kinds : KINDS_FILTERS) {
             auto filter = _filter;
             filter.kinds = kinds;
-            _kindNames.push_back(kindsText(debugviews::kindsFilterId(kinds)));
-            _kindCounts.push_back(std::to_string(_list->find(filter, {}).size()));
+            _kinds.add(kinds, kindsText(debugviews::kindsFilterId(kinds)), _list->find(filter, {}).size());
         }
-        _withinNames.clear();
-        _withinCounts.clear();
+        _withins.clear();
         for (const auto within : WITHIN_STOPS) {
             auto filter = _filter;
             filter.within = within;
-            _withinNames.push_back(common::formatText("debug.meters", within));
-            _withinCounts.push_back(std::to_string(_list->find(filter, {}).size()));
+            _withins.add(within, common::formatText("debug.meters", within), _list->find(filter, {}).size());
         }
     }
 
@@ -180,7 +166,7 @@ namespace cheats_tools::areas::target
      */
     std::string NearbyView::choiceName() const
     {
-        return _kindNames[placeOf(KINDS_FILTERS, _filter.kinds)] + " \xC2\xB7 " + _withinNames[placeOf(WITHIN_STOPS, _filter.within)];
+        return _kinds.nameOf(_filter.kinds) + " \xC2\xB7 " + _withins.nameOf(_filter.within);
     }
 
     /**
@@ -194,22 +180,12 @@ namespace cheats_tools::areas::target
             listed += section.places.size();
         }
         ui::FilterLead lead{ .heading = choiceName(), .listed = listed };
-        lead.choices.push_back({ .key = "nearby.kinds",
-            .names = { _kindNames.begin(), _kindNames.end() },
-            .chosen = placeOf(KINDS_FILTERS, _filter.kinds),
-            .counts = { _kindCounts.begin(), _kindCounts.end() },
-            .help = common::text("nearby.kinds.help"),
-            .pick = [this](const std::size_t option) {
-                _filter.kinds = KINDS_FILTERS[option];
-            } });
-        lead.choices.push_back({ .key = "nearby.within",
-            .names = { _withinNames.begin(), _withinNames.end() },
-            .chosen = placeOf(WITHIN_STOPS, _filter.within),
-            .counts = { _withinCounts.begin(), _withinCounts.end() },
-            .help = common::text("nearby.within.help"),
-            .pick = [this](const std::size_t option) {
-                _filter.within = WITHIN_STOPS[option];
-            } });
+        lead.choices.push_back(_kinds.choice("nearby.kinds", _filter.kinds, common::text("nearby.kinds.help"), [this](const auto chosen) {
+            _filter.kinds = chosen;
+        }));
+        lead.choices.push_back(_withins.choice("nearby.within", _filter.within, common::text("nearby.within.help"), [this](const auto chosen) {
+            _filter.within = chosen;
+        }));
         lead.options.push_back({ .key = "nearby.disabledToo", .on = _filter.disabledToo, .set = [this](const bool on) {
                                     _filter.disabledToo = on;
                                 } });

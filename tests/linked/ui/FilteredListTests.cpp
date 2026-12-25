@@ -350,26 +350,3 @@ TEST_CASE("FilteredList: with nothing under the filters chosen, it counts what t
     CHECK(setup.view->listed.empty());
     CHECK(setup.view->browser.matchesElsewhere() == 0);
 }
-
-TEST_CASE("FilteredList: a choice by place lists the places given, the chosen one's option chosen, and a pick gives its place")
-{
-    const std::vector<std::size_t> places{ 0, 2, 5 };
-    const std::vector<std::string> names{ "All", "one", "two", "three", "four", "five" };
-    const std::vector<std::string> counts{ "9", "0", "4", "0", "0", "5" };
-    std::size_t picked = 0;
-
-    const auto choice = ui::placedChoice("items.from", 5, { .places = places, .names = names, .counts = counts, .ruleAfter = 2 }, "Help.", [&](const std::size_t place) {
-        picked = place;
-    });
-
-    CHECK(choice.names == std::vector<std::string_view>{ "All", "two", "five" });
-    CHECK(choice.counts == std::vector<std::string_view>{ "9", "4", "5" });
-    CHECK(choice.leads.empty());
-    CHECK(choice.chosen == 2);
-    CHECK(choice.ruleAfter == 1);
-    choice.pick(1);
-    CHECK(picked == 2);
-
-    // a chosen place the list does not show is no option
-    CHECK(ui::placedChoice("items.from", 3, { .places = places, .names = names, .counts = counts }, "", nullptr).chosen == 3);
-}

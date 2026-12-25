@@ -10,7 +10,7 @@
 
 #include "records/RecordIndex.h"
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas::playback
@@ -101,10 +101,9 @@ namespace cheats_tools::areas::playback
 
         ui::FilteredList _browser;
         std::vector<std::size_t> _listed;
-        std::vector<std::optional<std::size_t>> _sourceOptions;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::string> _whereNames;
+        // the options of From and of where to play it, taken again with the rows
+        ui::PluginOptions _sources;
+        ui::FilterOptions<bool> _places;
         ui::RowResults _results;
         std::size_t _noStop = 0;
     };

@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 #include "world/ObjectIndex.h"
 
@@ -64,13 +64,9 @@ namespace cheats_tools::areas::world
         std::optional<std::size_t> _plugin;
         std::optional<cheats_tools::world::ObjectType> _type = cheats_tools::world::ObjectType::Furniture;
 
-        // the From and Type lists' options (each what it chooses, its name and its count), taken again with the rows
-        std::vector<std::optional<std::size_t>> _sourceOptions;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::optional<cheats_tools::world::ObjectType>> _typeOptions;
-        std::vector<std::string> _typeNames;
-        std::vector<std::string> _typeCounts;
+        // the From and Type lists' options, taken again with the rows
+        ui::PluginOptions _sources;
+        ui::FilterOptions<std::optional<cheats_tools::world::ObjectType>> _types;
 
         ui::FilteredList _browser{ { .filters = "objects.filters",
             .options = "",

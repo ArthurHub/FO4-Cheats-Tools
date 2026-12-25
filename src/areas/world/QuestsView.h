@@ -11,7 +11,7 @@
 #include <imgui.h>
 
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
 #include "world/QuestIndex.h"
@@ -101,15 +101,11 @@ namespace cheats_tools::areas::world
         std::size_t _source = 0;
         std::optional<int> _type;
 
-        // the quests of the source and the type that match the query, and the From and Type lists' options (each a
-        // source's or a type's place, its name and its count), taken again as one of those or the index changes
+        // the quests of the source and the type that match the query, and the From and Type lists' options, a source by its
+        // place in the index, taken again as one of those or the index changes
         std::vector<std::size_t> _shown;
-        std::vector<std::size_t> _sourcePlaces;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::optional<int>> _typeOptions;
-        std::vector<std::string> _typeNames;
-        std::vector<std::string> _typeCounts;
+        ui::FilterOptions<std::size_t> _sources;
+        ui::FilterOptions<std::optional<int>> _types;
         // when the states were last read (ImGui's time), below 0 to read them on the next frame
         double _readAt = -1.0;
 

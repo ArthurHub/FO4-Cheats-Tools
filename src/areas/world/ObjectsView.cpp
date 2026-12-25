@@ -25,16 +25,6 @@ namespace
     {
         return common::text(type ? "objects.type." + std::string(cheats_tools::world::objectTypeId(*type)) : "objects.type.all");
     }
-
-    /**
-     * An option's place in a choice, the first where it is not listed.
-     */
-    template <typename T>
-    std::size_t placeOf(const std::vector<T>& options, const T& option)
-    {
-        const auto found = std::ranges::find(options, option);
-        return found == options.end() ? 0 : static_cast<std::size_t>(found - options.begin());
-    }
 }
 
 namespace cheats_tools::areas::world
@@ -113,24 +103,14 @@ namespace cheats_tools::areas::world
      */
     void ObjectsView::refresh(const ObjectIndex& index)
     {
-        _sourceOptions.assign(1, std::nullopt);
-        _sourceNames.assign(1, common::text("objects.source.all"));
-        _sourceCounts.assign(1, std::to_string(index.count(std::nullopt, _type)));
-        for (const auto plugin : index.sources()) {
-            const auto count = index.count(plugin, _type);
-            if (count > 0 || plugin == _plugin) {
-                _sourceOptions.emplace_back(plugin);
-                _sourceNames.push_back(index.plugins()[plugin]);
-                _sourceCounts.push_back(std::to_string(count));
-            }
-        }
-        _typeOptions.assign(1, std::nullopt);
-        _typeOptions.insert(_typeOptions.end(), OBJECT_TYPES.begin(), OBJECT_TYPES.end());
-        _typeNames.clear();
-        _typeCounts.clear();
-        for (const auto type : _typeOptions) {
-            _typeNames.push_back(typeName(type));
-            _typeCounts.push_back(std::to_string(index.count(_plugin, type)));
+        _sources = ui::pluginOptions(common::text("objects.source.all"), index, _plugin, [&](const std::optional<std::size_t> plugin) {
+            return index.count(plugin, _type);
+        });
+        _types.clear();
+        _types.add(std::nullopt, typeName(std::nullopt), index.count(_plugin, std::nullopt));
+        _types.addRule();
+        for (const auto type : OBJECT_TYPES) {
+            _types.add(type, typeName(type), index.count(_plugin, type));
         }
 
         _sections.clear();
@@ -159,28 +139,14 @@ namespace cheats_tools::areas::world
      */
     ui::FilterLead ObjectsView::lead()
     {
-        const auto source = placeOf(_sourceOptions, _plugin);
-        const auto type = placeOf(_typeOptions, _type);
-        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sourceNames[source], _type ? _typeNames[type] : common::text("objects.heading.allTypes")),
+        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _type ? _types.nameOf(_type) : common::text("objects.heading.allTypes")),
             .listed = _listed };
-        lead.choices.push_back({ .key = FROM_KEY,
-            .names = { _sourceNames.begin(), _sourceNames.end() },
-            .chosen = source,
-            .counts = { _sourceCounts.begin(), _sourceCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text("objects.from.help"),
-            .pick = [this](const std::size_t option) {
-                setSource(_sourceOptions[option]);
-            } });
-        lead.choices.push_back({ .key = TYPE_KEY,
-            .names = { _typeNames.begin(), _typeNames.end() },
-            .chosen = type,
-            .counts = { _typeCounts.begin(), _typeCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text("objects.type.help"),
-            .pick = [this](const std::size_t option) {
-                setType(_typeOptions[option]);
-            } });
+        lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("objects.from.help"), [this](const auto chosen) {
+            setSource(chosen);
+        }));
+        lead.choices.push_back(_types.choice(TYPE_KEY, _type, common::text("objects.type.help"), [this](const auto chosen) {
+            setType(chosen);
+        }));
         return lead;
     }
 

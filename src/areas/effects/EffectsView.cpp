@@ -31,16 +31,6 @@ namespace
     {
         return common::text("effects.type." + std::string(SPELL_KIND_IDS[static_cast<std::size_t>(kind)]));
     }
-
-    /**
-     * The place of what is chosen among the options, the first, every one, where it is not listed.
-     */
-    template <typename T>
-    std::size_t chosenOf(const std::vector<std::optional<T>>& options, const std::optional<T>& chosen)
-    {
-        const auto found = std::ranges::find(options, chosen);
-        return found == options.end() ? std::size_t{ 0 } : static_cast<std::size_t>(found - options.begin());
-    }
 }
 
 namespace cheats_tools::areas::effects
@@ -151,7 +141,11 @@ namespace cheats_tools::areas::effects
 
     void EffectsView::refresh(const RecordIndex* index)
     {
-        _showNames = { common::text("effects.show.active"), common::text("effects.show.heldOff"), common::text("effects.show.its"), common::text("effects.show.all") };
+        _shows.clear();
+        _shows.add(Show::Active, common::text("effects.show.active"));
+        _shows.add(Show::HeldOff, common::text("effects.show.heldOff"));
+        _shows.add(Show::Its, common::text("effects.show.its"));
+        _shows.add(Show::All, common::text("effects.show.all"));
         std::size_t rows = 0;
         if (showsEffects()) {
             _listedEffects = cheats_tools::effects::findEffects(_effects, _browser.query());
@@ -200,25 +194,16 @@ namespace cheats_tools::areas::effects
                 _listed.push_back(place);
             }
         }
-        _sourceOptions.assign(1, std::nullopt);
-        _sourceNames.assign(1, common::text("effects.source.all"));
-        _sourceCounts.assign(1, std::to_string(pluginsAll));
-        for (const auto plugin : index.sources()) {
-            if (ofPlugin[plugin] > 0 || plugin == _plugin) {
-                _sourceOptions.emplace_back(plugin);
-                _sourceNames.push_back(index.plugins()[plugin]);
-                _sourceCounts.push_back(std::to_string(ofPlugin[plugin]));
-            }
-        }
-        _kindOptions.assign(1, std::nullopt);
-        _kindNames.assign(1, common::text("effects.type.all"));
-        _kindCounts.assign(1, std::to_string(kindsAll));
+        _sources = ui::pluginOptions(common::text("effects.source.all"), index, _plugin, [&](const std::optional<std::size_t> plugin) {
+            return plugin ? ofPlugin[*plugin] : pluginsAll;
+        });
+        _kinds.clear();
+        _kinds.add(std::nullopt, common::text("effects.type.all"), kindsAll);
+        _kinds.addRule();
         for (std::size_t place = 0; place < SPELL_KIND_COUNT; ++place) {
             const auto kind = static_cast<SpellKind>(place);
             if (ofKind[place] > 0 || kind == _kind) {
-                _kindOptions.emplace_back(kind);
-                _kindNames.push_back(kindText(kind));
-                _kindCounts.push_back(std::to_string(ofKind[place]));
+                _kinds.add(kind, kindText(kind), ofKind[place]);
             }
         }
     }
@@ -229,39 +214,20 @@ namespace cheats_tools::areas::effects
      */
     ui::FilterLead EffectsView::lead()
     {
-        const auto show = static_cast<std::size_t>(_show);
-        ui::FilterLead lead{ .heading = _showNames[show], .listed = listed() };
-        lead.choices.push_back({ .key = SHOW_KEY,
-            .names = { _showNames.begin(), _showNames.end() },
-            .chosen = show,
-            .help = common::text("effects.show.help"),
-            .pick = [this](const std::size_t option) {
-                setShow(static_cast<Show>(option));
-            } });
-        if (showsEffects() || _sourceOptions.empty()) {
+        ui::FilterLead lead{ .heading = _shows.nameOf(_show), .listed = listed() };
+        lead.choices.push_back(_shows.choice(SHOW_KEY, _show, common::text("effects.show.help"), [this](const auto chosen) {
+            setShow(chosen);
+        }));
+        if (showsEffects() || _sources.empty()) {
             return lead;
         }
-        const auto source = chosenOf(_sourceOptions, _plugin);
-        const auto kind = chosenOf(_kindOptions, _kind);
-        lead.heading += std::format(" \xC2\xB7 {} \xC2\xB7 {}", _sourceNames[source], _kindNames[kind]);
-        lead.choices.push_back({ .key = FROM_KEY,
-            .names = { _sourceNames.begin(), _sourceNames.end() },
-            .chosen = source,
-            .counts = { _sourceCounts.begin(), _sourceCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text("effects.from.help"),
-            .pick = [this](const std::size_t option) {
-                setSource(_sourceOptions[option]);
-            } });
-        lead.choices.push_back({ .key = TYPE_KEY,
-            .names = { _kindNames.begin(), _kindNames.end() },
-            .chosen = kind,
-            .counts = { _kindCounts.begin(), _kindCounts.end() },
-            .ruleAfter = 0,
-            .help = common::text("effects.type.help"),
-            .pick = [this](const std::size_t option) {
-                setKind(_kindOptions[option]);
-            } });
+        lead.heading += std::format(" \xC2\xB7 {} \xC2\xB7 {}", _sources.nameOf(_plugin), _kinds.nameOf(_kind));
+        lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("effects.from.help"), [this](const auto chosen) {
+            setSource(chosen);
+        }));
+        lead.choices.push_back(_kinds.choice(TYPE_KEY, _kind, common::text("effects.type.help"), [this](const auto chosen) {
+            setKind(chosen);
+        }));
         return lead;
     }
 

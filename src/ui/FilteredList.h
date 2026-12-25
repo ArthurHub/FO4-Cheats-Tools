@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,7 +17,8 @@
 namespace cheats_tools::ui
 {
     /**
-     * A choice above a filtered list, as From or Type: a dropdown of its options, each with how many rows it has.
+     * A choice above a filtered list, as From or Type: a dropdown of its options, each with how many rows it has. A view
+     * keeps the options, whose texts it reads, in a FilterOptions.
      */
     struct FilterChoice
     {
@@ -38,21 +38,6 @@ namespace cheats_tools::ui
         // an option was picked, by its place; the list takes its rows again after it
         std::function<void(std::size_t option)> pick;
     };
-
-    /**
-     * A choice's options as a view keeps them by place (a source's or a type's place in its index): the places the
-     * list shows, and each place's name, count and lead; and the place a rule is drawn after.
-     */
-    struct PlacedOptions
-    {
-        std::span<const std::size_t> places;
-        std::span<const std::string> names;
-        std::span<const std::string> counts;
-        std::span<const std::string> leads;
-        std::optional<std::size_t> ruleAfter;
-    };
-
-    FilterChoice placedChoice(const char* key, std::size_t chosen, const PlacedOptions& options, std::string help, std::function<void(std::size_t place)> pick);
 
     /**
      * A switch under a filtered list's Options. Its help's key is its text's with `.help`.

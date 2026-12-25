@@ -9,7 +9,7 @@
 #include "navigation/CellIndex.h"
 #include "ui/ActionRows.h"
 #include "ui/EditRow.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas::navigation
@@ -82,13 +82,9 @@ namespace cheats_tools::areas::navigation
         std::size_t _world = 0;
         cheats_tools::navigation::Square _square;
 
-        // the From and Type lists' options (each what it chooses, its name and its count), taken again with the rows
-        std::vector<std::optional<std::size_t>> _sourceOptions;
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::optional<cheats_tools::navigation::CellKind>> _kindOptions;
-        std::vector<std::string> _kindNames;
-        std::vector<std::string> _kindCounts;
+        // the From and Type lists' options, taken again with the rows
+        ui::PluginOptions _sources;
+        ui::FilterOptions<std::optional<cheats_tools::navigation::CellKind>> _kinds;
 
         ui::FilteredList _browser{ { .filters = "cells.filters",
             .options = "",

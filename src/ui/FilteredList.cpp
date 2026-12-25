@@ -21,32 +21,6 @@
 namespace cheats_tools::ui
 {
     /**
-     * A choice of the options at the places given, its texts by place, the one of the chosen place chosen. Picking an
-     * option gives its place to `pick`.
-     */
-    FilterChoice placedChoice(const char* key, const std::size_t chosen, const PlacedOptions& options, std::string help, std::function<void(std::size_t place)> pick)
-    {
-        FilterChoice choice{ .key = key, .chosen = options.places.size(), .help = std::move(help) };
-        for (const auto place : options.places) {
-            if (place == chosen) {
-                choice.chosen = choice.names.size();
-            }
-            if (options.ruleAfter && place == *options.ruleAfter) {
-                choice.ruleAfter = choice.names.size();
-            }
-            choice.names.emplace_back(options.names[place]);
-            choice.counts.emplace_back(place < options.counts.size() ? options.counts[place] : std::string_view());
-            if (!options.leads.empty()) {
-                choice.leads.emplace_back(place < options.leads.size() ? options.leads[place] : std::string_view());
-            }
-        }
-        choice.pick = [places = std::vector(options.places.begin(), options.places.end()), pick = std::move(pick)](const std::size_t option) {
-            pick(places[option]);
-        };
-        return choice;
-    }
-
-    /**
      * Whether the frame's draw takes the rows again before it draws them: a filter or the query changed, or the rows
      * are of another index or revision. False before the index is read.
      */

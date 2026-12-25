@@ -191,23 +191,20 @@ namespace cheats_tools::areas::world
         }
         _shown = index.find(_source, _type, _browser.query());
 
-        _sourcePlaces.clear();
-        _sourceNames.clear();
-        _sourceCounts.clear();
+        _sources.clear();
         for (std::size_t place = 0; place < index.sources().size(); ++place) {
             const auto count = index.count(place, _type);
             if (place != ALL_PLUGINS && place != _source && count == 0) {
                 continue;
             }
             const auto& source = index.sources()[place];
-            _sourcePlaces.push_back(place);
-            _sourceNames.push_back(source.allPlugins ? common::text("quests.source.all") : index.plugins()[source.plugin]);
-            _sourceCounts.push_back(std::to_string(count));
+            _sources.add(place, source.allPlugins ? common::text("quests.source.all") : index.plugins()[source.plugin], count);
+            if (place == ALL_PLUGINS) {
+                _sources.addRule();
+            }
         }
 
-        _typeOptions.clear();
-        _typeNames.clear();
-        _typeCounts.clear();
+        _types.clear();
         std::vector<std::optional<int>> types{ std::nullopt };
         types.insert(types.end(), index.types().begin(), index.types().end());
         for (const auto& type : types) {
@@ -215,9 +212,7 @@ namespace cheats_tools::areas::world
             if (type && type != _type && count == 0) {
                 continue;
             }
-            _typeOptions.push_back(type);
-            _typeNames.push_back(typeName(type));
-            _typeCounts.push_back(std::to_string(count));
+            _types.add(type, typeName(type), count);
         }
         readStates(index, true);
     }
@@ -261,29 +256,17 @@ namespace cheats_tools::areas::world
      */
     ui::FilterLead QuestsView::lead(const QuestIndex& index)
     {
-        const auto source = static_cast<std::size_t>(std::ranges::find(_sourcePlaces, _source) - _sourcePlaces.begin());
-        auto heading = source < _sourceNames.size() ? _sourceNames[source] : std::string();
+        auto heading = _sources.nameOf(_source);
         heading += " \xC2\xB7 " + (_type ? typeName(_type) : common::text("quests.heading.allTypes"));
         ui::FilterLead lead{ .heading = std::move(heading), .listed = _shown.size() };
         const auto fromCount = index.count(_source, std::nullopt);
-        lead.choices.push_back({ .key = FROM_KEY,
-            .names = { _sourceNames.begin(), _sourceNames.end() },
-            .chosen = source,
-            .counts = { _sourceCounts.begin(), _sourceCounts.end() },
-            .ruleAfter = 0,
-            .help = common::pluralText("quests.from.help", fromCount, fromCount),
-            .pick = [this](const std::size_t option) {
-                setSource(_sourcePlaces[option]);
-            } });
+        lead.choices.push_back(_sources.choice(FROM_KEY, _source, common::pluralText("quests.from.help", fromCount, fromCount), [this](const auto chosen) {
+            setSource(chosen);
+        }));
         const auto typeCount = index.count(_source, _type);
-        lead.choices.push_back({ .key = TYPE_KEY,
-            .names = { _typeNames.begin(), _typeNames.end() },
-            .chosen = static_cast<std::size_t>(std::ranges::find(_typeOptions, _type) - _typeOptions.begin()),
-            .counts = { _typeCounts.begin(), _typeCounts.end() },
-            .help = common::pluralText("quests.type.help", typeCount, typeCount),
-            .pick = [this](const std::size_t option) {
-                setType(_typeOptions[option]);
-            } });
+        lead.choices.push_back(_types.choice(TYPE_KEY, _type, common::pluralText("quests.type.help", typeCount, typeCount), [this](const auto chosen) {
+            setType(chosen);
+        }));
         const auto options = index.options();
         ui::FilterSwitch pipBoyOnly{ .key = PIP_BOY_ONLY_KEY, .on = options.pipBoyOnly };
         ui::FilterSwitch hideControl{ .key = HIDE_CONTROL_KEY, .on = options.hideControl };

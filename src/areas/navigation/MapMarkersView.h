@@ -11,7 +11,7 @@
 #include "actions/Action.h"
 #include "navigation/MarkerList.h"
 #include "ui/ActionRows.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 #include "ui/SectionedList.h"
 #include "ui/ToolPanel.h"
@@ -102,7 +102,7 @@ namespace cheats_tools::areas::navigation
         std::size_t _filter = 0;
 
         // the list under its filters: its query, sections and folds; and the markers of From that match the query, in
-        // the list's order, by section, and From's texts, taken again as one of those or the list changes
+        // the list's order, by section, and From's and Filter's options, taken again as one of those or the list changes
         ui::FilteredList _browser{ { .filters = "markers.filters",
             .section = "markers.section",
             .notReadYet = "markers.notReadYet",
@@ -111,10 +111,8 @@ namespace cheats_tools::areas::navigation
             .matchesElsewhere = "markers.matchesElsewhere" } };
         std::vector<std::size_t> _shown;
         std::vector<Section> _sections;
-        std::vector<std::string> _fromNames;
-        std::vector<std::string> _fromCounts;
-        std::vector<std::string> _filterNames;
-        std::vector<std::string> _filterCounts;
+        ui::FilterOptions<std::size_t> _froms;
+        ui::FilterOptions<std::size_t> _filters;
 
         // the last press's marker (Go, Discover or Visit) and its result, its mark on the row until it is read
         ui::RowResults _results;

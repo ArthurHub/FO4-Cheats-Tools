@@ -249,46 +249,34 @@ namespace cheats_tools::areas::items
         }
         _browser.list().setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain);
 
-        _sourceNames.clear();
-        _sourceCounts.clear();
-        _sourceLeads.clear();
-        _sourcePlaces.clear();
+        _sources.clear();
         for (const auto place : index.sourcesInOrder()) {
-            if (place == 0 || place == _source || index.count(place, _filter) > 0) {
-                _sourcePlaces.push_back(place);
+            const auto count = index.count(place, _filter);
+            if (place != 0 && place != _source && count == 0) {
+                continue;
             }
-        }
-        for (std::size_t place = 0; place < index.sources().size(); ++place) {
             const auto& source = index.sources()[place];
             if (source.kind == ItemSource::Kind::AllPlugins) {
-                _sourceNames.push_back(common::text("items.source.all"));
-                _sourceLeads.emplace_back();
+                _sources.add(place, common::text("items.source.all"), count, std::string());
+                _sources.addRule();
             } else {
                 const auto& plugin = index.plugins()[source.plugin];
-                _sourceNames.push_back(plugin.name);
-                _sourceLeads.push_back(plugin.light ? std::format("FE:{:03X}", plugin.index) : std::format("{:02X}", plugin.index));
+                _sources.add(place, plugin.name, count, plugin.light ? std::format("FE:{:03X}", plugin.index) : std::format("{:02X}", plugin.index));
             }
-            _sourceCounts.push_back(std::to_string(index.count(place, _filter)));
         }
 
-        _filterNames.clear();
-        _filterCounts.clear();
-        _filterPlaces.clear();
-        // no lead, so the chosen type shows no check, as From's plugins show their load-order index
-        _filterLeads.assign(index.filters().size(), std::string());
+        _filters.clear();
         for (std::size_t place = 0; place < index.filters().size(); ++place) {
+            const auto count = index.count(_source, place);
+            if (place != 0 && place != _filter && count == 0) {
+                continue;
+            }
             const auto& filter = index.filters()[place];
-            if (!filter.type) {
-                _filterNames.push_back(common::text("items.type.all"));
-            } else if (filter.group) {
-                _filterNames.push_back(GROUP_INDENT + common::text("items.group." + index.groups()[*filter.group].id));
-            } else {
-                _filterNames.push_back(common::text("items.type." + std::string(cheats_tools::items::itemTypeId(*filter.type))));
-            }
-            _filterCounts.push_back(std::to_string(index.count(_source, place)));
-            if (place == 0 || place == _filter || index.count(_source, place) > 0) {
-                _filterPlaces.push_back(place);
-            }
+            auto name = !filter.type   ? common::text("items.type.all")
+                        : filter.group ? GROUP_INDENT + common::text("items.group." + index.groups()[*filter.group].id)
+                                       : common::text("items.type." + std::string(cheats_tools::items::itemTypeId(*filter.type)));
+            // an empty lead, so the chosen type shows no check, as From's plugins show their load-order index
+            _filters.add(place, std::move(name), count, std::string());
         }
         listSlots(index);
     }
@@ -299,23 +287,17 @@ namespace cheats_tools::areas::items
      */
     void ItemBrowserView::listSlots(const ItemIndex& index)
     {
-        _slotNames.clear();
-        _slotCounts.clear();
-        _slotPlaces.clear();
+        _slots.clear();
         if (!armorChosen(index)) {
             return;
         }
-        // no lead, so the chosen slot shows no check, as the Type list's
+        // an empty lead, so the chosen slot shows no check, as the Type list's
         const auto counts = index.slotCounts(_source, _filter);
-        _slotNames.push_back(common::text("items.slot.all"));
-        _slotCounts.push_back(std::to_string(index.count(_source, _filter)));
-        _slotPlaces.push_back(0);
-        _slotLeads.assign(counts.size() + 1, std::string());
+        _slots.add(0, common::text("items.slot.all"), index.count(_source, _filter), std::string());
+        _slots.addRule();
         for (std::size_t bit = 0; bit < counts.size(); ++bit) {
-            _slotNames.push_back(common::text("items.slot." + std::to_string(cheats_tools::items::FIRST_BIPED_SLOT + static_cast<int>(bit))));
-            _slotCounts.push_back(std::to_string(counts[bit]));
             if (counts[bit] > 0 || bit + 1 == _slot) {
-                _slotPlaces.push_back(bit + 1);
+                _slots.add(bit + 1, common::text("items.slot." + std::to_string(cheats_tools::items::FIRST_BIPED_SLOT + static_cast<int>(bit))), counts[bit], std::string());
             }
         }
     }
@@ -327,38 +309,26 @@ namespace cheats_tools::areas::items
      */
     ui::FilterLead ItemBrowserView::lead(const ItemIndex& index)
     {
-        std::string typeName = _filter < _filterNames.size() ? _filterNames[_filter] : std::string();
+        auto typeName = _filters.nameOf(_filter);
         typeName.erase(0, typeName.find_first_not_of(' '));
-        auto heading = std::format("{} \xC2\xB7 {}", _source < _sourceNames.size() ? _sourceNames[_source] : std::string(), typeName);
-        if (_slot != 0 && _slot < _slotNames.size()) {
-            heading += std::format(" \xC2\xB7 {}", _slotNames[_slot]);
+        auto heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_source), typeName);
+        if (_slot != 0 && !_slots.empty()) {
+            heading += std::format(" \xC2\xB7 {}", _slots.nameOf(_slot));
         }
         ui::FilterLead lead{ .heading = std::move(heading), .listed = _shown.size() };
         const auto fromCount = index.count(_source, 0);
-        lead.choices.push_back(ui::placedChoice(FROM_KEY,
-            _source,
-            { .places = _sourcePlaces, .names = _sourceNames, .counts = _sourceCounts, .leads = _sourceLeads, .ruleAfter = 0 },
-            common::pluralText("items.from.help", fromCount, fromCount),
-            [this](const std::size_t place) {
-                _source = place;
-            }));
+        lead.choices.push_back(_sources.choice(FROM_KEY, _source, common::pluralText("items.from.help", fromCount, fromCount), [this](const auto chosen) {
+            _source = chosen;
+        }));
         const auto typeCount = index.count(_source, _filter);
-        lead.choices.push_back(ui::placedChoice(TYPE_KEY,
-            _filter,
-            { .places = _filterPlaces, .names = _filterNames, .counts = _filterCounts, .leads = _filterLeads },
-            common::pluralText("items.type.help", typeCount, typeCount),
-            [this](const std::size_t place) {
-                _filter = place;
+        lead.choices.push_back(_filters.choice(TYPE_KEY, _filter, common::pluralText("items.type.help", typeCount, typeCount), [this](const auto chosen) {
+            _filter = chosen;
+        }));
+        if (!_slots.empty()) {
+            const auto slotCount = _slots.countOf(_slot);
+            lead.choices.push_back(_slots.choice(SLOT_KEY, _slot, common::pluralText("items.slot.help", slotCount, slotCount), [this](const auto chosen) {
+                _slot = chosen;
             }));
-        if (!_slotPlaces.empty()) {
-            const auto slotCount = _slot < _slotCounts.size() ? std::stoull(_slotCounts[_slot]) : 0ull;
-            lead.choices.push_back(ui::placedChoice(SLOT_KEY,
-                _slot,
-                { .places = _slotPlaces, .names = _slotNames, .counts = _slotCounts, .leads = _slotLeads, .ruleAfter = 0 },
-                common::pluralText("items.slot.help", slotCount, slotCount),
-                [this](const std::size_t place) {
-                    _slot = place;
-                }));
         }
         lead.ownRows.emplace_back([this](const ImVec2& pos) {
             return drawAddTo(pos);
@@ -433,11 +403,11 @@ namespace cheats_tools::areas::items
                 if (listed > MAX_ADD_EACH) {
                     return common::formatText("items.each.helpTooMany", listed, MAX_ADD_EACH);
                 }
-                std::string typeName = _filter < _filterNames.size() ? _filterNames[_filter] : std::string();
+                auto typeName = _filters.nameOf(_filter);
                 typeName.erase(0, typeName.find_first_not_of(' '));
                 typeName = _filter == 0 ? common::text("items.each.items") : lowerFirst(typeName);
                 return _source == 0 ? common::formatText("items.each.helpAll", typeName, MAX_ADD_EACH)
-                                    : common::formatText("items.each.help", _sourceNames[_source], typeName, MAX_ADD_EACH);
+                                    : common::formatText("items.each.help", _sources.nameOf(_source), typeName, MAX_ADD_EACH);
             });
         if (drawn.pressed) {
             auto params = favorite.params;

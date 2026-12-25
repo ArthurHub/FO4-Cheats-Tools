@@ -143,17 +143,21 @@ namespace cheats_tools::areas::navigation
         }
         _browser.list().setSections(std::move(sections), _from == 0 ? ui::Headings::Folding : ui::Headings::None);
 
-        _fromNames = { common::text("markers.source.all") };
-        _fromCounts = { std::to_string(list.markers().size()) };
-        for (const auto& worldspace : list.worldspaces()) {
-            _fromNames.push_back(worldspace.name);
-            _fromCounts.push_back(std::to_string(worldspace.count));
+        _froms.clear();
+        _froms.add(0, common::text("markers.source.all"), list.markers().size());
+        _froms.addRule();
+        for (std::size_t place = 0; place < list.worldspaces().size(); ++place) {
+            const auto& worldspace = list.worldspaces()[place];
+            _froms.add(place + 1, worldspace.name, worldspace.count);
         }
-        _filterNames.clear();
-        _filterCounts.clear();
+        _filters.clear();
         for (std::size_t filter = 0; filter < MARKER_FILTER_IDS.size(); ++filter) {
-            _filterNames.push_back(common::text(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[filter])));
-            _filterCounts.push_back(std::to_string(list.find(chosen, {}, static_cast<MarkerFilter>(filter)).size()));
+            _filters.add(filter,
+                common::text(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[filter])),
+                list.find(chosen, {}, static_cast<MarkerFilter>(filter)).size());
+            if (filter == 0) {
+                _filters.addRule();
+            }
         }
     }
 
@@ -163,9 +167,9 @@ namespace cheats_tools::areas::navigation
      */
     std::string MapMarkersView::choiceName() const
     {
-        auto text = _from < _fromNames.size() ? _fromNames[_from] : std::string();
-        if (_filter > 0 && _filter < _filterNames.size()) {
-            text += " \xC2\xB7 " + _filterNames[_filter];
+        auto text = _froms.nameOf(_from);
+        if (_filter > 0) {
+            text += " \xC2\xB7 " + _filters.nameOf(_filter);
         }
         return text;
     }
@@ -187,29 +191,16 @@ namespace cheats_tools::areas::navigation
     {
         ui::FilterLead lead{ .heading = choiceName(), .listed = _shown.size() };
         const auto fromCount = _from == 0 ? list.markers().size() : list.worldspaces()[_from - 1].count;
-        lead.choices.push_back({ .key = FROM_KEY,
-            .names = { _fromNames.begin(), _fromNames.end() },
-            .chosen = _from,
-            .counts = { _fromCounts.begin(), _fromCounts.end() },
-            .ruleAfter = 0,
-            .help = common::pluralText("markers.from.help", fromCount, fromCount),
-            .pick = [this](const std::size_t option) {
-                _from = option;
-            } });
-        lead.choices.push_back({ .key = FILTER_KEY,
-            .names = { _filterNames.begin(), _filterNames.end() },
-            .chosen = _filter,
-            .counts = { _filterCounts.begin(), _filterCounts.end() },
-            .ruleAfter = 0,
-            .help = common::formatText("markers.filter.help", _filter < _filterCounts.size() ? _filterCounts[_filter] : std::string()),
-            .optionHelp =
-                [](const std::size_t option) {
-                    return common::text(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[option]) + ".help");
-                },
-            .pick =
-                [this](const std::size_t option) {
-                    _filter = option;
-                } });
+        lead.choices.push_back(_froms.choice(FROM_KEY, _from, common::pluralText("markers.from.help", fromCount, fromCount), [this](const auto chosen) {
+            _from = chosen;
+        }));
+        auto filter = _filters.choice(FILTER_KEY, _filter, common::formatText("markers.filter.help", _filters.countOf(_filter)), [this](const auto chosen) {
+            _filter = chosen;
+        });
+        filter.optionHelp = [](const std::size_t option) {
+            return common::text(std::string(FILTER_KEY) + "." + std::string(MARKER_FILTER_IDS[option]) + ".help");
+        };
+        lead.choices.push_back(std::move(filter));
         return lead;
     }
 

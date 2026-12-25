@@ -9,7 +9,7 @@
 
 #include "settings/SettingIndex.h"
 #include "ui/EditRow.h"
-#include "ui/FilteredList.h"
+#include "ui/FilterOptions.h"
 #include "ui/PageView.h"
 
 namespace cheats_tools::areas::developer::settings
@@ -70,13 +70,10 @@ namespace cheats_tools::areas::developer::settings
         std::optional<cheats_tools::settings::SettingKind> _kind;
         bool _changedOnly = false;
 
-        // the options of Source, Type and Show, the first of each every one, and their counts, taken again with the rows
-        std::vector<std::string> _sourceNames;
-        std::vector<std::string> _sourceCounts;
-        std::vector<std::string> _kindNames;
-        std::vector<std::string> _kindCounts;
-        std::vector<std::string> _shownNames;
-        std::vector<std::string> _shownCounts;
+        // the options of Source, Type and Show, taken again with the rows
+        ui::FilterOptions<std::optional<cheats_tools::settings::SettingSource>> _sources;
+        ui::FilterOptions<std::optional<cheats_tools::settings::SettingKind>> _kinds;
+        ui::FilterOptions<bool> _shows;
 
         ui::FilteredList _browser{ { .filters = "settings.filters",
             .options = "",
