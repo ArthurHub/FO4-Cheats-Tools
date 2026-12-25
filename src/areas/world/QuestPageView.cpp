@@ -30,9 +30,6 @@ namespace
     constexpr auto COMPLETE_RESET_KEY = "quest:completeReset";
     constexpr auto CONDITIONS_KEY = "quest:conditions";
 
-    // how often the scripts are read again while the page is drawn, in seconds
-    constexpr double SCRIPTS_EVERY = 0.5;
-
     /**
      * An action's button text, its strings' `.button`.
      */
@@ -97,34 +94,12 @@ namespace
 namespace cheats_tools::areas::world
 {
     /**
-     * Read-only lines at the cursor as the design's table, nothing between them and a gap after, each a `row` target of
-     * `key` and its place. The row pointed at, with its help.
-     */
-    static std::optional<ui::PointedRow> drawLines(const std::vector<QuestLine>& lines, const std::string& key, const float width, const float keyWidth)
-    {
-        std::optional<ui::PointedRow> pointed;
-        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
-        for (std::size_t place = 0; place < lines.size(); ++place) {
-            const auto& line = lines[place];
-            const auto pos = ImGui::GetCursorScreenPos();
-            if (ui::drawPropLine(line.key, line.value, width, line.note, keyWidth)) {
-                pointed = ui::PointedRow{ .text = line.key.substr((std::min)(line.key.find_first_not_of(' '), line.key.size())), .help = line.help };
-            }
-            controls::targets().add(controls::target::ROW, std::format("{}:{}", key, place), ImRect(pos, ImVec2(pos.x + width, ImGui::GetItemRectMax().y)));
-        }
-        ImGui::Dummy(ImVec2(width, ui::look().space2));
-        ImGui::PopStyleVar();
-        return pointed;
-    }
-
-    /**
      * The quest the page shows, as a quest's Open picks it; its log entries are read as the page is shown.
      */
     void QuestPageView::setQuest(QuestFacts facts)
     {
         _facts = std::move(facts);
         _logs.clear();
-        _scripts.clear();
         _event.clear();
         _originLines.clear();
         _results.clear();
@@ -141,7 +116,7 @@ namespace cheats_tools::areas::world
         const auto origin = _host.origin ? _host.origin(_facts.formId) : QuestOrigin{};
         _event = !origin.event.empty() || origin.starts.empty() ? origin.event : origin.starts.front().event;
         _originLines = originLines(origin);
-        _scriptsAt = 0.0;
+        _scripts.readAgain();
     }
 
     /**
@@ -167,8 +142,7 @@ namespace cheats_tools::areas::world
         keep(drawConditions());
         keep(drawObjectives(*progress, width));
         keep(drawAliases(*progress, width));
-        readScripts();
-        keep(drawScripts(width));
+        keep(_scripts.draw(_facts.formId, width));
         keep(drawOrigin(width));
         keep(drawStages(*progress, width));
         return pointed;
@@ -505,49 +479,6 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * Reads the quest's scripts again where half a second passed since the last time, as a script may have hundreds of
-     * variables, and one changes seldom.
-     */
-    void QuestPageView::readScripts()
-    {
-        const auto now = ImGui::GetTime();
-        if (!_host.scripts || now < _scriptsAt) {
-            return;
-        }
-        _scriptsAt = now + SCRIPTS_EVERY;
-        _scripts.clear();
-        for (const auto& script : _host.scripts(_facts.formId)) {
-            _scripts.push_back({ .name = script.name, .lines = scriptLines(script) });
-        }
-    }
-
-    /**
-     * Each script of the quest under a folding heading of its own with its count of lines, folded at first: its state, its
-     * variables, then its properties, read-only, with their values now.
-     */
-    std::optional<ui::PointedRow> QuestPageView::drawScripts(const float width)
-    {
-        std::optional<ui::PointedRow> pointed;
-        for (std::size_t place = 0; place < _scripts.size(); ++place) {
-            const auto& [name, lines] = _scripts[place];
-            auto& folded = _scriptsFolded.try_emplace(name, true).first->second;
-            const auto key = std::format("script:{}", place);
-            if (auto row = foldingHeading(common::formatText("questPage.script", name), key, folded, std::to_string(lines.size()), "questPage.script", lines.size(), width)) {
-                pointed = std::move(row);
-            }
-            if (folded) {
-                continue;
-            }
-            if (lines.empty()) {
-                ui::drawMutedText(common::text("questPage.script.empty"), width);
-            } else if (auto row = drawLines(lines, key, width, theme::PROP_KEY_WIDE)) {
-                pointed = std::move(row);
-            }
-        }
-        return pointed;
-    }
-
-    /**
      * What starts a quest that starts on its event, under a folding heading with the event's name, folded at first: the
      * event, and the Story Manager's nodes that hold the quest with their conditions. Nothing for another quest.
      */
@@ -558,7 +489,7 @@ namespace cheats_tools::areas::world
         }
         auto pointed = foldingHeading(common::text("questPage.origin"), "origin", _originFolded, _event, "questPage.origin", _originLines.size(), width);
         if (!_originFolded) {
-            if (auto row = drawLines(_originLines, "origin", width, theme::PROP_KEY_WIDTH)) {
+            if (auto row = ui::drawPropLines(_originLines, "origin", width, theme::PROP_KEY_WIDTH)) {
                 pointed = std::move(row);
             }
         }

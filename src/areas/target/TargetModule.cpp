@@ -73,7 +73,15 @@ namespace cheats_tools::areas::target
         _targetBar = std::make_shared<TargetBar>(TargetBarHost{ .target = readTarget, .run = run, .openNearby = [this] {
                                                                    _context.panel.openPageById("target", "nearby");
                                                                } });
-        _inspectView = std::make_shared<InspectView>(inspectTarget);
+        _inspectView = std::make_shared<InspectView>(
+            inspectTarget,
+            [] {
+                const auto reference = pickedReference();
+                return reference ? reference->GetFormID() : 0u;
+            },
+            [](std::uint32_t) {
+                return readTargetScripts();
+            });
         _nearbyView = std::make_shared<NearbyView>(NearbyHost{ .picked =
                                                                    [] {
                                                                        const auto reference = pickedReference();
@@ -148,10 +156,12 @@ namespace cheats_tools::areas::target
                            "mod in this session), disabled, loaded, meters, position, care (none, questCritical or persistent) and what decides it: essential, "
                            "questObject and persistent; of an actor dead, health, maxHealth and invulnerable, of a thing locked, lockLevel, owner (the "
                            "form ID of its own owner) and ownerByPlace (its own or its place's). With inspect true, inspect: what Inspect shows, a list "
-                           "a section (reference, base) of its lines, each its id, value and note. With nearby true, nearby: all (how many references are within 50 m), total (how "
+                           "a section (reference, base) of its lines, each its id, value and note. With scripts true, scripts: each script attached to the pick, its name, state, "
+                           "variables and properties. With nearby true, nearby: all (how many references are within 50 m), total (how "
                            "many pass), scanMs and "
                            "references, nearest first, each its formId (which target.pick takes), base, recordType, kind, name, meters and disabled",
             .arguments = { { "inspect", { { "type", "boolean" }, { "description", "target: true gives what Inspect shows of the pick too" } } },
+                { "scripts", { { "type", "boolean" }, { "description", "target: true gives the scripts attached to the pick too" } } },
                 { "nearby", { { "type", "boolean" }, { "description", "target: true lists the references near the player too" } } },
                 { "kinds",
                     { { "type", "string" }, { "description", "target: all (the default), allButStatics, actors, items, doorsAndContainers, activatorsAndFurniture or statics" } } },

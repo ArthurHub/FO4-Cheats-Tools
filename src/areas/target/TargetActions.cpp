@@ -8,6 +8,7 @@
 #include "Inspector.h"
 #include "areas/ReferenceBox.h"
 #include "areas/pointing/Aiming.h"
+#include "areas/scripts/ScriptsJson.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
 #include "core/game/Console.h"
@@ -410,6 +411,10 @@ namespace cheats_tools::areas::target
                     lines.push_back({ { "id", line.id }, { "value", line.value }, { "note", line.note } });
                 }
             }
+        }
+        if (tool::flagArg(args, "scripts")) {
+            const auto reference = pickedReference();
+            answer["scripts"] = reference ? scripts::scriptsJson(*reference) : json(nullptr);
         }
         if (!tool::flagArg(args, "nearby")) {
             return answer;

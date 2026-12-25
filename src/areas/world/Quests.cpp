@@ -1,6 +1,7 @@
 #include "Quests.h"
 
 #include "Config.h"
+#include "areas/scripts/ScriptSections.h"
 #include "core/game/Conditions.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
@@ -321,7 +322,7 @@ namespace cheats_tools::areas::world
     {
         F4CF_PERF_FUNCTION();
         const auto quest = questForm(formId);
-        return quest ? f4cf::game::readAttachedScripts(*quest, SHOWN_ELEMENTS) : std::vector<f4cf::game::AttachedScript>{};
+        return quest ? f4cf::game::readAttachedScripts(*quest, scripts::SHOWN_ELEMENTS) : std::vector<f4cf::game::AttachedScript>{};
     }
 
     /**

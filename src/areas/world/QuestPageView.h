@@ -2,12 +2,12 @@
 
 #include <cstdint>
 #include <functional>
-#include <map>
 #include <optional>
 #include <string>
 #include <vector>
 
-#include "QuestScripts.h"
+#include "QuestOrigin.h"
+#include "areas/scripts/ScriptSections.h"
 #include "ui/ActionRows.h"
 #include "ui/PageView.h"
 #include "ui/ToolPanel.h"
@@ -68,7 +68,8 @@ namespace cheats_tools::areas::world
     {
     public:
         explicit QuestPageView(QuestPageHost host)
-            : _host(std::move(host))
+            : _host(std::move(host)),
+              _scripts(_host.scripts)
         {}
 
         std::optional<ui::PointedRow> draw(float width, float height) override;
@@ -82,15 +83,6 @@ namespace cheats_tools::areas::world
         }
 
     private:
-        /**
-         * A script as the page draws it: its name, and its lines.
-         */
-        struct Script
-        {
-            std::string name;
-            std::vector<QuestLine> lines;
-        };
-
         [[nodiscard]] actions::ParamValues questParams() const;
         [[nodiscard]] std::string statusText(const cheats_tools::world::QuestState& state) const;
         [[nodiscard]] std::string typeName() const;
@@ -100,29 +92,23 @@ namespace cheats_tools::areas::world
         std::optional<ui::PointedRow> drawLifecycle(const cheats_tools::world::QuestState& state);
         std::optional<ui::PointedRow> drawObjectives(const cheats_tools::world::QuestProgress& progress, float width);
         std::optional<ui::PointedRow> drawAliases(const cheats_tools::world::QuestProgress& progress, float width);
-        std::optional<ui::PointedRow> drawScripts(float width);
         std::optional<ui::PointedRow> drawOrigin(float width);
         std::optional<ui::PointedRow> drawStages(const cheats_tools::world::QuestProgress& progress, float width);
         std::optional<ui::PointedRow> drawLoggedOnly();
-        void readScripts();
         void run(const std::string& key, const std::string& actionId, actions::ParamValues params);
         void follow(const std::string& key, const ui::ActionRowDrawn& drawn, std::optional<ui::PointedRow>& pointed, ui::PointedRow row);
 
         QuestPageHost _host;
         QuestFacts _facts;
         std::vector<cheats_tools::world::StageLog> _logs;
-        std::vector<Script> _scripts;
-        // when the scripts are read again, on ImGui's clock
-        double _scriptsAt = 0.0;
+        scripts::ScriptSections _scripts;
         // what starts the quest: its event's name, empty for a quest no event starts, and the section's lines
         std::string _event;
         bool _hasConditions = false;
-        std::vector<QuestLine> _originLines;
+        std::vector<ui::PropLine> _originLines;
         bool _objectivesFolded = false;
         // the aliases, often many, are folded at first
         bool _aliasesFolded = true;
-        // each script's by its name, folded at first
-        std::map<std::string, bool> _scriptsFolded;
         bool _originFolded = true;
         bool _stagesFolded = false;
 

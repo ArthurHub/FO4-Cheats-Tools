@@ -4,6 +4,7 @@
 #include <format>
 
 #include "Quests.h"
+#include "areas/scripts/ScriptsJson.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
@@ -139,69 +140,6 @@ namespace cheats_tools::areas::world
         }
 
         /**
-         * A script variable's value: a number, a switch, a text or null as it is, an object, a struct and an array as an
-         * object with what the read has of it.
-         */
-        json scriptValueJson(const f4cf::game::ScriptValue& value)
-        {
-            using Kind = f4cf::game::ScriptValue::Kind;
-            switch (value.kind) {
-            case Kind::None:
-                return nullptr;
-            case Kind::Text:
-                return value.text;
-            case Kind::Whole:
-                return value.whole;
-            case Kind::Decimal:
-                return value.decimal;
-            case Kind::Switch:
-                return value.on;
-            case Kind::Object: {
-                json object{ { "type", value.text }, { "formId", std::format("{:08X}", value.owner.formId) }, { "name", value.ownerName } };
-                if (value.owner.aliasId) {
-                    object["alias"] = *value.owner.aliasId;
-                }
-                if (value.owner.part) {
-                    object["part"] = true;
-                }
-                return object;
-            }
-            case Kind::Struct: {
-                json members = json::object();
-                for (const auto& member : value.members) {
-                    members[member.name] = scriptValueJson(member.value);
-                }
-                return { { "struct", value.text }, { "count", value.size }, { "members", std::move(members) } };
-            }
-            case Kind::Array: {
-                json elements = json::array();
-                for (const auto& element : value.elements) {
-                    elements.push_back(scriptValueJson(element));
-                }
-                return { { "count", value.size }, { "first", std::move(elements) } };
-            }
-            }
-            return nullptr;
-        }
-
-        /**
-         * The scripts attached to a quest as its page reads them, each its name, state, variables and properties.
-         */
-        json scriptsJson(const RE::TESQuest& quest)
-        {
-            json scripts = json::array();
-            for (const auto& script : f4cf::game::readAttachedScripts(quest)) {
-                json variables = json::object();
-                json properties = json::object();
-                for (const auto& variable : script.variables) {
-                    (variable.property ? properties : variables)[variable.name] = scriptValueJson(variable.value);
-                }
-                scripts.push_back({ { "name", script.name }, { "state", script.state }, { "variables", std::move(variables) }, { "properties", std::move(properties) } });
-            }
-            return scripts;
-        }
-
-        /**
          * What starts a quest as its page reads it: the event of its record, and each story manager node that holds it, up
          * to its event's, with their conditions as text.
          */
@@ -293,7 +231,7 @@ namespace cheats_tools::areas::world
             result["handles"] = quest.aliasedHandles.size();
             result["targets"] = questTargets(quest);
             result["progress"] = progressJson(quest.GetFormID());
-            result["scripts"] = scriptsJson(quest);
+            result["scripts"] = scripts::scriptsJson(quest);
             result["startedBy"] = startsJson(quest);
             return result;
         }

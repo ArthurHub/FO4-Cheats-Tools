@@ -1,21 +1,20 @@
-#include "QuestScripts.h"
+#include "ScriptSections.h"
 
-#include <array>
 #include <format>
 #include <string_view>
 
-#include "areas/conditions/ConditionTexts.h"
 #include "core/common/Texts.h"
 
-using f4cf::game::ConditionLine;
 using f4cf::game::ScriptValue;
 using f4cf::game::ScriptVariable;
 
 namespace
 {
-    namespace conditions = cheats_tools::areas::conditions;
-    using cheats_tools::areas::world::QuestLine;
+    namespace ui = cheats_tools::ui;
     using Kind = ScriptValue::Kind;
+
+    // how often the scripts are read again while they are drawn, in seconds
+    constexpr double READ_EVERY = 0.5;
 
     // the members of a struct within an array its line writes
     constexpr std::size_t INLINE_MEMBERS = 4;
@@ -41,9 +40,9 @@ namespace
     {
         const auto formId = hexId(value.owner.formId);
         if (value.owner.aliasId) {
-            return common::formatText("questPage.variable.alias", *value.owner.aliasId, formId);
+            return common::formatText("scripts.variable.alias", *value.owner.aliasId, formId);
         }
-        return value.owner.part ? common::formatText("questPage.variable.part", formId) : formId;
+        return value.owner.part ? common::formatText("scripts.variable.part", formId) : formId;
     }
 
     /**
@@ -54,7 +53,7 @@ namespace
     {
         switch (value.kind) {
         case Kind::None:
-            return common::text("questPage.variable.none");
+            return common::text("scripts.variable.none");
         case Kind::Object:
             return value.ownerName.empty() ? hexId(value.owner.formId) : value.ownerName;
         case Kind::Text:
@@ -77,7 +76,7 @@ namespace
             return members.empty() ? value.text : "[" + members + "]";
         }
         case Kind::Array:
-            return common::pluralText("questPage.variable.items", value.size, value.size);
+            return common::pluralText("scripts.variable.items", value.size, value.size);
         }
         return {};
     }
@@ -109,7 +108,7 @@ namespace
             // one with no name has its form ID as its value
             return value.ownerName.empty() && !value.owner.aliasId && !value.owner.part ? std::string() : ownerNote(value);
         }
-        return value.kind == Kind::Struct ? common::pluralText("questPage.variable.members", value.size, value.size) : std::string();
+        return value.kind == Kind::Struct ? common::pluralText("scripts.variable.members", value.size, value.size) : std::string();
     }
 
     /**
@@ -120,20 +119,20 @@ namespace
     {
         auto help = what + " ";
         if (value.kind != Kind::Object) {
-            return help + common::formatText("questPage.variable.value", valueText(value));
+            return help + common::formatText("scripts.variable.value", valueText(value));
         }
         const auto name = shortText(value);
         const auto note = ownerNote(value);
-        return help + (value.ownerPlugin.empty() ? common::formatText("questPage.variable.objectMade", name, note, value.text)
-                                                 : common::formatText("questPage.variable.object", name, note, value.ownerPlugin, value.text));
+        return help + (value.ownerPlugin.empty() ? common::formatText("scripts.variable.objectMade", name, note, value.text)
+                                                 : common::formatText("scripts.variable.object", name, note, value.ownerPlugin, value.text));
     }
 
     /**
      * A variable's line, and one for each member of a struct, set in under it.
      */
-    void addVariable(std::vector<QuestLine>& lines, const ScriptVariable& variable)
+    void addVariable(std::vector<ui::PropLine>& lines, const ScriptVariable& variable)
     {
-        const auto what = common::text(variable.property ? "questPage.variable.property.help" : "questPage.variable.own.help");
+        const auto what = common::text(variable.property ? "scripts.variable.property.help" : "scripts.variable.own.help");
         lines.push_back({ .key = variable.name, .value = valueText(variable.value), .note = noteText(variable.value), .help = helpText(what, variable.value) });
         if (variable.value.kind != Kind::Struct) {
             return;
@@ -142,40 +141,22 @@ namespace
             lines.push_back({ .key = "    " + name,
                 .value = valueText(value),
                 .note = noteText(value),
-                .help = helpText(common::formatText("questPage.variable.member.help", variable.name), value) });
-        }
-    }
-
-    /**
-     * The conditions of a node, each with the word that ties it to the one before: if, and, or.
-     */
-    void addConditions(std::vector<QuestLine>& lines, const std::vector<ConditionLine>& all)
-    {
-        bool first = true;
-        bool either = false;
-        for (const auto& condition : all) {
-            const auto word = conditions::wordText(first, either);
-            const auto text = f4cf::game::conditionText(condition);
-            const auto note = conditions::subjectText(condition);
-            lines.push_back(
-                { .key = "    " + word, .value = text, .note = note, .help = (note.empty() ? text : text + " (" + note + ")") + ". " + common::text("questPage.condition.help") });
-            first = false;
-            either = condition.orNext;
+                .help = helpText(common::formatText("scripts.variable.member.help", variable.name), value) });
         }
     }
 }
 
-namespace cheats_tools::areas::world
+namespace cheats_tools::areas::scripts
 {
     /**
      * A script's lines: the state it is in where it is in one, its own variables, whose changes are what it does, then its
      * properties, most of them set once in its plugin.
      */
-    std::vector<QuestLine> scriptLines(const f4cf::game::AttachedScript& script)
+    std::vector<ui::PropLine> scriptLines(const f4cf::game::AttachedScript& script)
     {
-        std::vector<QuestLine> lines;
+        std::vector<ui::PropLine> lines;
         if (!script.state.empty()) {
-            lines.push_back({ .key = common::text("questPage.script.state"), .value = script.state, .help = common::text("questPage.script.state.help") });
+            lines.push_back({ .key = common::text("scripts.script.state"), .value = script.state, .help = common::text("scripts.script.state.help") });
         }
         for (const bool properties : { false, true }) {
             for (const auto& variable : script.variables) {
@@ -188,45 +169,52 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * What starts a quest, in lines: its event, its own conditions, then each node that holds it, with its conditions and
-     * those of the nodes above it, a node above with none left out.
+     * The sections at the cursor, in a width. The row pointed at, for the help line.
      */
-    std::vector<QuestLine> originLines(const QuestOrigin& origin)
+    std::optional<ui::PointedRow> ScriptSections::draw(const std::uint32_t formId, const float width)
     {
-        std::vector<QuestLine> lines;
-        auto event = origin.event;
-        for (const auto& start : origin.starts) {
-            if (event.empty()) {
-                event = start.event;
+        refresh(formId);
+        std::optional<ui::PointedRow> pointed;
+        for (std::size_t place = 0; place < _scripts.size(); ++place) {
+            const auto& [name, lines] = _scripts[place];
+            auto& folded = _folded.try_emplace(name, true).first->second;
+            const auto key = std::format("script:{}", place);
+            const auto title = common::formatText("scripts.script", name);
+            if (ui::drawFoldingHeading(title, key, folded, std::to_string(lines.size()), width)) {
+                pointed = ui::PointedRow{ .text = title,
+                    .help = folded ? common::pluralText("scripts.script.helpFolded", lines.size(), lines.size())
+                                   : common::pluralText("scripts.script.help", lines.size(), lines.size()) };
+            }
+            if (folded) {
+                continue;
+            }
+            if (lines.empty()) {
+                ui::drawMutedText(common::text("scripts.script.empty"), width);
+            } else if (auto row = ui::drawPropLines(lines, key, width, theme::PROP_KEY_WIDE)) {
+                pointed = std::move(row);
             }
         }
-        if (!event.empty()) {
-            lines.push_back({ .key = common::text("questPage.origin.event"), .value = event, .help = common::text("questPage.origin.event.help") });
+        return pointed;
+    }
+
+    /**
+     * Reads the form's scripts again where half a second passed since the last time, as a script may have hundreds of
+     * variables and one changes seldom, or where it is another form.
+     */
+    void ScriptSections::refresh(const std::uint32_t formId)
+    {
+        const auto now = ImGui::GetTime();
+        if (formId == _formId && now < _readAt) {
+            return;
         }
-        if (!origin.conditions.empty()) {
-            lines.push_back(
-                { .key = common::text("questPage.origin.quest"), .value = common::text("questPage.origin.quest.value"), .help = common::text("questPage.origin.quest.help") });
-            addConditions(lines, origin.conditions);
+        _formId = formId;
+        _readAt = now + READ_EVERY;
+        _scripts.clear();
+        if (!_read) {
+            return;
         }
-        for (const auto& start : origin.starts) {
-            for (std::size_t place = 0; place < start.nodes.size(); ++place) {
-                const auto& node = start.nodes[place];
-                const bool holder = place == 0;
-                if (!holder && node.conditions.empty()) {
-                    continue;
-                }
-                const auto formId = hexId(node.formId);
-                auto note = node.editorId.empty() ? std::string() : formId;
-                if (holder) {
-                    append(note, common::pluralText(node.random ? "questPage.origin.random" : "questPage.origin.quests", node.quests, node.quests));
-                }
-                lines.push_back({ .key = common::text(holder ? "questPage.origin.node" : "questPage.origin.above"),
-                    .value = node.editorId.empty() ? formId : node.editorId,
-                    .note = std::move(note),
-                    .help = common::text(holder ? "questPage.origin.node.help" : "questPage.origin.above.help") });
-                addConditions(lines, node.conditions);
-            }
+        for (const auto& script : _read(formId)) {
+            _scripts.push_back({ .name = script.name, .lines = scriptLines(script) });
         }
-        return lines;
     }
 }

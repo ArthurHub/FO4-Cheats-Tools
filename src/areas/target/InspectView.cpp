@@ -9,7 +9,7 @@ namespace cheats_tools::areas::target
 {
     /**
      * The sections at the cursor, in a width. The help line has a line's whole value, which the line cuts where it is long,
-     * and what the property is.
+     * and what the property is. A thing with no script says so, as one not attached is what its author looks for.
      */
     std::optional<ui::PointedRow> InspectView::draw(const float width, [[maybe_unused]] const float height)
     {
@@ -35,6 +35,12 @@ namespace cheats_tools::areas::target
             }
             ImGui::Dummy(ImVec2(width, ui::look().space2));
             ImGui::PopStyleVar();
+        }
+        if (auto row = _scripts.draw(_picked(), width)) {
+            pointed = std::move(row);
+        }
+        if (!_scripts.any()) {
+            ui::drawMutedText(common::text("inspect.scripts.none"), width);
         }
         return pointed;
     }

@@ -3227,28 +3227,35 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
     actions::SessionTracker tracker{ registry };
     ui::ToolPanel panel{ registry, tracker };
     test_texts::loadEnglish();
-    const auto view = std::make_shared<areas::target::InspectView>([] {
-        return std::optional(std::vector<target::InspectSection>{ { .id = "reference",
-                                                                      .lines = { { .id = "name", .value = "Raider Waster" },
-                                                                          { .id = "reference", .value = "001C8A6E" },
-                                                                          { .id = "base", .value = "0001E5F4", .note = "EncRaider01Template" },
-                                                                          { .id = "definedBy", .value = "Fallout4.esm" },
-                                                                          { .id = "changedBy", .value = "Unofficial Fallout 4 Patch.esp" },
-                                                                          { .id = "cell", .value = "Corvega Assembly Plant", .note = "exterior -3, -2" },
-                                                                          { .id = "position", .value = "-11 482.0, 3 917.4, 1 422.8" },
-                                                                          { .id = "rotation", .value = "0.0\u00B0, 0.0\u00B0, 212.0\u00B0" },
-                                                                          { .id = "flags", .value = "Enabled, not persistent" } } },
-            { .id = "actor",
-                .lines = { { .id = "package", .value = "RaiderSandboxCorvega", .note = "0010C3A2" },
-                    { .id = "fights", .value = "Nobody" },
-                    { .id = "holds", .value = "Pipe Pistol", .note = "00024F55" } } },
-            { .id = "base",
-                .lines = { { .id = "formId", .value = "0001E5F4", .note = "EncRaider01Template" },
-                    { .id = "definedBy", .value = "Fallout4.esm" },
-                    { .id = "type", .value = "NPC_" },
-                    { .id = "race", .value = "HumanRace", .note = "00013746" },
-                    { .id = "keywords", .value = "ActorTypeHuman, ActorTypeNPC" } } } });
-    });
+    const auto view = std::make_shared<areas::target::InspectView>(
+        [] {
+            return std::optional(std::vector<target::InspectSection>{ { .id = "reference",
+                                                                          .lines = { { .id = "name", .value = "Raider Waster" },
+                                                                              { .id = "reference", .value = "001C8A6E" },
+                                                                              { .id = "base", .value = "0001E5F4", .note = "EncRaider01Template" },
+                                                                              { .id = "definedBy", .value = "Fallout4.esm" },
+                                                                              { .id = "changedBy", .value = "Unofficial Fallout 4 Patch.esp" },
+                                                                              { .id = "cell", .value = "Corvega Assembly Plant", .note = "exterior -3, -2" },
+                                                                              { .id = "position", .value = "-11 482.0, 3 917.4, 1 422.8" },
+                                                                              { .id = "rotation", .value = "0.0\u00B0, 0.0\u00B0, 212.0\u00B0" },
+                                                                              { .id = "flags", .value = "Enabled, not persistent" } } },
+                { .id = "actor",
+                    .lines = { { .id = "package", .value = "RaiderSandboxCorvega", .note = "0010C3A2" },
+                        { .id = "fights", .value = "Nobody" },
+                        { .id = "holds", .value = "Pipe Pistol", .note = "00024F55" } } },
+                { .id = "base",
+                    .lines = { { .id = "formId", .value = "0001E5F4", .note = "EncRaider01Template" },
+                        { .id = "definedBy", .value = "Fallout4.esm" },
+                        { .id = "type", .value = "NPC_" },
+                        { .id = "race", .value = "HumanRace", .note = "00013746" },
+                        { .id = "keywords", .value = "ActorTypeHuman, ActorTypeNPC" } } } });
+        },
+        [] {
+            return 0x001C8A6Eu;
+        },
+        [](std::uint32_t) {
+            return std::vector<f4cf::game::AttachedScript>{};
+        });
     panel.setAreas(
         { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("inspect", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(1, 6);
@@ -3260,6 +3267,48 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
         test_panel::drawFrame(panel, ImVec2(nearby->x - 300.0f, nearby->y + 232.0f));
     }
     WARN("Saved " << test_render::saveRender("target-inspect"));
+}
+
+TEST_CASE("Panel render: Target » Inspect, a workbench's scripts, one open, the ray on a property", "[.render]")
+{
+    using Kind = f4cf::game::ScriptValue::Kind;
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto view = std::make_shared<areas::target::InspectView>(
+        [] {
+            return std::optional(std::vector<target::InspectSection>{
+                { .id = "reference",
+                    .lines = { { .id = "name", .value = "Workshop" }, { .id = "reference", .value = "000250FE" }, { .id = "definedBy", .value = "Fallout4.esm" } } },
+                { .id = "base", .lines = { { .id = "formId", .value = "000C1AEB", .note = "WorkshopWorkbench" }, { .id = "type", .value = "CONT" } } } });
+        },
+        [] {
+            return 0x000250FEu;
+        },
+        [](std::uint32_t) {
+            return std::vector<f4cf::game::AttachedScript>{ { .name = "WorkshopScript",
+                .state = "Ready",
+                .variables = { { .name = "MinProductivity", .value = { .kind = Kind::Decimal, .decimal = 0.25f } },
+                    { .name = "OwnedByPlayer", .property = true, .value = { .kind = Kind::Switch, .on = true } },
+                    { .name = "WorkshopParent",
+                        .property = true,
+                        .value = { .kind = Kind::Object,
+                            .text = "WorkshopParentScript",
+                            .owner = { .formId = 0x0002058E },
+                            .ownerName = "WorkshopParent",
+                            .ownerPlugin = "Fallout4.esm" } },
+                    { .name = "MyMapMarker", .property = true } } } };
+        });
+    panel.setAreas(
+        { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("inspect", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(1, 6);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pressTarget(panel, "row", "section:script:0");
+    test_panel::drawFrames(panel, 2);
+    test_panel::pointAt(panel, "row", "script:0:3");
+    WARN("Saved " << test_render::saveRender("target-inspect-scripts"));
 }
 
 namespace

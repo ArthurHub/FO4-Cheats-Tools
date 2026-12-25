@@ -301,7 +301,7 @@ TEST_CASE("QuestPageView: a script's lines: its state, its variables, then its p
     using Kind = ScriptValue::Kind;
     const ScriptValue sturges{ .kind = Kind::Object, .text = "Actor", .owner = { .formId = 0x0001A4D8 }, .ownerName = "Sturges", .ownerPlugin = "Fallout4.esm" };
     const ScriptValue slot{ .kind = Kind::Struct, .text = "MyScript#Slot", .members = { { "index", { .kind = Kind::Whole, .whole = 7 } } }, .size = 1 };
-    const auto lines = areas::world::scriptLines({ .name = "MyScript",
+    const auto lines = areas::scripts::scriptLines({ .name = "MyScript",
         .state = "Waiting",
         .variables = { { .name = "Friend", .property = true, .value = sturges },
             { .name = "count", .value = { .kind = Kind::Whole, .whole = 3 } },
@@ -375,7 +375,7 @@ TEST_CASE("QuestPageView: each script folds under its own heading and is read ag
     setup.pressAt(setup.rowOf("section:script:0").GetCenter());
     setup.scrollToBottom();
     test_panel::pointAt(setup.panel, ROW, "script:0:0");
-    CHECK(setup.panel.helpLine().text().find(common::text("questPage.variable.own.help")) != std::string::npos);
+    CHECK(setup.panel.helpLine().text().find(common::text("scripts.variable.own.help")) != std::string::npos);
     setup.pressAt(setup.rowOf("section:origin").GetCenter());
     setup.scrollToBottom();
     CHECK(test_panel::targetAt(ROW, "origin:1"));

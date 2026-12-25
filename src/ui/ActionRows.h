@@ -33,6 +33,19 @@ namespace cheats_tools::ui
     void drawMutedText(const std::string& text, float width);
     bool drawPropLine(std::string_view key, std::string_view value, float width, std::string_view note = {}, float keyWidth = theme::PROP_KEY_WIDTH,
         const controls::TextPiece& end = {});
+
+    /**
+     * A read-only line of a page: its key, its value, a note after it, and what the help line has of it.
+     */
+    struct PropLine
+    {
+        std::string key;
+        std::string value;
+        std::string note;
+        std::string help;
+    };
+
+    std::optional<PointedRow> drawPropLines(const std::vector<PropLine>& lines, const std::string& key, float width, float keyWidth);
     bool drawFoldingHeading(const std::string& title, const std::string& id, bool& folded, const std::string& countText, float width, bool dotted = false);
     void drawText(const std::string& text, float width);
     void drawTextPieces(std::span<const controls::TextPiece> pieces, float width);

@@ -127,6 +127,27 @@ namespace cheats_tools::ui
     }
 
     /**
+     * Read-only lines at the cursor as the design's table, nothing between them and a gap after, each a `row` target of
+     * `key` and its place. The row pointed at, with its help.
+     */
+    std::optional<PointedRow> drawPropLines(const std::vector<PropLine>& lines, const std::string& key, const float width, const float keyWidth)
+    {
+        std::optional<PointedRow> pointed;
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+        for (std::size_t place = 0; place < lines.size(); ++place) {
+            const auto& line = lines[place];
+            const auto pos = ImGui::GetCursorScreenPos();
+            if (drawPropLine(line.key, line.value, width, line.note, keyWidth)) {
+                pointed = PointedRow{ .text = line.key.substr((std::min)(line.key.find_first_not_of(' '), line.key.size())), .help = line.help };
+            }
+            controls::targets().add(controls::target::ROW, std::format("{}:{}", key, place), ImRect(pos, ImVec2(pos.x + width, ImGui::GetItemRectMax().y)));
+        }
+        ImGui::Dummy(ImVec2(width, look().space2));
+        ImGui::PopStyleVar();
+        return pointed;
+    }
+
+    /**
      * A folding heading of a view at the cursor, as a page's section: its title, its count muted at its right, with the
      * amber dot while folded with a switch on (`dotted`), folded or open by a press (the `section:<id>` target). Returns
      * whether the ray is on it, for the view's help line.

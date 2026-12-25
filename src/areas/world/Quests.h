@@ -4,8 +4,9 @@
 #include <optional>
 #include <vector>
 
-#include "QuestScripts.h"
+#include "QuestOrigin.h"
 #include "core/common/BackgroundRead.h"
+#include "core/game/ScriptValues.h"
 #include "world/QuestIndex.h"
 
 namespace cheats_tools::areas::world

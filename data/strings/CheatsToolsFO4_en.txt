@@ -1881,27 +1881,28 @@ $questPage.alias.holdsNothing	It holds nothing now: it did not fill, was cleared
 $questPage.alias.holder	{}, {} of {}
 $questPage.alias.holderMade	{}, {}, made in the game
 $questPage.start.eventNamed	It starts by its event alone, {}, not from here.
-$questPage.script	Script {}
-$questPage.script.help.one	{} line: what the script holds now, its variables, then its properties, read-only. A press folds it.
-$questPage.script.help.other	{} lines: what the script holds now, its variables, then its properties, read-only. A press folds them.
-$questPage.script.helpFolded.one	{} line, folded: what the script holds now. A press opens it.
-$questPage.script.helpFolded.other	{} lines, folded: what the script holds now. A press opens them.
-$questPage.script.empty	It has no variables or properties.
-$questPage.script.state	State
-$questPage.script.state.help	The state the script is in, which picks what it does on an event.
-$questPage.variable.none	None
-$questPage.variable.own.help	A variable of the script.
-$questPage.variable.property.help	A property of the script.
-$questPage.variable.member.help	A member of {}.
-$questPage.variable.value	It is {} now.
-$questPage.variable.object	It is {} now, {}, of {}, as a script object of type {}.
-$questPage.variable.objectMade	It is {} now, {}, made in the game, as a script object of type {}.
-$questPage.variable.alias	alias {} of {}
-$questPage.variable.part	part of {}
-$questPage.variable.items.one	{} item
-$questPage.variable.items.other	{} items
-$questPage.variable.members.one	{} member
-$questPage.variable.members.other	{} members
+$inspect.scripts.none	No script is attached to it.
+$scripts.script	Script {}
+$scripts.script.help.one	{} line: what the script holds now, its variables, then its properties, read-only. A press folds it.
+$scripts.script.help.other	{} lines: what the script holds now, its variables, then its properties, read-only. A press folds them.
+$scripts.script.helpFolded.one	{} line, folded: what the script holds now. A press opens it.
+$scripts.script.helpFolded.other	{} lines, folded: what the script holds now. A press opens them.
+$scripts.script.empty	It has no variables or properties.
+$scripts.script.state	State
+$scripts.script.state.help	The state the script is in, which picks what it does on an event.
+$scripts.variable.none	None
+$scripts.variable.own.help	A variable of the script.
+$scripts.variable.property.help	A property of the script.
+$scripts.variable.member.help	A member of {}.
+$scripts.variable.value	It is {} now.
+$scripts.variable.object	It is {} now, {}, of {}, as a script object of type {}.
+$scripts.variable.objectMade	It is {} now, {}, made in the game, as a script object of type {}.
+$scripts.variable.alias	alias {} of {}
+$scripts.variable.part	part of {}
+$scripts.variable.items.one	{} item
+$scripts.variable.items.other	{} items
+$scripts.variable.members.one	{} member
+$scripts.variable.members.other	{} members
 $questPage.origin	Started by
 $questPage.origin.help.one	{} line: the event that starts this quest, and what has to hold for it. A press folds it.
 $questPage.origin.help.other	{} lines: the event that starts this quest, and what has to hold for it. A press folds them.

@@ -8,6 +8,7 @@
 #include "areas/DataFiles.h"
 #include "areas/items/StatsReader.h"
 #include "areas/items/StatsText.h"
+#include "areas/scripts/ScriptSections.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
 #include "core/game/Conditions.h"
@@ -17,7 +18,9 @@
 #include "core/game/ModelFiles.h"
 #include "core/game/NpcTemplates.h"
 #include "core/game/Places.h"
+#include "core/game/Scripts.h"
 #include "core/game/Spells.h"
+#include "core/perf/Perf.h"
 
 using cheats_tools::target::hexId;
 using cheats_tools::target::InspectLine;
@@ -361,5 +364,16 @@ namespace cheats_tools::areas::target
         }
         sections.push_back(baseSection(*reference, *base));
         return sections;
+    }
+
+    /**
+     * The scripts attached to the pick with what they hold now, those its base record gives it among them; empty while
+     * nothing is picked. Game thread only.
+     */
+    std::vector<f4cf::game::AttachedScript> readTargetScripts()
+    {
+        F4CF_PERF_FUNCTION();
+        const auto reference = pickedReference();
+        return reference ? f4cf::game::readAttachedScripts(*reference, scripts::SHOWN_ELEMENTS) : std::vector<f4cf::game::AttachedScript>{};
     }
 }
