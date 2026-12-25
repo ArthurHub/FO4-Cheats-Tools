@@ -2,13 +2,14 @@
 
 #include "CheatSwitch.h"
 #include "core/common/Texts.h"
+#include "core/game/HeldKeyword.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/PowerArmor.h"
 
 using json = nlohmann::json;
 using f4cf::game::getLoadedPlayer;
 using f4cf::game::getPlayer;
-using f4cf::game::HoldSteps;
+using f4cf::game::heldKeywordSteps;
 using f4cf::game::SaveHolds;
 
 namespace
@@ -36,32 +37,6 @@ namespace
     {
         const auto defaultObject = RE::TESForm::GetFormByID<RE::BGSDefaultObject>(PREVENT_ARMOR_DAMAGE_DEFAULT_OBJECT);
         return defaultObject ? defaultObject->GetForm<RE::BGSKeyword>() : nullptr;
-    }
-
-    /**
-     * The steps of never breaks' hold: the keyword put on the player and taken off. A keyword is on the player's reference,
-     * which needs no 3D, so both run whether its 3D is loaded or not, and a save made while it is not keeps no keyword.
-     */
-    HoldSteps keywordSteps()
-    {
-        return { .apply =
-                     [] {
-                         const auto player = getPlayer();
-                         const auto keyword = preventDamageKeyword();
-                         if (!player || !keyword) {
-                             return false;
-                         }
-                         player->AddKeyword(keyword);
-                         return true;
-                     },
-            .putBack =
-                [] {
-                    const auto player = getPlayer();
-                    const auto keyword = preventDamageKeyword();
-                    if (player && keyword) {
-                        player->RemoveKeyword(keyword);
-                    }
-                } };
     }
 
     /**
@@ -120,7 +95,7 @@ namespace
 
     /**
      * Power armor never breaks: the keyword that keeps the worn power armor from damage held on the player while on,
-     * so no save keeps it.
+     * so no save keeps it, one made while the player's 3D is not loaded too.
      */
     Action neverBreaks()
     {
@@ -128,8 +103,8 @@ namespace
             .turn = [](const bool on) -> std::optional<ActionResult> {
                 if (!on) {
                     g_holds->release(POWER_ARMOR_NEVER_BREAKS);
-                } else if (preventDamageKeyword()) {
-                    g_holds->hold(POWER_ARMOR_NEVER_BREAKS, keywordSteps());
+                } else if (const auto keyword = preventDamageKeyword()) {
+                    g_holds->hold(POWER_ARMOR_NEVER_BREAKS, heldKeywordSteps(getPlayer, keyword));
                 } else {
                     return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", PREVENT_ARMOR_DAMAGE_DEFAULT_OBJECT)));
                 }

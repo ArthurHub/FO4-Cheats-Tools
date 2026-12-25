@@ -170,14 +170,18 @@ namespace cheats_tools::actions
     }
 
     /**
-     * After a checkpoint loaded: turns each action on again, in order, through the registry as its switch does, so it
-     * is listed again; tells how each went. The settings held are still held.
+     * After a load: turns each switch on again, in order, through the registry with what it was last turned on with, as
+     * the companion a cheat was on, so it is listed again; tells how each went. One not turned on before is given only
+     * its `on`. The settings held are still held.
      */
     std::vector<SessionTracker::ResetEntry> SessionTracker::turnBackOn(const std::vector<std::string>& ids)
     {
         std::vector<ResetEntry> entries;
         for (const auto& id : ids) {
-            entries.push_back({ .id = id, .result = _registry.run(id, { { ON_PARAM, Value(true) } }) });
+            const auto last = _lastOn.find(id);
+            // a copy, as the run writes it again
+            const auto params = last != _lastOn.end() ? last->second : ParamValues{ { ON_PARAM, Value(true) } };
+            entries.push_back({ .id = id, .result = _registry.run(id, params) });
         }
         return entries;
     }
@@ -218,7 +222,11 @@ namespace cheats_tools::actions
         if (action.actionClass != ActionClass::Temporary || !result.isDone()) {
             return;
         }
-        if (!action.isOn()) {
+        const bool on = action.isOn();
+        if (on && isSwitch(action)) {
+            _lastOn.insert_or_assign(action.id, params.values());
+        }
+        if (!on) {
             std::erase(_turnedOn, action.id);
         } else if (std::ranges::find(_turnedOn, action.id) == _turnedOn.end()) {
             _turnedOn.push_back(action.id);

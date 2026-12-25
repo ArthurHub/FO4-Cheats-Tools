@@ -293,6 +293,41 @@ TEST_CASE("SessionTracker: what a load turned off is offered, until it is turned
     }
 }
 
+TEST_CASE("SessionTracker: a switch comes back after a load with what it was last turned on with")
+{
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    Switch ammo;
+    const FormRef dogmeat{ .plugin = "Fallout4.esm", .localId = 0x1D162 };
+    const FormRef piper{ .plugin = "Fallout4.esm", .localId = 0x2F1F };
+    std::vector<FormRef> heldOn;
+    auto cheat = ammo.action("companion.infiniteAmmo");
+    cheat.params.push_back({ .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true });
+    cheat.run = [&heldOn, run = cheat.run](const Params& params) {
+        if (params.getBool("on")) {
+            heldOn.push_back(params.getForm("actor"));
+        }
+        return run(params);
+    };
+    registry.add(std::move(cheat));
+    registry.run("companion.infiniteAmmo", { { "on", true }, { "actor", dogmeat } });
+    registry.run("companion.infiniteAmmo", { { "on", true }, { "actor", piper } });
+
+    SECTION("a checkpoint's")
+    {
+        const auto kept = tracker.keepForOwnLoad();
+        ammo.on = false;
+        tracker.turnBackOn(kept);
+    }
+    SECTION("any other save's, as it is offered")
+    {
+        tracker.clearForLoad();
+        ammo.on = false;
+        tracker.turnOffered();
+    }
+    CHECK(heldOn == std::vector<FormRef>{ dogmeat, piper, piper });
+}
+
 TEST_CASE("SessionTracker: what a load turned off that cannot come back is told, and offered while none came back")
 {
     ActionRegistry registry;

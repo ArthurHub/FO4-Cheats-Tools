@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -111,6 +112,8 @@ namespace cheats_tools::actions
         std::vector<std::string> _turnedOn;
         // the switches the last load turned off, until they are turned on again
         std::vector<std::string> _offered;
+        // each switch's parameters as it was last turned on, by id, which a load does not clear: it comes back with them
+        std::map<std::string, ParamValues, std::less<>> _lastOn;
         actors::SpawnRegistry _spawns;
         std::vector<RecentRun> _recent;
         std::uint64_t _lastSerial = 0;

@@ -7,6 +7,7 @@
 
 #include "CompanionsFile.h"
 #include "VendorActions.h"
+#include "actions/Switches.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "areas/navigation/NavigationActions.h"
@@ -16,6 +17,7 @@
 #include "core/game/Companions.h"
 #include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
+#include "core/game/HeldKeyword.h"
 #include "core/game/Hostility.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/PlayerTravel.h"
@@ -23,6 +25,7 @@
 using json = nlohmann::json;
 using f4cf::game::getCompanions;
 using f4cf::game::getLoadedPlayer;
+using f4cf::game::heldKeywordSteps;
 using f4cf::game::HoldSteps;
 using f4cf::game::isDead;
 using f4cf::game::isHostileToPlayer;
@@ -221,82 +224,105 @@ namespace
     }
 
     /**
-     * Puts a cheat's change on an actor: the carry weight's temporary modifier, or a keyword. False where the mod
-     * changed nothing: a keyword the actor had already is left on, and so left as it was when the cheat goes off.
-     */
-    bool makeChange(const std::string_view actionId, RE::Actor& actor)
-    {
-        if (actionId == COMPANION_INFINITE_CARRY_WEIGHT) {
-            actor.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, *RE::ActorValue::GetSingleton()->carryWeight, CARRY_WEIGHT_BONUS);
-            return true;
-        }
-        const auto keyword = keywordOf(actionId);
-        if (!keyword || static_cast<RE::IKeywordFormBase&>(actor).HasKeyword(keyword)) {
-            return false;
-        }
-        actor.AddKeyword(keyword);
-        return true;
-    }
-
-    /**
-     * Takes a cheat's change off an actor the mod made it on. The carry weight's bonus is taken off only while the
-     * actor's temporary modifier still has it: a load gives the actor the modifiers of its save, which has none of the
+     * The steps of Infinite carry weight on an actor: the bonus added to the carry weight's temporary modifier, and taken
+     * off only while the modifier still has it: a load gives the actor the modifiers of its save, which has none of the
      * bonus, and taking it off again would leave the actor 100000 short.
      */
-    void takeBackChange(const std::string_view actionId, RE::Actor& actor)
+    HoldSteps carryWeightSteps(const std::function<RE::Actor*()>& actorNow)
     {
-        if (actionId == COMPANION_INFINITE_CARRY_WEIGHT) {
-            const auto& carryWeight = *RE::ActorValue::GetSingleton()->carryWeight;
-            if (actor.GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, carryWeight) >= CARRY_WEIGHT_BONUS * 0.5f) {
-                actor.ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, carryWeight, -CARRY_WEIGHT_BONUS);
-            }
-        } else if (const auto keyword = keywordOf(actionId)) {
-            actor.RemoveKeyword(keyword);
-        }
+        return { .apply =
+                     [actorNow] {
+                         const auto actor = actorNow();
+                         if (!actor) {
+                             return false;
+                         }
+                         actor->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, *RE::ActorValue::GetSingleton()->carryWeight, CARRY_WEIGHT_BONUS);
+                         return true;
+                     },
+            .putBack =
+                [actorNow] {
+                    const auto actor = actorNow();
+                    const auto& carryWeight = *RE::ActorValue::GetSingleton()->carryWeight;
+                    if (actor && actor->GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, carryWeight) >= CARRY_WEIGHT_BONUS * 0.5f) {
+                        actor->ModActorValue(RE::ACTOR_VALUE_MODIFIER::kTemporary, carryWeight, -CARRY_WEIGHT_BONUS);
+                    }
+                } };
     }
 
     /**
      * The steps of a companion cheat's hold on an actor: its change made and taken back where that actor is still
      * there, as a persistent reference stays in memory across a load and a save.
      */
-    HoldSteps companionSteps(const std::string& actionId, const RE::ObjectRefHandle& handle)
+    HoldSteps companionSteps(const std::string_view actionId, const RE::ObjectRefHandle& handle)
     {
-        const auto actorOfHandle = [handle]() -> RE::Actor* {
+        const auto actorNow = [handle]() -> RE::Actor* {
             const auto reference = handle.get();
             return reference ? reference->As<RE::Actor>() : nullptr;
         };
-        return { .apply =
-                     [actionId, actorOfHandle] {
-                         const auto actor = actorOfHandle();
-                         return actor && makeChange(actionId, *actor);
-                     },
-            .putBack =
-                [actionId, actorOfHandle] {
-                    if (const auto actor = actorOfHandle()) {
-                        takeBackChange(actionId, *actor);
-                    }
-                } };
+        return actionId == COMPANION_INFINITE_CARRY_WEIGHT ? carryWeightSteps(actorNow) : heldKeywordSteps(actorNow, keywordOf(actionId));
     }
 
     /**
-     * Turns a cheat off: its hold released, which takes its change off the actor it is held on, and the actor forgotten.
+     * The name of the actor a cheat is held on, empty while it is on none.
      */
-    void release(const std::string& actionId)
+    std::string heldName(const std::string& actionId)
     {
-        g_holds->release(actionId);
-        g_held.erase(actionId);
+        const auto found = g_held.find(actionId);
+        return found != g_held.end() ? found->second.name : std::string();
     }
 
     ActionResult switched(const std::string& actionId, const std::string& name, const bool on)
     {
-        auto result = ActionResult::done(common::formatText(on ? "companions.cheat.on" : "companions.cheat.off", common::text("action." + actionId), name));
-        result.data = { { "on", on }, { "actor", name } };
+        auto result = switchResult(common::formatText(on ? "companions.cheat.on" : "companions.cheat.off", common::text("action." + actionId), name), on);
+        result.data.emplace_back("actor", name);
         return result;
     }
 
     /**
-     * A companion cheat: on, held on the actor the run names (Your companion's with none), moved off another it was on;
-     * off, taken off whichever actor holds it. Its hold keeps the change out of a save.
+     * Why a cheat cannot be held on an actor: none, dead, or with no such keyword in the game.
+     */
+    std::string whyNotHold(const std::string& actionId, RE::Actor* actor)
+    {
+        if (!getLoadedPlayer() || !actor) {
+            return noneText();
+        }
+        if (isDead(*actor)) {
+            return common::text("companions.dead");
+        }
+        return actionId == COMPANION_INFINITE_CARRY_WEIGHT || keywordOf(actionId) ? std::string() : common::formatText("items.mods.noForm", "Fallout4.esm");
+    }
+
+    /**
+     * Turns a cheat on for an actor, moved off another it was on.
+     */
+    ActionResult turnOn(const std::string& actionId, RE::Actor* actor)
+    {
+        // asked here too, as the action's check is of a cheat that is off
+        if (auto why = whyNotHold(actionId, actor); !why.empty()) {
+            return ActionResult::refused(std::move(why));
+        }
+        const Held held{ .actor = actor->GetHandle(), .name = nameOf(*actor) };
+        g_held[actionId] = held;
+        g_holds->hold(actionId, companionSteps(actionId, held.actor));
+        logger::info("Companions: {} on for {:08X} {}", actionId, actor->formID, held.name);
+        return switched(actionId, held.name, true);
+    }
+
+    /**
+     * Turns a cheat off: its hold released, which takes its change off whichever actor it is held on.
+     */
+    ActionResult turnOff(const std::string& actionId)
+    {
+        const auto name = heldName(actionId);
+        g_holds->release(actionId);
+        g_held.erase(actionId);
+        logger::info("Companions: {} off", actionId);
+        return switched(actionId, name, false);
+    }
+
+    /**
+     * A companion cheat: a switch that is on held on the actor the run names, Your companion's with none. Its hold keeps
+     * the change out of a save.
      */
     Action companionCheat(const char* actionId)
     {
@@ -306,35 +332,12 @@ namespace
             .params = { { .name = ON_PARAM, .type = ParamType::Bool }, { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
             .run =
                 [id](const Params& params) {
-                    const bool on = params.getBool(ON_PARAM);
-                    if (!on) {
-                        const auto found = g_held.find(id);
-                        const auto name = found != g_held.end() ? found->second.name : std::string();
-                        release(id);
-                        logger::info("Companions: {} off", id);
-                        return switched(id, name, false);
-                    }
-                    const auto actor = actorOf(params.getForm("actor"));
-                    if (!getLoadedPlayer() || !actor) {
-                        return ActionResult::refused(noneText());
-                    }
-                    if (isDead(*actor)) {
-                        return ActionResult::refused(common::text("companions.dead"));
-                    }
-                    if (id != COMPANION_INFINITE_CARRY_WEIGHT && !keywordOf(id)) {
-                        return ActionResult::failed(common::formatText("items.mods.noForm", "Fallout4.esm"));
-                    }
-                    const auto handle = actor->GetHandle();
-                    auto& held = g_held[id];
-                    held.actor = handle;
-                    held.name = nameOf(*actor);
-                    g_holds->hold(id, companionSteps(id, handle));
-                    logger::info("Companions: {} on for {:08X} {}", id, actor->formID, held.name);
-                    return switched(id, held.name, true);
+                    return params.getBool(ON_PARAM) ? turnOn(id, actorOf(params.getForm("actor"))) : turnOff(id);
                 },
             .check =
-                [](const Params& params) {
-                    return actorOf(params.getForm("actor")) ? std::string() : noneText();
+                [id](const Params& params) {
+                    // on, its row turns it off, also once its actor is gone
+                    return g_holds->isOn(id) ? std::string() : whyNotHold(id, actorOf(params.getForm("actor")));
                 },
             .isOn =
                 [id] {
@@ -342,15 +345,11 @@ namespace
                 },
             .turnOff =
                 [id] {
-                    const auto found = g_held.find(id);
-                    const auto name = found != g_held.end() ? found->second.name : std::string();
-                    release(id);
-                    return switched(id, name, false);
+                    return turnOff(id);
                 },
             .onName =
                 [id] {
-                    const auto found = g_held.find(id);
-                    return common::formatText("companions.cheat.onName", common::text("action." + id), found != g_held.end() ? found->second.name : std::string());
+                    return common::formatText("companions.cheat.onName", common::text("action." + id), heldName(id));
                 } };
     }
 
