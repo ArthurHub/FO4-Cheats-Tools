@@ -23,6 +23,8 @@ namespace
 {
     using namespace cheats_tools::actions;
     using cheats_tools::areas::player::ALWAYS_LEGENDARY;
+    using cheats_tools::areas::player::HC_MANAGER_QUEST;
+    using cheats_tools::areas::player::HC_MANAGER_SCRIPT;
     using cheats_tools::areas::player::INFINITE_ITEMS;
     using cheats_tools::areas::player::INSTANT_TERMINALS;
     using cheats_tools::areas::player::NO_SURVIVAL_NEEDS;
@@ -57,7 +59,6 @@ namespace
     // through the manager's own functions, which set the value from its food and drink pools and so keep them in step
     // (a value set alone comes back from a stale pool), sleep, which has no pool, by its value (HC_SleepEffect, Rested
     // 1), and the action points the needs took (Fatigue, as the manager's ClearFatigue restores it).
-    constexpr std::uint32_t HC_MANAGER_QUEST = 0x0000080E;
     constexpr float CURE_FOOD = 9999.0f;
     // the manager clamps a drink to MaxDrinkValue (167), and Severely Dehydrated is 180 below Hydrated: two drinks
     constexpr std::int32_t CURE_DRINK = 167;
@@ -175,9 +176,9 @@ namespace
     void cureSurvivalNeeds(RE::PlayerCharacter& player)
     {
         if (const auto manager = RE::TESForm::GetFormByID<RE::TESQuest>(HC_MANAGER_QUEST)) {
-            f4cf::game::callPapyrusMethod(manager, "ModFoodPoolAndUpdateHungerEffects", CURE_FOOD, true);
+            f4cf::game::callPapyrusScriptMethod(manager, HC_MANAGER_SCRIPT, "ModFoodPoolAndUpdateHungerEffects", CURE_FOOD, true);
             for (int drink = 0; drink < CURE_DRINKS; ++drink) {
-                f4cf::game::callPapyrusMethod(manager, "ModDrinkPoolAndUpdateThirstEffects", CURE_DRINK);
+                f4cf::game::callPapyrusScriptMethod(manager, HC_MANAGER_SCRIPT, "ModDrinkPoolAndUpdateThirstEffects", CURE_DRINK);
             }
         }
         if (const auto sleep = RE::TESForm::GetFormByID<RE::ActorValueInfo>(HC_SLEEP_EFFECT)) {

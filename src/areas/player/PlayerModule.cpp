@@ -1,6 +1,7 @@
 #include "PlayerModule.h"
 
 #include "Config.h"
+#include "CureActions.h"
 #include "GameplayCheats.h"
 #include "PerkActions.h"
 #include "PlayerActions.h"
@@ -48,6 +49,7 @@ namespace cheats_tools::areas::player
         registerWeaponActions(context.registry, context.tracker.settings(), context.tracker.holds());
         registerPowerArmorCheats(context.registry, context.tracker.holds());
         registerGameplayCheats(context.registry, context.tracker.holds());
+        registerCureActions(context.registry);
         registerPerkActions(context.registry);
         registerReputationActions(context.registry);
         actor_values::registerActorValueActions(context.registry, ofPlayer());
@@ -106,6 +108,7 @@ namespace cheats_tools::areas::player
             ui::PageRow{ .actionId = AP, .section = "condition" },
             ui::PageRow{ .actionId = RADIATION, .section = "condition" },
             { .actionId = RESTORE, .section = "condition" },
+            { .actionId = CURE, .section = "condition" },
             { .actionId = REPAIR_POWER_ARMOR, .section = "condition" },
             ui::PageRow{ .actionId = CARRY_WEIGHT_BONUS, .section = "movement" },
             ui::PageRow{ .actionId = SPEED, .section = "movement" },

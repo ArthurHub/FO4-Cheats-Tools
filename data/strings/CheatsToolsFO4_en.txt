@@ -1075,6 +1075,9 @@ $action.player.radiation.help	The rads you have taken. Rads lower your maximum h
 $action.player.restore	Health, AP and radiation
 $action.player.restore.button	Restore
 $action.player.restore.help	Takes radiation to 0, then fills health and action points and heals every crippled limb, as the console's resethealth.
+$action.player.cure	Addictions and diseases
+$action.player.cure.button	Cure
+$action.player.cure.help	Cures every addiction, and the diseases of Survival, as a doctor does. The risk of a new disease starts from none. It stays in the save.
 $action.player.repairPowerArmor	Power armor
 $action.player.repairPowerArmor.button	Repair
 $action.player.repairPowerArmor.help	Brings every piece of the power armor you wear back to full condition, broken ones too, as a power armor station would. It stays in the save.
@@ -1158,6 +1161,9 @@ $player.hook.unavailable	Not available: the hook on perk entry points cannot go 
 $player.value.set	{} set to {}.
 $player.value.range	Not changed: {} is {} to {}.
 $player.restore.done	Health, action points and radiation restored, and every limb healed.
+$player.cure.done	Cured: {}.
+$player.cure.none	You had no addiction and no disease.
+$player.cure.failed	Not cured: the game's cures are missing.
 $player.repairPowerArmor.done.one	Repaired {} piece of your power armor.
 $player.repairPowerArmor.done.other	Repaired {} pieces of your power armor.
 $player.repairPowerArmor.full	Your power armor is already in full condition.

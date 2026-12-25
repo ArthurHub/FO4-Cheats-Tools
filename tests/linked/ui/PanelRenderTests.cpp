@@ -1286,6 +1286,7 @@ TEST_CASE("Panel render: Player » Character's condition, Repair power armor out
                 } });
     };
     addAction("player.restore", "");
+    addAction("player.cure", "");
     addAction("player.repairPowerArmor", common::text("player.repairPowerArmor.notWorn"));
     panel.setAreas({ { .id = "player",
                          .pages = { { .id = "cheats" },
@@ -1294,6 +1295,7 @@ TEST_CASE("Panel render: Player » Character's condition, Repair power armor out
                                      { .actionId = "player.ap", .section = "condition" },
                                      { .actionId = "player.radiation", .section = "condition" },
                                      { .actionId = "player.restore", .section = "condition" },
+                                     { .actionId = "player.cure", .section = "condition" },
                                      { .actionId = "player.repairPowerArmor", .section = "condition" } } } } },
         { .id = "developer", .pages = { { .id = "console" } } } });
     panel.openPage(0, 1);

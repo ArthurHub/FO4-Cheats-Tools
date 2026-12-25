@@ -12,7 +12,7 @@ The areas and their pages, in the list's order, each page not built yet with its
 | --- | --- |
 | Favorites | (one page: every favorite action, by area) |
 | Items | Browser; Mods: mods and legendary effects; Stats: a weapon's or an armor's numbers, changed live; Power armor: a set placed ready to enter; Kits: the kits of ItemKits.toml by section; Bulk adds |
-| Player | Cheats; Character: health, AP and radiation, carry weight, movement, SPECIAL, level, XP, perk points, and the chances; Perks; Actor values (player-actor-values); addictions and diseases cured (player-extras); Reputation: standing with Cheat Terminal's factions |
+| Player | Cheats; Character: health, AP and radiation, addictions and diseases, carry weight, movement, SPECIAL, level, XP, perk points, and the chances; Perks; Actor values (player-actor-values); Reputation: standing with Cheat Terminal's factions |
 | Navigation | Map markers, every settlement's among them; Bookmarks; Cells; Test cells |
 | World | Time; Weather; Difficulty; Survival: the rules, cell respawn, Survival allowed again; Workshops; Quests: the quest browser, each quest a page under it (`QuestPage`); Toggles: world toggles, clearing the area |
 | Actors | Spawn; Companions: the companion with you, its cheats and affinity; Bring or Go; Vendors: Bring or Go |

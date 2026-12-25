@@ -27,6 +27,7 @@
 #include "core/game/ItemFacts.h"
 #include "core/game/PerkEntryPoints.h"
 #include "core/game/PlayerNodes.h"
+#include "core/game/Spells.h"
 #include "game/EntryPointHook.h"
 #include "tool/QueryArgs.h"
 
@@ -1215,26 +1216,18 @@ namespace cheats_tools::areas::player
         };
         const auto wanted = lower(query);
         json effects = json::array();
-        const auto list = static_cast<RE::MagicTarget*>(p)->GetActiveEffectList();
-        if (!list) {
-            return { { "loaded", true }, { "effects", effects } };
-        }
-        for (const auto& pointer : list->data) {
-            const auto effect = pointer.get();
-            if (!effect) {
-                continue;
-            }
+        for (const auto effect : f4cf::game::getActiveEffects(*p)) {
             const auto spell = effect->spell;
             const auto spellName = spell ? f4cf::game::getFormName(*spell) : std::string();
             if (!wanted.empty() && !lower(spellName).contains(wanted)) {
                 continue;
             }
-            const auto setting = effect->effect ? effect->effect->effectSetting : nullptr;
+            const auto setting = effect->effect->effectSetting;
             effects.push_back({ { "spell", spell ? std::format("{:08X}", spell->GetFormID()) : "" },
                 { "spellName", spellName },
-                { "effect", setting ? std::format("{:08X}", setting->GetFormID()) : "" },
-                { "effectName", setting ? f4cf::game::getFormName(*setting) : "" },
-                { "itemDuration", effect->effect ? effect->effect->data.duration : 0 },
+                { "effect", std::format("{:08X}", setting->GetFormID()) },
+                { "effectName", f4cf::game::getFormName(*setting) },
+                { "itemDuration", effect->effect->data.duration },
                 { "elapsedSeconds", effect->elapsedSeconds },
                 { "duration", effect->duration },
                 { "magnitude", effect->magnitude } });

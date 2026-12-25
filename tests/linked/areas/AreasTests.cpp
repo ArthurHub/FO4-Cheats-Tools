@@ -14,6 +14,7 @@
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/items/ItemActions.h"
 #include "areas/navigation/NavigationActions.h"
+#include "areas/player/CureActions.h"
 #include "areas/player/GameplayCheats.h"
 #include "areas/player/PlayerActions.h"
 #include "areas/player/PowerArmorCheats.h"
@@ -272,7 +273,7 @@ TEST_CASE("Areas: Player's Cheats page is the cheats in four folding sections, C
     }
 }
 
-TEST_CASE("Areas: the Character page has the player's values in their sections, Restore, Repair power armor, the amounts to add and the chances")
+TEST_CASE("Areas: the Character page has the player's values in their sections, Restore, Cure, Repair power armor, the amounts to add and the chances")
 {
     const Modules made;
     const auto shown = made.areas();
@@ -282,6 +283,7 @@ TEST_CASE("Areas: the Character page has the player's values in their sections, 
         { areas::player::AP, ui::RowKind::Value, "condition" },
         { areas::player::RADIATION, ui::RowKind::Value, "condition" },
         { areas::player::RESTORE, ui::RowKind::Action, "condition" },
+        { areas::player::CURE, ui::RowKind::Action, "condition" },
         { areas::player::REPAIR_POWER_ARMOR, ui::RowKind::Action, "condition" },
         { areas::player::CARRY_WEIGHT_BONUS, ui::RowKind::Value, "movement" },
         { areas::player::SPEED, ui::RowKind::Value, "movement" },
@@ -301,8 +303,8 @@ TEST_CASE("Areas: the Character page has the player's values in their sections, 
         CHECK(ui::rowKindOf(*made.registry.find(character.rows[place].actionId)) == std::get<1>(expected[place]));
         CHECK(character.rows[place].section == std::get<2>(expected[place]));
     }
-    CHECK(character.rows[17].stops == std::vector<int>{ 100, 250, 500, 1000, 2500, 5000, 10000, 25000 });
-    CHECK(character.rows[18].stops == std::vector<int>{ 1, 2, 3, 5, 10, 20 });
+    CHECK(character.rows[18].stops == std::vector<int>{ 100, 250, 500, 1000, 2500, 5000, 10000, 25000 });
+    CHECK(character.rows[19].stops == std::vector<int>{ 1, 2, 3, 5, 10, 20 });
 }
 
 TEST_CASE("Areas: World's Time page has the date and time, then Freeze, the timescale and the game speed")
