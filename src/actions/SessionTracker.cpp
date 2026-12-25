@@ -93,6 +93,64 @@ namespace cheats_tools::actions
         _holds.endAll();
         _spawns.clear();
         _recent.clear();
+        _offered.clear();
+    }
+
+    /**
+     * Ends the session for a load the mod did not start: as clear, but the switches that were on are offered to be
+     * turned on again. With none on, what an earlier load turned off stays offered, as a player may die twice in a row.
+     */
+    void SessionTracker::clearForLoad()
+    {
+        auto offer = switchesOn();
+        if (offer.empty()) {
+            offer = std::move(_offered);
+        }
+        clear();
+        _offered = std::move(offer);
+    }
+
+    /**
+     * The switches a load turned off that are still off, in the order they were turned on.
+     */
+    std::vector<std::string> SessionTracker::offered() const
+    {
+        std::vector<std::string> ids;
+        for (const auto& id : _offered) {
+            const auto action = _registry.find(id);
+            if (action && !action->isOn()) {
+                ids.push_back(id);
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * Turns on again each switch offered, and tells how each went. Once one is on they are offered no more.
+     */
+    std::vector<SessionTracker::ResetEntry> SessionTracker::turnOffered()
+    {
+        auto entries = turnBackOn(offered());
+        if (std::ranges::any_of(entries, [](const ResetEntry& entry) {
+                return entry.result.isDone();
+            })) {
+            _offered.clear();
+        }
+        return entries;
+    }
+
+    /**
+     * The switches the mod turned on that are still on; a temporary value (game speed) is none.
+     */
+    std::vector<std::string> SessionTracker::switchesOn() const
+    {
+        std::vector<std::string> ids;
+        for (const auto action : onActions()) {
+            if (isSwitch(*action)) {
+                ids.push_back(action->id);
+            }
+        }
+        return ids;
     }
 
     /**
@@ -104,12 +162,7 @@ namespace cheats_tools::actions
      */
     std::vector<std::string> SessionTracker::keepForOwnLoad()
     {
-        std::vector<std::string> ids;
-        for (const auto action : onActions()) {
-            if (isSwitch(*action)) {
-                ids.push_back(action->id);
-            }
-        }
+        auto ids = switchesOn();
         _turnedOn.clear();
         _holds.endAll();
         _spawns.clear();
@@ -169,6 +222,7 @@ namespace cheats_tools::actions
             std::erase(_turnedOn, action.id);
         } else if (std::ranges::find(_turnedOn, action.id) == _turnedOn.end()) {
             _turnedOn.push_back(action.id);
+            std::erase(_offered, action.id);
         }
     }
 }

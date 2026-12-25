@@ -12,5 +12,5 @@ Each action has a class, which follows where its change lives and decides how th
 ## Consequences
 
 - A cheat the DLL holds on (a flag, a hook) is temporary: a load starts without it. A value written to an actor value or a global is persistent, and the game saves it. A game setting set as a value (jump height) is not saved by the game: the mod puts back the game's value when a save loads.
-- What the mod tracks (the cheats that are on, the game settings it changed, the spawn registry) lasts until a save loads or the game quits. A checkpoint loaded from the panel keeps on what was on.
+- What the mod tracks (the cheats that are on, the game settings it changed, the spawn registry) lasts until a save loads or the game quits. A checkpoint loaded from the panel keeps on what was on; after any other load the front page offers to turn on again the switches it turned off.
 - Extra care, and a refusal where it is unsafe: references the mod did not create, quest-critical actors, persistent references, unloaded objects, and edits to a base record, which change every copy.

@@ -123,7 +123,7 @@ namespace cheats_tools
 
     /**
      * On a new game and on every save load: reset the state of the session before. The mod's cheats are off after a
-     * load, and what the game saved is its own, so nothing tracked carries over; but a checkpoint the mod loaded, which
+     * load, and what the game saved is its own, so nothing tracked carries over, only the offer to turn them on again; but a checkpoint the mod loaded, which
      * the player asked for, keeps the panel minimized and what was on, turned on again once the save has loaded, the
      * game settings the mod holds and the recent runs. The config's god mode after a load is the player asking too: it
      * turns god mode on after any save's load, a checkpoint's among what it keeps on, and not at a new game.
@@ -142,7 +142,8 @@ namespace cheats_tools
             keptOn = _sessionTracker.keepForOwnLoad();
         } else {
             _gamePanel.close();
-            _sessionTracker.clear();
+            // a new game starts with nothing offered
+            saveLoaded ? _sessionTracker.clearForLoad() : _sessionTracker.clear();
         }
         _toolPanel.sessionLoaded();
         for (const auto& module : _modules) {

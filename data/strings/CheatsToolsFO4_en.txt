@@ -62,6 +62,10 @@ $frontPage.onNow	On now
 $frontPage.nothingOn	Nothing is on.
 $frontPage.turnOff	Turn off
 $frontPage.release	Release
+$frontPage.offered.one	On before the load: {}
+$frontPage.offered.other	On before the load: {} switches
+$frontPage.offeredHelp	Turns on again what the load turned off: {}.
+$frontPage.turnOn	Turn on
 $frontPage.recent	Recent
 $frontPage.nothingDone	Nothing done yet this session.
 $frontPage.recentHelp	The button runs it again as it ran, with the same amount and options; the star keeps it in Favorites.
@@ -135,6 +139,7 @@ $session.save.saved	Saved as {}.
 $session.save.noName	Not saved: the name has nothing a file name can take.
 $session.save.noPlace	Not saved: you are in no place to name the save after.
 $session.save.notListed	Not listed in Checkpoints: {}.
+$action.session.turnBackOn	On before the load
 $action.session.load	Load
 $action.session.load.button	Load
 $page.developer.checkpoints	Checkpoints
@@ -633,6 +638,9 @@ $checkpoints.row.savedOnly	Saved {}, {}.
 $checkpoints.row.saved	{}; saved {}, {}.
 $checkpoints.row.load	Load loses the progress since then; what is on now stays on.
 $action.session.load.help	Loads the checkpoint, at once: the progress since the save is lost. What is on now stays on, with the settings the mod holds.
+$session.turnBackOn.done	On again: {}.
+$session.turnBackOn.not	{}: {}
+$session.turnBackOn.none	Nothing to turn on again: no load turned anything off.
 $session.load.loading	Loading {}.
 $session.load.loaded	Loaded {}.
 $session.load.keptOn	Loaded {}; still on: {}.

@@ -212,6 +212,7 @@ namespace cheats_tools::ui
         void drawAreaRows(std::size_t areaPlace, const search::AreaFound* found, float rowWidth, Drawn& drawn, std::optional<std::pair<std::size_t, std::size_t>>& pressed);
         Drawn drawContent(float height);
         Drawn drawFrontPage();
+        void drawOffered(Drawn& drawn);
         void refreshRecent();
         void drawRecent(Drawn& drawn);
         Drawn drawPage(const Area& area, const Page& page);

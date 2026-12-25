@@ -651,6 +651,47 @@ TEST_CASE("Panel render: the front page, god mode on and the weather held, the r
     WARN("Saved " << test_render::saveRender("front-page-on-now"));
 }
 
+TEST_CASE("Panel render: the front page after a load, the ray on what it turned off", "[.render]")
+{
+    test_panel::PanelContext context;
+    test_texts::loadEnglish();
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    std::map<std::string, bool> on;
+    for (const char* id : { "player.godMode", "player.infiniteAmmo", "debug.names" }) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Temporary,
+            .params = { { .name = "on", .type = actions::ParamType::Bool } },
+            .run =
+                [&on, id](const actions::Params& params) {
+                    on[id] = params.getBool("on");
+                    return actions::ActionResult::done("Done.");
+                },
+            .isOn =
+                [&on, id] {
+                    return on[id];
+                },
+            .turnOff =
+                [&on, id] {
+                    on[id] = false;
+                    return actions::ActionResult::done("Done.");
+                } });
+        registry.run(id, { { "on", true } });
+    }
+    addSpawned(panel, tracker);
+    panel.setAreas(frontPageAreas());
+    tracker.clearForLoad();
+    on.clear();
+    test_panel::drawFrames(panel, 2);
+    const auto at = test_panel::targetAt("row", actions::TURN_BACK_ON);
+    REQUIRE(at);
+    for (int i = 0; i < 3; ++i) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("front-page-after-load"));
+}
+
 TEST_CASE("Panel render: the front page, three recent runs, the ray on the spawn", "[.render]")
 {
     test_panel::PanelContext context;

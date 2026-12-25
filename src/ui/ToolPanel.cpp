@@ -466,7 +466,7 @@ namespace cheats_tools::ui
 
     /**
      * The front page: On now, each cheat on with its own Turn off and each override held, named by what it holds, with
-     * Release; then the recent actions (drawRecent); then the sections the areas give, in the order given
+     * Release, and what a load turned off (drawOffered); then the recent actions (drawRecent); then the sections the areas give, in the order given
      * (addFrontPageView): what the mod spawned this session, the Actors area's, and the Saves, the Developer area's.
      * A section with nothing in it says so. Reset all is devbench's `reset`, with no row.
      */
@@ -508,6 +508,7 @@ namespace cheats_tools::ui
                 drawn.pointed = row.pointed;
             }
         }
+        drawOffered(drawn);
 
         drawRecent(drawn);
         for (const auto& view : _frontPageViews) {
@@ -516,6 +517,41 @@ namespace cheats_tools::ui
             }
         }
         return drawn;
+    }
+
+    /**
+     * The row under On now that turns on again, in one press, what the last load turned off: the switch by its name, or how
+     * many, which the help line names. None while nothing is offered.
+     */
+    void ToolPanel::drawOffered(Drawn& drawn)
+    {
+        const auto offered = _tracker.offered();
+        if (offered.empty()) {
+            return;
+        }
+        std::string names;
+        for (const auto& id : offered) {
+            names += (names.empty() ? "" : ", ") + actionName(id);
+        }
+        std::size_t noStop = 0;
+        const auto row = drawActionRow(ImGui::GetCursorScreenPos(),
+            { .key = actions::TURN_BACK_ON,
+                .label = common::pluralText("frontPage.offered", offered.size(), offered.size() == 1 ? names : std::to_string(offered.size())),
+                .buttonText =
+                    [](int) {
+                        return common::text("frontPage.turnOn");
+                    } },
+            noStop,
+            _rowResults,
+            [&](const ActionRowDrawn&) {
+                return common::formatText("frontPage.offeredHelp", names);
+            });
+        if (row.pressed) {
+            runRow(actions::TURN_BACK_ON, {});
+        }
+        if (row.pointed) {
+            drawn.pointed = row.pointed;
+        }
     }
 
     /**

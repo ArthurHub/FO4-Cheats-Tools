@@ -21,7 +21,7 @@ namespace cheats_tools::areas::developer
     // a checkpoint's save deleted (`save`, its file's name), destructive, asking first
     inline constexpr auto DELETE_CHECKPOINT = "session.deleteCheckpoint";
 
-    void registerSessionActions(actions::ActionRegistry& registry, const actions::SessionTracker& tracker, const std::filesystem::path& checkpointsFile);
+    void registerSessionActions(actions::ActionRegistry& registry, actions::SessionTracker& tracker, const std::filesystem::path& checkpointsFile);
     actions::ActionResult loadCheckpoint(const actions::ActionRegistry& registry, const std::string& file);
     actions::ActionResult deleteCheckpoint(const actions::ActionRegistry& registry, const std::string& file);
     std::optional<std::string> takeOwnLoad(std::string_view loading);

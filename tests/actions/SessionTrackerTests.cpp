@@ -237,6 +237,98 @@ TEST_CASE("SessionTracker: a checkpoint the mod loaded keeps what was on to turn
     CHECK(tracker.recent()[0].action == "items.add");
 }
 
+TEST_CASE("SessionTracker: what a load turned off is offered, until it is turned on again")
+{
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    Switch godMode, noClip;
+    Speed speed;
+    registry.add(godMode.action("player.godMode"));
+    registry.add(noClip.action("player.noClip"));
+    registry.add(speed.action("world.gameSpeed"));
+    CHECK(tracker.offered().empty());
+    CHECK(tracker.turnOffered().empty());
+
+    registry.run("player.noClip", { { "on", true } });
+    registry.run("world.gameSpeed", { { "value", 0.5f } });
+    registry.run("player.godMode", { { "on", true } });
+    tracker.clearForLoad();
+    godMode.on = noClip.on = false;
+
+    const std::vector<std::string> both{ "player.noClip", "player.godMode" };
+    CHECK(tracker.offered() == both);
+    CHECK(tracker.onActions().empty());
+    CHECK_FALSE(tracker.inUse());
+
+    SECTION("a second load with nothing on keeps them")
+    {
+        tracker.clearForLoad();
+        CHECK(tracker.offered() == both);
+    }
+    SECTION("a load with another on replaces them")
+    {
+        registry.run("player.godMode", { { "on", true } });
+        CHECK(tracker.offered() == std::vector<std::string>{ "player.noClip" });
+        tracker.clearForLoad();
+        godMode.on = false;
+        CHECK(tracker.offered() == std::vector<std::string>{ "player.godMode" });
+    }
+    SECTION("one on again by itself is offered no more, turned off after too")
+    {
+        registry.run("player.godMode", { { "on", true } });
+        tracker.turnOff("player.godMode");
+        CHECK(tracker.offered() == std::vector<std::string>{ "player.noClip" });
+    }
+    SECTION("turned on, they are listed and offered no more")
+    {
+        CHECK(tracker.turnOffered().size() == 2);
+        CHECK(ids(tracker.onActions()) == both);
+        tracker.resetAll();
+        CHECK(tracker.offered().empty());
+    }
+    SECTION("a new game offers nothing")
+    {
+        tracker.clear();
+        CHECK(tracker.offered().empty());
+    }
+}
+
+TEST_CASE("SessionTracker: what a load turned off that cannot come back is told, and offered while none came back")
+{
+    ActionRegistry registry;
+    SessionTracker tracker(registry);
+    Switch godMode, companion;
+    bool alone = false;
+    registry.add(godMode.action("player.godMode"));
+    auto cheat = companion.action("companion.infiniteAmmo");
+    cheat.run = [&alone, run = cheat.run](const Params& params) {
+        return alone ? ActionResult::refused("No companion.") : run(params);
+    };
+    registry.add(std::move(cheat));
+    registry.run("companion.infiniteAmmo", { { "on", true } });
+
+    SECTION("alone")
+    {
+        tracker.clearForLoad();
+        companion.on = false;
+        alone = true;
+        const auto entries = tracker.turnOffered();
+        REQUIRE(entries.size() == 1);
+        CHECK(entries[0].result.message == "No companion.");
+        CHECK(tracker.offered().size() == 1);
+    }
+    SECTION("with one that comes back")
+    {
+        registry.run("player.godMode", { { "on", true } });
+        tracker.clearForLoad();
+        companion.on = godMode.on = false;
+        alone = true;
+        CHECK(tracker.turnOffered().size() == 2);
+        CHECK(godMode.on);
+        CHECK(tracker.offered().empty());
+    }
+}
+
 TEST_CASE("SessionTracker: a temporary value is on while changed, Reset puts it back, and a checkpoint's load does not keep it")
 {
     ActionRegistry registry;

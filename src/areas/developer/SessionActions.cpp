@@ -18,6 +18,7 @@
 #include "core/game/SavedGames.h"
 #include "navigation/Bookmarks.h"
 #include "session/CheckpointsFile.h"
+#include "ui/Pages.h"
 
 namespace
 {
@@ -178,6 +179,29 @@ namespace
         result.data = { { "name", checkpoint.name }, { "save", file } };
         return result;
     }
+
+    /**
+     * Turns on again what the last load turned off, and names what is on and why any is not.
+     */
+    ActionResult turnOffered(SessionTracker& tracker)
+    {
+        std::string names;
+        std::string notDone;
+        for (const auto& [id, result] : tracker.turnOffered()) {
+            const auto name = cheats_tools::ui::actionName(id);
+            if (result.isDone()) {
+                names += (names.empty() ? "" : ", ") + name;
+            } else {
+                notDone += (notDone.empty() ? "" : " ") + common::formatText("session.turnBackOn.not", name, result.message);
+            }
+        }
+        logger::info("Session: on again after a load: {}. {}", names.empty() ? "nothing" : names, notDone);
+        if (names.empty()) {
+            return notDone.empty() ? ActionResult::refused(common::text("session.turnBackOn.none")) : ActionResult::failed(notDone);
+        }
+        const auto done = common::formatText("session.turnBackOn.done", names);
+        return ActionResult::done(notDone.empty() ? done : done + " " + notDone);
+    }
 }
 
 namespace cheats_tools::areas::developer
@@ -326,9 +350,9 @@ namespace cheats_tools::areas::developer
     /**
      * Registers the session's actions: Where am I, read-only, devbench's; Save, persistent and not in Recent, each save
      * done kept in the checkpoints file; Load, destructive and run at once, no favorite nor in Recent; and Delete,
-     * destructive and asking first, no favorite nor in Recent.
+     * destructive and asking first, no favorite nor in Recent; and what a load turned off turned on again, the front page's row.
      */
-    void registerSessionActions(ActionRegistry& registry, const SessionTracker& tracker, const std::filesystem::path& checkpointsFile)
+    void registerSessionActions(ActionRegistry& registry, SessionTracker& tracker, const std::filesystem::path& checkpointsFile)
     {
         g_checkpointsFile = checkpointsFile;
         registry.add({ .id = WHERE_AM_I, .actionClass = ActionClass::ReadOnly, .run = whereAmI });
@@ -354,6 +378,14 @@ namespace cheats_tools::areas::developer
             .run =
                 [&registry](const Params& params) {
                     return deleteCheckpoint(registry, params.getString("save"));
+                },
+            .favorite = false,
+            .recent = false });
+        registry.add({ .id = TURN_BACK_ON,
+            .actionClass = ActionClass::ReadOnly,
+            .run =
+                [&tracker](const Params&) {
+                    return turnOffered(tracker);
                 },
             .favorite = false,
             .recent = false });
