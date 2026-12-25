@@ -3,6 +3,7 @@
 #include <array>
 #include <utility>
 
+#include "actions/Switches.h"
 #include "core/common/Texts.h"
 #include "core/game/Console.h"
 #include "core/game/PlayerNodes.h"
@@ -82,9 +83,7 @@ namespace
         }
         toggle.stopped = stopped;
         logger::info("World: {} {}", toggle.id, stopped ? "on" : "off");
-        auto result = ActionResult::done(common::formatText(stopped ? "world.toggle.on" : "world.toggle.off", name));
-        result.data = { { "on", stopped } };
-        return result;
+        return switchResult(common::formatText(stopped ? "world.toggle.on" : "world.toggle.off", name), stopped);
     }
 }
 
@@ -96,21 +95,15 @@ namespace cheats_tools::areas::world
     void registerToggleActions(ActionRegistry& registry)
     {
         for (auto& toggle : g_toggles) {
-            registry.add({ .id = toggle.id,
-                .actionClass = ActionClass::Temporary,
-                .params = { { .name = ON_PARAM, .type = ParamType::Bool } },
-                .run =
-                    [&toggle](const Params& params) {
-                        return setStopped(toggle, params.getBool(ON_PARAM));
+            registry.add(actions::switchAction({ .id = toggle.id,
+                .turn =
+                    [&toggle](const bool on) {
+                        return setStopped(toggle, on);
                     },
                 .isOn =
                     [&toggle] {
                         return getLoadedPlayer() && !toggle.runs();
-                    },
-                .turnOff =
-                    [&toggle] {
-                        return setStopped(toggle, false);
-                    } });
+                    } }));
         }
     }
 

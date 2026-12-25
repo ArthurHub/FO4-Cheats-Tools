@@ -8,6 +8,7 @@
 #include <string_view>
 #include <vector>
 
+#include "actions/Switches.h"
 #include "areas/GameForms.h"
 #include "areas/target/TargetActions.h"
 #include "core/common/Texts.h"
@@ -234,13 +235,6 @@ namespace
         logger::info("Events: watch {}", on ? "on" : "off");
     }
 
-    ActionResult switched(const bool on)
-    {
-        auto result = ActionResult::done(common::text(on ? "events.on" : "events.offNow"));
-        result.data = { { "on", on } };
-        return result;
-    }
-
     /**
      * The time of day an event came at, by the system's clock, to the millisecond.
      */
@@ -333,24 +327,16 @@ namespace cheats_tools::areas::developer::events
      */
     void registerEventsActions(actions::ActionRegistry& registry)
     {
-        registry.add({ .id = WATCH,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = ON_PARAM, .type = ParamType::Bool } },
-            .run =
-                [](const Params& params) {
-                    const bool on = params.getBool(ON_PARAM);
+        registry.add(actions::switchAction({ .id = WATCH,
+            .turn =
+                [](const bool on) {
                     turn(on);
-                    return switched(on);
+                    return actions::switchResult(common::text(on ? "events.on" : "events.offNow"), on);
                 },
             .isOn =
                 [] {
                     return g_on;
-                },
-            .turnOff =
-                [] {
-                    turn(false);
-                    return switched(false);
-                } });
+                } }));
     }
 
     void addEventsQuery(tool::DevBenchTool& tool)

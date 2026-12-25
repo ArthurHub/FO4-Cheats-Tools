@@ -14,6 +14,7 @@ endif()
 add_executable(${PROJECT_NAME}_tests
   actions/ActionRegistryTests.cpp
   actions/SessionTrackerTests.cpp
+  actions/SwitchesTests.cpp
   areas/LoadOrderIndexTests.cpp
   actors/NpcIndexTests.cpp
   actors/SpawnRegistryTests.cpp
@@ -68,6 +69,7 @@ add_executable(${PROJECT_NAME}_tests
   # the plain-std sources under test, as ${SOURCE_DIR}/<area>/<file>.cpp
   ${SOURCE_DIR}/actions/ActionRegistry.cpp
   ${SOURCE_DIR}/actions/SessionTracker.cpp
+  ${SOURCE_DIR}/actions/Switches.cpp
   ${SOURCE_DIR}/actors/NpcIndex.cpp
   ${SOURCE_DIR}/actors/SpawnRegistry.cpp
   ${SOURCE_DIR}/actors/Spawning.cpp

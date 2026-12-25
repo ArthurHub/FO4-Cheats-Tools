@@ -13,6 +13,7 @@
 
 #include "DifficultyActions.h"
 #include "ToggleActions.h"
+#include "actions/Switches.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameTime.h"
@@ -191,9 +192,7 @@ namespace
         g_frozen.on = on;
         followFrozen();
         logger::info("World: time of day {} at {}", on ? "frozen" : "running", now->hour);
-        auto result = ActionResult::done(on ? common::formatText("world.freeze.on", clockText(now->hour)) : common::text("world.freeze.off"));
-        result.data = { { "on", on } };
-        return result;
+        return switchResult(on ? common::formatText("world.freeze.on", clockText(now->hour)) : common::text("world.freeze.off"), on);
     }
 
     /**
@@ -346,26 +345,17 @@ namespace cheats_tools::areas::world
                     .detail = common::formatText("world.value.default", std::format("{:.0f}", DEFAULT_TIMESCALE)),
                     .stops = TIMESCALE_STOPS };
             }));
-        registry.add({ .id = FREEZE_TIME,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [](const Params& params) {
-                    return setFrozen(params.getBool("on"));
-                },
+        registry.add(actions::switchAction({ .id = FREEZE_TIME,
+            .turn = setFrozen,
             .isOn =
                 [] {
                     return g_frozen.on;
-                },
-            .turnOff =
-                [] {
-                    return setFrozen(false);
                 },
             .onName =
                 [] {
                     return common::formatText("world.freeze.name", clockText(g_frozen.time.hour));
                 },
-            .isOverride = true });
+            .isOverride = true }));
         registry.add(gameSpeedAction());
     }
 

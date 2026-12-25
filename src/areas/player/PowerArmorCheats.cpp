@@ -1,5 +1,6 @@
 #include "PowerArmorCheats.h"
 
+#include "CheatSwitch.h"
 #include "core/common/Texts.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/PowerArmor.h"
@@ -13,6 +14,7 @@ using f4cf::game::SaveHolds;
 namespace
 {
     using namespace cheats_tools::actions;
+    using cheats_tools::areas::player::cheatSwitch;
     using cheats_tools::areas::player::INFINITE_FUSION_CORE;
     using cheats_tools::areas::player::POWER_ARMOR_NEVER_BREAKS;
     using cheats_tools::areas::player::REPAIR_POWER_ARMOR;
@@ -103,39 +105,20 @@ namespace
                 } };
     }
 
-    ActionResult switched(const std::string& id, const bool on)
-    {
-        auto result = ActionResult::done(common::formatText(on ? "player.cheat.on" : "player.cheat.off", common::text("action." + id)));
-        result.data = { { "on", on } };
-        return result;
-    }
-
     /**
      * Infinite fusion core: the worn power armor's charge refilled each frame while on.
      */
     Action infiniteFusionCore()
     {
-        auto turn = [](const bool on) {
-            g_infiniteFusionCore = on;
-            logger::info("Player: {} {}", INFINITE_FUSION_CORE, on ? "on" : "off");
-            return switched(INFINITE_FUSION_CORE, on);
-        };
-        return { .id = INFINITE_FUSION_CORE,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
-                },
+        return cheatSwitch({ .id = INFINITE_FUSION_CORE,
+            .turn = [](const bool on) -> std::optional<ActionResult> {
+                g_infiniteFusionCore = on;
+                return std::nullopt;
+            },
             .isOn =
                 [] {
                     return g_infiniteFusionCore;
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 
     /**
@@ -144,33 +127,21 @@ namespace
      */
     Action neverBreaks()
     {
-        auto turn = [](const bool on) {
-            if (!on) {
-                g_holds->release(POWER_ARMOR_NEVER_BREAKS);
-            } else if (getLoadedPlayer() && preventDamageKeyword()) {
-                g_holds->hold(POWER_ARMOR_NEVER_BREAKS, keywordSteps());
-            } else {
-                return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", PREVENT_ARMOR_DAMAGE_DEFAULT_OBJECT)));
-            }
-            logger::info("Player: {} {}", POWER_ARMOR_NEVER_BREAKS, on ? "on" : "off");
-            return switched(POWER_ARMOR_NEVER_BREAKS, on);
-        };
-        return { .id = POWER_ARMOR_NEVER_BREAKS,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
-                },
+        return cheatSwitch({ .id = POWER_ARMOR_NEVER_BREAKS,
+            .turn = [](const bool on) -> std::optional<ActionResult> {
+                if (!on) {
+                    g_holds->release(POWER_ARMOR_NEVER_BREAKS);
+                } else if (preventDamageKeyword()) {
+                    g_holds->hold(POWER_ARMOR_NEVER_BREAKS, keywordSteps());
+                } else {
+                    return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", PREVENT_ARMOR_DAMAGE_DEFAULT_OBJECT)));
+                }
+                return std::nullopt;
+            },
             .isOn =
                 [] {
                     return g_holds->isOn(POWER_ARMOR_NEVER_BREAKS);
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 }
 

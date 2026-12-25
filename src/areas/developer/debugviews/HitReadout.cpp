@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Config.h"
+#include "actions/Switches.h"
 #include "areas/items/StatsReader.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
@@ -324,40 +325,26 @@ namespace
         logger::info("Debug views: {} {}", id, on ? "on" : "off");
     }
 
-    ActionResult switched(const std::string_view id, const bool on)
-    {
-        auto result = ActionResult::done(common::formatText(on ? "debug.on" : "debug.off", common::text(std::string("action.") + std::string(id))));
-        result.data = { { "on", on } };
-        return result;
-    }
-
     /**
      * One of the readout's switches, its state in `flag`: a temporary action turned on and off by its `on` parameter,
      * refused with no game loaded.
      */
     Action readoutSwitch(const char* id, const std::atomic_bool& flag)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [id](const Params& params) {
-                    const bool on = params.getBool("on");
-                    if (on && !RE::PlayerCharacter::GetSingleton()) {
-                        return ActionResult::refused(common::text("player.noGame"));
-                    }
+        return switchAction({ .id = id,
+            .turn =
+                [id](const bool on) {
                     turn(id, on);
-                    return switched(id, on);
+                    return switchResult(common::formatText(on ? "debug.on" : "debug.off", common::text(std::string("action.") + id)), on);
                 },
             .isOn =
                 [&flag] {
                     return flag.load();
                 },
-            .turnOff =
-                [id] {
-                    turn(id, false);
-                    return switched(id, false);
-                } };
+            .whyNotOn =
+                [] {
+                    return RE::PlayerCharacter::GetSingleton() ? std::string() : common::text("player.noGame");
+                } });
     }
 }
 

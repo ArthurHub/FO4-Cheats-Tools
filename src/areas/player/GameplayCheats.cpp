@@ -7,6 +7,7 @@
 #include <span>
 #include <vector>
 
+#include "CheatSwitch.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
 #include "core/game/HeldGlobals.h"
@@ -23,6 +24,7 @@ namespace
 {
     using namespace cheats_tools::actions;
     using cheats_tools::areas::player::ALWAYS_LEGENDARY;
+    using cheats_tools::areas::player::cheatSwitch;
     using cheats_tools::areas::player::HC_MANAGER_QUEST;
     using cheats_tools::areas::player::HC_MANAGER_SCRIPT;
     using cheats_tools::areas::player::INFINITE_ITEMS;
@@ -190,42 +192,23 @@ namespace
         logger::info("Player: survival needs cured");
     }
 
-    ActionResult switched(const std::string& id, const bool on)
-    {
-        auto result = ActionResult::done(common::formatText(on ? "player.cheat.on" : "player.cheat.off", common::text("action." + id)));
-        result.data = { { "on", on } };
-        return result;
-    }
-
     /**
      * A cheat that is on or off by its flag, with what turning it on or off does besides.
      */
     Action flagCheat(const char* id, bool* flag, std::function<void(bool)> onChange = {})
     {
-        auto turn = [=](const bool on) {
-            *flag = on;
-            if (onChange) {
-                onChange(on);
-            }
-            logger::info("Player: {} {}", id, on ? "on" : "off");
-            return switched(id, on);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
-                },
+        return cheatSwitch({ .id = id,
+            .turn = [flag, onChange = std::move(onChange)](const bool on) -> std::optional<ActionResult> {
+                *flag = on;
+                if (onChange) {
+                    onChange(on);
+                }
+                return std::nullopt;
+            },
             .isOn =
-                [=] {
+                [flag] {
                     return *flag;
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 
     /**
@@ -260,37 +243,27 @@ namespace
     /**
      * A cheat that is on while its hold on some globals is, with what turning it on does besides.
      */
-    Action globalsCheat(const char* id, const std::span<const CheatGlobal> globals, HeldGlobals& held, std::function<void()> onTurnedOn = {})
+    Action globalsCheat(const char* id, const std::span<const CheatGlobal> globals, HeldGlobals& held, std::function<void()> onTurnedOn = {},
+        std::function<std::string()> whyNotOn = {})
     {
-        auto turn = [=, &held](const bool on) {
-            if (on) {
+        return cheatSwitch({ .id = id,
+            .turn = [id, globals, &held, onTurnedOn = std::move(onTurnedOn)](const bool on) -> std::optional<ActionResult> {
+                if (!on) {
+                    g_holds->release(id);
+                    return std::nullopt;
+                }
                 held = heldGlobals(globals);
                 g_holds->hold(id, held.steps());
                 if (onTurnedOn) {
                     onTurnedOn();
                 }
-            } else {
-                g_holds->release(id);
-            }
-            logger::info("Player: {} {}", id, on ? "on" : "off");
-            return switched(id, on);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
-                },
+                return std::nullopt;
+            },
             .isOn =
-                [=] {
+                [id] {
                     return g_holds->isOn(id);
                 },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+            .whyNotOn = std::move(whyNotOn) });
     }
 
     /**
@@ -336,22 +309,18 @@ namespace cheats_tools::areas::player
             }
         }));
 
-        auto noNeeds = globalsCheat(NO_SURVIVAL_NEEDS, SURVIVAL_NEEDS_GLOBALS, g_survivalNeedsGlobals, [] {
-            if (const auto player = getLoadedPlayer()) {
-                cureSurvivalNeeds(*player);
-            }
-        });
-        const auto run = noNeeds.run;
-        noNeeds.run = [run](const Params& params) {
-            if (params.getBool("on") && !isSurvivalMode()) {
-                return ActionResult::refused(common::text("player.noSurvivalNeeds.notSurvival"));
-            }
-            return run(params);
-        };
-        noNeeds.check = [](const Params&) {
-            return g_holds->isOn(NO_SURVIVAL_NEEDS) || !getLoadedPlayer() || isSurvivalMode() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
-        };
-        registry.add(std::move(noNeeds));
+        registry.add(globalsCheat(
+            NO_SURVIVAL_NEEDS,
+            SURVIVAL_NEEDS_GLOBALS,
+            g_survivalNeedsGlobals,
+            [] {
+                if (const auto player = getLoadedPlayer()) {
+                    cureSurvivalNeeds(*player);
+                }
+            },
+            [] {
+                return isSurvivalMode() ? std::string() : common::text("player.noSurvivalNeeds.notSurvival");
+            }));
     }
 
     /**

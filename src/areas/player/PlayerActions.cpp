@@ -1,4 +1,5 @@
 #include "PlayerActions.h"
+#include "CheatSwitch.h"
 #include "GameplayCheats.h"
 #include "PowerArmorCheats.h"
 #include "WeaponActions.h"
@@ -208,13 +209,6 @@ namespace
         return common::text("action." + id);
     }
 
-    ActionResult switched(const std::string& id, const bool on)
-    {
-        auto result = ActionResult::done(common::formatText(on ? "player.cheat.on" : "player.cheat.off", actionName(id)));
-        result.data = { { "on", on } };
-        return result;
-    }
-
     ActionResult outOfRange(const std::string& id, const float min, const float max)
     {
         return ActionResult::refused(common::formatText("player.value.range", actionName(id), min, max));
@@ -235,46 +229,44 @@ namespace
      */
     Action flagCheat(const char* id, void (*setFlag)(bool), bool (*isSet)(RE::PlayerCharacter&), const char* forceSetting, bool* own)
     {
-        auto turn = [=](const bool on) {
-            setFlag(on);
-            *own = on;
-            if (forceSetting && on && isSurvivalMode()) {
-                holdSetting(forceSetting, true);
-            } else if (forceSetting && !on) {
-                g_settings->putBack(forceSetting);
-            }
-            logger::info("Player: {} {}", id, on ? "on" : "off");
-            return switched(id, on);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    return getLoadedPlayer() ? turn(params.getBool("on")) : noGame();
-                },
+        return cheatSwitch({ .id = id,
+            .turn = [=](const bool on) -> std::optional<ActionResult> {
+                setFlag(on);
+                *own = on;
+                if (forceSetting && on && isSurvivalMode()) {
+                    holdSetting(forceSetting, true);
+                } else if (forceSetting && !on) {
+                    g_settings->putBack(forceSetting);
+                }
+                return std::nullopt;
+            },
             .isOn =
                 [=] {
                     const auto p = getLoadedPlayer();
                     return p && isSet(*p);
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 
     /**
      * No clip: the player's collision, as the console's tcl toggles it, set to the state asked for.
      */
-    ActionResult setNoClip(const bool on)
+    Action noClip()
     {
-        if (RE::TES::IsCollisionDisabled() != on) {
-            RE::TES::GetSingleton()->ToggleCollision();
-        }
-        g_ownFlags.noClip = on;
-        logger::info("Player: no clip {}", on ? "on" : "off");
-        return switched(NO_CLIP, on);
+        return cheatSwitch({ .id = NO_CLIP,
+            .turn = [](const bool on) -> std::optional<ActionResult> {
+                if (!getLoadedPlayer()) {
+                    return noGame();
+                }
+                if (RE::TES::IsCollisionDisabled() != on) {
+                    RE::TES::GetSingleton()->ToggleCollision();
+                }
+                g_ownFlags.noClip = on;
+                return std::nullopt;
+            },
+            .isOn =
+                [] {
+                    return getLoadedPlayer() && RE::TES::IsCollisionDisabled();
+                } });
     }
 
     /**
@@ -292,80 +284,51 @@ namespace
      */
     Action settingCheat(const char* id, const char* setting, const float heldValue, const bool carryWeight)
     {
-        auto turn = [=](const bool on) {
-            const auto p = getLoadedPlayer();
-            if (!p) {
-                return noGame();
-            }
-            if (!on) {
-                g_settings->putBack(setting);
-                return switched(id, on);
-            }
-            std::function<void()> onPutBack;
-            if (carryWeight) {
-                onPutBack = [] {
-                    if (const auto player = getLoadedPlayer()) {
-                        f4cf::game::refreshDerivedActorValue(*player, *actorValues().carryWeight);
-                    }
-                };
-            }
-            if (!holdSetting(setting, heldValue, std::move(onPutBack))) {
-                return ActionResult::failed(common::formatText("player.noSetting", setting));
-            }
-            if (carryWeight) {
-                f4cf::game::refreshDerivedActorValue(*p, *actorValues().carryWeight);
-            }
-            return switched(id, on);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    return turn(params.getBool("on"));
-                },
+        return cheatSwitch({ .id = id,
+            .turn = [=](const bool on) -> std::optional<ActionResult> {
+                if (!on) {
+                    g_settings->putBack(setting);
+                    return std::nullopt;
+                }
+                std::function<void()> refresh;
+                if (carryWeight) {
+                    refresh = [] {
+                        if (const auto player = getLoadedPlayer()) {
+                            f4cf::game::refreshDerivedActorValue(*player, *actorValues().carryWeight);
+                        }
+                    };
+                }
+                if (!holdSetting(setting, heldValue, refresh)) {
+                    return ActionResult::failed(common::formatText("player.noSetting", setting));
+                }
+                if (refresh) {
+                    refresh();
+                }
+                return std::nullopt;
+            },
             .isOn =
                 [=] {
                     return holdsSetting(setting, heldValue);
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 
     /**
      * A cheat the DLL refills each frame while on: its flag in the refills' state.
      */
-    Action refillCheat(const char* id, bool Refills::* flag, std::function<void(RE::PlayerCharacter&, bool)> onChange = {})
+    Action refillCheat(const char* id, bool Refills::* flag, std::function<void(bool)> onChange = {})
     {
-        auto turn = [=](const bool on) {
-            const auto p = getLoadedPlayer();
-            if (!p) {
-                return noGame();
-            }
-            g_refills.*flag = on;
-            if (onChange) {
-                onChange(*p, on);
-            }
-            logger::info("Player: {} {}", id, on ? "on" : "off");
-            return switched(id, on);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    return turn(params.getBool("on"));
-                },
+        return cheatSwitch({ .id = id,
+            .turn = [flag, onChange = std::move(onChange)](const bool on) -> std::optional<ActionResult> {
+                g_refills.*flag = on;
+                if (onChange) {
+                    onChange(on);
+                }
+                return std::nullopt;
+            },
             .isOn =
-                [=] {
+                [flag] {
                     return g_refills.*flag;
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 
     /**
@@ -453,56 +416,40 @@ namespace
      */
     Action hookCheat(const HookCheat& cheat)
     {
-        const std::string id(cheat.id);
-        auto turn = [&cheat, id](const bool on) {
-            if (on) {
-                setResults(cheat, magnitudesNow());
-            } else {
-                for (const auto& result : cheat.results) {
-                    entry_points::clearPlayerResult(entryPointOf(result));
+        return cheatSwitch({ .id = std::string(cheat.id),
+            .turn = [&cheat](const bool on) -> std::optional<ActionResult> {
+                if (on && !f4cf::game::installPerkEntryPointHook()) {
+                    return ActionResult::refused(common::text("player.hook.unavailable"));
                 }
-            }
-            if (const auto p = getLoadedPlayer(); p && cheat.atPerkUpdate) {
-                rereadPerkEntries(*p);
-            }
-            if (const auto p = getLoadedPlayer(); p && cheat.atEquip) {
-                const bool drawn = p->GetWeaponMagicDrawn();
-                if (const auto weapon = f4cf::game::reequipHeldWeapon(*p)) {
-                    logger::info("Items: {} equipped again", cheats_tools::areas::items::itemName(*weapon));
-                    if (drawn) {
-                        g_redraw = Redraw{ .until = std::chrono::steady_clock::now() + REDRAW_TIMEOUT };
+                if (on) {
+                    setResults(cheat, magnitudesNow());
+                } else {
+                    for (const auto& result : cheat.results) {
+                        entry_points::clearPlayerResult(entryPointOf(result));
                     }
                 }
-            }
-            logger::info("Player: {} {}", id, on ? "on" : "off");
-            return switched(id, on);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    if (on && !getLoadedPlayer()) {
-                        return noGame();
+                if (const auto p = getLoadedPlayer(); p && cheat.atPerkUpdate) {
+                    rereadPerkEntries(*p);
+                }
+                if (const auto p = getLoadedPlayer(); p && cheat.atEquip) {
+                    const bool drawn = p->GetWeaponMagicDrawn();
+                    if (const auto weapon = f4cf::game::reequipHeldWeapon(*p)) {
+                        logger::info("Items: {} equipped again", cheats_tools::areas::items::itemName(*weapon));
+                        if (drawn) {
+                            g_redraw = Redraw{ .until = std::chrono::steady_clock::now() + REDRAW_TIMEOUT };
+                        }
                     }
-                    if (on && !f4cf::game::installPerkEntryPointHook()) {
-                        return ActionResult::refused(common::text("player.hook.unavailable"));
-                    }
-                    return turn(on);
-                },
-            .check =
-                [](const Params&) {
-                    return f4cf::game::getPerkEntryPointHookState().whyNot.empty() ? std::string() : common::text("player.hook.unavailable");
-                },
+                }
+                return std::nullopt;
+            },
             .isOn =
                 [&cheat] {
                     return isHookCheatOn(cheat);
                 },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+            .whyNotOn =
+                [] {
+                    return f4cf::game::getPerkEntryPointHookState().whyNot.empty() ? std::string() : common::text("player.hook.unavailable");
+                } });
     }
 
     /**
@@ -831,25 +778,11 @@ namespace cheats_tools::areas::player
             },
             FORCE_IMMORTAL_SETTING,
             &g_ownFlags.immortal));
-        registry.add({ .id = NO_CLIP,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [](const Params& params) {
-                    return getLoadedPlayer() ? setNoClip(params.getBool("on")) : noGame();
-                },
-            .isOn =
-                [] {
-                    return getLoadedPlayer() && RE::TES::IsCollisionDisabled();
-                },
-            .turnOff =
-                [] {
-                    return setNoClip(false);
-                } });
-        registry.add(refillCheat(NO_RADIATION, &Refills::noRadiation, [](RE::PlayerCharacter& p, const bool on) {
-            g_refills.radsHeld = on ? p.GetActorValue(*actorValues().rads) : 0.0f;
+        registry.add(noClip());
+        registry.add(refillCheat(NO_RADIATION, &Refills::noRadiation, [](const bool on) {
+            g_refills.radsHeld = on ? getLoadedPlayer()->GetActorValue(*actorValues().rads) : 0.0f;
         }));
-        registry.add(refillCheat(INFINITE_AMMO, &Refills::infiniteAmmo, [](RE::PlayerCharacter&, bool) {
+        registry.add(refillCheat(INFINITE_AMMO, &Refills::infiniteAmmo, [](bool) {
             g_refills.ammoHeld.clear();
         }));
         registry.add(refillCheat(NO_RELOAD, &Refills::noReload));

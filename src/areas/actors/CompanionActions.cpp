@@ -281,10 +281,10 @@ namespace
         const std::string id = actionId;
         return { .id = id,
             .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool }, { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
+            .params = { { .name = ON_PARAM, .type = ParamType::Bool }, { .name = "actor", .type = ParamType::Form, .defaultValue = Value(FormRef{}), .target = true } },
             .run =
                 [id](const Params& params) {
-                    const bool on = params.getBool("on");
+                    const bool on = params.getBool(ON_PARAM);
                     if (!on) {
                         const auto found = g_held.find(id);
                         const auto name = found != g_held.end() ? found->second.name : std::string();

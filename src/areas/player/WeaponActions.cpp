@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 
+#include "CheatSwitch.h"
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
 #include "core/game/Equipping.h"
@@ -20,6 +21,7 @@ using f4cf::game::SaveHolds;
 namespace
 {
     using namespace cheats_tools::actions;
+    using cheats_tools::areas::player::cheatSwitch;
     using cheats_tools::player::AimRecoil;
     using cheats_tools::player::NO_RECOIL;
     using cheats_tools::player::WeaponCheatsOn;
@@ -145,13 +147,6 @@ namespace
         }
     }
 
-    ActionResult switched(const std::string& id, const bool on)
-    {
-        auto result = ActionResult::done(common::formatText(on ? "player.cheat.on" : "player.cheat.off", common::text("action." + id)));
-        result.data = { { "on", on } };
-        return result;
-    }
-
     /**
      * The steps of the weapon cheats' hold: the weapon in hand changed, followed each frame as another is equipped,
      * and put back; a load puts it back, as its record stays changed in memory, with every weapon cheat off.
@@ -185,32 +180,20 @@ namespace
      */
     Action weaponCheat(const char* id, bool WeaponCheatsOn::* flag)
     {
-        auto turn = [=](const bool on) {
-            g_on.*flag = on;
-            if (g_on.any()) {
-                g_holds->hold(WEAPON_HOLD, weaponSteps());
-            } else {
-                g_holds->release(WEAPON_HOLD);
-            }
-            logger::info("Player: {} {}", id, on ? "on" : "off");
-            return switched(id, on);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
-                },
+        return cheatSwitch({ .id = id,
+            .turn = [flag](const bool on) -> std::optional<ActionResult> {
+                g_on.*flag = on;
+                if (g_on.any()) {
+                    g_holds->hold(WEAPON_HOLD, weaponSteps());
+                } else {
+                    g_holds->release(WEAPON_HOLD);
+                }
+                return std::nullopt;
+            },
             .isOn =
-                [=] {
+                [flag] {
                     return g_on.*flag;
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 
 #ifdef ENABLE_FALLOUT_VR
@@ -220,35 +203,21 @@ namespace
      */
     Action vrNoRecoil()
     {
-        auto turn = [](const bool on) {
-            if (on) {
-                if (!g_settings->hold(USE_RECOIL_SETTING, false) || !g_settings->hold(USE_KICKBACK_SETTING, false)) {
+        return cheatSwitch({ .id = NO_RECOIL,
+            .turn = [](const bool on) -> std::optional<ActionResult> {
+                if (!on) {
+                    g_settings->putBack(USE_RECOIL_SETTING);
+                    g_settings->putBack(USE_KICKBACK_SETTING);
+                } else if (!g_settings->hold(USE_RECOIL_SETTING, false) || !g_settings->hold(USE_KICKBACK_SETTING, false)) {
                     g_settings->putBack(USE_RECOIL_SETTING);
                     return ActionResult::failed(common::formatText("player.noSetting", USE_RECOIL_SETTING));
                 }
-            } else {
-                g_settings->putBack(USE_RECOIL_SETTING);
-                g_settings->putBack(USE_KICKBACK_SETTING);
-            }
-            logger::info("Player: {} {}", NO_RECOIL, on ? "on" : "off");
-            return switched(NO_RECOIL, on);
-        };
-        return { .id = NO_RECOIL,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    return getLoadedPlayer() || !on ? turn(on) : ActionResult::refused(common::text("player.noGame"));
-                },
+                return std::nullopt;
+            },
             .isOn =
                 [] {
                     return g_settings->isHeld(USE_RECOIL_SETTING);
-                },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+                } });
     }
 #endif
 }

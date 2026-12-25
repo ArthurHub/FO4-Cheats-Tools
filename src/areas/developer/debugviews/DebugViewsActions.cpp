@@ -8,6 +8,7 @@
 #include "CollisionView.h"
 #include "Config.h"
 #include "SkeletonView.h"
+#include "actions/Switches.h"
 #include "areas/DataFiles.h"
 #include "areas/LoadOrderIndex.h"
 #include "areas/ReferenceBox.h"
@@ -393,9 +394,7 @@ namespace
         if (on && id == MISSING_MODELS) {
             cheats_tools::areas::forgetFiles();
         }
-        auto result = ActionResult::done(on ? drawnNow(draws) : common::formatText("debug.off", common::text("action." + id)));
-        result.data = { { "on", on } };
-        return result;
+        return switchResult(on ? drawnNow(draws) : common::formatText("debug.off", common::text("action." + id)), on);
     }
 
     /**
@@ -404,37 +403,22 @@ namespace
      */
     Action viewSwitch(const char* id, bool* flag, const Draws draws = Draws::References)
     {
-        auto turn = [=](const bool on) {
-            *flag = on;
-            logger::info("Debug views: {} {}", id, on ? "on" : "off");
-            return switched(id, on, draws);
-        };
-        return { .id = id,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [=](const Params& params) {
-                    const bool on = params.getBool("on");
-                    if (on && !unavailable().empty()) {
-                        return ActionResult::refused(unavailable());
-                    }
-                    if (on && !RE::PlayerCharacter::GetSingleton()) {
-                        return ActionResult::refused(common::text("player.noGame"));
-                    }
-                    return turn(on);
-                },
-            .check =
-                [](const Params&) {
-                    return unavailable();
+        return switchAction({ .id = id,
+            .turn =
+                [=](const bool on) {
+                    *flag = on;
+                    logger::info("Debug views: {} {}", id, on ? "on" : "off");
+                    return switched(id, on, draws);
                 },
             .isOn =
                 [=] {
                     return *flag;
                 },
-            .turnOff =
-                [=] {
-                    return turn(false);
-                } };
+            .whyNotOn =
+                [] {
+                    const auto why = unavailable();
+                    return why.empty() && !RE::PlayerCharacter::GetSingleton() ? common::text("player.noGame") : why;
+                } });
     }
 
     /**

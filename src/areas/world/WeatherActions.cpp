@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "actions/Switches.h"
 #include "areas/GameForms.h"
 #include "areas/LoadOrderIndex.h"
 #include "core/common/Texts.h"
@@ -163,9 +164,7 @@ namespace
             g_hold = {};
             logger::info("World: weather released");
         }
-        auto result = ActionResult::done(on ? common::formatText("world.weather.held", weatherName(*g_hold.weather)) : common::text("world.weather.released"));
-        result.data = { { "on", on } };
-        return result;
+        return switchResult(on ? common::formatText("world.weather.held", weatherName(*g_hold.weather)) : common::text("world.weather.released"), on);
     }
 }
 
@@ -183,26 +182,17 @@ namespace cheats_tools::areas::world
             .params = { { .name = "weather", .type = ParamType::Form }, { .name = "blend", .type = ParamType::Bool, .defaultValue = false } },
             .run = setWeather,
             .describe = describeWeather });
-        registry.add({ .id = HOLD_WEATHER,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "on", .type = ParamType::Bool } },
-            .run =
-                [](const Params& params) {
-                    return setHold(params.getBool("on"));
-                },
+        registry.add(actions::switchAction({ .id = HOLD_WEATHER,
+            .turn = setHold,
             .isOn =
                 [] {
                     return g_hold.on;
-                },
-            .turnOff =
-                [] {
-                    return setHold(false);
                 },
             .onName =
                 [] {
                     return common::formatText("world.weather.heldName", g_hold.weather ? weatherName(*g_hold.weather) : "");
                 },
-            .isOverride = true });
+            .isOverride = true }));
     }
 
     /**
