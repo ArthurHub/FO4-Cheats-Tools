@@ -77,17 +77,17 @@ namespace cheats_tools::ui
 
     /**
      * A read-only line of an inspection at the cursor, as the design's `prop-row`: its key in the muted color in a column
-     * of `PROP_KEY_WIDTH`, its value beside it in the text color and a note after that in the muted one, cut where they
+     * of `keyWidth`, its value beside it in the text color and a note after that in the muted one, cut where they
      * are too long, a rule under it; `PROP_ROW` tall, set in by `space3` as the design's table is. Pressed by nothing.
      * Returns whether the ray is on it.
      */
-    bool drawPropLine(const std::string_view key, const std::string_view value, const float width, const std::string_view note)
+    bool drawPropLine(const std::string_view key, const std::string_view value, const float width, const std::string_view note, const float keyWidth)
     {
         const auto pos = ImGui::GetCursorScreenPos();
         const float height = theme::PROP_ROW;
         const float left = pos.x + look().space3;
         const float right = pos.x + width - look().space3;
-        const float valueLeft = (std::min)(right, left + theme::PROP_KEY_WIDTH + look().space3);
+        const float valueLeft = (std::min)(right, left + keyWidth + look().space3);
         ImGui::Dummy(ImVec2(width, height));
         const bool hovered = ImGui::IsItemHovered();
         if (ImGui::IsItemVisible()) {

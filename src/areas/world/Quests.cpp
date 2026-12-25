@@ -1,9 +1,11 @@
 #include "Quests.h"
 
 #include "Config.h"
+#include "core/game/Conditions.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/LoadOrder.h"
+#include "core/game/Scripts.h"
 #include "core/perf/Perf.h"
 
 using cheats_tools::world::AliasHolder;
@@ -119,7 +121,7 @@ namespace
     }
 
     /**
-     * What an alias is a slot for, by the type its record has ("Loc", "RefCollection", else a reference).
+     * What an alias is a slot for, by the type its record has ("Loc", "RefColl", else a reference).
      */
     AliasKind aliasKind(const RE::BGSBaseAlias& alias)
     {
@@ -127,7 +129,7 @@ namespace
         if (type == "Loc") {
             return AliasKind::Location;
         }
-        return type == "RefCollection" ? AliasKind::Collection : AliasKind::Reference;
+        return type == "RefColl" ? AliasKind::Collection : AliasKind::Reference;
     }
 
     /**
@@ -309,6 +311,32 @@ namespace cheats_tools::areas::world
         progress.objectives.insert(progress.objectives.end(), std::make_move_iterator(hidden.begin()), std::make_move_iterator(hidden.end()));
         progress.aliases = readAliases(*quest);
         return progress;
+    }
+
+    /**
+     * The scripts attached to a quest with what they hold now, which its page reads now and then while it is shown, as a
+     * quest may have hundreds of variables. Empty for no quest. Game thread only.
+     */
+    std::vector<f4cf::game::AttachedScript> readQuestScripts(const std::uint32_t formId)
+    {
+        F4CF_PERF_FUNCTION();
+        const auto quest = questForm(formId);
+        return quest ? f4cf::game::readAttachedScripts(*quest, SHOWN_ELEMENTS) : std::vector<f4cf::game::AttachedScript>{};
+    }
+
+    /**
+     * What the Story Manager starts a quest by, read once as its page is shown, as its record and the nodes do not
+     * change. Empty for no quest, and for one no event starts. Game thread only.
+     */
+    QuestOrigin readQuestOrigin(const std::uint32_t formId)
+    {
+        const auto quest = questForm(formId);
+        if (!quest) {
+            return {};
+        }
+        return { .event = f4cf::game::getStoryEventName(quest->eventID),
+            .conditions = f4cf::game::readConditions(quest->storyManagerConditions),
+            .starts = f4cf::game::getStoryStarts(*quest) };
     }
 
     /**

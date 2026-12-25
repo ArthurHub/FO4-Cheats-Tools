@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "QuestScripts.h"
 #include "core/common/BackgroundRead.h"
 #include "world/QuestIndex.h"
 
@@ -16,4 +17,6 @@ namespace cheats_tools::areas::world
     std::optional<cheats_tools::world::QuestState> readQuestState(std::uint32_t formId);
     std::optional<cheats_tools::world::QuestProgress> readQuestProgress(std::uint32_t formId);
     std::vector<cheats_tools::world::StageLog> readStageLogs(std::uint32_t formId);
+    std::vector<f4cf::game::AttachedScript> readQuestScripts(std::uint32_t formId);
+    QuestOrigin readQuestOrigin(std::uint32_t formId);
 }

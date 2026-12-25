@@ -122,7 +122,7 @@ The framework's [CLAUDE.md](external/FO4-CommonFramework/CLAUDE.md) maps its sub
 | Dear ImGui content on world-space quads, its themed controls, the VR keyboard | `src/core/imgui/README.md`, `src/core/imgui/controls/README.md` |
 | Lines, images and text drawn over the VR view | `src/core/render/README.md` |
 | Game state: nodes, skeleton, weapon and menu state, HUD | `src/core/game/README.md` |
-| Papyrus: native functions, calling scripts | `src/core/game/README.md` (Papyrus) |
+| Papyrus: native functions, calling scripts, what a form's scripts hold | `src/core/game/README.md` (Papyrus) |
 | Debug draw overlay, the `[Debug]` config keys | `src/vr/debug/README.md`, `docs/debug-config.md` |
 | Timing a hot path (`F4CF_PERF_SCOPE`), Tracy | `src/core/perf/README.md` |
 | The mod's devbench tool: keep its description and `state` current as actions land | `src/core/devbench/README.md` |

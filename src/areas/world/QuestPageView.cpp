@@ -29,6 +29,9 @@ namespace
     constexpr auto START_STOP_KEY = "quest:startStop";
     constexpr auto COMPLETE_RESET_KEY = "quest:completeReset";
 
+    // how often the scripts are read again while the page is drawn, in seconds
+    constexpr double SCRIPTS_EVERY = 0.5;
+
     /**
      * An action's button text, its strings' `.button`.
      */
@@ -93,26 +96,55 @@ namespace
 namespace cheats_tools::areas::world
 {
     /**
+     * Read-only lines at the cursor as the design's table, nothing between them and a gap after, each a `row` target of
+     * `key` and its place. The row pointed at, with its help.
+     */
+    static std::optional<ui::PointedRow> drawLines(const std::vector<QuestLine>& lines, const std::string& key, const float width, const float keyWidth)
+    {
+        std::optional<ui::PointedRow> pointed;
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
+        for (std::size_t place = 0; place < lines.size(); ++place) {
+            const auto& line = lines[place];
+            const auto pos = ImGui::GetCursorScreenPos();
+            if (ui::drawPropLine(line.key, line.value, width, line.note, keyWidth)) {
+                pointed = ui::PointedRow{ .text = line.key.substr((std::min)(line.key.find_first_not_of(' '), line.key.size())), .help = line.help };
+            }
+            controls::targets().add(controls::target::ROW, std::format("{}:{}", key, place), ImRect(pos, ImVec2(pos.x + width, ImGui::GetItemRectMax().y)));
+        }
+        ImGui::Dummy(ImVec2(width, ui::look().space2));
+        ImGui::PopStyleVar();
+        return pointed;
+    }
+
+    /**
      * The quest the page shows, as a quest's Open picks it; its log entries are read as the page is shown.
      */
     void QuestPageView::setQuest(QuestFacts facts)
     {
         _facts = std::move(facts);
         _logs.clear();
+        _scripts.clear();
+        _event.clear();
+        _originLines.clear();
         _results.clear();
     }
 
     /**
-     * The page is shown: the stages' log entries are read once, as the game builds each from its record.
+     * The page is shown: the stages' log entries are read once, as the game builds each from its record, and what starts
+     * the quest, as it walks the Story Manager's nodes; its scripts as it draws.
      */
     void QuestPageView::shown(bool)
     {
         _logs = _host.logs ? _host.logs(_facts.formId) : std::vector<cheats_tools::world::StageLog>{};
+        const auto origin = _host.origin ? _host.origin(_facts.formId) : QuestOrigin{};
+        _event = !origin.event.empty() || origin.starts.empty() ? origin.event : origin.starts.front().event;
+        _originLines = originLines(origin);
+        _scriptsAt = 0.0;
     }
 
     /**
      * The whole page, read from the game as it draws: the quest's table, Quest target, Start or stop and Complete or
-     * reset, then its objectives, its aliases and its stages, each under its heading. A quest the game no longer has says so.
+     * reset, then its objectives, its aliases, its scripts, what starts it and its stages, each under its heading. A quest the game no longer has says so.
      */
     std::optional<ui::PointedRow> QuestPageView::draw(const float width, float)
     {
@@ -132,6 +164,9 @@ namespace cheats_tools::areas::world
         keep(drawLifecycle(progress->state));
         keep(drawObjectives(*progress, width));
         keep(drawAliases(*progress, width));
+        readScripts();
+        keep(drawScripts(width));
+        keep(drawOrigin(width));
         keep(drawStages(*progress, width));
         return pointed;
     }
@@ -184,6 +219,7 @@ namespace cheats_tools::areas::world
             { "questPage.formId", std::format("{:08X}", _facts.formId) },
             { "questPage.editorId", _facts.editorId } } };
         std::optional<ui::PointedRow> pointed;
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
         for (const auto& [key, value] : lines) {
             const auto label = common::text(key);
             if (ui::drawPropLine(label, value, width)) {
@@ -192,6 +228,7 @@ namespace cheats_tools::areas::world
         }
         // the rows after the table stand a gap below it, as a row below a row
         ImGui::Dummy(ImVec2(width, ui::look().space2));
+        ImGui::PopStyleVar();
         return pointed;
     }
 
@@ -271,7 +308,7 @@ namespace cheats_tools::areas::world
                 if (state.running) {
                     why = joined(why, common::text("questPage.start.running"));
                 } else if (_facts.event) {
-                    why = joined(why, common::text("questPage.start.event"));
+                    why = joined(why, _event.empty() ? common::text("questPage.start.event") : common::formatText("questPage.start.eventNamed", _event));
                 } else if (state.ranOnce) {
                     why = joined(why, common::text("questPage.start.ranOnce"));
                 }
@@ -403,6 +440,7 @@ namespace cheats_tools::areas::world
             ui::drawMutedText(common::text("questPage.aliases.none"), width);
             return pointed;
         }
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0.0f, 0.0f));
         for (const auto& alias : progress.aliases) {
             const auto name = alias.name.empty() ? common::formatText("questPage.alias.unnamed", alias.id) : alias.name;
             std::string value;
@@ -433,6 +471,68 @@ namespace cheats_tools::areas::world
         }
         // the heading after the lines stands a gap below them, as after a row
         ImGui::Dummy(ImVec2(width, ui::look().space2));
+        ImGui::PopStyleVar();
+        return pointed;
+    }
+
+    /**
+     * Reads the quest's scripts again where half a second passed since the last time, as a script may have hundreds of
+     * variables, and one changes seldom.
+     */
+    void QuestPageView::readScripts()
+    {
+        const auto now = ImGui::GetTime();
+        if (!_host.scripts || now < _scriptsAt) {
+            return;
+        }
+        _scriptsAt = now + SCRIPTS_EVERY;
+        _scripts.clear();
+        for (const auto& script : _host.scripts(_facts.formId)) {
+            _scripts.push_back({ .name = script.name, .lines = scriptLines(script) });
+        }
+    }
+
+    /**
+     * Each script of the quest under a folding heading of its own with its count of lines, folded at first: its state, its
+     * variables, then its properties, read-only, with their values now.
+     */
+    std::optional<ui::PointedRow> QuestPageView::drawScripts(const float width)
+    {
+        std::optional<ui::PointedRow> pointed;
+        for (std::size_t place = 0; place < _scripts.size(); ++place) {
+            const auto& [name, lines] = _scripts[place];
+            auto& folded = _scriptsFolded.try_emplace(name, true).first->second;
+            const auto key = std::format("script:{}", place);
+            if (auto row = foldingHeading(common::formatText("questPage.script", name), key, folded, std::to_string(lines.size()), "questPage.script", lines.size(), width)) {
+                pointed = std::move(row);
+            }
+            if (folded) {
+                continue;
+            }
+            if (lines.empty()) {
+                ui::drawMutedText(common::text("questPage.script.empty"), width);
+            } else if (auto row = drawLines(lines, key, width, theme::PROP_KEY_WIDE)) {
+                pointed = std::move(row);
+            }
+        }
+        return pointed;
+    }
+
+    /**
+     * What starts a quest that starts on its event, under a folding heading with the event's name, folded at first: the
+     * event, and the Story Manager's nodes that hold the quest with their conditions. Nothing for another quest.
+     */
+    std::optional<ui::PointedRow> QuestPageView::drawOrigin(const float width)
+    {
+        if (_originLines.empty()) {
+            return std::nullopt;
+        }
+        auto pointed = foldingHeading(common::text("questPage.origin"), "origin", _originFolded, _event, "questPage.origin", _originLines.size(), width);
+        if (!_originFolded) {
+            if (auto row = drawLines(_originLines, "origin", width, theme::PROP_KEY_WIDTH)) {
+                pointed = std::move(row);
+            }
+        }
         return pointed;
     }
 

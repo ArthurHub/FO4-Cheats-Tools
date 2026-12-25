@@ -595,6 +595,7 @@ svg.ct-info .i { fill: var(--green); stroke: none; }
 /* an inspection: read-only properties */
 .ct-props { display: flex; flex-direction: column; padding: 0 var(--space-3); }
 .ct-prop { min-height: var(--prop-row); display: grid; grid-template-columns: var(--prop-key-width) minmax(0, 1fr); align-items: center; column-gap: var(--space-3); border-bottom: 1px solid var(--rule); }
+.ct-prop.is-wide { grid-template-columns: var(--prop-key-wide) minmax(0, 1fr); }
 .ct-prop .k { color: var(--green-muted); }
 .ct-prop .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .ct-prop .v .sub { color: var(--green-muted); margin-left: var(--space-2); }

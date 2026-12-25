@@ -87,7 +87,7 @@ Mods Config's states: idle, hover, focused, active, selected and disabled, drawn
 
 ## ImGui style
 
-Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework's default `imgui::Theme` is this system's tokens, and the panel is drawn in it; `src/ui/Theme.h` keeps the tokens the drawing code reads, by hand from `tokens.json`. The one size that differs is `nav-width` (288 px, 6 units, set by the config's `fAreaListWidth`), the glass is as opaque as the config's `iBackgroundOpacity` (225 by default, where Mods Config's is 217), and the new sizes are `toggle-cell`, `prop-row` and `prop-key-width`.
+Mods Config's `ImGuiStyle` and `ImGuiCol_` tables apply unchanged. The framework's default `imgui::Theme` is this system's tokens, and the panel is drawn in it; `src/ui/Theme.h` keeps the tokens the drawing code reads, by hand from `tokens.json`. The one size that differs is `nav-width` (288 px, 6 units, set by the config's `fAreaListWidth`), the glass is as opaque as the config's `iBackgroundOpacity` (225 by default, where Mods Config's is 217), and the new sizes are `toggle-cell`, `prop-row`, `prop-key-width` and `prop-key-wide`.
 
 ## Layout
 

@@ -1656,6 +1656,53 @@ namespace
                             { .index = 30, .text = "Gathering the parts" },
                             { .index = 100, .text = "Built the interceptor" } };
                     },
+                .scripts =
+                    [](std::uint32_t) {
+                        using Value = f4cf::game::ScriptValue;
+                        using Kind = Value::Kind;
+                        const auto object = [](std::string type, std::string name, const std::uint32_t formId) {
+                            return Value{ .kind = Kind::Object,
+                                .text = std::move(type),
+                                .owner = { .formId = formId },
+                                .ownerName = std::move(name),
+                                .ownerPlugin = "Fallout4.esm" };
+                        };
+                        auto builder = object("ReferenceAlias", "Sturges", 0x0002ABCD);
+                        builder.owner.aliasId = 1;
+                        const Value part{ .kind = Kind::Struct,
+                            .text = "mq00samplescript#part",
+                            .members = { { "item", object("MiscObject", "Biometric Scanner", 0x0006907C) }, { "needed", { .kind = Kind::Whole, .whole = 1 } } },
+                            .size = 2 };
+                        return std::vector<f4cf::game::AttachedScript>{ { .name = "Fragments:Quests:QF_MQ00Sample" },
+                            { .name = "MQ00SampleScript",
+                                .state = "Waiting",
+                                .variables = { { .name = "PartsFound", .value = { .kind = Kind::Whole, .whole = 2 } },
+                                    { .name = "PlansRead", .value = { .kind = Kind::Switch, .on = true } },
+                                    { .name = "LastPart", .value = part },
+                                    { .name = "Courser" },
+                                    { .name = "Alias_Sturges", .property = true, .value = builder },
+                                    { .name = "MQ00InterceptorWorkshop", .property = true, .value = object("ObjectReference", "Workshop", 0x000250FE) },
+                                    { .name = "Parts", .property = true, .value = { .kind = Kind::Array, .size = 4, .elements = { part, part, part } } },
+                                    { .name = "TimeoutDays", .property = true, .value = { .kind = Kind::Decimal, .decimal = 2.5f } } } } };
+                    },
+                .origin =
+                    [](std::uint32_t) {
+                        using Value = f4cf::game::ConditionValue;
+                        using Kind = Value::Kind;
+                        const f4cf::game::ConditionLine keyword{ .function = "GetEventData",
+                            .parameters = { { .kind = Kind::Text, .text = "GetIsID" }, { .kind = Kind::Text, .text = "K1" }, { .kind = Kind::Form, .text = "MQ00SampleStart" } },
+                            .comparison = "==",
+                            .value = { .whole = 1 } };
+                        const f4cf::game::ConditionLine level{ .function = "GetLevel", .comparison = ">=", .value = { .whole = 10 }, .orNext = true };
+                        const f4cf::game::ConditionLine dead{ .function = "GetDead",
+                            .comparison = "==",
+                            .value = { .whole = 0 },
+                            .subject = f4cf::game::ConditionSubject::EventData };
+                        return areas::world::QuestOrigin{ .event = "Script Event",
+                            .starts = { { .event = "Script Event",
+                                .nodes = { { .formId = 0x00249E50, .editorId = "MQ00SampleNode", .quests = 14, .random = true, .conditions = { keyword, level, dead } },
+                                    { .formId = 0x00098138, .editorId = "MQScriptEvents", .conditions = { dead } } } } } };
+                    },
                 .target =
                     [](std::uint32_t) {
                         return std::optional<std::string>("Mass Fusion building");
@@ -1732,6 +1779,42 @@ TEST_CASE("Panel render: a quest's page, its aliases open, the ray on the collec
         test_panel::drawFrame(setup.panel, *at);
     }
     WARN("Saved " << test_render::saveRender("world-quest-aliases"));
+}
+
+TEST_CASE("Panel render: a quest's page, a script and Started by open, the ray on a property", "[.render]")
+{
+    QuestPageSetup setup;
+    const auto scrollTo = [&setup](const float share) {
+        for (auto* window : GImGui->Windows) {
+            if (std::string_view(window->Name).find("Content") != std::string_view::npos) {
+                ImGui::SetScrollY(window, window->ScrollMax.y * share);
+            }
+        }
+        test_panel::drawFrames(setup.panel, 2);
+    };
+    // a target anywhere on the page, scrolled to
+    const auto find = [&scrollTo](const char* key) {
+        std::optional<ImVec2> at;
+        for (int step = 0; step <= 10 && !at; ++step) {
+            scrollTo(static_cast<float>(step) * 0.1f);
+            at = test_panel::targetAt("row", key);
+        }
+        return at;
+    };
+    for (const auto* key : { "section:stages", "section:origin", "section:script:1", "section:objectives" }) {
+        const auto heading = find(key);
+        REQUIRE(heading);
+        for (const bool pressed : { false, false, true, false, false }) {
+            test_panel::drawFrame(setup.panel, *heading, pressed);
+        }
+    }
+    scrollTo(0.8f);
+    const auto at = test_panel::targetAt("row", "script:1:7");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(setup.panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-quest-scripts"));
 }
 
 TEST_CASE("Panel render: Favorites, God mode on, World folded, the ray on Gauss Rifle pressed off", "[.render]")

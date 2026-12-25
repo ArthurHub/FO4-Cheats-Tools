@@ -84,6 +84,14 @@ namespace cheats_tools::areas::world
                 [](const std::uint32_t formId) {
                     return readStageLogs(formId);
                 },
+            .scripts =
+                [](const std::uint32_t formId) {
+                    return readQuestScripts(formId);
+                },
+            .origin =
+                [](const std::uint32_t formId) {
+                    return readQuestOrigin(formId);
+                },
             .target =
                 [](const std::uint32_t formId) {
                     return questTargetPlace(formId);
@@ -249,8 +257,11 @@ namespace cheats_tools::areas::world
                            "name, formId and the plugin its form ID's index is), stages (each its "
                            "index, flags, done, isStageDone and items, each its index, hasLogEntry and log), objectives (each its index, state, "
                            "flags, targets, byGetObjective, text as written and parsed with its aliases filled in), aliases (each its id, name, type, "
-                           "flags and fillType), handles (how many alias slots aliasedHandles has) and targets (the compass's, "
-                           "each its alias and refs, member and getReference); with form and try, one engine call made as its console command "
+                           "flags and fillType), handles (how many alias slots aliasedHandles has), targets (the compass's, "
+                           "each its alias and refs, member and getReference), scripts (each script attached to it: name, state, variables and properties by "
+                           "name with their values now: an object its type, formId, name and alias, a struct its members, an array its count and first) and startedBy "
+                           "(event, the one of its record, and nodes: each story manager node that holds it up to its event's, with their conditions); with form and try, one "
+                           "engine call made as its console command "
                            "makes it, with the quest before and after: start, stop, complete, reset, stage (with stage, Papyrus Quest.SetStage) "
                            "or objective (with objective and state, 0 dormant to 5 failed and shown)",
             .arguments = { { "query", { { "type", "string" }, { "description", "quests: a search, as the page's: words of the name or editor ID, or a form ID" } } },

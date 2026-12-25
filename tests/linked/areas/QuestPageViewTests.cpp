@@ -62,6 +62,9 @@ namespace
         bool loggedOnly = false;
         bool event = false;
         int logReads = 0;
+        // the quest's scripts, and what starts it
+        std::vector<f4cf::game::AttachedScript> scripts;
+        areas::world::QuestOrigin origin;
         std::vector<Run> runs;
         std::shared_ptr<QuestPageView> view;
 
@@ -75,6 +78,14 @@ namespace
                     [this](std::uint32_t) {
                         ++logReads;
                         return std::vector<cheats_tools::world::StageLog>{ { .index = 10, .text = "Learned of the teleporter" }, { .index = 30, .text = "Gathering the parts" } };
+                    },
+                .scripts =
+                    [this](std::uint32_t) {
+                        return scripts;
+                    },
+                .origin =
+                    [this](std::uint32_t) {
+                        return origin;
                     },
                 .target =
                     [this](std::uint32_t) {
@@ -281,6 +292,93 @@ TEST_CASE("QuestPageView: the aliases are folded at first, and open list what ea
     CHECK(setup.panel.helpLine().text().find(common::text("questPage.alias.holdsNothing")) != std::string::npos);
     test_panel::pointAt(setup.panel, ROW, "alias:4");
     CHECK(setup.panel.helpLine().text().find(common::formatText("questPage.alias.holderMade", "FF001234", "FF001234")) != std::string::npos);
+}
+
+TEST_CASE("QuestPageView: a script's lines: its state, its variables, then its properties, a struct's members under it")
+{
+    test_texts::loadEnglish();
+    using f4cf::game::ScriptValue;
+    using Kind = ScriptValue::Kind;
+    const ScriptValue sturges{ .kind = Kind::Object, .text = "Actor", .owner = { .formId = 0x0001A4D8 }, .ownerName = "Sturges", .ownerPlugin = "Fallout4.esm" };
+    const ScriptValue slot{ .kind = Kind::Struct, .text = "MyScript#Slot", .members = { { "index", { .kind = Kind::Whole, .whole = 7 } } }, .size = 1 };
+    const auto lines = areas::world::scriptLines({ .name = "MyScript",
+        .state = "Waiting",
+        .variables = { { .name = "Friend", .property = true, .value = sturges },
+            { .name = "count", .value = { .kind = Kind::Whole, .whole = 3 } },
+            { .name = "slot", .value = slot },
+            { .name = "slots", .value = { .kind = Kind::Array, .size = 4, .elements = { slot, slot } } },
+            { .name = "none" },
+            { .name = "Holder",
+                .property = true,
+                .value = { .kind = Kind::Object, .text = "ReferenceAlias", .owner = { .formId = 0x5DEE4, .aliasId = 3 }, .ownerName = "Boss" } } } });
+    REQUIRE(lines.size() == 8);
+    CHECK(lines[0].value == "Waiting");
+    CHECK(lines[1].key == "count");
+    CHECK(lines[1].value == "3");
+    CHECK(lines[2].value == "MyScript#Slot");
+    CHECK(lines[2].note == "1 member");
+    CHECK(lines[3].key == "    index");
+    CHECK(lines[3].value == "7");
+    CHECK(lines[4].value == "4 items: [index = 7], [index = 7], \u2026");
+    CHECK(lines[5].value == "None");
+    CHECK(lines[6].key == "Friend");
+    CHECK(lines[6].value == "Sturges");
+    CHECK(lines[6].note == "0001A4D8");
+    CHECK(lines[6].help.find("Fallout4.esm") != std::string::npos);
+    CHECK(lines[7].value == "Boss");
+    CHECK(lines[7].note == "alias 3 of 0005DEE4");
+}
+
+TEST_CASE("QuestPageView: what starts a quest: its event, the node that holds it, and the conditions of it and of those above, one with none left out")
+{
+    test_texts::loadEnglish();
+    using f4cf::game::ConditionLine;
+    using f4cf::game::ConditionSubject;
+    const ConditionLine either{ .function = "GetLevel", .comparison = ">=", .value = { .whole = 5 }, .orNext = true };
+    const ConditionLine other{ .function = "IsActor", .comparison = "==", .value = { .whole = 0 }, .subject = ConditionSubject::EventData };
+    const auto lines = areas::world::originLines({ .event = "Script Event",
+        .starts = { { .event = "Script Event",
+            .nodes = { { .formId = 0x249E50, .editorId = "Holder", .quests = 14, .random = true, .conditions = { either, other, other } },
+                { .formId = 0x98138, .editorId = "Branch" },
+                { .formId = 0x29152, .conditions = { other } } } } } });
+    REQUIRE(lines.size() == 7);
+    CHECK(lines[0].value == "Script Event");
+    CHECK(lines[1].value == "Holder");
+    CHECK(lines[1].note == "00249E50, one of 14 quests, at random");
+    CHECK(lines[2].key == "    If");
+    CHECK(lines[2].value == "GetLevel >= 5");
+    CHECK(lines[3].key == "    or");
+    CHECK(lines[3].note == common::text("questPage.condition.on.eventData"));
+    CHECK(lines[4].key == "    and");
+    CHECK(lines[5].value == "00029152");
+    CHECK(lines[6].key == "    If");
+    CHECK(areas::world::originLines({}).empty());
+}
+
+TEST_CASE("QuestPageView: each script folds under its own heading and is read again as the page is drawn; Started by shows for an event's quest")
+{
+    TestSetup setup(true);
+    CHECK_FALSE(test_panel::targetAt(ROW, "section:script:0"));
+    CHECK_FALSE(test_panel::targetAt(ROW, "section:origin"));
+
+    setup.progress.state.running = false;
+    setup.scripts = { { .name = "MinScript", .variables = { { .name = "count" } } }, { .name = "Empty" } };
+    setup.origin = { .event = "Script Event", .starts = { { .event = "Script Event", .nodes = { { .formId = 0x249E50, .quests = 1 } } } } };
+    setup.panel.openChild(setup.view, "The Molecular Level");
+    drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, ROW, "quest:startStop");
+    CHECK(setup.panel.helpLine().text().find(common::formatText("questPage.start.eventNamed", "Script Event")) != std::string::npos);
+    setup.scrollToBottom();
+    CHECK(test_panel::targetAt(ROW, "section:script:1"));
+    CHECK_FALSE(test_panel::targetAt(ROW, "script:0:0"));
+
+    setup.pressAt(setup.rowOf("section:script:0").GetCenter());
+    setup.scrollToBottom();
+    test_panel::pointAt(setup.panel, ROW, "script:0:0");
+    CHECK(setup.panel.helpLine().text().find(common::text("questPage.variable.own.help")) != std::string::npos);
+    setup.pressAt(setup.rowOf("section:origin").GetCenter());
+    setup.scrollToBottom();
+    CHECK(test_panel::targetAt(ROW, "origin:1"));
 }
 
 TEST_CASE("QuestPageView: Set sets a stage, a done one too, and Go is disabled where the game keeps no target")

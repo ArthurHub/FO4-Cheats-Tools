@@ -1398,6 +1398,61 @@ $questPage.alias.holds	It holds {}.
 $questPage.alias.holdsNothing	It holds nothing now: it did not fill, was cleared, or the quest does not run.
 $questPage.alias.holder	{}, {} of {}
 $questPage.alias.holderMade	{}, {}, made in the game
+$questPage.start.eventNamed	It starts by its event alone, {}, not from here.
+$questPage.script	Script {}
+$questPage.script.help.one	{} line: what the script holds now, its variables, then its properties, read-only. A press folds it.
+$questPage.script.help.other	{} lines: what the script holds now, its variables, then its properties, read-only. A press folds them.
+$questPage.script.helpFolded.one	{} line, folded: what the script holds now. A press opens it.
+$questPage.script.helpFolded.other	{} lines, folded: what the script holds now. A press opens them.
+$questPage.script.empty	It has no variables or properties.
+$questPage.script.state	State
+$questPage.script.state.help	The state the script is in, which picks what it does on an event.
+$questPage.variable.none	None
+$questPage.variable.own.help	A variable of the script.
+$questPage.variable.property.help	A property of the script.
+$questPage.variable.member.help	A member of {}.
+$questPage.variable.value	It is {} now.
+$questPage.variable.object	It is {} now, {}, of {}, as a script object of type {}.
+$questPage.variable.objectMade	It is {} now, {}, made in the game, as a script object of type {}.
+$questPage.variable.alias	alias {} of {}
+$questPage.variable.part	part of {}
+$questPage.variable.items.one	{} item
+$questPage.variable.items.other	{} items
+$questPage.variable.members.one	{} member
+$questPage.variable.members.other	{} members
+$questPage.origin	Started by
+$questPage.origin.help.one	{} line: the event that starts this quest, and what has to hold for it. A press folds it.
+$questPage.origin.help.other	{} lines: the event that starts this quest, and what has to hold for it. A press folds them.
+$questPage.origin.helpFolded.one	{} line, folded: the event that starts this quest, and what has to hold for it. A press opens it.
+$questPage.origin.helpFolded.other	{} lines, folded: the event that starts this quest, and what has to hold for it. A press opens them.
+$questPage.origin.event	Event
+$questPage.origin.event.help	The game's Story Manager starts the quest when this event comes and the conditions under it hold.
+$questPage.origin.quest	Quest
+$questPage.origin.quest.value	Its own conditions
+$questPage.origin.quest.help	What the quest's record itself asks of the event.
+$questPage.origin.node	Node
+$questPage.origin.node.help	A node of the Story Manager that holds this quest, with the others it may start for the same event. Its conditions follow.
+$questPage.origin.above	Above it
+$questPage.origin.above.help	A node the event goes through before it reaches the one that holds the quest. Its conditions have to hold too.
+$questPage.origin.quests.one	{} quest
+$questPage.origin.quests.other	one of {} quests
+$questPage.origin.random.one	{} quest
+$questPage.origin.random.other	one of {} quests, at random
+$questPage.condition.if	If
+$questPage.condition.and	and
+$questPage.condition.or	or
+$questPage.condition.help	A condition as the Creation Kit has it; whether it holds now is not checked.
+$questPage.condition.swapped	subject and target swapped
+$questPage.condition.on.target	on the target
+$questPage.condition.on.reference	on {}
+$questPage.condition.on.combatTarget	on the combat target
+$questPage.condition.on.linkedReference	on the linked reference
+$questPage.condition.on.questAlias	on a quest alias
+$questPage.condition.on.packageData	on the package's data
+$questPage.condition.on.eventData	on the event's data
+$questPage.condition.on.commandTarget	on the command target
+$questPage.condition.on.cameraReference	on the event camera's reference
+$questPage.condition.on.myKiller	on its killer
 $questPage.stages.none	It has no stages.
 $questPage.stages.noneWithLog	No stage has a log entry: turn off Logged stages only to list them all.
 $questPage.stages.count	{} of {}

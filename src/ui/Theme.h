@@ -68,6 +68,7 @@ namespace cheats_tools::theme
     constexpr float TOGGLE_CELL       = 88.0f;    // A cell of the on and off switcher
     constexpr float PROP_ROW          = 32.0f;    // A read-only line of an inspection, which is not pressed
     constexpr float PROP_KEY_WIDTH    = 200.0f;   // The key column of an inspection
+    constexpr float PROP_KEY_WIDE     = 320.0f;   // The key column where the keys are names of code, as a script's variables
 
     // Border widths, in layout px.
     constexpr float BORDER_PANEL      = 3.84f;    // The panel's edge: borderThicknessUnits 0.08, in green
