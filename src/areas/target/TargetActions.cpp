@@ -431,7 +431,8 @@ namespace cheats_tools::areas::target
             throw std::invalid_argument(std::format("no kinds {}: all, allButStatics, actors, items, doorsAndContainers, activatorsAndFurniture or statics", kindsId));
         }
         tool::LimitedList references(args, MAX_LIMIT);
-        const auto places = list.find({ .kinds = *kinds, .within = args.value("within", WITHIN_STOPS.back()), .disabledToo = !tool::flagArg(args, "enabledOnly") },
+        const auto places = list.find(
+            { .kinds = *kinds, .within = static_cast<int>(tool::numberArg(args, "within").value_or(WITHIN_STOPS.back())), .disabledToo = !tool::flagArg(args, "enabledOnly") },
             search::SearchQuery(tool::textArg(args, "query", "")));
         for (const auto place : places) {
             if (!references.takes()) {

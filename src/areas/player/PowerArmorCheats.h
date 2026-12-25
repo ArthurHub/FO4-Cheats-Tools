@@ -14,6 +14,5 @@ namespace cheats_tools::areas::player
     void registerPowerArmorCheats(actions::ActionRegistry& registry, f4cf::game::SaveHolds& holds);
     void onPowerArmorFrameUpdate();
     void onPowerArmorSessionLoaded();
-    void addPowerArmorCheats(nlohmann::json& cheats);
     nlohmann::json readPowerArmor();
 }

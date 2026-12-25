@@ -26,7 +26,6 @@ namespace cheats_tools::areas::player
     };
 
     void registerWeaponActions(actions::ActionRegistry& registry, f4cf::game::HeldSettings& settings, f4cf::game::SaveHolds& holds);
-    void addWeaponCheats(nlohmann::json& cheats);
     nlohmann::json readHeldWeapon();
     void withoutWeaponCheats(const std::function<void()>& change);
     BeforeCheats beforeWeaponCheats(const RE::TBO_InstanceData& data);

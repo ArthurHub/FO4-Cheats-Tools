@@ -347,17 +347,6 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * The cheats' states for devbench's `player`, by their ids without "player.".
-     */
-    void addGameplayCheats(json& cheats)
-    {
-        cheats["infiniteItems"] = g_infiniteItems;
-        cheats["alwaysLegendary"] = g_holds->isOn(ALWAYS_LEGENDARY);
-        cheats["instantTerminals"] = g_instantTerminals;
-        cheats["noSurvivalNeeds"] = g_holds->isOn(NO_SURVIVAL_NEEDS);
-    }
-
-    /**
      * For devbench's `player`: how many aid items Infinite items gave back this session, each legendary global's and
      * survival rule's value now (and from before, while held), and the last terminal Instant terminals unlocked.
      */

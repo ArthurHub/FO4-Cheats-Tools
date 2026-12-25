@@ -5,6 +5,7 @@
 #include <format>
 #include <ranges>
 #include <span>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -253,19 +254,39 @@ namespace
     }
 
     /**
+     * The groups the query's `groups` names, comma separated, every one for all; one there is none of throws.
+     */
+    std::vector<EventGroup> groupsArg(const json& args)
+    {
+        const auto wanted = cheats_tools::tool::textArg(args, "groups", "");
+        if (wanted == "all") {
+            return { EVENT_GROUPS.begin(), EVENT_GROUPS.end() };
+        }
+        std::vector<EventGroup> groups;
+        for (const auto part : std::views::split(wanted, ',')) {
+            const std::string_view id(part);
+            if (id.empty()) {
+                continue;
+            }
+            const auto group = cheats_tools::events::groupOf(id);
+            if (!group) {
+                throw std::invalid_argument(std::format("no group of events {}", id));
+            }
+            groups.push_back(*group);
+        }
+        return groups;
+    }
+
+    /**
      * Sets what is watched from the query's groups and targetOnly, as the page's switches do.
      */
     void setChoices(const json& args)
     {
         namespace events = cheats_tools::areas::developer::events;
         if (args.contains("groups")) {
-            const auto wanted = cheats_tools::tool::textArg(args, "groups", "");
-            std::vector<std::string_view> names;
-            for (const auto part : std::views::split(wanted, ',')) {
-                names.emplace_back(part);
-            }
+            const auto wanted = groupsArg(args);
             for (const auto group : EVENT_GROUPS) {
-                events::setWatchesGroup(group, wanted == "all" || std::ranges::contains(names, cheats_tools::events::groupId(group)));
+                events::setWatchesGroup(group, std::ranges::contains(wanted, group));
             }
         }
         if (args.contains("targetOnly")) {
@@ -287,7 +308,7 @@ namespace
         for (const auto group : EVENT_GROUPS) {
             groups[std::string(cheats_tools::events::groupId(group))] = watchesGroupNow(group);
         }
-        const auto since = args.contains("since") ? args["since"].get<std::uint64_t>() : 0;
+        const auto since = static_cast<std::uint64_t>(cheats_tools::tool::numberArg(args, "since").value_or(0.0));
         const cheats_tools::search::SearchQuery query(cheats_tools::tool::textArg(args, "query", ""));
         cheats_tools::tool::LimitedList events(args, EventLog::EVENTS_KEPT);
         for (const auto& line : g_log.lines() | std::views::reverse) {

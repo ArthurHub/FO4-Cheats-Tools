@@ -20,6 +20,5 @@ namespace cheats_tools::areas::player
     void registerGameplayCheats(actions::ActionRegistry& registry, f4cf::game::SaveHolds& holds);
     void onGameplayFrameUpdate();
     void onGameplaySessionLoaded();
-    void addGameplayCheats(nlohmann::json& cheats);
     nlohmann::json readGameplay();
 }

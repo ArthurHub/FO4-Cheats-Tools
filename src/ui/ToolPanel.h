@@ -159,6 +159,8 @@ namespace cheats_tools::ui
             return _areas;
         }
 
+        [[nodiscard]] std::optional<std::pair<const Area*, const Page*>> pageOf(const std::string& actionId) const;
+
         // the page shown under a page, the last opened; null while there is none
         [[nodiscard]] const ChildPage* child() const
         {
@@ -227,7 +229,6 @@ namespace cheats_tools::ui
         void keepResult(const std::string& key, const std::string& name, actions::ActionResult result);
         void rememberResult(const std::string& key, const std::string& name, actions::ActionResult result);
         std::size_t onCount(const Page& page) const;
-        std::optional<std::pair<const Area*, const Page*>> pageOf(const std::string& actionId) const;
         void pageShown();
         void followTextsLanguage();
         bool showSearchedPageAgain(std::size_t area, std::size_t page);

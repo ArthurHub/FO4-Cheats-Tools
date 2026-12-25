@@ -116,6 +116,17 @@ TEST_CASE("DevBenchTool: actions lists every action with its class, params, page
     CHECK_FALSE(list[1].contains("on"));
 }
 
+TEST_CASE("DevBenchTool: actions has the page of an action that a view draws, with no row of its own")
+{
+    TestSetup setup;
+    setup.panel.setAreas({ { .id = "testing", .pages = { { .id = "view", .viewActions = { "test.add" } } } } });
+
+    const auto list = setup.tool.listActions()["actions"];
+    REQUIRE(list.size() == 2);
+    CHECK_FALSE(list[0].contains("page"));
+    CHECK(list[1]["page"] == "testing.view");
+}
+
 TEST_CASE("DevBenchTool: run runs an action with its params, and the panel's help line tells the result")
 {
     TestSetup setup;

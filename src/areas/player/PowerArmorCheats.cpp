@@ -178,15 +178,6 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * The power armor cheats' states for devbench's `player`, by their ids without "player.".
-     */
-    void addPowerArmorCheats(json& cheats)
-    {
-        cheats["infiniteFusionCore"] = g_infiniteFusionCore;
-        cheats["powerArmorNeverBreaks"] = g_holds->isOn(POWER_ARMOR_NEVER_BREAKS);
-    }
-
-    /**
      * The power armor for devbench's `player`: whether the player wears it, the charge (the PowerArmorBattery actor
      * value, current and maximum), each piece's condition (its actor value while worn: current, permanent and base) and
      * whether a piece is worn in its slot, and whether the mod has the keyword that keeps it from damage on the player.

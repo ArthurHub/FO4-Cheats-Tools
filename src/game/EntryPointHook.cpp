@@ -14,6 +14,7 @@
 #include "core/common/CallSiteHook.h"
 #include "core/common/FunctionStartHook.h"
 #include "core/game/PerkEntryPoints.h"
+#include "tool/QueryArgs.h"
 
 using json = nlohmann::json;
 
@@ -370,8 +371,8 @@ namespace cheats_tools::game::entry_points
     json readEntryPoints(const json& args)
     {
         std::string setError;
-        if (const auto set = args.find("set"); set != args.end() && set->is_string()) {
-            std::stringstream list(set->get<std::string>());
+        if (args.contains("set")) {
+            std::stringstream list(cheats_tools::tool::textArg(args, "set", ""));
             for (std::string item; std::getline(list, item, ',');) {
                 std::erase_if(item, [](const char c) {
                     return c == ' ';
@@ -399,9 +400,9 @@ namespace cheats_tools::game::entry_points
             }
         }
         std::string watchError;
-        if (const auto watch = args.find("watch"); watch != args.end() && watch->is_string()) {
+        if (args.contains("watch")) {
             std::map<std::uint32_t, Watch> watches;
-            std::stringstream list(watch->get<std::string>());
+            std::stringstream list(cheats_tools::tool::textArg(args, "watch", ""));
             for (std::string item; std::getline(list, item, ',');) {
                 std::erase_if(item, [](const char c) {
                     return c == ' ';

@@ -19,6 +19,7 @@ namespace cheats_tools::tool
 
     std::string textArg(const nlohmann::json& args, std::string_view name, std::string_view fallback);
     bool flagArg(const nlohmann::json& args, std::string_view name);
+    std::optional<double> numberArg(const nlohmann::json& args, std::string_view name);
     std::size_t limitArg(const nlohmann::json& args, std::size_t max);
     std::optional<std::uint32_t> formIdArg(const nlohmann::json& args, std::string_view name);
     std::optional<std::size_t> choiceArg(const nlohmann::json& args, std::string_view name, const std::vector<std::string>& choices);

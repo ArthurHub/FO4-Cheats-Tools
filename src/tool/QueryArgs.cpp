@@ -39,6 +39,21 @@ namespace cheats_tools::tool
     }
 
     /**
+     * A number argument by name, 0 or more, none where it is not given; a negative one or another type throws.
+     */
+    std::optional<double> numberArg(const nlohmann::json& args, const std::string_view name)
+    {
+        const auto found = args.find(name);
+        if (found == args.end()) {
+            return std::nullopt;
+        }
+        if (!found->is_number() || found->get<double>() < 0) {
+            throw std::invalid_argument(std::format("{} must be a number of 0 or more", name));
+        }
+        return found->get<double>();
+    }
+
+    /**
      * How many entries a query lists: `limit` where given, DEFAULT_LIMIT where not, at most `max`. A limit that is not a
      * whole number of at least 1 throws.
      */

@@ -71,6 +71,6 @@ namespace cheats_tools::areas::player
     void registerPlayerActions(actions::ActionRegistry& registry, f4cf::game::HeldSettings& settings);
     void onFrameUpdate();
     void onSessionLoaded();
-    nlohmann::json readPlayer();
+    nlohmann::json readPlayer(const actions::ActionRegistry& registry);
     nlohmann::json readActiveEffects(const nlohmann::json& args);
 }

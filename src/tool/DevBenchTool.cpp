@@ -131,8 +131,8 @@ namespace cheats_tools::tool
     }
 
     /**
-     * Every action of the registry, in the order registered, with its name in the panel, the page its row is on where the
-     * panel has one, and whether a temporary one is on now, is an override, and what the front page names it while on.
+     * Every action of the registry, in the order registered, with its name in the panel, the first page that has it where
+     * one does, and whether a temporary one is on now, is an override, and what the front page names it while on.
      */
     json DevBenchTool::listActions() const
     {
@@ -140,14 +140,8 @@ namespace cheats_tools::tool
         for (const auto action : _registry.actions()) {
             auto entry = toJson(*action);
             entry["name"] = ui::actionName(action->id);
-            for (const auto& area : _panel.areas()) {
-                for (const auto& page : area.pages) {
-                    if (std::ranges::any_of(page.rows, [&](const ui::PageRow& row) {
-                            return row.actionId == action->id;
-                        })) {
-                        entry["page"] = area.id + "." + page.id;
-                    }
-                }
+            if (const auto place = _panel.pageOf(action->id)) {
+                entry["page"] = place->first->id + "." + place->second->id;
             }
             if (action->actionClass == actions::ActionClass::Temporary) {
                 const bool on = action->isOn();

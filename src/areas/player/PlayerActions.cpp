@@ -1064,9 +1064,10 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * Every cheat and value at once, for devbench's `player`: a script checks a change against it.
+     * Every cheat and value at once, for devbench's `player`: a script checks a change against it. The cheats are the
+     * registry's switches on the player, by their ids without "player.".
      */
-    json readPlayer()
+    json readPlayer(const ActionRegistry& registry)
     {
         const auto p = getLoadedPlayer();
         if (!p) {
@@ -1085,22 +1086,13 @@ namespace cheats_tools::areas::player
                 },
                 original);
         }
-        json cheats{ { "godMode", p->IsGodMode() },
-            { "immortal", p->IsImmortal() },
-            { "noClip", RE::TES::IsCollisionDisabled() },
-            { "infiniteAmmo", g_refills.infiniteAmmo },
-            { "noReload", g_refills.noReload },
-            { "infiniteAP", g_refills.infiniteAP },
-            { "noRadiation", g_refills.noRadiation },
-            { "infiniteCarryWeight", holdsSetting(CARRY_WEIGHT_SETTING, INFINITE_CARRY_WEIGHT_BASE) },
-            { "noFallDamage", holdsSetting(FALL_HEIGHT_SETTING, NO_FALL_DAMAGE_HEIGHT) } };
-        // each hook cheat by its id without "player."
-        for (const auto cheat : HOOK_CHEATS) {
-            cheats[std::string(cheat->id.substr(cheat->id.find('.') + 1))] = isHookCheatOn(*cheat);
+        constexpr std::string_view prefix = "player.";
+        json cheats = json::object();
+        for (const auto action : registry.actions()) {
+            if (action->id.starts_with(prefix) && isSwitch(*action)) {
+                cheats[action->id.substr(prefix.size())] = action->isOn();
+            }
         }
-        addWeaponCheats(cheats);
-        addPowerArmorCheats(cheats);
-        addGameplayCheats(cheats);
         const auto magnitudes = magnitudesNow();
         return { { "loaded", true },
             { "survival", isSurvivalMode() },

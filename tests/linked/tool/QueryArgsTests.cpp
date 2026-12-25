@@ -32,6 +32,14 @@ TEST_CASE("QueryArgs: an argument of another type, or a limit under 1, throws")
     CHECK_THROWS_AS(limitArg({ { "limit", "10" } }, 500), std::invalid_argument);
 }
 
+TEST_CASE("QueryArgs: a number of 0 or more, none where it is not given, and another throws")
+{
+    CHECK(static_cast<int>(numberArg({ { "within", 12 } }, "within").value()) == 12);
+    CHECK_FALSE(numberArg(json::object(), "within"));
+    CHECK_THROWS_AS(numberArg({ { "within", -1 } }, "within"), std::invalid_argument);
+    CHECK_THROWS_AS(numberArg({ { "within", "12" } }, "within"), std::invalid_argument);
+}
+
 TEST_CASE("QueryArgs: a form ID is hex, with or without 0x, and another text throws")
 {
     CHECK(formIdArg({ { "form", "0001F66B" } }, "form") == 0x1F66Bu);

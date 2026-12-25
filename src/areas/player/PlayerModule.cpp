@@ -193,8 +193,8 @@ namespace cheats_tools::areas::player
                 "terminals unlocked), and heldWeapon (the weapon in hand: name, form, ownInstance (instance data of its own, "
                 "else its record's), gun, speed, flags, automatic, recoil (its equipped aim model's per shot) and changed (what the weapon "
                 "cheats changed, from what), null for none)",
-            .handler = [](const nlohmann::json&) {
-                return readPlayer();
+            .handler = [&registry = _context.registry](const nlohmann::json&) {
+                return readPlayer(registry);
             } });
         tool.addQuery({ .name = "actorValues",
             .summary = "actorValues lists every actor value of the player, changed with run player.setActorValue and put back with run player.resetActorValue",

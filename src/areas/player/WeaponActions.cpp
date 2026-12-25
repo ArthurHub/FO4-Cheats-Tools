@@ -242,20 +242,6 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * The weapon cheats' states for devbench's `player`, by their ids without "player.".
-     */
-    void addWeaponCheats(json& cheats)
-    {
-#ifdef ENABLE_FALLOUT_VR
-        cheats["noRecoil"] = g_settings && g_settings->isHeld(USE_RECOIL_SETTING);
-#else
-        cheats["noRecoil"] = g_on.noRecoil;
-#endif
-        cheats["rapidFire"] = g_on.rapidFire;
-        cheats["automatic"] = g_on.automatic;
-    }
-
-    /**
      * The weapon in hand for devbench's `player`: its name, whether it has its own instance data, its speed, flags and
      * automatic flag as they are now, its aim model's recoil per shot, and what the cheats changed and from what.
      */

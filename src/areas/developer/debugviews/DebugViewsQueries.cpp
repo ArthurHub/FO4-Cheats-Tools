@@ -215,10 +215,7 @@ namespace
         if (!player || !player->GetParentCell()) {
             return cheats_tools::tool::notLoaded();
         }
-        float within = 10.0f;
-        if (const auto found = args.find("within"); found != args.end() && found->is_number()) {
-            within = found->get<float>();
-        }
+        const auto within = static_cast<float>(cheats_tools::tool::numberArg(args, "within").value_or(10.0));
         const auto start = std::chrono::steady_clock::now();
         auto references = f4cf::game::findReferencesNear(player->data.location, within * UNITS_PER_METER);
         const double scanMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -370,14 +367,15 @@ namespace cheats_tools::areas::developer::debugviews
     json readDebugViews(const json& args)
     {
         json answer{ { "views", readReferenceViews(tool::limitArg(args, 1000)) }, { "readout", readHitReadout() } };
-        if (const auto watch = args.find("watch"); watch != args.end() && watch->is_boolean()) {
-            if (watch->get<bool>() && !g_watchRegistered) {
+        if (args.contains("watch")) {
+            const bool watch = tool::flagArg(args, "watch");
+            if (watch && !g_watchRegistered) {
                 // registered the first time a watch starts, so the game's hits call nothing of it before
                 RE::TESHitEvent::GetEventSource()->RegisterSink(&g_hitWatchSink);
                 g_watchRegistered = true;
             }
             std::scoped_lock lock(g_watchLock);
-            g_watching = watch->get<bool>();
+            g_watching = watch;
             if (g_watching) {
                 g_hits.clear();
             }
