@@ -4,6 +4,7 @@
 #include <format>
 
 #include "areas/GameForms.h"
+#include "areas/actors/VendorActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "favorites/FavoritesFile.h"
@@ -176,7 +177,8 @@ namespace cheats_tools::areas::favorites
 
     /**
      * Has the registry tell a favorite's form that is not in the game: its plugin not loaded, or its record gone from
-     * a plugin that is. Only asked once the game's data is loaded.
+     * a plugin that is. A vendor's reference is in memory only while its cell is loaded, so one missing is left to the
+     * action's own check: Go needs only its place. Only asked once the game's data is loaded.
      */
     void setFormCheck(ActionRegistry& registry)
     {
@@ -184,7 +186,7 @@ namespace cheats_tools::areas::favorites
             if (!f4cf::game::findPlugin(ref.plugin)) {
                 return common::formatText("favorites.pluginMissing", ref.plugin);
             }
-            if (!formOf(ref)) {
+            if (!formOf(ref) && !actors::vendorPlace(ref)) {
                 return common::formatText("favorites.recordMissing", std::format("0x{:X}", ref.localId), ref.plugin);
             }
             return std::string();

@@ -181,6 +181,29 @@ namespace
     }
 
     /**
+     * Why Bring cannot run on the actor a run names: a vendor's reference is in memory only while its cell is loaded.
+     */
+    std::string whyNotBring(const Params& params)
+    {
+        const auto& ref = params.getForm("actor");
+        const auto actor = actorOf(ref);
+        if (!actor && !ref.plugin.empty() && cheats_tools::areas::actors::vendorPlace(ref)) {
+            return common::formatText("vendors.notInMemory", cheats_tools::areas::actors::vendorName(ref));
+        }
+        return whyNotMove(actor);
+    }
+
+    /**
+     * Why Go cannot run to the actor a run names: a vendor out of memory has the place the Vendors file gives.
+     */
+    std::string whyNotGo(const Params& params)
+    {
+        const auto& ref = params.getForm("actor");
+        const auto actor = actorOf(ref);
+        return !actor && !ref.plugin.empty() && cheats_tools::areas::actors::vendorPlace(ref) ? std::string() : whyNotMove(actor);
+    }
+
+    /**
      * An actor's crime faction as the page shows it: its name and whether it holds the player an enemy (the engine's
      * GetPCAnEnemy, which drops a mark whose time has passed); an empty name for none.
      */
@@ -449,16 +472,11 @@ namespace
     ActionResult bring(const Params& params)
     {
         const auto player = getLoadedPlayer();
-        const auto& ref = params.getForm("actor");
-        const auto actor = actorOf(ref);
+        const auto actor = actorOf(params.getForm("actor"));
         if (!player) {
             return ActionResult::refused(common::text("player.noGame"));
         }
-        // a vendor's temporary reference is in memory only while its cell is loaded
-        if (!actor && !ref.plugin.empty() && cheats_tools::areas::actors::vendorPlace(ref)) {
-            return ActionResult::refused(common::formatText("vendors.notInMemory", cheats_tools::areas::actors::vendorName(ref)));
-        }
-        if (!actor || actor == player) {
+        if (actor == player) {
             return ActionResult::refused(noneText());
         }
         return cheats_tools::areas::actors::bringActor(*actor);
@@ -485,9 +503,6 @@ namespace
                 logger::info("Vendors: going to {} at its place {} 0x{:X}", name, place->plugin, place->localId);
                 return ActionResult::done(common::formatText("companions.goneTo", name));
             }
-        }
-        if (const auto why = whyNotMove(actor); !why.empty()) {
-            return ActionResult::refused(why);
         }
         if (!f4cf::game::movePlayerTo(*actor)) {
             return ActionResult::failed(common::formatText("companions.noPlace", nameOf(*actor)));
@@ -544,8 +559,9 @@ namespace cheats_tools::areas::actors
             .favorite = false,
             .recent = false,
             .describe = describeActor });
-        registry.add({ .id = ACTOR_BRING, .actionClass = ActionClass::Persistent, .params = { actor }, .run = bring, .describe = describeActor });
-        registry.add({ .id = ACTOR_GO_TO, .actionClass = ActionClass::Persistent, .params = { actor }, .run = goTo, .minimizesPanel = true, .describe = describeActor });
+        registry.add({ .id = ACTOR_BRING, .actionClass = ActionClass::Persistent, .params = { actor }, .run = bring, .check = whyNotBring, .describe = describeActor });
+        registry.add(
+            { .id = ACTOR_GO_TO, .actionClass = ActionClass::Persistent, .params = { actor }, .run = goTo, .check = whyNotGo, .minimizesPanel = true, .describe = describeActor });
     }
 
     /**
