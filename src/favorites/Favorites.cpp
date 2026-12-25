@@ -4,6 +4,7 @@
 #include <cmath>
 #include <format>
 #include <type_traits>
+#include <utility>
 #include <variant>
 
 namespace
@@ -83,6 +84,21 @@ namespace cheats_tools::favorites
             }
         }
         return std::nullopt;
+    }
+
+    /**
+     * Gives each favorite the parameters its action takes now, the defaults filled in: one kept before its action took a
+     * parameter lacks it, and a row, which gives every one, would not find it. One the registry cannot fill (an action
+     * no longer registered, a parameter it no longer takes) stays as the file has it.
+     */
+    void fillDefaults(std::vector<Favorite>& favorites, const actions::ActionRegistry& registry)
+    {
+        for (auto& favorite : favorites) {
+            auto filled = registry.favoriteParams(favorite.action, favorite.params);
+            if (auto values = std::get_if<actions::ParamValues>(&filled)) {
+                favorite.params = std::move(*values);
+            }
+        }
     }
 
     /**

@@ -17,6 +17,6 @@ namespace cheats_tools::areas::favorites
         cheats_tools::favorites::ReadOn readOn = cheats_tools::favorites::ReadOn::Worker);
     void setFormCheck(actions::ActionRegistry& registry);
     cheats_tools::favorites::FavoritesStore* favoritesStore();
-    cheats_tools::favorites::FavoritesRead readFavoritesFile();
+    cheats_tools::favorites::FavoritesRead readFavoritesFile(const actions::ActionRegistry& registry);
     nlohmann::json favoritesQuery(const actions::ActionRegistry& registry, const cheats_tools::favorites::FavoritesRead& read);
 }

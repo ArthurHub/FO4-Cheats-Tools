@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include "actions/Action.h"
+#include "actions/ActionRegistry.h"
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
 
@@ -57,6 +57,7 @@ namespace cheats_tools::favorites
 
     bool sameParams(const actions::ParamValues& a, const actions::ParamValues& b);
     std::optional<std::size_t> findFavorite(const std::vector<Favorite>& favorites, std::string_view action, const actions::ParamValues& params);
+    void fillDefaults(std::vector<Favorite>& favorites, const actions::ActionRegistry& registry);
     std::size_t keepFavorite(std::vector<Favorite>& favorites, Favorite favorite);
     std::string tomlString(std::string_view text);
     std::string paramsText(const actions::ParamValues& params);

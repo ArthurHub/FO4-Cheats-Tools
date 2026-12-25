@@ -41,6 +41,23 @@ TEST_CASE("Favorites: a row's parameters find the favorite that has exactly them
     CHECK_FALSE(findFavorite(favorites, "player.noClip", {}));
 }
 
+TEST_CASE("Favorites: one kept before its action took a parameter gets its default, one no action knows stays")
+{
+    using namespace cheats_tools::actions;
+    ActionRegistry registry;
+    registry.add({ .id = "items.addEach",
+        .params = { { .name = "count", .type = ParamType::Int }, { .name = "slot", .type = ParamType::Int, .defaultValue = Value(0) } },
+        .run = [](const Params&) {
+            return ActionResult::done("");
+        } });
+    std::vector favorites{ Favorite{ .action = "items.addEach", .params = { { "count", 5 } } }, Favorite{ .action = "gone.action", .params = { { "count", 5 } } } };
+
+    fillDefaults(favorites, registry);
+
+    CHECK(findFavorite(favorites, "items.addEach", { { "count", 5 }, { "slot", 0 } }) == 0u);
+    CHECK(findFavorite(favorites, "gone.action", { { "count", 5 } }) == 1u);
+}
+
 TEST_CASE("Favorites: one kept now goes last, and one put back with its first time goes back to its place")
 {
     std::vector favorites{ stimpaks(1, "2026-12-01T10:00:00"), stimpaks(5, "2026-12-01T11:00:00"), stimpaks(10, "2026-12-01T12:00:00") };

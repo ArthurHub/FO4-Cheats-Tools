@@ -22,6 +22,17 @@ namespace
     std::unique_ptr<cheats_tools::favorites::FavoritesStore> g_store;
 
     /**
+     * The favorites file read, each favorite with the parameters its action takes now (fillDefaults). Safe on a worker:
+     * the registry is only read, and no action is registered after load.
+     */
+    cheats_tools::favorites::FavoritesRead readFile(const std::filesystem::path& file, const ActionRegistry& registry)
+    {
+        auto read = cheats_tools::favorites::readFavorites(file);
+        cheats_tools::favorites::fillDefaults(read.favorites, registry);
+        return read;
+    }
+
+    /**
      * The computer's local time now, as a favorite's `kept` has it, "2026-12-02T09:41:05".
      */
     std::string keptNow()
@@ -77,7 +88,7 @@ namespace
         }
         const Params runParams(std::get<ParamValues>(std::move(filled)));
 
-        auto read = cheats_tools::favorites::readFavorites(g_favoritesFile);
+        auto read = readFile(g_favoritesFile, registry);
         if (!read.error.empty()) {
             return ActionResult::refused(common::formatText("favorites.fileError", read.error));
         }
@@ -105,9 +116,9 @@ namespace
      * Removes a favorite by its place in the file's order, from 1, the file read again first, and gives the store what
      * was written.
      */
-    ActionResult removeFavorite(const Params& params)
+    ActionResult removeFavorite(const ActionRegistry& registry, const Params& params)
     {
-        auto read = cheats_tools::favorites::readFavorites(g_favoritesFile);
+        auto read = readFile(g_favoritesFile, registry);
         if (!read.error.empty()) {
             return ActionResult::refused(common::formatText("favorites.fileError", read.error));
         }
@@ -138,8 +149,8 @@ namespace cheats_tools::areas::favorites
     {
         g_favoritesFile = favoritesFile;
         g_store = std::make_unique<cheats_tools::favorites::FavoritesStore>(
-            [favoritesFile] {
-                return cheats_tools::favorites::readFavorites(favoritesFile);
+            [favoritesFile, &registry] {
+                return readFile(favoritesFile, registry);
             },
             readOn);
         registry.add({ .id = ADD_FAVORITE,
@@ -156,7 +167,10 @@ namespace cheats_tools::areas::favorites
         registry.add({ .id = REMOVE_FAVORITE,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "favorite", .type = ParamType::Int } },
-            .run = removeFavorite,
+            .run =
+                [&registry](const Params& params) {
+                    return removeFavorite(registry, params);
+                },
             .favorite = false });
     }
 
@@ -188,9 +202,9 @@ namespace cheats_tools::areas::favorites
     /**
      * The favorites as the file has them now, read here and now, for devbench's query, which may wait.
      */
-    cheats_tools::favorites::FavoritesRead readFavoritesFile()
+    cheats_tools::favorites::FavoritesRead readFavoritesFile(const ActionRegistry& registry)
     {
-        return cheats_tools::favorites::readFavorites(g_favoritesFile);
+        return readFile(g_favoritesFile, registry);
     }
 
     /**

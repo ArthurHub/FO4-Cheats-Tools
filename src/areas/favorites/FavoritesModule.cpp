@@ -47,7 +47,7 @@ namespace cheats_tools::areas::favorites
                            "params as a TOML inline table, as the file has them ({ count = 25, item = { plugin = \"Fallout4.esm\", form = 0x023736 } }), "
                            "and optionally name",
             .handler = [this](const nlohmann::json&) {
-                return favoritesQuery(_context.registry, readFavoritesFile());
+                return favoritesQuery(_context.registry, readFavoritesFile(_context.registry));
             } });
     }
 }
