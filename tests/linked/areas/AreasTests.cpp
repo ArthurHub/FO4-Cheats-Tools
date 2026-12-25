@@ -21,6 +21,7 @@
 #include "areas/target/TargetActions.h"
 #include "areas/world/DifficultyActions.h"
 #include "areas/world/SurvivalActions.h"
+#include "areas/world/ToggleActions.h"
 #include "areas/world/WeatherActions.h"
 #include "areas/world/WorkshopActions.h"
 #include "areas/world/WorldActions.h"
@@ -157,7 +158,7 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
                         { "items", { "browser", "mods", "stats", "powerArmor", "kits", "bulk" } },
                         { "player", { "cheats", "character", "perks", "reputation" } },
                         { "navigation", { "markers", "bookmarks", "testCells" } },
-                        { "world", { "time", "weather", "difficulty", "survival", "workshops", "quests" } },
+                        { "world", { "time", "weather", "difficulty", "survival", "workshops", "quests", "toggles" } },
                         { "actors", { "spawn", "companions", "vendors" } },
                         { "target", { "nearby", "actions", "inspect" } },
                         { "developer", { "console", "checkpoints", "lists", "globals", "settings", "debugViews", "damage" } } });
@@ -330,6 +331,35 @@ TEST_CASE("Areas: World's Survival page has the rules as toggles, cell respawn, 
     const auto& allow = *made.registry.find(areas::world::ALLOW_SURVIVAL_AGAIN);
     CHECK(allow.actionClass == actions::ActionClass::Destructive);
     CHECK(ui::rowKindOf(allow) == ui::RowKind::Action);
+}
+
+TEST_CASE("Areas: World's Toggles page has the switches of what runs of the actors, then Clear the area, which asks first")
+{
+    const Modules made;
+    const auto shown = made.areas();
+    const auto& toggles = areaOf(shown, "world").pages[6];
+    CHECK(toggles.id == "toggles");
+    std::vector<std::string> switches;
+    std::vector<std::string> clearing;
+    for (const auto& row : toggles.rows) {
+        const auto& action = *made.registry.find(row.actionId);
+        if (row.section == "area") {
+            clearing.push_back(row.actionId);
+            CHECK(action.actionClass == actions::ActionClass::Destructive);
+            CHECK(action.ask);
+            CHECK(ui::rowKindOf(action) == ui::RowKind::Action);
+        } else {
+            switches.push_back(row.actionId);
+            CHECK(ui::rowKindOf(action) == ui::RowKind::Switch);
+        }
+    }
+    CHECK(switches == std::vector<std::string>{ areas::world::NO_AI,
+                          areas::world::NO_COMBAT_AI,
+                          areas::world::NO_DETECTION,
+                          areas::world::NO_MOVEMENT,
+                          areas::world::NO_ANIMATIONS,
+                          areas::world::NO_SCHEDULES });
+    CHECK(clearing == std::vector<std::string>{ "clearArea.kill", "clearArea.pacify", "clearArea.resurrect" });
 }
 
 TEST_CASE("Areas: World's Workshops page has the settlement's line, then the settlers, the workbenches and the actions in folding sections")

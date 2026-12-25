@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -24,6 +25,8 @@ namespace cheats_tools::areas::target
     void dropPick();
     RE::NiPointer<RE::TESObjectREFR> pickedReference();
     std::optional<cheats_tools::target::TargetFacts> readTarget();
+    cheats_tools::target::Care careOfReference(RE::TESObjectREFR& reference);
+    std::string nameOfReference(RE::TESObjectREFR& reference);
     std::optional<std::vector<cheats_tools::target::NearbyRecord>> scanNearby();
     void drawOutline();
     nlohmann::json readTargetQuery(const nlohmann::json& args);

@@ -170,6 +170,7 @@ Every page built has a component:
 | Quest browser | `QuestsPage`, `QuestPage`; setting a stage as `ConfirmDialog`'s example |
 | Cheat Terminal's remainder: the player | `CheatsPage`: No survival needs, No time on fast travel; `CharacterPage`: Chances; `ReputationPage` |
 | Survival | `SurvivalPage` |
+| World toggles | `TogglesPage` |
 | Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | Companions and vendors | `CompanionsPage`, `VendorsPage` |
 | Target | `NearbyPage`, `TargetActionsPage`, `InspectList`, `TargetBar` |
@@ -178,4 +179,4 @@ Every page built has a component:
 
 ## What this system does not have yet
 
-- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the player's values (player-actor-values); the world's toggles (world-toggles); events (game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).
+- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the player's values (player-actor-values); events (game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).

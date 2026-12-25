@@ -1470,6 +1470,71 @@ TEST_CASE("Panel render: World » Survival in a Survival save, fast travel on, t
     WARN("Saved " << test_render::saveRender("world-survival"));
 }
 
+TEST_CASE("Panel render: World » Toggles, combat AI stopped and the ray on it, then Clear the area and its question", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    std::vector<ui::PageRow> rows;
+    const auto add = [&](const std::string& id, const std::string& section) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Temporary,
+            .params = { { .name = "on", .type = actions::ParamType::Bool } },
+            .run =
+                [](const actions::Params&) {
+                    return actions::ActionResult::done("On.");
+                },
+            .isOn =
+                [id] {
+                    return id == "world.noCombatAI";
+                },
+            .turnOff =
+                [] {
+                    return actions::ActionResult::done("Off.");
+                } });
+        rows.push_back({ .actionId = id, .section = section });
+    };
+    for (const auto* id : { "world.noAI", "world.noCombatAI", "world.noDetection", "world.noMovement", "world.noAnimations", "world.noSchedules" }) {
+        add(id, "actors");
+    }
+    for (const auto* id : { "world.noGrass", "world.noTrees" }) {
+        add(id, "landscape");
+    }
+    for (const auto* id : { "clearArea.kill", "clearArea.pacify", "clearArea.resurrect" }) {
+        registry.add({ .id = id,
+            .actionClass = actions::ActionClass::Destructive,
+            .run =
+                [](const actions::Params&) {
+                    return actions::ActionResult::done("Done.");
+                },
+            .favorite = false,
+            .confirmTexts =
+                [](const actions::Params&) {
+                    return actions::ConfirmTexts{ .title = "Kill 7 actors?",
+                        .text = "Within 50 meters: Raider × 4, Attack Dog × 2, Raider Psycho. Left out: Piper. The game saves their deaths." };
+                } });
+        rows.push_back({ .actionId = id, .section = "area" });
+    }
+    panel.setAreas(
+        { { .id = "world",
+              .pages = { { .id = "time" }, { .id = "difficulty" }, { .id = "survival" }, { .id = "workshops" }, { .id = "quests" }, { .id = "toggles", .rows = rows } } },
+            { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 5);
+    test_panel::drawFrames(panel, 3);
+    const auto at = test_panel::targetAt("row", "world.noCombatAI");
+    REQUIRE(at);
+    for (int frame = 0; frame < 3; ++frame) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("world-toggles"));
+
+    panel.runRow("clearArea.kill", {}, {});
+    test_panel::drawFrames(panel, 30);
+    WARN("Saved " << test_render::saveRender("world-toggles-question"));
+}
+
 TEST_CASE("Panel render: World » Workshops in Sanctuary Hills, Settlers and Actions open, the ray on a settler", "[.render]")
 {
     test_panel::PanelContext context;

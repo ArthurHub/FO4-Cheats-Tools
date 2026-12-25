@@ -1,11 +1,13 @@
 #include "WorldModule.h"
 
+#include "ClearAreaActions.h"
 #include "Config.h"
 #include "DifficultyActions.h"
 #include "QuestActions.h"
 #include "QuestQueries.h"
 #include "Quests.h"
 #include "SurvivalActions.h"
+#include "ToggleActions.h"
 #include "WeatherActions.h"
 #include "WorkshopActions.h"
 #include "Workshops.h"
@@ -51,6 +53,8 @@ namespace cheats_tools::areas::world
         registerWeatherActions(context.registry);
         registerDifficultyActions(context.registry, context.tracker.settings());
         registerSurvivalActions(context.registry);
+        registerToggleActions(context.registry);
+        registerClearAreaActions(context.registry);
         registerWorkshopActions(context.registry);
         actors::setBeforeRemove([](const cheats_tools::actors::SpawnKind kind, RE::TESObjectREFR& reference) {
             removeFromSettlement(kind == cheats_tools::actors::SpawnKind::Settler, reference);
@@ -136,7 +140,8 @@ namespace cheats_tools::areas::world
 
     /**
      * World: Time, the date and time, then the time's flow; Weather, its view; Difficulty, its values with no section,
-     * the difficulty's own damage under its row and the damage with the multipliers under theirs; and Quests, its view.
+     * the difficulty's own damage under its row and the damage with the multipliers under theirs; Quests, its view; and
+     * Toggles, what the console's world switches stop, then Clear the area.
      */
     ui::Area WorldModule::panelArea() const
     {
@@ -164,6 +169,13 @@ namespace cheats_tools::areas::world
         }
         workshopRows.push_back({ .actionId = COMPONENTS, .section = "actions", .stops = { 100, 250, 500, 1000 } });
         workshopRows.push_back({ .actionId = UNLOCKS, .section = "actions" });
+        std::vector<ui::PageRow> toggleRows;
+        for (const auto* id : { NO_AI, NO_COMBAT_AI, NO_DETECTION, NO_MOVEMENT, NO_ANIMATIONS, NO_SCHEDULES }) {
+            toggleRows.push_back({ .actionId = id, .section = "actors" });
+        }
+        for (const auto what : cheats_tools::world::CLEAR_AREA_ACTIONS) {
+            toggleRows.push_back({ .actionId = clearAreaActionId(what), .section = "area" });
+        }
         return { .id = "world",
             .pages = { { .id = "time",
                            .rows = { ui::PageRow{ .actionId = HOUR, .section = "date" },
@@ -177,7 +189,8 @@ namespace cheats_tools::areas::world
                 { .id = "difficulty", .rows = { std::move(difficultyRow), ui::PageRow{ .actionId = DAMAGE_DEALT, .section = "" }, std::move(takenRow) } },
                 { .id = "survival", .rows = std::move(survivalRows) },
                 { .id = "workshops", .rows = std::move(workshopRows), .view = _workshopsView, .foldingSections = true, .openAtFirst = { "actions" } },
-                { .id = "quests", .view = _questsView } } };
+                { .id = "quests", .view = _questsView },
+                { .id = "toggles", .rows = std::move(toggleRows) } } };
     }
 
     /**
@@ -218,7 +231,8 @@ namespace cheats_tools::areas::world
                            "survival, damageTaken and "
                            "damageDealt (multipliers, times the difficulty's own) and settings (each damage setting now and the game's); and "
                            "survival: rules (each Survival rule's global, on as World » Survival shows it, and the config's value), respawn (the "
-                           "engine's hours and the multiplier globals) and survivalDenied (the game's lock on Survival, 0 for none)",
+                           "engine's hours and the multiplier globals) and survivalDenied (the game's lock on Survival, 0 for none); and runs: whether the game runs "
+                           "what each of World » Toggles' switches stops, by its console command (tai, tcai, tdetect, tmove, tanim, tais)",
             .handler = [](const nlohmann::json&) {
                 return readWorld();
             } });
@@ -305,12 +319,13 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * Freeze and Hold the weather are off after a load.
+     * Freeze, Hold the weather and the switches of Toggles are off after a load.
      */
     void WorldModule::onSessionLoaded()
     {
         world::onSessionLoaded();
         onWeatherSessionLoaded();
+        onTogglesSessionLoaded();
     }
 
     /**

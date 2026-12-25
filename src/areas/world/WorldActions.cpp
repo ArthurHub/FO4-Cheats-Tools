@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "DifficultyActions.h"
+#include "ToggleActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameTime.h"
@@ -404,6 +405,7 @@ namespace cheats_tools::areas::world
         }
         return { { "loaded", true },
             { "survival", readSurvival() },
+            { "runs", readToggles() },
             { "hour", now->hour },
             { "clock", clockText(now->hour) },
             { "day", now->day },

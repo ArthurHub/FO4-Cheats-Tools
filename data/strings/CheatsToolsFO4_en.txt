@@ -1382,6 +1382,68 @@ $frontPage.settlerRemoveHelp	Remove takes them out of the settlement and away.
 $frontPage.benchRemoveHelp	Remove takes it out of the settlement and away.
 $actors.removeSpawned.benches.one	Removed {} workbench.
 $actors.removeSpawned.benches.other	Removed {} workbenches.
+$page.world.toggles	Toggles
+$page.world.toggles.help	What the game runs of everyone, stopped at will: AI, combat, detection, movement. And everyone near you killed, pacified or resurrected.
+$page.world.toggles.actors	Actors
+$page.world.toggles.landscape	Landscape
+$page.world.toggles.area	Clear the area
+$action.world.noAI	No AI
+$action.world.noAI.help	Everyone stands where they are and does nothing, as the console's tai. Reset turns it off; a load starts with it off.
+$action.world.noCombatAI	No combat AI
+$action.world.noCombatAI.help	Nobody fights: enemies stand by, and go on with the rest of what they do, as the console's tcai. Reset turns it off; a load starts with it off.
+$action.world.noDetection	No detection
+$action.world.noDetection.help	Nobody sees or hears anyone, you too, and what they have seen is forgotten, as the console's tdetect. Reset turns it off; a load starts with it off.
+$action.world.noMovement	No movement
+$action.world.noMovement.help	Everyone but you stays where they are, and still thinks, aims and fires, as the console's tmove. Reset turns it off; a load starts with it off.
+$action.world.noAnimations	No animations
+$action.world.noAnimations.help	Everyone holds the pose they are in, as the console's tanim. Reset turns it off; a load starts with it off.
+$action.world.noSchedules	No schedules
+$action.world.noSchedules.help	People stop following their daily schedules: they go on with what they do now, as the console's tais. Reset turns it off; a load starts with it off.
+$action.world.noGrass	No grass
+$action.world.noGrass.help	The grass is not drawn, as the console's tg. Reset turns it off; a load starts with it off.
+$action.world.noTrees	No trees
+$action.world.noTrees.help	The trees are not drawn, and are still there to walk into, as the console's tt. Reset turns it off; a load starts with it off.
+$world.toggle.on	{} on.
+$world.toggle.off	{} off.
+$world.toggle.failed	{} not changed: the game did not take it.
+$action.clearArea.kill	Kill everyone near
+$action.clearArea.kill.button	Kill
+$action.clearArea.kill.help	Kills every actor within 50 meters, after a question that says who. Companions and those a quest needs are left out.
+$action.clearArea.kill.confirm.verb	Kill
+$action.clearArea.pacify	Pacify everyone near
+$action.clearArea.pacify.button	Pacify
+$action.clearArea.pacify.help	Everyone within 50 meters stops fighting and attacks nobody until attacked, after a question that says who. Companions and those a quest needs are left out.
+$action.clearArea.pacify.confirm.verb	Pacify
+$action.clearArea.resurrect	Resurrect everyone near
+$action.clearArea.resurrect.button	Resurrect
+$action.clearArea.resurrect.help	Everyone dead within 50 meters stands up again with what they carried at first, after a question that says who. Those a quest needs are left out.
+$action.clearArea.resurrect.confirm.verb	Resurrect
+$clearArea.nameCount	{} × {}
+$clearArea.more	{} and {} more
+$clearArea.who	Within {} meters: {}.
+$clearArea.leftOut	Left out: {}.
+$clearArea.waiting	Waiting for the game…
+$clearArea.kill.ask.one	Kill {} actor?
+$clearArea.kill.ask.other	Kill {} actors?
+$clearArea.kill.stays	The game saves their deaths.
+$clearArea.kill.nobody	Not available: nobody to kill within {} meters.
+$clearArea.kill.done.one	Killed {} actor.
+$clearArea.kill.done.other	Killed {} actors.
+$clearArea.kill.failed	{} of {} did not die.
+$clearArea.pacify.ask.one	Pacify {} actor?
+$clearArea.pacify.ask.other	Pacify {} actors?
+$clearArea.pacify.stays	The game saves that they attack nobody.
+$clearArea.pacify.nobody	Not available: nobody to pacify within {} meters.
+$clearArea.pacify.done.one	Pacified {} actor.
+$clearArea.pacify.done.other	Pacified {} actors.
+$clearArea.pacify.failed	{} of {} still fight.
+$clearArea.resurrect.ask.one	Resurrect {} actor?
+$clearArea.resurrect.ask.other	Resurrect {} actors?
+$clearArea.resurrect.stays	What they carry is made anew, and what you left on them is gone.
+$clearArea.resurrect.nobody	Not available: nobody dead to resurrect within {} meters.
+$clearArea.resurrect.done.one	Resurrected {} actor.
+$clearArea.resurrect.done.other	Resurrected {} actors.
+$clearArea.resurrect.failed	{} of {} did not stand up.
 $page.world.quests	Quests
 $page.world.quests.help	Every quest of the load order by status, with Open, which shows its stage, objectives and stages. A search finds quests by name, editor ID or form ID.
 $quests.notReadYet	Reading the quests…

@@ -41,6 +41,7 @@ add_executable(${PROJECT_NAME}_tests
   player/PerkChartTests.cpp
   player/RelationTests.cpp
   player/WeaponCheatsTests.cpp
+  world/ClearAreaTests.cpp
   world/SurvivalRulesTests.cpp
   search/SearchTests.cpp
   settings/SettingsTests.cpp
@@ -93,6 +94,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/ui/FavoriteStars.cpp
   ${SOURCE_DIR}/ui/Navigation.cpp
   ${SOURCE_DIR}/ui/SectionedList.cpp
+  ${SOURCE_DIR}/world/ClearArea.cpp
   ${SOURCE_DIR}/world/QuestIndex.cpp
   ${SOURCE_DIR}/world/WeatherList.cpp
   # the framework's plain-std sources they build on

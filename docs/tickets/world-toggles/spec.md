@@ -1,25 +1,22 @@
-# World toggles
+# World toggles: the landscape
 
 Status: ready-for-agent
 
-World » Toggles: what the console's world switches do, with their state shown, and clearing the area.
+World » Toggles has the switches of what the game runs of the actors, and Clear the area. Left are the ones of the landscape.
 
 ## Done when
 
-AI, combat AI, detection and grass are switched off and on, each showing its state as the game has it; the actors near the player are killed, pacified or resurrected, after a question.
+Grass and trees are switched off and on, each showing its state as the game has it.
 
 ## What it holds
 
 | Feature | What it does | Source |
 | --- | --- | --- |
-| World » Toggles | AI, combat AI, detection, grass and the like, with their state shown | New |
-| Clear the area | Kill, pacify or resurrect every actor near the player, after a question | New |
+| No grass | The grass is not drawn, as the console's `tg` | New |
+| No trees | The trees are not drawn, as the console's `tt` | New |
 
 ## Notes
 
-- No target is needed: the area is what is near the player (the framework's `game::findReferencesNear`, `core/game/Places.h`).
-- **Clear the area** is destructive, so it asks first. The player's companion and essential actors are left out, and the question counts who is in it.
-
-## To verify first
-
-- Where the game keeps each toggle's state, so a row shows it when the console changed it. One whose state cannot be read is left out. FO4-CommonLib has combat AI's (`GetCombatAIEnabled`) and detection's (`ProcessLists::runDetection`), and none for grass.
+- Built as the actors' switches are (`areas/world/ToggleActions.cpp`), in a Landscape section of the page, which the design (`TogglesPage`) and the strings have already.
+- The state is read where the commands keep it: the culled flag of `BGSGrassManager`'s grass node, and `BSTreeManager`'s byte for its trees. FO4-CommonLib gets both.
+- Water is left out (its Off is an interior's normal state), and the sky, distant land and scripts are too.

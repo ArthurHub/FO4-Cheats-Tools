@@ -231,6 +231,23 @@ namespace cheats_tools::areas::target
     }
 
     /**
+     * The care a reference needs, picked or not.
+     */
+    Care careOfReference(RE::TESObjectREFR& reference)
+    {
+        return cheats_tools::target::careOf(careFactsOf(reference));
+    }
+
+    /**
+     * A reference's name as the target bar has it, its base's record type and form ID where it has none.
+     */
+    std::string nameOfReference(RE::TESObjectREFR& reference)
+    {
+        const auto base = reference.GetObjectReference();
+        return base ? cheats_tools::target::shownName(displayName(reference), recordTypeOf(*base), base->formID) : displayName(reference);
+    }
+
+    /**
      * What the target bar shows of the pick, as the game has it now; none while nothing is picked. The distance is only of
      * one that is loaded and in the player's interior or worldspace: the game keeps the 3D of the exterior the player
      * just left, and places in two of them do not compare.
@@ -249,7 +266,7 @@ namespace cheats_tools::areas::target
         }
         TargetFacts facts{ .formId = reference->formID,
             .baseId = base->formID,
-            .name = cheats_tools::target::shownName(displayName(*reference), recordTypeOf(*base), base->formID),
+            .name = nameOfReference(*reference),
             .plugin = plugin ? plugin->plugin : std::string(),
             .actor = reference->As<RE::Actor>() != nullptr,
             .spawned = care.spawned,
