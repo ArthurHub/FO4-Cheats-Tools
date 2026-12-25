@@ -87,7 +87,7 @@ namespace cheats_tools::ui
         const float rowStep = look().controlHeight + look().space2 * 2.0f;
         const float filtersTop = look().controlHeight + look().space2;
         const std::size_t optionRows = lead.options.empty() ? 0 : 1 + (_optionsFolded ? 0 : lead.options.size());
-        const std::size_t rows = lead.choices.size() + (lead.ownRow ? 1 : 0) + optionRows;
+        const std::size_t rows = lead.choices.size() + lead.ownRows.size() + optionRows;
         const float ruleTop = _filtersFolded ? rowStep : filtersTop + rowStep * static_cast<float>(rows);
         // the pane reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
         // at the pane's edge, as the other pages'
@@ -126,7 +126,7 @@ namespace cheats_tools::ui
     }
 
     /**
-     * The lead at the cursor: the rule under it, and while the filters are open the view's own row, the Options and the
+     * The lead at the cursor: the rule under it, and while the filters are open the view's own rows, the Options and the
      * choices, a row apart under the heading; then the heading. The last one the ray is on is what the help line tells.
      */
     std::optional<PointedRow> FilteredList::drawLead(const FilterLead& lead, const float ruleTop)
@@ -139,8 +139,8 @@ namespace cheats_tools::ui
         if (!_filtersFolded) {
             const float rowsTop = top.y + look().controlHeight + look().space2;
             auto row = static_cast<float>(lead.choices.size());
-            if (lead.ownRow) {
-                if (auto own = lead.ownRow(ImVec2(top.x, rowsTop + rowStep * row))) {
+            for (const auto& ownRow : lead.ownRows) {
+                if (auto own = ownRow(ImVec2(top.x, rowsTop + rowStep * row))) {
                     pointed = std::move(own);
                 }
                 row += 1.0f;
@@ -164,7 +164,7 @@ namespace cheats_tools::ui
 
     /**
      * The filters' folding heading, at the top: what they choose, and how many rows the list holds. A press folds the
-     * choices, the view's row and Options away, so more of the list fits, or opens them. Its target is the row of
+     * choices, the view's rows and Options away, so more of the list fits, or opens them. Its target is the row of
      * the heading's key.
      */
     std::optional<PointedRow> FilteredList::drawHeading(const FilterLead& lead, const ImVec2& pos, const float width)

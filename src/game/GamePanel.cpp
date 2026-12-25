@@ -210,6 +210,9 @@ namespace cheats_tools
             close();
             return;
         }
+        if (_aside) {
+            return;
+        }
         if (std::exchange(_minimizeRequested, false)) {
             setMinimized(true);
         }
@@ -264,6 +267,20 @@ namespace cheats_tools
     {
         if (isOpen() && !_minimized) {
             _minimizeRequested = true;
+        }
+    }
+
+    /**
+     * Hides the panel while the player points at something in the world, one opened meanwhile too, and shows it again
+     * after, on its page. A minimized one stays as it is.
+     */
+    void GamePanel::setAside(const bool aside)
+    {
+        if (std::exchange(_aside, aside) == aside) {
+            return;
+        }
+        if (isOpen() && !_minimized) {
+            _surface.setPanelShown(!aside);
         }
     }
 
@@ -334,6 +351,9 @@ namespace cheats_tools
         _open = true;
         _content.setOpen(true);
         _minimized = false;
+        if (_aside) {
+            _surface.setPanelShown(false);
+        }
         if (_openListener) {
             _openListener();
         }

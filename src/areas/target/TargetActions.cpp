@@ -6,9 +6,11 @@
 #include <format>
 
 #include "Inspector.h"
-#include "areas/ReferenceBounds.h"
+#include "areas/ReferenceBox.h"
+#include "areas/pointing/Aiming.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
+#include "core/game/Console.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
@@ -19,6 +21,9 @@
 #include "search/Search.h"
 #include "tool/QueryArgs.h"
 #include "ui/Theme.h"
+#ifdef ENABLE_FALLOUT_VR
+#include "vr/debug/DebugDraw.h"
+#endif
 
 using json = nlohmann::json;
 using cheats_tools::debugviews::UNITS_PER_METER;
@@ -104,6 +109,19 @@ namespace
     }
 
     /**
+     * Makes a reference the pick.
+     */
+    ActionResult pickReference(RE::TESObjectREFR& reference)
+    {
+        g_pick = Pick{ .handle = reference.GetHandle(), .formId = reference.formID };
+        const auto name = cheats_tools::areas::target::nameOfReference(reference);
+        logger::info("Target: picked {} ({:08X})", name, reference.formID);
+        auto result = ActionResult::done(common::formatText("target.pick.done", name));
+        result.data = { { "formId", std::format("{:08X}", reference.formID) } };
+        return result;
+    }
+
+    /**
      * Makes the reference of a form ID the pick; refused for none in the game, a deleted one and the player.
      */
     ActionResult pick(const Params& params)
@@ -121,13 +139,27 @@ namespace
         if (reference == RE::PlayerCharacter::GetSingleton()) {
             return ActionResult::refused(common::text("target.pick.player"));
         }
-        g_pick = Pick{ .handle = reference->GetHandle(), .formId = reference->formID };
-        const auto facts = cheats_tools::areas::target::readTarget();
-        const auto name = facts ? facts->name : text;
-        logger::info("Target: picked {} ({:08X})", name, reference->formID);
-        auto result = ActionResult::done(common::formatText("target.pick.done", name));
-        result.data = { { "formId", std::format("{:08X}", reference->formID) } };
-        return result;
+        return pickReference(*reference);
+    }
+
+    /**
+     * Has the player point at a reference, which becomes the pick and the console's selection. The land and the cell's
+     * merged geometry have none.
+     */
+    ActionResult point()
+    {
+        if (!getLoadedPlayer()) {
+            return ActionResult::refused(common::text("player.noGame"));
+        }
+        return cheats_tools::areas::pointing::aim(
+            { .thing = true, .waiting = common::text("target.point.waiting"), .press = "pointing.press.pick", .then = [](const cheats_tools::areas::pointing::Aimed& aimed) {
+                 const auto reference = aimed.reference;
+                 if (!reference || reference->IsDeleted() || !reference->GetObjectReference()) {
+                     return ActionResult::refused(common::text("target.point.noReference"));
+                 }
+                 f4cf::game::console::executeCommand(std::format("prid {:08X}", reference->formID));
+                 return pickReference(*reference);
+             } });
     }
 
     ActionResult clearPick()
@@ -176,11 +208,24 @@ namespace
 namespace cheats_tools::areas::target
 {
     /**
-     * Registers Pick and Clear. Neither is a favorite or a recent run: a pick is a form ID of this session.
+     * Registers Pick, Point and Clear. None is a recent run, and only Point is a favorite: a pick is a form ID of this
+     * session. Point goes past what is picked already, to what is behind it.
      */
     void registerTargetActions(ActionRegistry& registry, const cheats_tools::actors::SpawnRegistry& spawns)
     {
         g_spawns = &spawns;
+        pointing::setPicked([] {
+            const auto reference = pickedReference();
+            return reference ? reference->formID : 0u;
+        });
+        registry.add({ .id = POINT,
+            .actionClass = ActionClass::ReadOnly,
+            .run =
+                [](const Params&) {
+                    return point();
+                },
+            .pends = true,
+            .recent = false });
         registry.add({ .id = PICK,
             .actionClass = ActionClass::ReadOnly,
             .params = { { .name = REFERENCE_PARAM, .type = ParamType::String } },
@@ -309,15 +354,14 @@ namespace cheats_tools::areas::target
     }
 
     /**
-     * Outlines the pick in the world for this frame, in the panel's accent of a pick, seen through walls and under the
-     * panels. Nothing while it has no 3D or does not show, or on flat, which has no overlay to draw on.
+     * Outlines the pick in the world for this frame with its box (boxOfReference), in the panel's accent of a pick, seen
+     * through walls and under the panels. Nothing while it is disabled, or on flat, which has no overlay to draw on.
      */
     void drawOutline()
     {
 #ifdef ENABLE_FALLOUT_VR
         const auto reference = pickedReference();
-        const auto node = reference && !reference->IsDisabled() ? reference->Get3D() : nullptr;
-        if (!node || node->GetAppCulled()) {
+        if (!reference || reference->IsDisabled()) {
             return;
         }
         constexpr auto accent = theme::color::ACCENT;
@@ -325,7 +369,8 @@ namespace cheats_tools::areas::target
             static_cast<std::uint8_t>(accent >> IM_COL32_G_SHIFT & 0xFF),
             static_cast<std::uint8_t>(accent >> IM_COL32_B_SHIFT & 0xFF));
         const auto layer = debug::dd().layerScope(debug::Layer::UnderPanels);
-        drawBoundsBox(*node, boundsOf(*reference->GetObjectReference()), color);
+        const auto box = boxOfReference(*reference);
+        debug::dd().boxObb(box.transform, box.halfSize, false, color);
 #endif
     }
 

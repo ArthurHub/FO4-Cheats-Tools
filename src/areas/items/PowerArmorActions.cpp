@@ -13,15 +13,18 @@
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "areas/actors/ActorActions.h"
+#include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/LoadOrder.h"
 #include "core/game/Placing.h"
+#include "core/game/PlayerNodes.h"
 #include "core/game/PowerArmor.h"
 #include "core/perf/Perf.h"
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
+using cheats_tools::areas::pointing::PlaceOrigin;
 using f4cf::common::Await;
 using f4cf::game::FUSION_CORE_FORM_ID;
 using f4cf::game::POWER_ARMOR_FRAME_FORM_ID;
@@ -94,17 +97,16 @@ namespace
     }
 
     /**
-     * The power armor frames standing in the player's cell, each as a world offset from the player. A frame of a
-     * neighboring exterior cell is not seen.
+     * The power armor frames standing in the player's cell, each as a world offset from an origin. A frame of a neighboring
+     * exterior cell is not seen.
      */
-    std::vector<cheats_tools::actors::WorldOffset> framesNear(RE::PlayerCharacter& player)
+    std::vector<cheats_tools::actors::WorldOffset> framesNear(RE::PlayerCharacter& player, const RE::NiPoint3& origin)
     {
         std::vector<cheats_tools::actors::WorldOffset> frames;
         const auto cell = player.GetParentCell();
         if (!cell) {
             return frames;
         }
-        const auto origin = player.GetPosition();
         for (const auto& frame : f4cf::game::findPowerArmorFrames(*cell)) {
             frames.push_back({ .x = frame->data.location.x - origin.x, .y = frame->data.location.y - origin.y });
         }
@@ -113,33 +115,29 @@ namespace
 
     /**
      * Places a power armor set ready to enter, as the game's own placed power armor holds one: a frame with the set's six
-     * pieces and a fusion core, 3 m ahead of the player, or to a side where a frame stands there already
-     * (actors::freeFrameSpot over framesNear), facing as the player does so its back is to the player. Pending until its
+     * pieces and a fusion core, 3 m ahead of an origin, or to a side where a frame stands there already
+     * (actors::freeFrameSpot over framesNear), facing away from it so its back is to the player. Pending until its
      * 3D loads, then kept as a spawn of the session named by its set, which the front page lists with Remove; a frame the
      * game never shows is deleted, as it stays disabled.
      */
-    ActionResult placePowerArmor(const Params& params)
+    ActionResult placePowerArmorFrom(const PlaceOrigin& origin, const std::string& setId)
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->GetParentCell() || !cheats_tools::areas::items::powerArmorSets(Await::Yes)) {
             return ActionResult::refused(common::text("items.placePowerArmor.noGame"));
         }
-        const auto set = setOf(params, Await::Yes);
-        if (!set) {
-            return ActionResult::refused(common::formatText("items.placePowerArmor.unknown", params.getString("set")));
-        }
+        const auto& sets = *cheats_tools::areas::items::powerArmorSets(Await::Yes);
+        const auto set = sets.find(setId);
         const auto frameBase = RE::TESForm::GetFormByID<RE::TESFurniture>(POWER_ARMOR_FRAME_FORM_ID);
         const auto core = RE::TESForm::GetFormByID<RE::TESBoundObject>(FUSION_CORE_FORM_ID);
         if (!frameBase || !core) {
             return ActionResult::failed(common::formatText("items.mods.noForm", std::format("{:08X}", frameBase ? FUSION_CORE_FORM_ID : POWER_ARMOR_FRAME_FORM_ID)));
         }
         const auto name = setName(*set);
-        const auto origin = player->GetPosition();
-        const float heading = player->data.angle.z;
-        const auto offset = cheats_tools::actors::worldOffset(cheats_tools::actors::freeFrameSpot(framesNear(*player), heading), heading);
-        const RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
+        const float heading = origin.heading;
+        const auto offset = cheats_tools::actors::worldOffset(cheats_tools::actors::freeFrameSpot(framesNear(*player, origin.position), heading), heading);
+        const RE::NiPoint3 position(origin.position.x + offset.x, origin.position.y + offset.y, origin.position.z);
         std::vector<RE::TESBoundObject*> contents;
-        const auto& sets = *cheats_tools::areas::items::powerArmorSets(Await::Yes);
         for (std::size_t slot = 0; slot < POWER_ARMOR_SLOTS; ++slot) {
             const auto& piece = sets.pieces()[*set->setPiece(static_cast<PowerArmorSlot>(slot))];
             if (const auto armor = RE::TESForm::GetFormByID<RE::TESBoundObject>(piece.formId)) {
@@ -182,6 +180,25 @@ namespace
     }
 
     /**
+     * Places a set in front of the player or where they point (placeWhere, placePowerArmorFrom).
+     */
+    ActionResult placePowerArmor(const Params& params)
+    {
+        const auto player = f4cf::game::getLoadedPlayer();
+        if (!player || !player->GetParentCell() || !cheats_tools::areas::items::powerArmorSets(Await::Yes)) {
+            return ActionResult::refused(common::text("items.placePowerArmor.noGame"));
+        }
+        const auto& setId = params.getString("set");
+        const auto set = setOf(params, Await::Yes);
+        if (!set) {
+            return ActionResult::refused(common::formatText("items.placePowerArmor.unknown", setId));
+        }
+        return cheats_tools::areas::pointing::placeWhere(params, setName(*set), [setId](const PlaceOrigin& origin) {
+            return placePowerArmorFrom(origin, setId);
+        });
+    }
+
+    /**
      * Why a set's Place cannot run now, as a favorite asks: the load order has no set of its id.
      */
     std::string checkPlace(const Params& params)
@@ -203,7 +220,7 @@ namespace cheats_tools::areas::items
     {
         registry.add({ .id = PLACE_POWER_ARMOR,
             .actionClass = ActionClass::Persistent,
-            .params = { { .name = "set", .type = ParamType::String } },
+            .params = { { .name = "set", .type = ParamType::String }, cheats_tools::areas::pointing::whereParam() },
             .run = placePowerArmor,
             .pends = true,
             .describe =

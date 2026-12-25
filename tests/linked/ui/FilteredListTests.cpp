@@ -136,7 +136,7 @@ namespace
                     source = picked;
                 } });
             if (ownRow) {
-                lead.ownRow = [](const ImVec2& pos) -> std::optional<ui::PointedRow> {
+                lead.ownRows.emplace_back([](const ImVec2& pos) -> std::optional<ui::PointedRow> {
                     ImGui::SetCursorScreenPos(pos);
                     std::size_t stop = 0;
                     const auto drawn = ui::drawActionRow(pos,
@@ -148,7 +148,7 @@ namespace
                                 } },
                         stop);
                     return drawn.hovered ? std::optional(ui::PointedRow{ .text = "Own row", .help = "The view's own." }) : std::nullopt;
-                };
+                });
             }
             lead.options.push_back({ .key = SWITCH_KEY, .on = option, .set = [this](const bool on) {
                                         optionSets.push_back(on);

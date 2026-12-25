@@ -25,13 +25,16 @@ namespace cheats_tools::areas::target
         std::function<std::uint32_t()> picked;
         // the references near the player now; none while no game is loaded
         std::function<std::optional<std::vector<cheats_tools::target::NearbyRecord>>()> scan;
+        // whether Point takes what is not seen too, and sets it for the session
+        std::function<bool()> unseenToo;
+        std::function<void(bool on)> setUnseenToo;
         // runs a row's action with its params as a press does (the panel's runRow), giving the row its result
         ui::RowRunner run;
     };
 
     /**
      * Target » Nearby, under the target bar: the references near the player, nearest first, in a folding section per kind,
-     * each with Pick, under Kinds, Within and the option to list the disabled ones too. The list is scanned again as the page is shown and each second after, but not while the ray is on it or a dropdown is
+     * each with Pick, under Kinds, Within and the options to list the disabled ones too and to point at what is not seen. The list is scanned again as the page is shown and each second after, but not while the ray is on it or a dropdown is
      * open, so a row stays under the ray.
      */
     class NearbyView : public ui::PageView

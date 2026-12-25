@@ -41,6 +41,7 @@ namespace
     constexpr auto TYPE_KEY = "items.type";
     constexpr auto SLOT_KEY = "items.slot";
     constexpr auto EACH_KEY = "items.each";
+    constexpr auto ADD_TO_KEY = "items.addTo";
 
     /**
      * An option's switch under Options: the option, and its text's key, `.help` after it for its help.
@@ -359,9 +360,12 @@ namespace cheats_tools::areas::items
                     _slot = place;
                 }));
         }
-        lead.ownRow = [this, &index](const ImVec2& pos) {
+        lead.ownRows.emplace_back([this](const ImVec2& pos) {
+            return drawAddTo(pos);
+        });
+        lead.ownRows.emplace_back([this, &index](const ImVec2& pos) {
             return drawEach(index, pos);
-        };
+        });
         for (const auto& row : OPTION_ROWS) {
             ui::FilterSwitch option{ .key = row.key, .on = optionOn(index.options(), row.option) };
             if (_host.setOption) {
@@ -372,6 +376,25 @@ namespace cheats_tools::areas::items
             lead.options.push_back(std::move(option));
         }
         return lead;
+    }
+
+    /**
+     * Add to: My inventory or What I point at, for every Add of the page.
+     */
+    std::optional<ui::PointedRow> ItemBrowserView::drawAddTo(const ImVec2& pos)
+    {
+        const std::array names{ common::text("items.addTo.inventory"), common::text("items.addTo.pointed") };
+        const std::array<std::string_view, 2> texts{ names[0], names[1] };
+        const auto label = common::text(ADD_TO_KEY);
+        std::size_t chosen = _toPointed ? 1 : 0;
+        ImGui::SetCursorScreenPos(pos);
+        if (controls::labelledStepper(label, chosen, texts, { .slot = slotWidth(), .key = ADD_TO_KEY })) {
+            _toPointed = chosen == 1;
+        }
+        if (ImGui::IsItemHovered()) {
+            return ui::PointedRow{ .text = label, .help = common::text("items.addTo.help") };
+        }
+        return std::nullopt;
     }
 
     /**
@@ -419,6 +442,7 @@ namespace cheats_tools::areas::items
         if (drawn.pressed) {
             auto params = favorite.params;
             params[actions::COUNT_PARAM] = *drawn.pressed;
+            params[TO_PARAM] = std::string(_toPointed ? TO_POINTED : TO_INVENTORY);
             _host.run(ADD_EACH, params, _eachResults.keeper(EACH_KEY));
         }
         return drawn.pointed;
@@ -605,7 +629,9 @@ namespace cheats_tools::areas::items
     {
         const auto& entry = index.entries()[item];
         _host.run(ADD,
-            { { "item", actions::FormRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) } }, { actions::COUNT_PARAM, count } },
+            { { "item", actions::FormRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) } },
+                { actions::COUNT_PARAM, count },
+                { TO_PARAM, std::string(_toPointed ? TO_POINTED : TO_INVENTORY) } },
             _results.keeper(itemKey(index, entry)));
     }
 }

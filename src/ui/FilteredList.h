@@ -75,8 +75,8 @@ namespace cheats_tools::ui
         std::string heading;
         std::size_t listed = 0;
         std::vector<FilterChoice> choices;
-        // a row of the view's own under the choices (Each of the n listed, Spawn as), drawn at the place given; none leaves it out
-        std::function<std::optional<PointedRow>(const ImVec2& pos)> ownRow;
+        // the view's own rows under the choices (Each of the n listed, Spawn as), each drawn at the place given
+        std::vector<std::function<std::optional<PointedRow>(const ImVec2& pos)>> ownRows;
         // the switches under the folding Options heading; none leaves the heading out
         std::vector<FilterSwitch> options;
     };

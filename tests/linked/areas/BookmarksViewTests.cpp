@@ -65,6 +65,10 @@ namespace
                     gone.push_back(params.getString("name"));
                     return actions::ActionResult::done("Going.");
                 } });
+            registry.add({ .id = areas::navigation::GO_POINTED, .actionClass = actions::ActionClass::Persistent, .run = [this](const actions::Params&) {
+                              gone.emplace_back("pointed");
+                              return actions::ActionResult::done("Going.");
+                          } });
             registry.add({ .id = areas::navigation::REMOVE_BOOKMARK,
                 .actionClass = actions::ActionClass::Persistent,
                 .params = { { .name = "name", .type = actions::ParamType::String } },
@@ -194,4 +198,12 @@ TEST_CASE("BookmarksView: the search shows the bookmarks it finds by name")
     setup.panel.setSearchQuery("");
     drawFrames(setup.panel, 2);
     CHECK(setup.shownNames().size() == 3);
+}
+
+TEST_CASE("BookmarksView: Go where I point stands under Bookmark here and runs its action")
+{
+    TestSetup setup;
+
+    setup.pressGo(areas::navigation::GO_POINTED);
+    CHECK(setup.gone == std::vector<std::string>{ "pointed" });
 }

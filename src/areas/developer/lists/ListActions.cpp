@@ -17,6 +17,7 @@
 #include "areas/GameForms.h"
 #include "areas/actors/ActorActions.h"
 #include "areas/items/Inventory.h"
+#include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Console.h"
 #include "core/game/Inventory.h"
@@ -27,6 +28,8 @@ namespace
 {
     using namespace cheats_tools::actions;
     using namespace cheats_tools::areas::developer::lists;
+    using cheats_tools::areas::pointing::PlaceOrigin;
+    using cheats_tools::areas::pointing::placeWhere;
     using cheats_tools::lists::Given;
     using cheats_tools::lists::ListKind;
     using Clock = std::chrono::steady_clock;
@@ -193,8 +196,35 @@ namespace
     }
 
     /**
-     * Places `count` of a leveled NPC list in front of the player, in rows facing the player as Actors » Spawn does, each
-     * rolled by the game, and keeps them as one spawn of the session, which Remove takes away.
+     * Places `count` of a leveled NPC list from an origin, in rows facing back to it as Actors » Spawn does, each rolled by
+     * the game, and keeps them as one spawn of the session, which Remove takes away.
+     */
+    ActionResult spawnListFrom(const PlaceOrigin& origin, const cheats_tools::lists::LeveledFacts& facts, RE::TESLevCharacter& list, const int count)
+    {
+        std::vector<RE::ObjectRefHandle> placed;
+        for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
+            const auto offset = cheats_tools::actors::worldOffset(spot, origin.heading);
+            const auto handle =
+                f4cf::game::placeInWorld(list, { origin.position.x + offset.x, origin.position.y + offset.y, origin.position.z }, origin.heading + std::numbers::pi_v<float>);
+            const auto reference = handle ? handle.get() : RE::NiPointer<RE::TESObjectREFR>();
+            if (reference && reference->As<RE::Actor>()) {
+                placed.push_back(handle);
+            }
+        }
+        logger::info("Leveled lists: {} of {} placed from {} ({:08X})", placed.size(), count, facts.editorId, facts.formId);
+        if (placed.empty()) {
+            return ActionResult::done(common::formatText("lists.spawn.nobody", facts.editorId));
+        }
+        const auto number = cheats_tools::areas::actors::addPlaced(
+            { .record = facts.formId, .name = facts.editorId, .plugin = facts.plugin, .localId = facts.localId, .count = static_cast<int>(placed.size()) },
+            placed);
+        auto result = ActionResult::done(common::pluralText("lists.spawn.done", placed.size(), placed.size(), facts.editorId));
+        result.data = { { "spawn", number }, { "placed", static_cast<int>(placed.size()) } };
+        return result;
+    }
+
+    /**
+     * Spawns `count` of a leveled NPC list, in front of the player or where they point (placeWhere, spawnListFrom).
      */
     ActionResult spawnList(const Params& params)
     {
@@ -212,28 +242,9 @@ namespace
         }
         const auto& facts = std::get<cheats_tools::lists::LeveledFacts>(found);
         const auto list = RE::TESForm::GetFormByID<RE::TESLevCharacter>(facts.formId);
-
-        const auto origin = player->GetPosition();
-        const float heading = player->data.angle.z;
-        std::vector<RE::ObjectRefHandle> placed;
-        for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
-            const auto offset = cheats_tools::actors::worldOffset(spot, heading);
-            const auto handle = f4cf::game::placeInWorld(*list, { origin.x + offset.x, origin.y + offset.y, origin.z }, heading + std::numbers::pi_v<float>);
-            const auto reference = handle ? handle.get() : RE::NiPointer<RE::TESObjectREFR>();
-            if (reference && reference->As<RE::Actor>()) {
-                placed.push_back(handle);
-            }
-        }
-        logger::info("Leveled lists: {} of {} placed from {} ({:08X})", placed.size(), count, facts.editorId, facts.formId);
-        if (placed.empty()) {
-            return ActionResult::done(common::formatText("lists.spawn.nobody", facts.editorId));
-        }
-        const auto number = cheats_tools::areas::actors::addPlaced(
-            { .record = facts.formId, .name = facts.editorId, .plugin = facts.plugin, .localId = facts.localId, .count = static_cast<int>(placed.size()) },
-            placed);
-        auto result = ActionResult::done(common::pluralText("lists.spawn.done", placed.size(), placed.size(), facts.editorId));
-        result.data = { { "spawn", number }, { "placed", static_cast<int>(placed.size()) } };
-        return result;
+        return placeWhere(params, facts.editorId, [facts, list, count](const PlaceOrigin& origin) {
+            return spawnListFrom(origin, facts, *list, count);
+        });
     }
 }
 
@@ -246,6 +257,8 @@ namespace cheats_tools::areas::developer::lists
     {
         const std::vector<ParamDef> params{ { .name = "list", .type = ParamType::Form }, { .name = COUNT_PARAM, .type = ParamType::Int, .defaultValue = Value(1) } };
         registry.add({ .id = ROLL_LIST, .actionClass = ActionClass::Persistent, .params = params, .run = rollList, .pends = true, .describe = describeList });
-        registry.add({ .id = SPAWN_LIST, .actionClass = ActionClass::Persistent, .params = params, .run = spawnList, .describe = describeList });
+        auto spawnParams = params;
+        spawnParams.push_back(cheats_tools::areas::pointing::whereParam());
+        registry.add({ .id = SPAWN_LIST, .actionClass = ActionClass::Persistent, .params = spawnParams, .run = spawnList, .pends = true, .describe = describeList });
     }
 }

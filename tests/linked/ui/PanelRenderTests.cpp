@@ -150,7 +150,7 @@ namespace
 TEST_CASE("Panel render: Items » Browser, the ray on a row", "[.render]")
 {
     BrowserSetup setup;
-    const auto at = test_panel::targetAt("row", "Fallout4.esm:0xDF42E");
+    const auto at = test_panel::targetAt("row", "Fallout4.esm:0x4822");
     REQUIRE(at);
     for (int frame = 0; frame < 3; ++frame) {
         test_panel::drawFrame(setup.panel, *at);
@@ -216,6 +216,8 @@ TEST_CASE("Panel render: Items » Browser, 10mm Pistol × 1 kept, the ray on Com
                                 return &store;
                             } };
     ui::setFavoriteStars(&stars);
+    // the filters folded, so both rows are in sight
+    test_panel::pressTarget(setup.panel, "row", "items.filters");
     test_panel::drawFrames(setup.panel, 2);
     const auto at = test_panel::targetAt(ui::STAR_TARGET, "Fallout4.esm:0xDF42E");
     REQUIRE(at);
@@ -2362,6 +2364,42 @@ TEST_CASE("Panel render: Actors » Companions, Piper with you and Infinite ammo 
         }
     }
     WARN("Saved " << test_render::saveRender("actors-companions"));
+}
+
+TEST_CASE("Panel render: Actors » Companions, Acts on the target, a raider picked, the ray on Acts on", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const auto view = std::make_shared<areas::actors::CompanionsView>(areas::actors::CompanionsHost{ .withYou =
+                                                                                                         [] {
+                                                                                                             return std::string("Piper");
+                                                                                                         },
+        .yourCompanion =
+            [] {
+                return std::optional<areas::actors::YourCompanion>(
+                    areas::actors::YourCompanion{ .name = "Raider Waster", .affinity = common::formatText("companions.affinity.next", 0, 250, "Friend"), .canUnlock = true });
+            },
+        .onTarget =
+            [] {
+                return true;
+            },
+        .targetBar = std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{
+            .target =
+                [] {
+                    return std::optional(
+                        target::TargetFacts{ .formId = 0xFF001B2E, .baseId = 0x0002F1E0, .name = "Raider Waster", .plugin = "Fallout4.esm", .actor = true, .meters = 7.2f });
+                },
+            .openNearby =
+                [] {
+                } }) });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" }, { .id = "companions", .view = view } } }, { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 1);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "companions.actsOn");
+    WARN("Saved " << test_render::saveRender("actors-companions-target"));
 }
 
 TEST_CASE("Panel render: Actors » Companions, Piper with you and hostile, Make friendly enabled, her crime faction an enemy, Cait hostile in the list, the ray on Make friendly",

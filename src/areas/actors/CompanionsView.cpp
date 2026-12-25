@@ -20,6 +20,8 @@ namespace
     // the keys of the rows that are not a companion's: their targets
     constexpr auto NEXT_AFFINITY_KEY = "companion:nextAffinity";
     constexpr auto MAKE_FRIENDLY_KEY = "companion:makeFriendly";
+    // the key of Acts on, its texts and its target
+    constexpr auto ACTS_ON_KEY = "companions.actsOn";
 
     std::string buttonOf(const std::string_view actionId)
     {
@@ -89,7 +91,7 @@ namespace cheats_tools::areas::actors
         const auto companion = _host.yourCompanion ? _host.yourCompanion() : std::nullopt;
         const auto withYouKey = common::text("companions.withYou");
         if (ui::drawPropLine(withYouKey, _host.withYou ? _host.withYou() : std::string(), width)) {
-            pointed = ui::PointedRow{ .text = withYouKey, .help = common::text(companion ? "companions.withYou.help" : "companions.none") };
+            pointed = ui::PointedRow{ .text = withYouKey, .help = companion || (_host.onTarget && _host.onTarget()) ? common::text("companions.withYou.help") : noneText() };
         }
         ImGui::Dummy(ImVec2(width, look().space2));
         keep(drawYourCompanion(companion, width));
@@ -98,7 +100,39 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * Your companion: the cheats as switches, each on while held on that companion, then Next affinity talk with Unlock,
+     * Why Your companion's rows are disabled: no companion, or no actor picked.
+     */
+    std::string CompanionsView::noneText() const
+    {
+        return common::text(_host.onTarget && _host.onTarget() ? "companions.noTarget" : "companions.none");
+    }
+
+    /**
+     * Acts on: the companion with the player or the target, and the target bar under it for the target, to pick one.
+     */
+    std::optional<ui::PointedRow> CompanionsView::drawActsOn(const float width)
+    {
+        const std::array names{ common::text("companions.actsOn.withYou"), common::text("companions.actsOn.target") };
+        const std::array<std::string_view, 2> texts{ names[0], names[1] };
+        const auto label = common::text(ACTS_ON_KEY);
+        std::size_t chosen = _host.onTarget && _host.onTarget() ? 1 : 0;
+        std::optional<ui::PointedRow> pointed;
+        if (controls::labelledStepper(label, chosen, texts, { .slot = ui::slotWidth(), .key = ACTS_ON_KEY }) && _host.setOnTarget) {
+            _host.setOnTarget(chosen == 1);
+        }
+        if (ImGui::IsItemHovered()) {
+            pointed = ui::PointedRow{ .text = label, .help = common::text("companions.actsOn.help") };
+        }
+        if (chosen == 1 && _host.targetBar) {
+            if (auto bar = _host.targetBar->draw(width, look().controlHeight)) {
+                pointed = std::move(bar);
+            }
+        }
+        return pointed;
+    }
+
+    /**
+     * Your companion: Acts on, the cheats as switches, each on while held on that companion, then Next affinity talk with Unlock,
      * disabled at the last step, Make friendly with Calm, tagged Hostile and enabled only while the companion is hostile
      * to the player, and their crime faction, read-only; with no companion every row disabled, the help line saying so.
      */
@@ -118,13 +152,16 @@ namespace cheats_tools::areas::actors
         if (_yourFolded) {
             return pointed;
         }
+        if (auto actsOn = drawActsOn(width)) {
+            pointed = std::move(actsOn);
+        }
         for (const auto id : COMPANION_CHEATS) {
             const std::string actionId = id;
             const auto name = common::text("action." + actionId);
             const bool on = companion && _host.cheatOn && _host.cheatOn(actionId, actor);
             const ui::RowFavorite favorite{ .action = actionId };
             const auto row = ui::drawSwitchRow({ .name = name, .on = on, .disabled = !companion, .key = actionId, .favorite = &favorite }, _results, [&] {
-                return companion ? helpOf(actionId) : common::text("companions.none");
+                return companion ? helpOf(actionId) : noneText();
             });
             if (row.pressed && companion) {
                 run(actionId, actionId, { { actions::ON_PARAM, !on }, { "actor", actor } });
@@ -150,7 +187,7 @@ namespace cheats_tools::areas::actors
             stop,
             _results,
             [&](const ui::ActionRowDrawn&) {
-                return companion ? helpOf(COMPANION_NEXT_AFFINITY) + " " + companion->affinity : common::text("companions.none");
+                return companion ? helpOf(COMPANION_NEXT_AFFINITY) + " " + companion->affinity : noneText();
             });
         if (drawn.pressed && companion) {
             run(NEXT_AFFINITY_KEY, COMPANION_NEXT_AFFINITY, { { "actor", actor } });
@@ -167,7 +204,7 @@ namespace cheats_tools::areas::actors
             crimeValue = companion->crimeFaction.playerEnemy ? common::formatText("companions.crimeFaction.enemy", companion->crimeFaction.name) : companion->crimeFaction.name;
         }
         if (ui::drawPropLine(crimeKey, companion ? crimeValue : std::string(), width)) {
-            pointed = ui::PointedRow{ .text = crimeKey, .help = common::text(companion ? "companions.crimeFaction.help" : "companions.none") };
+            pointed = ui::PointedRow{ .text = crimeKey, .help = companion ? common::text("companions.crimeFaction.help") : noneText() };
         }
         return pointed;
     }
@@ -198,7 +235,7 @@ namespace cheats_tools::areas::actors
             stop,
             _results,
             [&](const ui::ActionRowDrawn&) {
-                return !companion ? common::text("companions.none")
+                return !companion ? noneText()
                        : hostile  ? helpOf(COMPANION_MAKE_FRIENDLY) + crimeFactionHelp(companion->crimeFaction)
                                   : common::formatText("companions.friendly.notHostile", companion->name);
             });

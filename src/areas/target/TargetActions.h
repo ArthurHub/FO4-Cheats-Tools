@@ -17,6 +17,8 @@ namespace cheats_tools::areas::target
     inline constexpr auto PICK = "target.pick";
     // read-only: drops the pick
     inline constexpr auto CLEAR = "target.clear";
+    // read-only: has the player point at a reference and makes it the pick, and the console's selection
+    inline constexpr auto POINT = "target.point";
     // the pick's parameter
     inline constexpr auto REFERENCE_PARAM = "reference";
 

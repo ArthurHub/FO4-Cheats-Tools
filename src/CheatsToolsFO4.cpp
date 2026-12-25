@@ -6,6 +6,7 @@
 #include "areas/developer/console/GameConsole.h"
 #include "areas/navigation/NavigationActions.h"
 #include "areas/player/PlayerActions.h"
+#include "areas/pointing/Aiming.h"
 #include "areas/target/ReferenceTargetActions.h"
 #include "areas/world/QuestActions.h"
 #include "core/common/CommonUtils.h"
@@ -54,6 +55,10 @@ namespace cheats_tools
                     action.id == areas::target::GO_TO || action.id == areas::target::ACTIVATE || action.id == areas::developer::LOAD)) {
                 _gamePanel.minimizeForMove();
             }
+        });
+        // the panel is out of the way while the player points at something in the world
+        areas::pointing::setAimListener([this](const bool aiming) {
+            _gamePanel.setAside(aiming);
         });
         // the panel's open puts the mod in use and reads nothing: a page's view reads its index as it is first shown, and
         // what the search finds is read as the search is first used in the session

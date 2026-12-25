@@ -6,6 +6,8 @@
 #include "CompanionsFile.h"
 #include "Config.h"
 #include "VendorActions.h"
+#include "areas/target/TargetActions.h"
+#include "areas/target/TargetBar.h"
 #include "tool/DevBenchTool.h"
 
 namespace cheats_tools::areas::actors
@@ -21,6 +23,17 @@ namespace cheats_tools::areas::actors
         registerCompanionActions(context.registry, modFolder() / COMPANIONS_FILE, context.tracker.holds());
         _companionsView = std::make_shared<CompanionsView>(CompanionsHost{ .withYou = withYouText,
             .yourCompanion = yourCompanion,
+            .onTarget = actsOnTarget,
+            .setOnTarget = setActsOnTarget,
+            .targetBar = std::make_shared<target::TargetBar>(target::TargetBarHost{ .target = target::readTarget,
+                .run =
+                    [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                        _context.panel.runRow(actionId, params, std::move(onResult));
+                    },
+                .openNearby =
+                    [this] {
+                        _context.panel.openPageById("target", "nearby");
+                    } }),
             .cheatOn = companionCheatOn,
             .companions = companionList,
             .reload = reloadCompanions,

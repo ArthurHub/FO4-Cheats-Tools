@@ -43,6 +43,7 @@ add_executable(${PROJECT_NAME}_tests
   player/PerkChartTests.cpp
   player/RelationTests.cpp
   player/WeaponCheatsTests.cpp
+  pointing/PointingTests.cpp
   world/ClearAreaTests.cpp
   world/SurvivalRulesTests.cpp
   search/SearchTests.cpp
@@ -87,6 +88,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/player/HookCheats.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
   ${SOURCE_DIR}/player/WeaponCheats.cpp
+  ${SOURCE_DIR}/pointing/Pointing.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
   ${SOURCE_DIR}/session/Snapshot.cpp

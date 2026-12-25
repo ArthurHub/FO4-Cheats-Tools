@@ -100,6 +100,23 @@ namespace test_panel
     }
 
     /**
+     * A press on the name of a row the last frame drew, at its left, which moves a stepper to its next choice.
+     */
+    inline void pressName(ui::ToolPanel& panel, const std::string_view key)
+    {
+        for (const auto& target : controls::targets().targets()) {
+            if (target.kind == "row" && target.key == key) {
+                const ImVec2 at(target.rect.Min.x + 20.0f, target.rect.GetCenter().y);
+                for (const bool pressed : { false, false, true, false, false }) {
+                    drawFrame(panel, at, pressed);
+                }
+                return;
+            }
+        }
+        FAIL("no row " << key);
+    }
+
+    /**
      * The ray on a target the last frame drew, for the frames ImGui needs to find what it is on.
      */
     inline void pointAt(ui::ToolPanel& panel, const std::string_view kind, const std::string_view key)

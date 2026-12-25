@@ -11,6 +11,7 @@
 #include "areas/GameForms.h"
 #include "areas/navigation/NavigationActions.h"
 #include "areas/player/ReputationActions.h"
+#include "areas/target/TargetActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Companions.h"
 #include "core/game/Forms.h"
@@ -110,13 +111,29 @@ namespace
     // whom each cheat that is on is held on, by action id: its hold, of the same name, makes the change
     std::map<std::string, Held, std::less<>> g_held;
 
+    // Your companion acts on the picked target and not on the companion with the player, chosen for the session
+    bool g_onTarget = false;
+
     /**
-     * The actor Your companion acts on: the companion with the player, else Dogmeat where he is the only one.
+     * The actor Your companion acts on: the companion with the player, else Dogmeat where he is the only one; or the
+     * target's pick where the page says so, null while it is no actor.
      */
     RE::Actor* yourActor()
     {
+        if (g_onTarget) {
+            const auto picked = cheats_tools::areas::target::pickedReference();
+            return picked ? picked->As<RE::Actor>() : nullptr;
+        }
         const auto with = getCompanions();
         return with.companion ? with.companion.get() : with.dogmeat.get();
+    }
+
+    /**
+     * Why there is no actor to act on.
+     */
+    std::string noneText()
+    {
+        return common::text(g_onTarget ? "companions.noTarget" : "companions.none");
     }
 
     std::string nameOf(RE::TESObjectREFR& reference)
@@ -152,7 +169,7 @@ namespace
     std::string whyNotMove(RE::Actor* actor)
     {
         if (!actor) {
-            return common::text("companions.none");
+            return noneText();
         }
         if (isDead(*actor)) {
             return common::text("companions.dead");
@@ -277,7 +294,7 @@ namespace
                     }
                     const auto actor = actorOf(params.getForm("actor"));
                     if (!getLoadedPlayer() || !actor) {
-                        return ActionResult::refused(common::text("companions.none"));
+                        return ActionResult::refused(noneText());
                     }
                     if (isDead(*actor)) {
                         return ActionResult::refused(common::text("companions.dead"));
@@ -295,7 +312,7 @@ namespace
                 },
             .check =
                 [](const Params& params) {
-                    return actorOf(params.getForm("actor")) ? std::string() : common::text("companions.none");
+                    return actorOf(params.getForm("actor")) ? std::string() : noneText();
                 },
             .isOn =
                 [id] {
@@ -344,7 +361,7 @@ namespace
         const auto player = getLoadedPlayer();
         const auto actor = actorOf(params.getForm("actor"));
         if (!player || !actor) {
-            return ActionResult::refused(common::text("companions.none"));
+            return ActionResult::refused(noneText());
         }
         if (isDead(*actor)) {
             return ActionResult::refused(common::text("companions.dead"));
@@ -396,7 +413,7 @@ namespace
     {
         const auto actor = actorOf(params.getForm("actor"));
         if (!getLoadedPlayer() || !actor) {
-            return ActionResult::refused(common::text("companions.none"));
+            return ActionResult::refused(noneText());
         }
         const auto name = nameOf(*actor);
         if (isDead(*actor)) {
@@ -445,7 +462,7 @@ namespace
             return ActionResult::refused(why);
         }
         if (actor == player) {
-            return ActionResult::refused(common::text("companions.none"));
+            return ActionResult::refused(noneText());
         }
         const float heading = player->data.angle.z;
         const auto offset = cheats_tools::actors::worldOffset(cheats_tools::actors::spawnSpots(1).front(), heading);
@@ -558,7 +575,20 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * The companion Your companion acts on, with its affinity as the help line says it; none with no companion.
+     * Whether Your companion acts on the target's pick, in place of the companion with the player.
+     */
+    bool actsOnTarget()
+    {
+        return g_onTarget;
+    }
+
+    void setActsOnTarget(const bool on)
+    {
+        g_onTarget = on;
+    }
+
+    /**
+     * The actor Your companion acts on, with its affinity as the help line says it; none with no companion, or no actor picked.
      */
     std::optional<YourCompanion> yourCompanion()
     {

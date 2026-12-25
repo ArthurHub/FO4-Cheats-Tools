@@ -71,7 +71,19 @@ namespace
     }
 
     /**
-     * A button of the bar in its box, Nearby or Clear, set off by a line and drawn as the bar's part, its icon the
+     * Point's icon in a box of 24, as the design draws it: a ray from the hand, a dot, to a ring around what it is on.
+     */
+    void drawPointIcon(const ImVec2& center, const ImU32 color)
+    {
+        const auto drawList = ImGui::GetWindowDrawList();
+        const ImVec2 origin(center.x - controls::ICON_SIZE * 0.5f, center.y - controls::ICON_SIZE * 0.5f);
+        drawList->AddCircleFilled(ImVec2(origin.x + 5.0f, origin.y + 19.0f), 2.5f, color);
+        drawList->AddLine(ImVec2(origin.x + 5.0f, origin.y + 19.0f), ImVec2(origin.x + 13.0f, origin.y + 11.0f), color, controls::ICON_THICKNESS);
+        drawList->AddCircle(ImVec2(origin.x + 16.5f, origin.y + 7.5f), 4.5f, color, 0, controls::ICON_THICKNESS);
+    }
+
+    /**
+     * A button of the bar in its box, Point, Nearby or Clear, set off by a line and drawn as the bar's part, its icon the
      * caller's. A target of kind `button` by the key. Returns whether it was pressed, and tells whether the ray is on it.
      */
     bool drawBarButton(const char* key, const ImRect& box, const ImU32 lineColor, bool& pointed)
@@ -129,6 +141,9 @@ namespace cheats_tools::areas::target
         const bool nearby = _host.openNearby && button("target.nearby", "target.nearby", [](const ImVec2& center) {
             drawListIcon(center, colors().accent);
         });
+        const bool point = button(POINT, std::string("action.") + POINT, [](const ImVec2& center) {
+            drawPointIcon(center, colors().accent);
+        });
         controls::drawOutline(bar.Min, bar.Max, lineColor);
 
         const float iconLeft = pos.x + look().space3;
@@ -162,6 +177,8 @@ namespace cheats_tools::areas::target
         ImGui::Dummy(ImVec2(width, size));
         if (clear) {
             _host.run(CLEAR, {}, nullptr);
+        } else if (point) {
+            _host.run(POINT, {}, nullptr);
         } else if (nearby) {
             _host.openNearby();
         }

@@ -185,7 +185,7 @@ namespace cheats_tools::areas::target
 
     /**
      * What stands above the references: the heading, what the filters choose; Kinds and Within; and under Options the
-     * switch that lists the disabled references too.
+     * switches that list the disabled references too and let Point take what is not seen.
      */
     ui::FilterLead NearbyView::lead()
     {
@@ -212,6 +212,11 @@ namespace cheats_tools::areas::target
             } });
         lead.options.push_back({ .key = "nearby.disabledToo", .on = _filter.disabledToo, .set = [this](const bool on) {
                                     _filter.disabledToo = on;
+                                } });
+        lead.options.push_back({ .key = "nearby.unseenToo", .on = _host.unseenToo && _host.unseenToo(), .set = [this](const bool on) {
+                                    if (_host.setUnseenToo) {
+                                        _host.setUnseenToo(on);
+                                    }
                                 } });
         return lead;
     }

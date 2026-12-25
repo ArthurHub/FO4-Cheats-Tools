@@ -26,7 +26,7 @@ namespace cheats_tools::areas::target
 
     /**
      * The target bar, as the design system's TargetBar, pinned above the rows of a page that acts on the pick: the pick's
-     * name, why it needs care, its kind, form ID, plugin and distance, Nearby, and Clear.
+     * name, why it needs care, its kind, form ID, plugin and distance, Point, Nearby, and Clear.
      */
     class TargetBar : public ui::PageView
     {

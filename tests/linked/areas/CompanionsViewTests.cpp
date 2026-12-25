@@ -9,6 +9,8 @@
 #include "../strings/TestTexts.h"
 #include "../ui/TestPanel.h"
 #include "areas/actors/CompanionsView.h"
+#include "areas/target/TargetActions.h"
+#include "areas/target/TargetBar.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Sliders.h"
 #include "ui/Rows.h"
@@ -56,6 +58,7 @@ namespace
             .notLoaded = 1 };
         std::vector<std::pair<std::string, actions::ParamValues>> runs;
         std::vector<std::string> held;
+        bool onTarget = false;
         int reloads = 0;
         std::shared_ptr<CompanionsView> view;
 
@@ -74,6 +77,22 @@ namespace
                     [this] {
                         return companion;
                     },
+                .onTarget =
+                    [this] {
+                        return onTarget;
+                    },
+                .setOnTarget =
+                    [this](const bool on) {
+                        onTarget = on;
+                    },
+                .targetBar = std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{ .target =
+                                                                                                          [] {
+                                                                                                              return std::optional<target::TargetFacts>();
+                                                                                                          },
+                    .run =
+                        [this](const std::string& actionId, const actions::ParamValues& params, const ui::RowResultHandler&) {
+                            runs.emplace_back(actionId, params);
+                        } }),
                 .cheatOn =
                     [this](const std::string& actionId, const actions::FormRef&) {
                         return std::ranges::contains(held, actionId);
@@ -163,6 +182,9 @@ TEST_CASE("CompanionsView: a cheat's switch turns it on for the companion with y
 TEST_CASE("CompanionsView: a companion's Go and Bring run with its reference, and a dead one's run nothing")
 {
     TestSetup setup;
+    // Your companion folded, for the room the list needs
+    pressTarget(setup.panel, ROW, "section:yourCompanion");
+    drawFrames(setup.panel, 2);
     pressTarget(setup.panel, ROW, "section:companions");
     drawFrames(setup.panel, 2);
 
@@ -173,8 +195,8 @@ TEST_CASE("CompanionsView: a companion's Go and Bring run with its reference, an
     CHECK(std::get<actions::FormRef>(setup.runs[0].second.at("actor")) == CAIT);
     CHECK(setup.runs[1].first == areas::actors::ACTOR_BRING);
 
-    // a disabled row is no target to press
-    CHECK_FALSE(targetAt(ROW, rowKey(DANSE)));
+    // a dead companion's row is there, its buttons off
+    setup.pressMain(rowKey(DANSE));
     CHECK(setup.runs.size() == 2);
 }
 
@@ -196,6 +218,9 @@ TEST_CASE("CompanionsView: a hostile companion of the list has Calm in Bring's p
 {
     TestSetup setup;
     setup.list.companions[0].hostile = true;
+    // Your companion folded, for the room the list needs
+    pressTarget(setup.panel, ROW, "section:yourCompanion");
+    drawFrames(setup.panel, 2);
     pressTarget(setup.panel, ROW, "section:companions");
     drawFrames(setup.panel, 2);
 
@@ -219,4 +244,24 @@ TEST_CASE("CompanionsView: with no companion the cheats run nothing")
 
     pressTarget(setup.panel, ROW, areas::actors::COMPANION_INFINITE_AMMO);
     CHECK(setup.runs.empty());
+}
+
+TEST_CASE("CompanionsView: Acts on the target shows its bar, and with no person picked the rows are disabled and say so")
+{
+    TestSetup setup;
+    CHECK_FALSE(targetAt(BUTTON, areas::target::POINT));
+
+    test_panel::pressName(setup.panel, "companions.actsOn");
+    REQUIRE(setup.onTarget);
+    setup.companion.reset();
+    drawFrames(setup.panel, 2);
+
+    pressTarget(setup.panel, ROW, areas::actors::COMPANION_INFINITE_AMMO);
+    CHECK(setup.runs.empty());
+    test_panel::pointAt(setup.panel, ROW, areas::actors::COMPANION_INFINITE_AMMO);
+    CHECK(setup.panel.helpLine().text().find(common::text("companions.noTarget")) != std::string::npos);
+
+    pressTarget(setup.panel, BUTTON, areas::target::POINT);
+    REQUIRE(setup.runs.size() == 1);
+    CHECK(setup.runs[0].first == areas::target::POINT);
 }

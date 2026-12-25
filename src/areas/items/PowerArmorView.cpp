@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "PowerArmorActions.h"
+#include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
@@ -52,7 +53,7 @@ namespace cheats_tools::areas::items
     {}
 
     /**
-     * The list in the height given, in a scrolling pane of its own: the Sets section, each set a row a gap apart. With
+     * Where, then the list in the rest of the height given, in a scrolling pane of its own: the Sets section, each set a row a gap apart. With
      * no set it says the search found none, that the load order has none, or that the sets are still read; the list is
      * taken again as they come.
      */
@@ -62,17 +63,19 @@ namespace cheats_tools::areas::items
         if (_list.stale() || (!_sets && _host.sets && _host.sets())) {
             refresh();
         }
+        const auto where = areas::pointing::drawWhere(pos);
+        const float listHeight = height - (ImGui::GetCursorScreenPos().y - pos.y);
         const auto empty = !_sets ? "items.powerArmor.notReadYet" : !_list.query().empty() && !_sets->empty() ? "items.powerArmor.nothingMatches" : "items.powerArmor.none";
         auto pointed = ui::drawSectionedList(_list,
             { .id = "PowerArmorRows",
-                .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, height)),
+                .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, listHeight)),
                 .empty = common::text(empty),
                 .drawRow = [&](std::size_t, const std::size_t row, float) {
                     return drawSet((*_sets)[_shown[row]]);
                 } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
-        return pointed;
+        return where ? where : pointed;
     }
 
     /**

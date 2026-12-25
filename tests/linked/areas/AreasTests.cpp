@@ -210,6 +210,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "spawned",
                                    "companions",
                                    "target",
+                                   "pointing",
                                    "checkpoints",
                                    "lists",
                                    "globals",

@@ -56,7 +56,7 @@ namespace cheats_tools::areas::items
     inline constexpr std::array<int, 7> EACH_STOPS{ 1, 2, 5, 10, 25, 50, 100 };
 
     /**
-     * Items » Browser, as the design system's ItemBrowser: From, Type, Each of the n listed and the folded Options
+     * Items » Browser, as the design system's ItemBrowser: From, Type, Add to, Each of the n listed and the folded Options
      * at the top of the list of the items of that source and type, scrolling with it; the panel's search narrows the list. Each row is an item with its amount control
      * (ui::drawActionRow), a slider over round stops and its Add button; a long press on Add types an exact amount on
      * the framework's keyboard. Each of the n listed adds an amount of every item the list shows.
@@ -134,6 +134,7 @@ namespace cheats_tools::areas::items
         void addSplit(const cheats_tools::items::ItemIndex& index, std::string key, std::string name, std::vector<std::size_t> items,
             std::optional<cheats_tools::items::PartScheme> scheme);
         ui::FilterLead lead(const cheats_tools::items::ItemIndex& index);
+        std::optional<ui::PointedRow> drawAddTo(const ImVec2& pos);
         std::optional<ui::PointedRow> drawEach(const cheats_tools::items::ItemIndex& index, const ImVec2& pos);
         std::optional<ui::PointedRow> drawItem(const cheats_tools::items::ItemIndex& index, std::size_t section, std::size_t item);
         void add(const cheats_tools::items::ItemIndex& index, std::size_t item, int count);
@@ -142,6 +143,8 @@ namespace cheats_tools::areas::items
         std::size_t _source = 0;
         std::size_t _filter = 0;
         std::size_t _slot = 0;
+        // Add to's choice: the player's inventory, or what they point at once an Add is pressed
+        bool _toPointed = false;
 
         // the items of the source and the type that match the query, in name order, and the From and Type lists' texts,
         // taken again as one of those or the index changes

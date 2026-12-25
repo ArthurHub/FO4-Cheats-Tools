@@ -16,6 +16,7 @@
 #include "actors/SpawnRegistry.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
+#include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Factions.h"
 #include "core/game/Forms.h"
@@ -37,6 +38,8 @@ using cheats_tools::actors::NpcEntry;
 using cheats_tools::actors::NpcIndex;
 using cheats_tools::actors::NpcType;
 using cheats_tools::actors::SpawnKind;
+using cheats_tools::areas::pointing::PlaceOrigin;
+using cheats_tools::areas::pointing::placeWhere;
 using json = nlohmann::json;
 using f4cf::game::getLoadedPlayer;
 
@@ -320,9 +323,61 @@ namespace
     }
 
     /**
-     * Spawns `count` of an NPC record in front of the player, in rows facing the player (actors::spawnSpots), each
-     * placed at its own spot, on the player's height for the game to set on the ground, and given the disposition. A
-     * Unique NPC is a copy, and keeps its record's disposition.
+     * Spawns `count` of an NPC record from an origin, in rows facing back to it (actors::spawnSpots), each placed at its
+     * own spot, on the origin's height for the game to set on the ground, and given the disposition. A Unique NPC is a copy,
+     * and keeps its record's disposition.
+     */
+    ActionResult spawnFrom(const PlaceOrigin& origin, const NpcEntry& record, RE::TESNPC& npc, const int count, const Disposition asked)
+    {
+        const bool unique = npc.IsUnique();
+        const auto disposition = unique ? Disposition::Default : asked;
+        const float heading = origin.heading;
+        int placed = 0;
+        std::uint32_t first = 0;
+        std::vector<std::uint32_t> references;
+        for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
+            const auto offset = cheats_tools::actors::worldOffset(spot, heading);
+            const RE::NiPoint3 position(origin.position.x + offset.x, origin.position.y + offset.y, origin.position.z);
+            const auto handle = f4cf::game::placeInWorld(npc, position, heading + std::numbers::pi_v<float>);
+            const auto reference = handle.get();
+            const auto actor = reference ? reference->As<RE::Actor>() : nullptr;
+            if (!actor) {
+                logger::warn("Spawn: {} not placed at {:.0f}, {:.0f}, {:.0f}", record.name, position.x, position.y, position.z);
+                continue;
+            }
+            if (!applyDisposition(*actor, disposition)) {
+                logger::warn("Spawn: {} placed as a Unique NPC, {:08X}, its disposition left", record.name, actor->formID);
+            }
+            g_handles.insert_or_assign(actor->formID, handle);
+            references.push_back(actor->formID);
+            first = first ? first : actor->formID;
+            ++placed;
+        }
+        if (placed == 0) {
+            return ActionResult::failed(common::formatText("actors.spawn.failed", record.name));
+        }
+        const auto index = cheats_tools::areas::actors::npcIndex(common::Await::Yes);
+        const auto number = g_spawns->add({ .record = record.formId,
+            .name = record.name,
+            .plugin = index->plugins()[record.plugin],
+            .localId = record.localId,
+            .count = count,
+            .disposition = disposition,
+            .when = timeNow(),
+            .where = f4cf::game::getPlaceName(*f4cf::game::getPlayer()),
+            .references = std::move(references) });
+        logger::info("Spawn {}: {} of {} x {} ({:08X}) as {}", number, placed, count, record.name, record.formId, cheats_tools::actors::dispositionId(disposition));
+        const auto as = common::text(std::format("actors.as.{}", cheats_tools::actors::dispositionId(disposition)));
+        auto result = ActionResult::done(common::formatText(unique ? "actors.spawn.doneUnique" : "actors.spawn.done", placed, record.name, as));
+        result.data = { { "spawn", number },
+            { "placed", placed },
+            { "first", std::format("0x{:08X}", first) },
+            { "as", std::string(cheats_tools::actors::dispositionId(disposition)) } };
+        return result;
+    }
+
+    /**
+     * Spawn: an NPC of the load order, in front of the player or where they point (placeWhere, spawnFrom).
      */
     ActionResult spawn(const Params& params)
     {
@@ -341,54 +396,10 @@ namespace
         if (!asked) {
             return ActionResult::refused(common::formatText("actors.spawn.badAs", asId));
         }
-        const bool unique = npc->IsUnique();
-        const auto disposition = unique ? Disposition::Default : *asked;
         const auto count = std::clamp(params.getInt("count"), 1, cheats_tools::actors::MAX_SPAWN_COUNT);
-
-        const auto origin = player->GetPosition();
-        const float heading = player->data.angle.z;
-        int placed = 0;
-        std::uint32_t first = 0;
-        std::vector<std::uint32_t> references;
-        for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
-            const auto offset = cheats_tools::actors::worldOffset(spot, heading);
-            const RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
-            const auto handle = f4cf::game::placeInWorld(*npc, position, heading + std::numbers::pi_v<float>);
-            const auto reference = handle.get();
-            const auto actor = reference ? reference->As<RE::Actor>() : nullptr;
-            if (!actor) {
-                logger::warn("Spawn: {} not placed at {:.0f}, {:.0f}, {:.0f}", record->name, position.x, position.y, position.z);
-                continue;
-            }
-            if (!applyDisposition(*actor, disposition)) {
-                logger::warn("Spawn: {} placed as a Unique NPC, {:08X}, its disposition left", record->name, actor->formID);
-            }
-            g_handles.insert_or_assign(actor->formID, handle);
-            references.push_back(actor->formID);
-            first = first ? first : actor->formID;
-            ++placed;
-        }
-        if (placed == 0) {
-            return ActionResult::failed(common::formatText("actors.spawn.failed", record->name));
-        }
-        const auto index = cheats_tools::areas::actors::npcIndex(common::Await::Yes);
-        const auto number = g_spawns->add({ .record = record->formId,
-            .name = record->name,
-            .plugin = index->plugins()[record->plugin],
-            .localId = record->localId,
-            .count = count,
-            .disposition = disposition,
-            .when = timeNow(),
-            .where = f4cf::game::getPlaceName(*player),
-            .references = std::move(references) });
-        logger::info("Spawn {}: {} of {} x {} ({:08X}) as {}", number, placed, count, record->name, record->formId, cheats_tools::actors::dispositionId(disposition));
-        const auto as = common::text(std::format("actors.as.{}", cheats_tools::actors::dispositionId(disposition)));
-        auto result = ActionResult::done(common::formatText(unique ? "actors.spawn.doneUnique" : "actors.spawn.done", placed, record->name, as));
-        result.data = { { "spawn", number },
-            { "placed", placed },
-            { "first", std::format("0x{:08X}", first) },
-            { "as", std::string(cheats_tools::actors::dispositionId(disposition)) } };
-        return result;
+        return placeWhere(params, record->name, [record = *record, npc, count, as = *asked](const PlaceOrigin& origin) {
+            return spawnFrom(origin, record, *npc, count, as);
+        });
     }
 
     /**
@@ -529,8 +540,10 @@ namespace cheats_tools::areas::actors
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "npc", .type = ParamType::Form },
                 { .name = "count", .type = ParamType::Int, .defaultValue = Value(1) },
-                { .name = "as", .type = ParamType::String, .defaultValue = Value(std::string(cheats_tools::actors::dispositionId(Disposition::Default))) } },
+                { .name = "as", .type = ParamType::String, .defaultValue = Value(std::string(cheats_tools::actors::dispositionId(Disposition::Default))) },
+                cheats_tools::areas::pointing::whereParam() },
             .run = spawn,
+            .pends = true,
             .describe = describeSpawn });
         registry.add(
             { .id = REMOVE_SPAWN, .actionClass = ActionClass::Persistent, .params = { { .name = "spawn", .type = ParamType::Int } }, .run = removeSpawn, .favorite = false });

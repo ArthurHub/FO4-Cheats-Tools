@@ -48,7 +48,7 @@ namespace cheats_tools::areas::navigation
     {}
 
     /**
-     * Bookmark here at the top, then under the Bookmarks heading the list, newest first, each a row. Where the file is
+     * Bookmark here and Go where I point at the top, then under the Bookmarks heading the list, newest first, each a row. Where the file is
      * not TOML it says what is wrong in place of the list; with no bookmark, that there is none yet or that the search
      * found none; and where the file left some out, how many.
      */
@@ -58,6 +58,9 @@ namespace cheats_tools::areas::navigation
             refresh();
         }
         auto pointed = drawHere();
+        if (auto go = drawGoPointed()) {
+            pointed = std::move(go);
+        }
         controls::sectionHeading(common::text("bookmarks.section"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
         if (!_read.error.empty()) {
             ui::drawMutedText(common::formatText("bookmarks.fileError", _read.error), controls::rowWidth());
@@ -158,6 +161,35 @@ namespace cheats_tools::areas::navigation
         ui::PointedRow pointed{ .text = label, .help = common::text(drawn.onField ? "bookmarks.here.field.help" : std::string("action.") + BOOKMARK + ".help") };
         _hereResult.tell(pointed);
         return pointed;
+    }
+
+    /**
+     * Go where I point at the cursor, which has the player point once Go is pressed, with the star.
+     */
+    std::optional<ui::PointedRow> BookmarksView::drawGoPointed()
+    {
+        const auto action = std::string("action.") + GO_POINTED;
+        const auto label = common::text(action);
+        const ui::RowFavorite favorite{ .action = GO_POINTED };
+        std::size_t stop = 0;
+        const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
+            { .key = GO_POINTED,
+                .label = label,
+                .buttonText =
+                    [&action](int) {
+                        return common::text(action + ".button");
+                    },
+                .wholeRow = false,
+                .favorite = &favorite },
+            stop,
+            _results,
+            [&action](const ui::ActionRowDrawn&) {
+                return common::text(action + ".help");
+            });
+        if (drawn.pressed && _host.run) {
+            _host.run(GO_POINTED, {}, _results.keeper(GO_POINTED));
+        }
+        return drawn.pointed;
     }
 
     /**

@@ -28,6 +28,7 @@ namespace cheats_tools
         bool show();
         void close();
         void minimizeForMove();
+        void setAside(bool aside);
 
         // told each time the panel opens, on the game thread
         void setOpenListener(std::function<void()> listener)
@@ -60,6 +61,8 @@ namespace cheats_tools
         bool _listeningForMenus = false;
         bool _open = false;
         bool _minimized = false;
+        // hidden as it is while the player points at something, with nothing in its place
+        bool _aside = false;
 
         // what a press asked, done in the frame update: a quick launch press runs in Mods Config's frame, a wrist
         // button's while the UI manager goes over its elements, and the panel's while its frame is built

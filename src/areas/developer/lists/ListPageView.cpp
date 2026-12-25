@@ -10,6 +10,7 @@
 #include <imgui_internal.h>
 
 #include "ListActions.h"
+#include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Rows.h"
 #include "core/imgui/controls/Targets.h"
@@ -140,7 +141,7 @@ namespace cheats_tools::areas::developer::lists
     }
 
     /**
-     * Roll, or Spawn for a list of NPCs, in the amount chosen, with the star that keeps it. The view is held by its run,
+     * Roll, or Spawn for a list of NPCs, in the amount chosen, with the star that keeps it, and Where under Spawn. The view is held by its run,
      * whose result may come once the page is closed.
      */
     std::optional<ui::PointedRow> ListPageView::drawGive()
@@ -172,6 +173,11 @@ namespace cheats_tools::areas::developer::lists
             _host.run(action, params, [self = shared_from_this()](const actions::ActionResult& result) {
                 self->_results.set(GIVE_KEY, result);
             });
+        }
+        if (!items) {
+            if (auto where = areas::pointing::drawWhere(ImGui::GetCursorScreenPos())) {
+                return where;
+            }
         }
         return drawn.pointed;
     }

@@ -1,6 +1,8 @@
 #include "ItemActions.h"
 
+#include <algorithm>
 #include <format>
+#include <limits>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -9,18 +11,27 @@
 #include "Inventory.h"
 #include "ItemScan.h"
 #include "areas/GameForms.h"
+#include "areas/pointing/Aiming.h"
+#include "areas/target/TargetActions.h"
 #include "core/common/Texts.h"
+#include "core/game/Inventory.h"
+#include "core/game/Placing.h"
 #include "core/game/PlayerNodes.h"
 #include "search/Search.h"
 
 using namespace cheats_tools::actions;
 using cheats_tools::areas::items::addItem;
+using cheats_tools::areas::pointing::Aimed;
 using cheats_tools::items::ItemIndex;
 
 namespace
 {
     // the most of an item one Add gives
     constexpr int MAX_COUNT = 1'000'000;
+    // the most one reference in the world holds: its count is 16 bits
+    constexpr int MAX_PLACED_COUNT = (std::numeric_limits<std::int16_t>::max)();
+    // how far over the spot pointed at an item is placed, in game units, to fall on it
+    constexpr float DROP_HEIGHT = 10.0f;
 
     bool g_gameDataLoaded = false;
 
@@ -32,7 +43,66 @@ namespace
     });
 
     /**
-     * Adds an item of the index, by its plugin and local form ID, in an amount, a weapon with its ammo (addItem).
+     * What holds items where the player pointed: a container, or an actor, a dead one too; null for anything else.
+     */
+    RE::TESObjectREFR* holderOf(const Aimed& aimed)
+    {
+        const auto base = aimed.reference ? aimed.reference->GetObjectReference() : nullptr;
+        return base && (aimed.reference->As<RE::Actor>() || base->As<RE::TESObjectCONT>()) ? aimed.reference.get() : nullptr;
+    }
+
+    /**
+     * Adds an amount of an item where the player pointed: to the container's or the actor's inventory, else to the world
+     * at the spot, as one reference with the amount as its count, as a stack the player drops. Without the ammo that comes
+     * with a weapon in Add.
+     */
+    ActionResult addWhere(const Aimed& aimed, RE::TESBoundObject& object, const std::string& name, const int asked)
+    {
+        if (const auto holder = holderOf(aimed)) {
+            const int count = asked;
+            const auto have = f4cf::game::addToInventory(*holder, object, static_cast<std::uint32_t>(count));
+            const auto holderName = cheats_tools::areas::target::nameOfReference(*holder);
+            logger::info("Items: added {} x {} ({:08X}) to {} ({:08X}), which has {}", count, name, object.formID, holderName, holder->formID, have);
+            auto result = ActionResult::done(common::formatText("items.addTo.doneHolder", count, name, holderName, have));
+            result.data = { { "name", name }, { "count", count }, { "holder", std::format("{:08X}", holder->formID) }, { "have", static_cast<int>(have) } };
+            return result;
+        }
+        const auto player = f4cf::game::getLoadedPlayer();
+        const auto handle = player ? f4cf::game::placeInWorld(object, aimed.position + RE::NiPoint3(0.0f, 0.0f, DROP_HEIGHT), player->data.angle.z) : RE::ObjectRefHandle();
+        const auto reference = handle.get();
+        if (!reference) {
+            return ActionResult::failed(common::formatText("items.addTo.notPlaced", name));
+        }
+        const int count = (std::min)(asked, MAX_PLACED_COUNT);
+        if (count > 1 && reference->extraList) {
+            reference->extraList->SetCount(static_cast<std::int16_t>(count));
+        }
+        logger::info("Items: placed {} x {} ({:08X}) as {:08X}", count, name, object.formID, reference->formID);
+        auto result = ActionResult::done(common::formatText("items.addTo.donePlaced", count, name));
+        result.data = { { "name", name }, { "count", count }, { "reference", std::format("{:08X}", reference->formID) } };
+        return result;
+    }
+
+    /**
+     * Whether a run's `to` is where the player points; none where it is neither that nor the inventory.
+     */
+    std::optional<bool> isToPointed(const Params& params)
+    {
+        const auto& to = params.getString(cheats_tools::areas::items::TO_PARAM);
+        if (to == cheats_tools::areas::items::TO_POINTED) {
+            return true;
+        }
+        return to == cheats_tools::areas::items::TO_INVENTORY ? std::optional(false) : std::nullopt;
+    }
+
+    ActionResult unknownTo(const Params& params)
+    {
+        return ActionResult::refused(common::formatText("items.addTo.unknown", params.getString(cheats_tools::areas::items::TO_PARAM)));
+    }
+
+    /**
+     * Adds an item of the index, by its plugin and local form ID, in an amount: to the player, a weapon with its ammo
+     * (addItem), or, once they point, to what they point at (addWhere).
      */
     ActionResult add(const Params& params)
     {
@@ -55,9 +125,19 @@ namespace
         if (!object) {
             return ActionResult::failed(common::formatText("items.add.noForm", std::format("{:08X}", entry.formId)));
         }
+        const std::string name(index->name(*place));
+        const auto toPointed = isToPointed(params);
+        if (!toPointed) {
+            return unknownTo(params);
+        }
+        if (*toPointed) {
+            return cheats_tools::areas::pointing::aim(
+                { .waiting = common::formatText("items.addTo.waiting", name), .press = "pointing.press.add", .then = [object, name, count](const Aimed& aimed) {
+                     return addWhere(aimed, *object, name, count);
+                 } });
+        }
 
         const auto added = addItem(*player, *object, static_cast<std::uint32_t>(count));
-        const std::string name(index->name(*place));
         logger::info("Items: added {} x {} ({:08X}), the player has {}", count, entry.name, entry.formId, added.have);
         auto result = ActionResult::done(added.ammoCount > 0 ? common::formatText("items.add.doneWithAmmo", count, name, added.ammoCount, added.ammoName, added.have)
                                                              : common::formatText("items.add.done", count, name, added.have));
@@ -105,8 +185,9 @@ namespace
 
     /**
      * Adds an amount of every item the item browser lists for a source, a type, a slot (0 for any, else 30 to 61) and a
-     * query, as its Each of the n listed row does, a weapon with its ammo as Add gives it. Refused for nothing listed
-     * and for more than MAX_ADD_EACH.
+     * query, as its Each of the n listed row does, a weapon with its ammo as Add gives it; to the player, or to the
+     * container or the actor they point at. Refused for nothing listed, for more than MAX_ADD_EACH, and for a spot of the
+     * world, which is no place for so many things.
      */
     ActionResult addEach(const Params& params)
     {
@@ -138,13 +219,38 @@ namespace
         if (listed.size() > MAX_ADD_EACH) {
             return ActionResult::refused(common::formatText("items.each.tooMany", listed.size(), MAX_ADD_EACH));
         }
-        int added = 0;
+        const auto toPointed = isToPointed(params);
+        if (!toPointed) {
+            return unknownTo(params);
+        }
+        std::vector<RE::TESBoundObject*> objects;
         for (const auto place : listed) {
             if (const auto object = RE::TESForm::GetFormByID<RE::TESBoundObject>(index->entries()[place].formId)) {
-                addItem(*player, *object, static_cast<std::uint32_t>(count));
-                ++added;
+                objects.push_back(object);
             }
         }
+        if (*toPointed) {
+            return cheats_tools::areas::pointing::aim({ .waiting = common::pluralText("items.addTo.waitingEach", objects.size(), objects.size()),
+                .press = "pointing.press.add",
+                .then = [objects, count](const Aimed& aimed) {
+                    const auto holder = holderOf(aimed);
+                    if (!holder) {
+                        return ActionResult::refused(common::text("items.addTo.eachNoHolder"));
+                    }
+                    for (const auto object : objects) {
+                        f4cf::game::addToInventory(*holder, *object, static_cast<std::uint32_t>(count));
+                    }
+                    const auto holderName = cheats_tools::areas::target::nameOfReference(*holder);
+                    logger::info("Items: added {} each of {} items to {} ({:08X})", count, objects.size(), holderName, holder->formID);
+                    auto result = ActionResult::done(common::pluralText("items.addTo.doneEach", objects.size(), count, objects.size(), holderName));
+                    result.data = { { "count", count }, { "items", static_cast<int>(objects.size()) }, { "holder", std::format("{:08X}", holder->formID) } };
+                    return result;
+                } });
+        }
+        for (const auto object : objects) {
+            addItem(*player, *object, static_cast<std::uint32_t>(count));
+        }
+        const auto added = static_cast<int>(objects.size());
         logger::info("Items: added {} each of {} items", count, added);
         auto result = ActionResult::done(common::pluralText("items.each.done", added, count, added));
         result.data = { { "count", count }, { "items", added } };
@@ -159,10 +265,12 @@ namespace cheats_tools::areas::items
      */
     void registerItemActions(ActionRegistry& registry)
     {
+        const ParamDef to{ .name = TO_PARAM, .type = ParamType::String, .defaultValue = std::string(TO_INVENTORY) };
         registry.add({ .id = ADD,
             .actionClass = ActionClass::Persistent,
-            .params = { { .name = "item", .type = ParamType::Form }, { .name = "count", .type = ParamType::Int, .defaultValue = 1 } },
+            .params = { { .name = "item", .type = ParamType::Form }, { .name = "count", .type = ParamType::Int, .defaultValue = 1 }, to },
             .run = add,
+            .pends = true,
             .describe = describeItem });
         registry.add({ .id = ADD_EACH,
             .actionClass = ActionClass::Persistent,
@@ -170,8 +278,10 @@ namespace cheats_tools::areas::items
                 { .name = "type", .type = ParamType::String, .defaultValue = std::string("all") },
                 { .name = "query", .type = ParamType::String, .defaultValue = std::string() },
                 { .name = "slot", .type = ParamType::Int, .defaultValue = 0 },
-                { .name = "count", .type = ParamType::Int, .defaultValue = 1 } },
+                { .name = "count", .type = ParamType::Int, .defaultValue = 1 },
+                to },
             .run = addEach,
+            .pends = true,
             .describe = describeEach });
     }
 

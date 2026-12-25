@@ -9,6 +9,7 @@
 
 #include "actors/Spawning.h"
 #include "areas/actors/ActorActions.h"
+#include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameUtils.h"
@@ -22,6 +23,9 @@ using f4cf::game::getLoadedPlayer;
 namespace
 {
     using namespace cheats_tools::actions;
+    using cheats_tools::areas::pointing::PlaceOrigin;
+    using cheats_tools::areas::pointing::placeWhere;
+    using cheats_tools::areas::pointing::whereParam;
     using cheats_tools::areas::world::BenchKind;
     using cheats_tools::areas::world::SettlerKind;
 
@@ -116,37 +120,33 @@ namespace
     }
 
     /**
-     * Places one of an object on a spot in front of the player, facing the player.
+     * Places one of an object on a spot ahead of an origin, facing back to it.
      */
-    RE::ObjectRefHandle placeInFront(RE::TESBoundObject& object, const RE::PlayerCharacter& player, const cheats_tools::actors::SpawnSpot& spot, const bool persistent = false)
+    RE::ObjectRefHandle placeAhead(RE::TESBoundObject& object, const PlaceOrigin& origin, const cheats_tools::actors::SpawnSpot& spot, const bool persistent = false)
     {
-        const auto origin = player.GetPosition();
-        const float heading = player.data.angle.z;
-        const auto offset = cheats_tools::actors::worldOffset(spot, heading);
-        const RE::NiPoint3 position(origin.x + offset.x, origin.y + offset.y, origin.z);
-        return f4cf::game::placeInWorld(object, position, heading + std::numbers::pi_v<float>, persistent);
+        const auto offset = cheats_tools::actors::worldOffset(spot, origin.heading);
+        const RE::NiPoint3 position(origin.position.x + offset.x, origin.position.y + offset.y, origin.position.z);
+        return f4cf::game::placeInWorld(object, position, origin.heading + std::numbers::pi_v<float>, persistent);
     }
 
     /**
-     * Spawns settlers in front of the player and gives them to the settlement (addSettler), with work where the kind
-     * works, so they count in its population and take jobs, as Cheat Terminal does. Kept as a spawn of the session, which
-     * Remove takes out of the settlement again.
+     * Spawns settlers from an origin and gives them to the settlement (addSettler), with work where the kind works, so they
+     * count in its population and take jobs, as Cheat Terminal does. Kept as a spawn of the session, which Remove takes out
+     * of the settlement again.
      */
-    ActionResult spawnSettlers(const SettlerKind& settler, const Params& params)
+    ActionResult spawnSettlers(const PlaceOrigin& origin, const SettlerKind& settler, const int count)
     {
         return onSettlement([&](RE::TESObjectREFR& workshop, const std::string& settlement) {
-            const auto player = getLoadedPlayer();
             const auto record = f4cf::game::findForm(settler.plugin, settler.localId);
             const auto alt = settler.altLocalId ? f4cf::game::findForm(settler.plugin, settler.altLocalId) : nullptr;
             if (!record) {
                 return ActionResult::refused(common::formatText("workshop.settler.notLoaded", settlerName(settler), settler.plugin));
             }
-            const int count = std::clamp(params.getInt("count"), 1, MAX_SETTLERS);
             static std::mt19937 random{ std::random_device{}() };
             std::vector<RE::ObjectRefHandle> placed;
             for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
                 const auto base = (alt && (random() & 1) ? alt : record)->As<RE::TESBoundObject>();
-                const auto handle = base ? placeInFront(*base, *player, spot) : RE::ObjectRefHandle();
+                const auto handle = base ? placeAhead(*base, origin, spot) : RE::ObjectRefHandle();
                 const auto reference = handle.get();
                 const auto actor = reference ? reference->As<RE::Actor>() : nullptr;
                 if (!actor) {
@@ -173,16 +173,12 @@ namespace
     }
 
     /**
-     * Places a workbench in front of the player. In a settlement it is built there (addBuiltObject), so the settlement
+     * Places a workbench ahead of an origin. In a settlement it is built there (addBuiltObject), so the settlement
      * counts it and it can be scrapped. Outside one, a plain reference the game deletes once its cell unloads, as Cheat
      * Terminal places it; the trade caravan post only in a settlement. Kept as a spawn of the session with Remove.
      */
-    ActionResult placeBench(const BenchKind& bench)
+    ActionResult placeBench(const PlaceOrigin& origin, const BenchKind& bench)
     {
-        const auto player = getLoadedPlayer();
-        if (!player || !player->GetParentCell()) {
-            return ActionResult::refused(common::text("world.noGame"));
-        }
         const auto workshop = f4cf::game::getSettlementWorkshop();
         if (bench.settlementOnly && !workshop) {
             return ActionResult::refused(common::text("workshop.notInSettlement"));
@@ -191,7 +187,7 @@ namespace
         if (!furniture) {
             return ActionResult::failed(common::formatText("workshop.bench.notPlaced", benchName(bench)));
         }
-        const auto handle = placeInFront(*furniture, *player, cheats_tools::actors::spawnSpots(1).front(), workshop != nullptr);
+        const auto handle = placeAhead(*furniture, origin, cheats_tools::actors::spawnSpots(1).front(), workshop != nullptr);
         const auto reference = handle.get();
         if (!reference) {
             return ActionResult::failed(common::formatText("workshop.bench.notPlaced", benchName(bench)));
@@ -342,16 +338,35 @@ namespace cheats_tools::areas::world
     void registerWorkshopActions(ActionRegistry& registry)
     {
         for (const auto& settler : SETTLERS) {
-            registry.add(settlementAction(settlerActionId(settler),
+            auto spawn = settlementAction(settlerActionId(settler),
                 [&settler](const Params& params) {
-                    return spawnSettlers(settler, params);
+                    if (const auto why = whyNotInSettlement(); !why.empty()) {
+                        return ActionResult::refused(why);
+                    }
+                    const int count = std::clamp(params.getInt("count"), 1, MAX_SETTLERS);
+                    return placeWhere(params, settlerName(settler), [&settler, count](const PlaceOrigin& origin) {
+                        return spawnSettlers(origin, settler, count);
+                    });
                 },
-                { { .name = "count", .type = ParamType::Int, .defaultValue = 1 } }));
+                { { .name = "count", .type = ParamType::Int, .defaultValue = 1 }, whereParam() });
+            spawn.pends = true;
+            registry.add(std::move(spawn));
         }
         for (const auto& bench : BENCHES) {
-            Action place{ .id = benchActionId(bench), .actionClass = ActionClass::Persistent, .run = [&bench](const Params&) {
-                             return placeBench(bench);
-                         } };
+            Action place{ .id = benchActionId(bench),
+                .actionClass = ActionClass::Persistent,
+                .params = { whereParam() },
+                .run =
+                    [&bench](const Params& params) {
+                        const auto player = getLoadedPlayer();
+                        if (!player || !player->GetParentCell()) {
+                            return ActionResult::refused(common::text("world.noGame"));
+                        }
+                        return placeWhere(params, benchName(bench), [&bench](const PlaceOrigin& origin) {
+                            return placeBench(origin, bench);
+                        });
+                    },
+                .pends = true };
             if (bench.settlementOnly) {
                 place.check = [](const Params&) {
                     return whyNotInSettlement();

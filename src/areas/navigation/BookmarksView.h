@@ -30,7 +30,7 @@ namespace cheats_tools::areas::navigation
     };
 
     /**
-     * Navigation » Bookmarks, as the design system's BookmarksPage: Bookmark here, a Name field and Save, then the
+     * Navigation » Bookmarks, as the design system's BookmarksPage: Bookmark here, a Name field and Save, Go where I point, then the
      * bookmarks of the file newest first, which the panel's search narrows by name. Each is a row with its name, Remove
      * before Go and the star; one whose plugin or place is missing is disabled, Remove still pressed. The help line says
      * the place, the facing and when it was saved.
@@ -60,6 +60,7 @@ namespace cheats_tools::areas::navigation
         void refresh();
         std::vector<std::size_t> find(const search::SearchQuery& query) const;
         std::optional<ui::PointedRow> drawHere();
+        std::optional<ui::PointedRow> drawGoPointed();
         std::optional<ui::PointedRow> drawBookmark(std::size_t place);
         std::string placeHelp(const cheats_tools::navigation::Bookmark& bookmark) const;
 

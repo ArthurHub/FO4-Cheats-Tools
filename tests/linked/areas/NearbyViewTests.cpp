@@ -44,6 +44,7 @@ namespace
         };
         std::optional<TargetFacts> picked;
         int scans = 0;
+        bool unseenToo = false;
         std::vector<std::string> ran;
         std::shared_ptr<NearbyView> view;
         std::shared_ptr<TargetBar> bar;
@@ -53,6 +54,9 @@ namespace
             test_texts::loadEnglish();
             const ui::RowRunner run = [this](const std::string& actionId, const actions::ParamValues& params, const ui::RowResultHandler& onResult) {
                 ran.push_back(actionId);
+                if (actionId == areas::target::POINT) {
+                    return;
+                }
                 if (actionId == areas::target::CLEAR) {
                     picked.reset();
                     return;
@@ -80,6 +84,14 @@ namespace
                     [this] {
                         ++scans;
                         return around;
+                    },
+                .unseenToo =
+                    [this] {
+                        return unseenToo;
+                    },
+                .setUnseenToo =
+                    [this](const bool on) {
+                        unseenToo = on;
                     },
                 .run = run });
             panel.setAreas({ { .id = "target", .pages = { { .id = "nearby", .view = view, .pinned = bar } } }, { .id = "developer", .pages = { { .id = "console" } } } });
@@ -214,4 +226,27 @@ TEST_CASE("NearbyView: the panel's search counts every kind in range, disabled o
 
     CHECK(setup.view->filter().disabledToo);
     CHECK(setup.view->shownReferences() == std::vector<std::uint32_t>{ 0x300 });
+}
+
+TEST_CASE("TargetBar: Point has the player point, with a pick and without one")
+{
+    TestSetup setup;
+
+    pressTarget(setup.panel, BUTTON, areas::target::POINT);
+    REQUIRE(setup.ran == std::vector<std::string>{ "target.point" });
+
+    pressTarget(setup.panel, ROW, "FF001B2E");
+    drawFrames(setup.panel, 1);
+    pressTarget(setup.panel, BUTTON, areas::target::POINT);
+    CHECK(setup.ran.back() == "target.point");
+}
+
+TEST_CASE("NearbyView: under Options, Point at the unseen too is set for Point")
+{
+    TestSetup setup;
+
+    pressTarget(setup.panel, ROW, "nearby.options");
+    drawFrames(setup.panel, 2);
+    pressTarget(setup.panel, ROW, "nearby.unseenToo");
+    CHECK(setup.unseenToo);
 }

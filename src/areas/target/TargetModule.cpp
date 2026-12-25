@@ -4,6 +4,7 @@
 #include "Inspector.h"
 #include "ReferenceTargetActions.h"
 #include "TargetActions.h"
+#include "areas/pointing/Aiming.h"
 #include "tool/DevBenchTool.h"
 
 namespace cheats_tools::areas::target
@@ -31,6 +32,8 @@ namespace cheats_tools::areas::target
                                                                        return reference ? reference->formID : 0u;
                                                                    },
             .scan = scanNearby,
+            .unseenToo = pointing::unseenToo,
+            .setUnseenToo = pointing::setUnseenToo,
             .run = run });
     }
 
@@ -63,7 +66,7 @@ namespace cheats_tools::areas::target
     }
 
     /**
-     * The target query: the pick, and the references near the player.
+     * The target query: the pick, and the references near the player; and the pointing query.
      */
     void TargetModule::addQueries(tool::DevBenchTool& tool)
     {
@@ -88,6 +91,14 @@ namespace cheats_tools::areas::target
                 { "limit", { { "type", "integer" }, { "description", "target: the most to list, 50 by default, up to 1000" } } } },
             .handler = [](const nlohmann::json& args) {
                 return readTargetQuery(args);
+            } });
+        tool.addQuery({ .name = "pointing",
+            .summary = "pointing reads what the player points at while a run waits for it (run target.point, navigation.goPointed, or a spawn with where pointed)",
+            .description = "aiming (whether a run waits for the player to press on something), unseenToo (whether target.point takes markers, volumes and hidden meshes "
+                           "too) and on, null while the ray is on nothing: the position it met, standingSpot (where an actor placed or a player moved there stands), and "
+                           "the reference and its name, null for the land and the cell's merged geometry",
+            .handler = [](const nlohmann::json&) {
+                return pointing::readPointing();
             } });
     }
 

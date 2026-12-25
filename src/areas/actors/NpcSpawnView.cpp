@@ -7,6 +7,7 @@
 #include <imgui_internal.h>
 
 #include "ActorActions.h"
+#include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Choices.h"
 #include "core/imgui/controls/Frames.h"
@@ -240,7 +241,7 @@ namespace cheats_tools::areas::actors
     /**
      * What stands above the NPCs: the heading, what the filters choose, "Common NPCs · as foes" or "Fallout4.esm ·
      * Robots · default"; From and Type, each the options of its places with their counts, a rule after All plugins;
-     * Spawn as; and Options' One NPC of each name, on as the index lists, set for the session through the host, never
+     * Spawn as and Where; and Options' One NPC of each name, on as the index lists, set for the session through the host, never
      * saved.
      */
     ui::FilterLead NpcSpawnView::lead(const NpcIndex& index)
@@ -267,9 +268,10 @@ namespace cheats_tools::areas::actors
             [this](const std::size_t place) {
                 _type = place;
             }));
-        lead.ownRow = [this](const ImVec2& pos) {
+        lead.ownRows.emplace_back([this](const ImVec2& pos) {
             return drawSpawnAs(pos);
-        };
+        });
+        lead.ownRows.emplace_back(areas::pointing::drawWhere);
         ui::FilterSwitch oneOfEachName{ .key = ONE_OF_EACH_NAME_KEY, .on = index.options().oneOfEachName };
         if (_host.setOneOfEachName) {
             oneOfEachName.set = [this](const bool on) {

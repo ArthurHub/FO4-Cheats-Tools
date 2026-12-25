@@ -38,6 +38,8 @@ namespace
         bool loaded = true;
         std::vector<std::pair<actions::FormRef, int>> added;
         std::vector<std::string> addedEach;
+        // where the last add was asked to put its items
+        std::string to;
         std::vector<std::pair<areas::items::BrowserOption, bool>> options;
         std::shared_ptr<ItemBrowserView> view;
 
@@ -78,6 +80,7 @@ namespace
                 .run =
                     [this](const std::string& actionId, const actions::ParamValues& params, const ui::RowResultHandler& onResult) {
                         const auto count = std::get<int>(params.at("count"));
+                        to = std::get<std::string>(params.at(areas::items::TO_PARAM));
                         if (actionId == areas::items::ADD) {
                             added.emplace_back(std::get<actions::FormRef>(params.at("item")), count);
                             onResult(actions::ActionResult::done("Added."));
@@ -385,6 +388,9 @@ TEST_CASE("ItemBrowserView: with Type All, a type with groups has a section of e
     TestSetup setup(armorIndex());
     setup.panel.openPage(0, 0);
     drawFrames(setup.panel, 2);
+    // the filters folded, for the room the sections need
+    test_panel::pressTarget(setup.panel, ROW, "items.filters");
+    drawFrames(setup.panel, 2);
 
     CHECK(test_panel::targetAt(ROW, "section:armor"));
     CHECK(test_panel::targetAt(ROW, "section:armor/armor.apparel"));
@@ -423,6 +429,8 @@ TEST_CASE("ItemBrowserView: with a group chosen, its subgroups are the sections"
     setup.panel.openPage(0, 0);
     setup.view->setFilter(*setup.index.filterById("armor.apparel"));
     drawFrames(setup.panel, 2);
+    test_panel::pressTarget(setup.panel, ROW, "items.filters");
+    drawFrames(setup.panel, 2);
 
     CHECK_FALSE(test_panel::targetAt(ROW, "section:armor.apparel"));
     CHECK(test_panel::targetAt(ROW, "section:armor.apparel/outfits"));
@@ -452,4 +460,27 @@ TEST_CASE("ItemBrowserView: Options is folded at first, and its switch sets an o
     REQUIRE(setup.options.size() == 2);
     CHECK(setup.options[1].first == areas::items::BrowserOption::PluginsByName);
     CHECK(setup.options[1].second);
+}
+
+TEST_CASE("ItemBrowserView: Add to is the inventory at first, and where the player points once it is changed, for every Add")
+{
+    TestSetup setup;
+    setup.panel.openPage(0, 0);
+    drawFrames(setup.panel, 2);
+    const auto pressAdd = [&setup](const std::string_view key) {
+        const auto at = addButtonOf(key);
+        for (const bool pressed : { false, false, true, false, false }) {
+            drawFrame(setup.panel, at, pressed);
+        }
+    };
+
+    pressAdd("MyMod.esp:0x800");
+    CHECK(setup.to == areas::items::TO_INVENTORY);
+
+    test_panel::pressName(setup.panel, "items.addTo");
+    pressAdd("MyMod.esp:0x800");
+    CHECK(setup.to == areas::items::TO_POINTED);
+    pressAdd("items.each");
+    REQUIRE(setup.addedEach.size() == 1);
+    CHECK(setup.to == areas::items::TO_POINTED);
 }

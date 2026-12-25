@@ -12,6 +12,7 @@
 
 #include "BookmarksFile.h"
 #include "areas/GameForms.h"
+#include "areas/pointing/Aiming.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/Headings.h"
@@ -21,6 +22,7 @@
 #include "core/game/PlayerNodes.h"
 #include "core/game/PlayerTravel.h"
 #include "core/perf/Perf.h"
+#include "debugviews/ReferenceSelection.h"
 #include "navigation/TestCells.h"
 #include "tool/QueryArgs.h"
 
@@ -320,6 +322,36 @@ namespace
     }
 
     /**
+     * Moves the player to the spot they point at, facing as they do: standing there, or at the foot of the wall they point
+     * at (standingSpot).
+     */
+    ActionResult goPointed()
+    {
+        if (const auto blocked = goBlocked(); !blocked.empty()) {
+            return ActionResult::refused(blocked);
+        }
+        return cheats_tools::areas::pointing::aim(
+            { .waiting = common::text("navigation.goPointed.waiting"), .press = "pointing.press.go", .then = [](const cheats_tools::areas::pointing::Aimed& aimed) {
+                 const auto player = getLoadedPlayer();
+                 const auto cell = player ? player->GetParentCell() : nullptr;
+                 if (!cell) {
+                     return ActionResult::refused(common::text("navigation.go.noGame"));
+                 }
+                 const auto spot = cheats_tools::areas::pointing::standingSpot(aimed);
+                 const float meters = spot.GetDistance(player->GetPosition()) / cheats_tools::debugviews::UNITS_PER_METER;
+                 const auto world = f4cf::game::getWorldspace(*cell);
+                 RE::TESForm& place = world ? static_cast<RE::TESForm&>(*world) : *cell;
+                 if (!f4cf::game::movePlayerTo(place, spot, player->data.angle.z)) {
+                     return ActionResult::failed(common::text("navigation.goPointed.failed"));
+                 }
+                 logger::info("Navigation: go to the pointed spot {:.0f}, {:.0f}, {:.0f}", spot.x, spot.y, spot.z);
+                 auto result = ActionResult::done(common::formatText("navigation.goPointed.done", std::format("{:.0f}", meters)));
+                 result.data = { { "x", spot.x }, { "y", spot.y }, { "z", spot.z } };
+                 return result;
+             } });
+    }
+
+    /**
      * Saves where the player is as a bookmark: the interior cell, or the exterior's worldspace, the position and the
      * player's heading, and the time. The name given, cleaned, or the place, the date and the time where it is empty, made unique
      * with " 2", " 3". Refused while the file cannot be read as TOML, so a hand edit is not written over.
@@ -515,6 +547,13 @@ namespace cheats_tools::areas::navigation
                     return params.getString("cell");
                 },
             .check = checkTestCell });
+        registry.add({ .id = GO_POINTED,
+            .actionClass = ActionClass::Persistent,
+            .run =
+                [](const Params&) {
+                    return goPointed();
+                },
+            .pends = true });
         registry.add({ .id = GO_POSITION,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "place", .type = ParamType::Form },

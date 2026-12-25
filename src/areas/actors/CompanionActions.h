@@ -35,7 +35,7 @@ namespace cheats_tools::areas::actors
     };
 
     /**
-     * The companion Your companion acts on, as the page shows it: its reference, its name, its affinity and the help
+     * The actor Your companion acts on, as the page shows it: its reference, its name, its affinity and the help
      * line's text of it, whether its next affinity talk can be unlocked, whether it is hostile to the player, and its
      * crime faction.
      */
@@ -77,6 +77,8 @@ namespace cheats_tools::areas::actors
 
     void registerCompanionActions(actions::ActionRegistry& registry, const std::filesystem::path& companionsFile, f4cf::game::SaveHolds& holds);
     std::string withYouText();
+    bool actsOnTarget();
+    void setActsOnTarget(bool on);
     std::optional<YourCompanion> yourCompanion();
     bool companionCheatOn(const std::string& actionId, const actions::FormRef& actor);
     CompanionList companionList();

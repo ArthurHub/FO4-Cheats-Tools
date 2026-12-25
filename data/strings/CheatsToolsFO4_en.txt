@@ -195,7 +195,7 @@ $action.developer.rollList	Roll
 $action.developer.rollList.help	Rolls the list that many times at your level and gives you what comes out, as the game fills a container. It stays in the save: Reset does not take it back.
 $action.developer.rollList.button	Roll {}
 $action.developer.spawnList	Spawn
-$action.developer.spawnList.help	Spawns that many from the list in front of you, each rolled at your level, as the game picks who appears. The front page lists each spawn, with Remove.
+$action.developer.spawnList.help	Spawns that many from the list in front of you or where you point, as Where says, each rolled at your level, as the game picks who appears. The front page lists each spawn, with Remove.
 $action.developer.spawnList.button	Spawn {}
 $lists.noGame	Not done: no game is loaded.
 $lists.notItems	Not rolled: {} of {} is no list of items.
@@ -504,7 +504,7 @@ $console.param.location	location
 $console.param.sex	sex
 $console.param.form	form
 $action.items.add	Add
-$action.items.add.help	Adds the item to your inventory, as many as the amount. A weapon comes with its ammo.
+$action.items.add.help	Adds the item to your inventory, or where you point, as Add to says, as many as the amount. A weapon comes with its ammo.
 $action.items.add.button	Add {}
 $items.add.done	Added {} {}. You have {}.
 $items.add.doneWithAmmo	Added {} {}, with {} {}. You have {}.
@@ -623,7 +623,7 @@ $action.items.equip	Equip the item
 $action.items.equip.help	Equips the item, in place of what you hold or wear in its slots.
 $action.items.equip.button	Equip
 $action.items.placePowerArmor	Place power armor
-$action.items.placePowerArmor.help	Places a frame with the set and a fusion core 3 m in front of you, ready to enter. The front page lists it, with Remove.
+$action.items.placePowerArmor.help	Places a frame with the set and a fusion core 3 m in front of you or where you point, as Where says, ready to enter. The front page lists it, with Remove.
 $action.items.placePowerArmor.button	Place
 $items.mods.notRead	Not done: load a game first.
 $items.mods.notCarried	Not done: you carry no item {} of {}.
@@ -680,7 +680,7 @@ $items.attachMod.renamed	Attached {}. It is now {}.
 $items.attachMod.timedOut	Not attached: the game did not attach {} to {}.
 $items.powerArmor.set	{} power armor
 $items.placePowerArmor.placing	Placing {}.
-$items.placePowerArmor.done	Placed {} in front of you. The front page lists it, with Remove.
+$items.placePowerArmor.done	Placed {}. The front page lists it, with Remove.
 $items.placePowerArmor.timedOut	Not placed: the game did not show {}.
 $items.placePowerArmor.failed	Not placed: the game did not place {}.
 $items.placePowerArmor.unknown	Not placed: there is no power armor set {}.
@@ -713,6 +713,23 @@ $items.each.none	Not added: nothing is listed.
 $items.each.tooMany	Not added: {} items are listed, more than {} at once.
 $items.each.unknown	Not added: there is no source {} or no type {}.
 $items.each.badSlot	Not added: {} is not a slot from 30 to 61.
+$items.addTo	Add to
+$items.addTo.help	Where every Add of the page puts the item: in your inventory, or where you point once it is pressed, in the container or on the person there, else in the world at that spot. For this game only.
+$items.addTo.inventory	My inventory
+$items.addTo.pointed	Where I point
+$items.addTo.waiting	Point at a container, a person or a spot for {} and pull the trigger. B stops.
+$items.addTo.waiting.flat	Click a container, a person or a spot for {}. A right click stops.
+$items.addTo.waitingEach.one	Point at the container or the person to give {} item to and pull the trigger. B stops.
+$items.addTo.waitingEach.one.flat	Click the container or the person to give {} item to. A right click stops.
+$items.addTo.waitingEach.other	Point at the container or the person to give {} items to and pull the trigger. B stops.
+$items.addTo.waitingEach.other.flat	Click the container or the person to give {} items to. A right click stops.
+$items.addTo.doneHolder	Added {} {} to {}, which has {}.
+$items.addTo.donePlaced	Placed {} {} there.
+$items.addTo.doneEach.one	Added {} each of {} item to {}.
+$items.addTo.doneEach.other	Added {} each of {} items to {}.
+$items.addTo.notPlaced	{} was not placed: the game made nothing there.
+$items.addTo.eachNoHolder	Not added: point at a container or a person, as a spot is no place for so many items.
+$items.addTo.unknown	Not added: there is no place {}, only inventory and pointed.
 $items.filters.help	From, Type, Each of the listed and Options. A press folds them, so more of the list fits.
 $items.filters.helpFolded	From, Type, Each of the listed and Options, folded. A press opens them.
 $items.options	Options
@@ -833,9 +850,9 @@ $stat.projectile.help	{}: the projectile a shot fires.
 $stat.mods	Mods
 $stat.mods.help	{}. The stats are the ones they make: Mods attaches others.
 $page.items.powerArmor	Power armor
-$page.items.powerArmor.help	Every power armor set of the load order, placed in front of you ready to enter. It stays in the save: Reset does not take it back.
+$page.items.powerArmor.help	Every power armor set of the load order, placed in front of you or where you point, ready to enter. It stays in the save: Reset does not take it back.
 $items.powerArmor.section.sets	Sets
-$items.powerArmor.row.help	Places a frame 3 m in front of you with the six {} pieces and a fusion core, ready to enter. From {}. It stays in the save: Reset does not take it back.
+$items.powerArmor.row.help	Places a frame 3 m in front of you or where you point, as Where says, with the six {} pieces and a fusion core, ready to enter. From {}. It stays in the save: Reset does not take it back.
 $items.powerArmor.notReadYet	Reading the power armor…
 $items.powerArmor.none	No power armor sets in the load order.
 $items.powerArmor.nothingMatches	No power armor set matches the search.
@@ -1293,87 +1310,87 @@ $workshop.settlement.none	None: not in a settlement
 $workshop.settlement.help	The settlement you are in, which the rows act on.
 $workshop.notInSettlement	Not available: you are not in a settlement.
 $action.workshop.settler.random	Settler
-$action.workshop.settler.random.help	A settler, man or woman, from the game's list, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.random.help	A settler, man or woman, from the game's list, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.random.button	Spawn {}
 $workshop.settler.random	Settler
 $action.workshop.settler.male	Settler, male
-$action.workshop.settler.male.help	A male settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.male.help	A male settler, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.male.button	Spawn {}
 $workshop.settler.male	Settler, male
 $action.workshop.settler.female	Settler, female
-$action.workshop.settler.female.help	A female settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.female.help	A female settler, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.female.button	Spawn {}
 $workshop.settler.female	Settler, female
 $action.workshop.settler.ghoulMale	Settler, ghoul male
-$action.workshop.settler.ghoulMale.help	A male ghoul settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.ghoulMale.help	A male ghoul settler, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.ghoulMale.button	Spawn {}
 $workshop.settler.ghoulMale	Settler, ghoul male
 $action.workshop.settler.ghoulFemale	Settler, ghoul female
-$action.workshop.settler.ghoulFemale.help	A female ghoul settler, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.ghoulFemale.help	A female ghoul settler, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.ghoulFemale.button	Spawn {}
 $workshop.settler.ghoulFemale	Settler, ghoul female
 $action.workshop.settler.guard	Guard
-$action.workshop.settler.guard.help	A settlement guard, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.guard.help	A settlement guard, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.guard.button	Spawn {}
 $workshop.settler.guard	Guard
 $action.workshop.settler.minuteman	Minuteman
-$action.workshop.settler.minuteman.help	A Minuteman, man or woman, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.minuteman.help	A Minuteman, man or woman, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.minuteman.button	Spawn {}
 $workshop.settler.minuteman	Minuteman
 $action.workshop.settler.minutemanMale	Minuteman, male
-$action.workshop.settler.minutemanMale.help	A male Minuteman, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.minutemanMale.help	A male Minuteman, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.minutemanMale.button	Spawn {}
 $workshop.settler.minutemanMale	Minuteman, male
 $action.workshop.settler.minutemanFemale	Minuteman, female
-$action.workshop.settler.minutemanFemale.help	A female Minuteman, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.minutemanFemale.help	A female Minuteman, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.minutemanFemale.button	Spawn {}
 $workshop.settler.minutemanFemale	Minuteman, female
 $action.workshop.settler.brahmin	Brahmin
-$action.workshop.settler.brahmin.help	A brahmin, which works no job, in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.brahmin.help	A brahmin, which works no job, in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.brahmin.button	Spawn {}
 $workshop.settler.brahmin	Brahmin
 $action.workshop.settler.farHarbor	Far Harbor settler
-$action.workshop.settler.farHarbor.help	A Far Harbor settler (Far Harbor), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.farHarbor.help	A Far Harbor settler (Far Harbor), in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.farHarbor.button	Spawn {}
 $workshop.settler.farHarbor	Far Harbor settler
 $action.workshop.settler.vaultTec	Vault-Tec settler
-$action.workshop.settler.vaultTec.help	A Vault-Tec settler (Vault-Tec Workshop), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.vaultTec.help	A Vault-Tec settler (Vault-Tec Workshop), in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.vaultTec.button	Spawn {}
 $workshop.settler.vaultTec	Vault-Tec settler
 $action.workshop.settler.disciple	Disciple
-$action.workshop.settler.disciple.help	A Disciples raider, for a raider outpost (Nuka-World), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.disciple.help	A Disciples raider, for a raider outpost (Nuka-World), in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.disciple.button	Spawn {}
 $workshop.settler.disciple	Disciple
 $action.workshop.settler.operator	Operator
-$action.workshop.settler.operator.help	An Operators raider, for a raider outpost (Nuka-World), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.operator.help	An Operators raider, for a raider outpost (Nuka-World), in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.operator.button	Spawn {}
 $workshop.settler.operator	Operator
 $action.workshop.settler.pack	Pack
-$action.workshop.settler.pack.help	A Pack raider, for a raider outpost (Nuka-World), in front of you and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
+$action.workshop.settler.pack.help	A Pack raider, for a raider outpost (Nuka-World), in front of you or where you point, as Where says, and given to the settlement, so it counts in the population and takes a job. The front page lists them with Remove, which takes them out of the settlement too.
 $action.workshop.settler.pack.button	Spawn {}
 $workshop.settler.pack	Pack
 $action.workshop.bench.weapons	Weapons workbench
-$action.workshop.bench.weapons.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.weapons.help	Placed in front of you or where you point, as Where says. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
 $action.workshop.bench.weapons.button	Place
 $workshop.bench.weapons	Weapons workbench
 $action.workshop.bench.armor	Armor workbench
-$action.workshop.bench.armor.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.armor.help	Placed in front of you or where you point, as Where says. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
 $action.workshop.bench.armor.button	Place
 $workshop.bench.armor	Armor workbench
 $action.workshop.bench.powerArmor	Power armor station
-$action.workshop.bench.powerArmor.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.powerArmor.help	Placed in front of you or where you point, as Where says. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
 $action.workshop.bench.powerArmor.button	Place
 $workshop.bench.powerArmor	Power armor station
 $action.workshop.bench.chemistry	Chemistry station
-$action.workshop.bench.chemistry.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.chemistry.help	Placed in front of you or where you point, as Where says. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
 $action.workshop.bench.chemistry.button	Place
 $workshop.bench.chemistry	Chemistry station
 $action.workshop.bench.cooking	Cooking station
-$action.workshop.bench.cooking.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
+$action.workshop.bench.cooking.help	Placed in front of you or where you point, as Where says. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. The front page lists it with Remove.
 $action.workshop.bench.cooking.button	Place
 $workshop.bench.cooking	Cooking station
 $action.workshop.bench.caravan	Trade caravan post
-$action.workshop.bench.caravan.help	Placed in front of you. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. Only in a settlement. The front page lists it with Remove.
+$action.workshop.bench.caravan.help	Placed in front of you or where you point, as Where says. In a settlement it is part of it, as anything built there, and you can scrap it; outside one it is gone when its place unloads. Only in a settlement. The front page lists it with Remove.
 $action.workshop.bench.caravan.button	Place
 $workshop.bench.caravan	Trade caravan post
 $action.workshop.halveBuildSize	Halve build size
@@ -1885,6 +1902,14 @@ $action.navigation.goSquare.button	Go
 $action.navigation.goPosition	Go
 $action.navigation.goPosition.help	Moves you to a position in a cell or worldspace.
 $action.navigation.goPosition.button	Go
+$action.navigation.goPointed	Go where I point
+$action.navigation.goPointed.button	Go
+$action.navigation.goPointed.help	Takes you to the spot you point at: the trigger goes there, B stops. The panel minimizes.
+$action.navigation.goPointed.help.flat	Takes you to the spot you point at: a click goes there, a right click stops. The panel minimizes.
+$navigation.goPointed.waiting	Point at the place to go and pull the trigger. B stops.
+$navigation.goPointed.waiting.flat	Click the place to go. A right click stops.
+$navigation.goPointed.done	Went to the spot {} m away.
+$navigation.goPointed.failed	Not moved: the game has no way to this spot.
 $action.navigation.showMarkers	Show
 $action.navigation.showMarkers.help	Shows each marker listed on the map. The game cannot hide them again.
 $action.navigation.showMarkers.button	Show
@@ -1926,7 +1951,7 @@ $navigation.showMarkers.done.other	Shown {} of the {} markers listed.
 $navigation.enableMarkers.done.one	Enabled {} of the {} marker listed.
 $navigation.enableMarkers.done.other	Enabled {} of the {} markers listed.
 $page.navigation.bookmarks	Bookmarks
-$page.navigation.bookmarks.help	Places you saved, kept across saves in the mod's own file, with Go. A search finds a bookmark by name.
+$page.navigation.bookmarks.help	Places you saved, kept across saves in the mod's own file, with Go, and a way to the spot you point at. A search finds a bookmark by name.
 $bookmarks.here	Bookmark here
 $bookmarks.here.placeholder	Place, date and time
 $bookmarks.here.save	Save
@@ -1995,7 +2020,7 @@ $navigation.goBookmark.noPlace	Not moved: {} is in {}, which no longer has its p
 $navigation.goBookmark.done	Going to {}.
 $navigation.removeBookmark.done	Removed {}.
 $action.actors.spawn	Spawn
-$action.actors.spawn.help	Spawns the NPC in front of you, as an ally, as a foe or as its record has it. The front page lists each spawn, with Remove.
+$action.actors.spawn.help	Spawns the NPC in front of you or where you point, as Where says, as an ally, as a foe or as its record has it. The front page lists each spawn, with Remove.
 $action.actors.spawn.button	Spawn {}
 $action.actors.removeSpawned	Remove spawned
 $action.actors.removeSpawned.help	Takes away every actor and power armor frame the mod spawned this session, and nothing else; the power armor you are in stays.
@@ -2022,9 +2047,9 @@ $actors.removeSpawn.worn	Not removed: you are in it. Exit the power armor first.
 $area.actors	Actors
 $area.actors.help	NPCs of the load order, to spawn beside you as allies, as foes or as their records have them.
 $page.actors.spawn	Spawn
-$page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you as allies, as foes or as their records have them. The front page lists each spawn, with Remove. A search finds an NPC by name or form ID.
+$page.actors.spawn.help	Any NPC of the load order, the Common NPCs first, spawned in front of you or where you point, as allies, as foes or as their records have them. The front page lists each spawn, with Remove. A search finds an NPC by name or form ID.
 $page.actors.companions	Companions
-$page.actors.companions.help	The companion with you, their cheats, their next affinity talk and Make friendly for one hostile to you, then every companion of Companions.toml, to bring in front of you, to go to, or to calm.
+$page.actors.companions.help	The companion with you, their cheats, or those of the person you point at, their next affinity talk and Make friendly for one hostile to you, then every companion of Companions.toml, to bring in front of you, to go to, or to calm.
 $action.companion.infiniteAmmo	Infinite ammo
 $action.companion.infiniteAmmo.help	Your companion fires without spending ammo. It stays on them while it is on, even after another companion joins you; a load turns it off.
 $action.companion.infiniteCarryWeight	Infinite carry weight
@@ -2046,14 +2071,19 @@ $action.actor.goTo.help	Takes you to the companion; the panel minimizes.
 $companions.withYou	With you
 $companions.withYou.none	None
 $companions.withYou.both	{} and {}
-$companions.withYou.help	The companion with you, whom Your companion acts on.
+$companions.withYou.help	The companion with you.
 $companions.none	No companion is with you.
+$companions.noTarget	The target is no person: Point at one, or pick one on Nearby.
+$companions.actsOn	Acts on
+$companions.actsOn.help	Whom the rows of this section act on: the companion with you, or the target, any person you pick with Point. For this game only.
+$companions.actsOn.withYou	Companion with me
+$companions.actsOn.target	The target
 $companions.dead	This companion is dead.
 $companions.disabled	This companion is not in the world now.
 $companions.missing	This companion is not in the game.
 $companions.yourCompanion	Your companion
-$companions.yourCompanion.help	The cheats, the next affinity talk and Make friendly of the companion with you.
-$companions.yourCompanion.helpFolded	The cheats, the next affinity talk and Make friendly of the companion with you. Press to show them.
+$companions.yourCompanion.help	The cheats, the next affinity talk and Make friendly of the companion with you, or of the target.
+$companions.yourCompanion.helpFolded	The cheats, the next affinity talk and Make friendly of the companion with you, or of the target. Press to show them.
 $companions.list	Companions
 $companions.list.help	Every companion of Companions.toml, yours to extend, with Bring and Go, and Calm for one hostile to you.
 $companions.list.helpFolded	Every companion of Companions.toml, yours to extend, with Bring and Go, and Calm for one hostile to you. Press to show them.
@@ -2105,11 +2135,29 @@ $vendors.disabled	This vendor is not in the world now.
 $vendors.notInMemory	{} is too far for the game to have them: go there first.
 $area.target	Target
 $area.target.help	A thing in the world as what actions act on, picked from a list of what is near you.
+$pointing.where	Where
+$pointing.where.help	Where what you spawn goes, for every page that spawns: in front of you, or where you point, with the trigger once Spawn or Place is pressed. For this game only.
+$pointing.where.help.flat	Where what you spawn goes, for every page that spawns: in front of you, or where you point, with a click once Spawn or Place is pressed. For this game only.
+$pointing.where.inFront	In front of me
+$pointing.where.pointed	Where I point
+$pointing.where.unknown	Not placed: there is no place {}, only inFront and pointed.
+$pointing.waiting	Point at the place for {} and pull the trigger. B stops.
+$pointing.waiting.flat	Click the place for {}. A right click stops.
+$pointing.hint	{}: the trigger {}, B stops
+$pointing.hint.flat	{}: a click {}, a right click stops
+$pointing.press.pick	picks it
+$pointing.press.place	places it here
+$pointing.press.go	takes you here
+$pointing.press.add	adds here
+$pointing.nothing	Nothing here. B stops
+$pointing.nothing.flat	Nothing here. A right click stops
+$pointing.ground	The ground or a building
+$pointing.stopped	Stopped pointing: nothing was done.
 $page.target.nearby	Nearby
 $page.target.nearby.help	The references near you, nearest first, to pick one as the target. The target bar shows the pick, and a box outlines it in the world while the panel is open. A search finds one by name or form ID.
 $page.target.nearby.help.flat	The references near you, nearest first, to pick one as the target. The target bar shows the pick. A search finds one by name or form ID.
 $page.target.actions	Actions
-$page.target.actions.help	What to do to the target, picked on Nearby: what any thing takes, what an actor does, and a lock and an owner. The game saves these changes.
+$page.target.actions.help	What to do to the target, picked with Point or on Nearby: what any thing takes, what an actor does, and a lock and an owner. The game saves these changes.
 $page.target.actions.any	Any target
 $page.target.actions.actor	An actor
 $page.target.actions.thing	A thing
@@ -2118,11 +2166,17 @@ $page.target.actions.section.help.other	{} rows. A press folds the section.
 $page.target.actions.section.helpFolded.one	{} row, folded. A press opens the section.
 $page.target.actions.section.helpFolded.other	{} rows, folded. A press opens the section.
 $page.target.inspect	Inspect
-$page.target.inspect.help	What the game has of the target, picked on Nearby: which plugin put it there and which change it, where it is, its lock and owner, its keywords. Nothing here changes it.
+$page.target.inspect.help	What the game has of the target, picked with Point or on Nearby: which plugin put it there and which change it, where it is, its lock and owner, its keywords. Nothing here changes it.
 $action.target.pick	Pick
 $action.target.pick.help	Makes it the target, which the target's actions act on.
 $action.target.clear	Clear
 $action.target.clear.help	Drops the pick: nothing is the target.
+$action.target.point	Point
+$action.target.point.help	Points at a thing in the world and makes it the target: the trigger picks it, and a second time on the same thing the next one behind it. It is the console's selection too.
+$action.target.point.help.flat	Points at a thing in the world with the mouse and makes it the target: a click picks it, and a second time on the same thing the next one behind it. It is the console's selection too.
+$target.point.waiting	Point at a thing and pull the trigger to pick it. B stops.
+$target.point.waiting.flat	Click a thing to pick it. A right click stops.
+$target.point.noReference	Not picked: this is the ground or a part of the building with no reference of its own.
 $action.target.goTo	Go to it
 $action.target.goTo.help	Moves you to the target. The panel minimizes; Restore brings it back here.
 $action.target.goTo.button	Go
@@ -2298,10 +2352,10 @@ $inspect.model	Model
 $inspect.model.help	The file under Meshes it is drawn from.
 $target.bar	Target
 $target.bar.help	The target's actions act on it.
-$target.none	Nothing picked. Nearby lists what is near you.
-$target.none.help	The thing the target's actions act on. Nearby, at the bar's right, has the list to pick it from.
-$target.none.nearby	Nothing picked. Pick one from the list.
-$target.none.nearby.help	The thing the target's actions act on. Pick on a row of the list picks it.
+$target.none	Nothing picked. Point at a thing, or pick it from Nearby.
+$target.none.help	The thing the target's actions act on. Point, at the bar's right, picks what you point at, and Nearby has the list to pick it from.
+$target.none.nearby	Nothing picked. Point at a thing, or pick one from the list.
+$target.none.nearby.help	The thing the target's actions act on. Point, at the bar's right, picks what you point at, and Pick on a row of the list picks that one.
 $target.nearby	Nearby
 $target.nearby.help	Opens Nearby, the list of what is near you, to pick another.
 $target.actor	Actor
@@ -2331,6 +2385,8 @@ $nearby.within	Within
 $nearby.within.help	How far from you to list references, each with how many it lists.
 $nearby.disabledToo	Disabled too
 $nearby.disabledToo.help	Lists the references that are disabled too: in the game's data here, but not in the world until something enables them.
+$nearby.unseenToo	Point at the unseen too
+$nearby.unseenToo.help	Point takes what you do not see too: markers, trigger volumes, hidden meshes. For this game only.
 $nearby.section.help.one	{} reference. A press folds the section.
 $nearby.section.help.other	{} references. A press folds the section.
 $nearby.section.helpFolded.one	{} reference, folded. A press opens the section.
@@ -2388,8 +2444,8 @@ $actors.row.unique	Unique: a spawn is a copy, the real one stays where it is, an
 $actors.row.leveled	Leveled: the game picks the variant for your level.
 $actors.row.sameName.one	{} more record shares this name; Options lists every one.
 $actors.row.sameName.other	{} more records share this name; Options lists every one.
-$actors.row.from	Spawns in front of you, as {}. From {}.
-$actors.row.fromUnique	Spawns in front of you. From {}.
+$actors.row.from	Spawns as {}, in front of you or where you point. From {}.
+$actors.row.fromUnique	Spawns in front of you or where you point. From {}.
 $config.help	Cheats and tools for changing and testing the running game, from a panel in the world.
 $config.help.flat	Cheats and tools for changing and testing the running game, from a panel on the screen.
 $config.version	<font color='#AAAAAA' size=13>Version: {clientState:modVersion}</font>
