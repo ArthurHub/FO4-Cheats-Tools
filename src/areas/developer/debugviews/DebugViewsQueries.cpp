@@ -213,7 +213,7 @@ namespace
     {
         const auto player = RE::PlayerCharacter::GetSingleton();
         if (!player || !player->GetParentCell()) {
-            return { { "error", "no game loaded" } };
+            return cheats_tools::tool::notLoaded();
         }
         float within = 10.0f;
         if (const auto found = args.find("within"); found != args.end() && found->is_number()) {
@@ -228,23 +228,22 @@ namespace
             walked += cell->references.size();
         }
         std::ranges::sort(references, {}, &f4cf::game::NearbyReference::distance);
-        const auto limit = cheats_tools::tool::limitArg(args, 1000);
-        json list = json::array();
+        cheats_tools::tool::LimitedList list(args, 1000);
         std::map<std::string, int> types;
         for (const auto& [ref, distance] : references) {
             const auto base = ref->GetObjectReference();
             ++types[base ? RE::TESForm::GetFormTypeString(base->GetFormType()) : "?"];
-            if (list.size() < limit) {
-                list.push_back(referenceJson(*ref, distance));
+            if (list.takes()) {
+                list.add(referenceJson(*ref, distance));
             }
         }
         return { { "within", within },
-            { "found", references.size() },
+            { "found", list.total() },
             { "cells", cells.size() },
             { "walked", walked },
             { "scanMs", scanMs },
             { "types", types },
-            { "references", list } };
+            { "references", std::move(list).entries() } };
     }
 
     /**

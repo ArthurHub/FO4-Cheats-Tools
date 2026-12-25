@@ -161,16 +161,16 @@ namespace cheats_tools::areas::developer::console
     nlohmann::json readCommandsJson(const nlohmann::json& args)
     {
         const auto& table = gameCommands();
-        const auto matches = table.match(tool::textArg(args, "query", ""), tool::flagArg(args, "referenceFirst"));
-        const auto limit = tool::limitArg(args, 2000);
-        auto commands = json::array();
-        for (std::size_t i = 0; i < matches.size() && i < limit; ++i) {
-            commands.push_back(commandJson(matches[i]));
+        tool::LimitedList commands(args, 2000);
+        for (const auto& match : table.match(tool::textArg(args, "query", ""), tool::flagArg(args, "referenceFirst"))) {
+            if (commands.takes()) {
+                commands.add(commandJson(match));
+            }
         }
         return { { "tables", { { "console", tableJson(consoleFunctions(), CONSOLE_OPCODES) }, { "script", tableJson(scriptFunctions(), SCRIPT_OPCODES) } } },
             { "commands", table.commands().size() },
-            { "total", matches.size() },
-            { "matches", std::move(commands) } };
+            { "total", commands.total() },
+            { "matches", std::move(commands).entries() } };
     }
 
     /**

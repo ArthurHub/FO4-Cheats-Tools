@@ -379,12 +379,11 @@ namespace cheats_tools::areas::items
     {
         const auto player = getLoadedPlayer();
         if (!player) {
-            return { { "error", "no game is loaded" } };
+            return tool::notLoaded();
         }
-        const auto text = tool::textArg(args, "form", "");
+        const auto form = tool::formIdArg(args, "form");
         const auto held = getHeldWeapon(*player);
-        const auto object = text.empty() ? (held ? static_cast<RE::TESBoundObject*>(held->weapon) : nullptr)
-                                         : RE::TESForm::GetFormByID<RE::TESBoundObject>(static_cast<std::uint32_t>(std::stoul(text, nullptr, 16)));
+        const auto object = form ? RE::TESForm::GetFormByID<RE::TESBoundObject>(*form) : (held ? static_cast<RE::TESBoundObject*>(held->weapon) : nullptr);
         const int stack = args.contains("stack") && args["stack"].is_number_integer() ? args["stack"].get<int>() : -1;
         const auto item = object ? carriedItem(*player, *object, stack) : std::nullopt;
         auto edited = json::array();

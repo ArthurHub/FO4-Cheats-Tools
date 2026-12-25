@@ -261,7 +261,7 @@ namespace cheats_tools::areas::world
     {
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
-            return { { "loaded", false } };
+            return tool::notLoaded();
         }
         const auto query = tool::textArg(args, "query", "");
         const auto list = weatherList(common::Await::Yes);

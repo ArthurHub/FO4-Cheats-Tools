@@ -292,8 +292,8 @@ namespace cheats_tools::areas::world
                 { "state", { { "type", "string" }, { "description", "quests: try=objective's state, 0 to 5 (3 completed and shown)" } } } },
             .handler = [this](const nlohmann::json& args) {
                 // with form and open, the quest's page in the panel, as its Open shows it, from the page shown
-                if (const auto form = tool::textArg(args, "form", ""); !form.empty() && tool::flagArg(args, "open")) {
-                    const auto opened = openQuest(static_cast<std::uint32_t>(std::stoul(form, nullptr, 16)));
+                if (const auto form = tool::formIdArg(args, "form"); form && tool::flagArg(args, "open")) {
+                    const auto opened = openQuest(*form);
                     return nlohmann::json{ { "opened", opened } };
                 }
                 return readQuests(args);

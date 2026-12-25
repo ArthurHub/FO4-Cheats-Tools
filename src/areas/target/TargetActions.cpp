@@ -430,16 +430,15 @@ namespace cheats_tools::areas::target
         if (!kinds) {
             throw std::invalid_argument(std::format("no kinds {}: all, allButStatics, actors, items, doorsAndContainers, activatorsAndFurniture or statics", kindsId));
         }
+        tool::LimitedList references(args, MAX_LIMIT);
         const auto places = list.find({ .kinds = *kinds, .within = args.value("within", WITHIN_STOPS.back()), .disabledToo = !tool::flagArg(args, "enabledOnly") },
             search::SearchQuery(tool::textArg(args, "query", "")));
-        const auto limit = tool::limitArg(args, MAX_LIMIT);
-        auto references = json::array();
         for (const auto place : places) {
-            if (references.size() >= limit) {
-                break;
+            if (!references.takes()) {
+                continue;
             }
             const auto& reference = list.references()[place];
-            references.push_back({ { "formId", std::format("{:08X}", reference.record.formId) },
+            references.add({ { "formId", std::format("{:08X}", reference.record.formId) },
                 { "base", std::format("{:08X}", reference.record.baseId) },
                 { "recordType", reference.record.recordType },
                 { "kind", debugviews::kindId(reference.kind) },
@@ -447,7 +446,7 @@ namespace cheats_tools::areas::target
                 { "meters", reference.record.meters },
                 { "disabled", reference.record.disabled } });
         }
-        answer["nearby"] = { { "all", list.references().size() }, { "total", places.size() }, { "scanMs", g_scanMs }, { "references", std::move(references) } };
+        answer["nearby"] = { { "all", list.references().size() }, { "total", references.total() }, { "scanMs", g_scanMs }, { "references", std::move(references).entries() } };
         return answer;
     }
 }

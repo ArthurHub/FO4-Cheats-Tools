@@ -232,14 +232,15 @@ namespace cheats_tools::areas::target
     {
         const auto index = idleIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
-        const auto found = index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")));
-        const auto limit = tool::limitArg(args, 1000);
-        auto idles = json::array();
-        for (std::size_t i = 0; i < found.size() && i < limit; ++i) {
-            const auto& listed = index->records()[found[i]];
-            idles.push_back({ { "formId", std::format("{:08X}", listed.formId) },
+        tool::LimitedList idles(args, 1000);
+        for (const auto place : index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")))) {
+            if (!idles.takes()) {
+                continue;
+            }
+            const auto& listed = index->records()[place];
+            idles.add({ { "formId", std::format("{:08X}", listed.formId) },
                 { "editorId", listed.editorId },
                 { "plugin", index->plugins()[listed.plugin] },
                 { "localId", std::format("0x{:X}", listed.localId) },
@@ -249,7 +250,7 @@ namespace cheats_tools::areas::target
         const auto last = playedLast();
         return { { "playedLast", last ? json(std::format("{:08X}", last)) : json(nullptr) },
             { "all", index->records().size() },
-            { "total", found.size() },
-            { "idles", std::move(idles) } };
+            { "total", idles.total() },
+            { "idles", std::move(idles).entries() } };
     }
 }

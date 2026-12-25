@@ -197,19 +197,16 @@ namespace
      * read of each (form, flags, level, next rank, the SPECIAL its conditions require), to check a perk the chart
      * leaves out.
      */
-    json recordsJson(const PerksRead& read, const cheats_tools::search::SearchQuery& query, const std::size_t limit)
+    json recordsJson(const PerksRead& read, const cheats_tools::search::SearchQuery& query, cheats_tools::tool::LimitedList list)
     {
-        auto list = json::array();
-        std::size_t total = 0;
         for (const auto& record : read.records) {
             if (!query.empty() && !cheats_tools::search::matches(query, cheats_tools::search::FoldedName(record.name))) {
                 continue;
             }
-            ++total;
-            if (list.size() >= limit) {
+            if (!list.takes()) {
                 continue;
             }
-            list.push_back({ { "name", record.name },
+            list.add({ { "name", record.name },
                 { "formId", std::format("0x{:08X}", record.formId) },
                 { "plugin", record.plugin },
                 { "playable", record.playable },
@@ -220,7 +217,7 @@ namespace
                 { "needs", record.specialValue },
                 { "conditions", read.conditions.contains(record.formId) ? read.conditions.at(record.formId) : json::array() } });
         }
-        return { { "loaded", true }, { "total", total }, { "records", std::move(list) } };
+        return { { "loaded", true }, { "total", list.total() }, { "records", std::move(list).entries() } };
     }
 
     /**
@@ -339,37 +336,28 @@ namespace cheats_tools::areas::player
     {
         const auto player = getLoadedPlayer();
         if (!player) {
-            return { { "loaded", false } };
+            return cheats_tools::tool::notLoaded();
         }
-        std::optional<std::size_t> section;
-        if (const auto name = tool::textArg(args, "special", ""); !name.empty()) {
-            const auto found = std::ranges::find(SECTION_IDS, name);
-            if (found == SECTION_IDS.end()) {
-                throw std::invalid_argument(std::format("special is a SPECIAL stat or other, not {}", name));
-            }
-            section = static_cast<std::size_t>(found - SECTION_IDS.begin());
-        }
+        const auto section = tool::choiceArg(args, "special", SECTION_IDS);
         const auto query = search::SearchQuery(tool::textArg(args, "query", ""));
-        const auto limit = tool::limitArg(args, MAX_LIMIT);
+        tool::LimitedList list(args, MAX_LIMIT);
 
         const auto read = perksRead(common::Await::Yes);
         if (!read) {
-            return { { "loaded", false } };
+            return cheats_tools::tool::notLoaded();
         }
         const auto& chart = read->chart;
         if (tool::flagArg(args, "records")) {
-            return recordsJson(*read, query, limit);
+            return recordsJson(*read, query, std::move(list));
         }
-        const auto places = chart.find(section, query);
-        auto list = json::array();
-        for (const auto place : places) {
-            if (list.size() >= limit) {
-                break;
+        for (const auto place : chart.find(section, query)) {
+            if (!list.takes()) {
+                continue;
             }
             const auto& perk = chart.perks()[place];
             const int rank = rankOf(*player, perk);
             const auto about = static_cast<std::size_t>((std::min)(rank + 1, static_cast<int>(perk.ranks.size())));
-            list.push_back({ { "name", perk.name },
+            list.add({ { "name", perk.name },
                 { "plugin", perk.plugin },
                 { "localId", localIdText(perk.localId) },
                 { "special", SECTION_IDS[perk.section] },
@@ -379,6 +367,6 @@ namespace cheats_tools::areas::player
                 { "rank", rank },
                 { "text", about > 0 ? perkRankText(perk.ranks[about - 1]) : std::string() } });
         }
-        return { { "loaded", true }, { "total", places.size() }, { "chart", chart.perks().size() }, { "perks", std::move(list) } };
+        return { { "loaded", true }, { "total", list.total() }, { "chart", chart.perks().size() }, { "perks", std::move(list).entries() } };
     }
 }

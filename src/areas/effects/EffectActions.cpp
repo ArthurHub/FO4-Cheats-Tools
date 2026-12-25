@@ -276,7 +276,7 @@ namespace cheats_tools::areas::effects
         }
         const auto index = spellIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
         static constexpr std::array HOLDS{ "none", "own", "record" };
         const search::SearchQuery query(tool::textArg(args, "query", ""));
@@ -298,18 +298,16 @@ namespace cheats_tools::areas::effects
                 { "inactive", effect.inactive },
                 { "hasConditions", effect.hasConditions } });
         }
-        const auto limit = tool::limitArg(args, 1000);
-        std::size_t total = 0;
-        auto spells = json::array();
+        tool::LimitedList spells(args, 1000);
         for (const auto place : index->find(std::nullopt, query)) {
             const auto& listed = index->records()[place];
             const auto& spell = spellOf(listed);
             const auto hold = ::holdOf(*actor, spell);
-            if ((!every && hold == SpellHold::None) || ++total > limit) {
+            if ((!every && hold == SpellHold::None) || !spells.takes()) {
                 continue;
             }
             const auto kind = cheats_tools::effects::spellKindOf(static_cast<int>(spell.GetSpellType()));
-            spells.push_back({ { "formId", std::format("{:08X}", listed.formId) },
+            spells.add({ { "formId", std::format("{:08X}", listed.formId) },
                 { "editorId", listed.editorId },
                 { "name", listed.name },
                 { "plugin", index->plugins()[listed.plugin] },
@@ -318,6 +316,6 @@ namespace cheats_tools::areas::effects
                 { "delivery", static_cast<int>(spell.GetDelivery()) },
                 { "hold", HOLDS[static_cast<std::size_t>(hold)] } });
         }
-        return { { "effects", std::move(effects) }, { "all", index->records().size() }, { "total", total }, { "spells", std::move(spells) } };
+        return { { "effects", std::move(effects) }, { "all", index->records().size() }, { "total", spells.total() }, { "spells", std::move(spells).entries() } };
     }
 }

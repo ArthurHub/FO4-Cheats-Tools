@@ -173,8 +173,8 @@ namespace cheats_tools::areas::developer
                 { "form", { { "type", "string" }, { "description", "lists: a list's form ID, hex, to read it" } } },
                 { "open", { { "type", "boolean" }, { "description", "lists: with form, true opens that list's page in the panel, as its Open does, under the page shown" } } } },
             .handler = [this](const nlohmann::json& args) {
-                if (const auto form = tool::textArg(args, "form", ""); !form.empty() && tool::flagArg(args, "open")) {
-                    return nlohmann::json{ { "opened", openList(static_cast<std::uint32_t>(std::stoul(form, nullptr, 16))) } };
+                if (const auto form = tool::formIdArg(args, "form"); form && tool::flagArg(args, "open")) {
+                    return nlohmann::json{ { "opened", openList(*form) } };
                 }
                 return lists::readLists(args);
             } });

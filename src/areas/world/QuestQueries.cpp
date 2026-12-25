@@ -300,11 +300,10 @@ namespace cheats_tools::areas::world
     {
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         if (!dataHandler) {
-            return { { "loaded", false } };
+            return cheats_tools::tool::notLoaded();
         }
-        const auto form = cheats_tools::tool::textArg(args, "form", "");
-        if (!form.empty()) {
-            const auto quest = RE::TESForm::GetFormByID<RE::TESQuest>(static_cast<std::uint32_t>(std::stoul(form, nullptr, 16)));
+        if (const auto form = cheats_tools::tool::formIdArg(args, "form")) {
+            const auto quest = RE::TESForm::GetFormByID<RE::TESQuest>(*form);
             if (!quest) {
                 return { { "error", "no quest of that form ID" } };
             }
@@ -313,24 +312,24 @@ namespace cheats_tools::areas::world
         }
         const auto index = questIndex(common::Await::Yes);
         if (!index) {
-            return { { "loaded", false } };
+            return cheats_tools::tool::notLoaded();
         }
-        const auto source = index->sourceById(cheats_tools::tool::textArg(args, "plugin", cheats_tools::world::ALL_QUEST_SOURCE));
+        const auto sourceId = cheats_tools::tool::textArg(args, "plugin", cheats_tools::world::ALL_QUEST_SOURCE);
+        const auto source = index->sourceById(sourceId);
         if (!source) {
-            return { { "error", "no quests from that plugin" } };
+            throw std::invalid_argument(std::format("no quests from {}", sourceId));
         }
         const auto typeText = cheats_tools::tool::textArg(args, "type", "");
         const auto type = typeText.empty() ? std::nullopt : std::optional<int>(std::stoi(typeText));
-        const auto limit = cheats_tools::tool::limitArg(args, 5000);
-        // the page's switch as devbench asks, put back after
-        const auto options = index->options();
+        cheats_tools::tool::LimitedList quests(args, 5000);
+        const auto query = cheats_tools::tool::textArg(args, "query", "");
+        // the page's switch as devbench asks, put back after: every argument is read before, as one mistyped throws
         const bool every = cheats_tools::tool::flagArg(args, "every");
+        const auto options = index->options();
         index->setOptions({ .pipBoyOnly = !every, .hideControl = !every });
-        const auto found = index->find(*source, type, search::SearchQuery(cheats_tools::tool::textArg(args, "query", "")));
-        json quests = json::array();
-        for (const auto place : found) {
-            if (quests.size() >= limit) {
-                break;
+        for (const auto place : index->find(*source, type, search::SearchQuery(query))) {
+            if (!quests.takes()) {
+                continue;
             }
             const auto& entry = index->entries()[place];
             const auto quest = questForm(entry.formId);
@@ -341,7 +340,7 @@ namespace cheats_tools::areas::world
             const auto state = questState(*quest);
             item["shown"] = state.name.empty() ? index->shownName(place) : state.name;
             item["status"] = cheats_tools::world::QUEST_STATUS_IDS[static_cast<std::size_t>(state.status())];
-            quests.push_back(std::move(item));
+            quests.add(std::move(item));
         }
         json types = json::object();
         for (const auto value : index->types()) {
@@ -352,6 +351,6 @@ namespace cheats_tools::areas::world
             sources.push_back({ { "id", index->sourceId(from) }, { "count", index->count(from, type) } });
         }
         index->setOptions(options);
-        return { { "loaded", true }, { "total", found.size() }, { "quests", std::move(quests) }, { "types", std::move(types) }, { "sources", std::move(sources) } };
+        return { { "loaded", true }, { "total", quests.total() }, { "quests", std::move(quests).entries() }, { "types", std::move(types) }, { "sources", std::move(sources) } };
     }
 }

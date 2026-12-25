@@ -201,14 +201,12 @@ namespace cheats_tools::areas::target
             return { { "error", "nothing is picked" } };
         }
         const search::SearchQuery query(tool::textArg(args, "query", ""));
-        const auto limit = tool::limitArg(args, 1000);
-        std::size_t total = 0;
-        auto items = json::array();
+        tool::LimitedList items(args, 1000);
         for (const auto& item : *carried) {
-            if ((!query.empty() && !search::matches(query, search::FoldedName(item.name))) || ++total > limit) {
+            if ((!query.empty() && !search::matches(query, search::FoldedName(item.name))) || !items.takes()) {
                 continue;
             }
-            items.push_back({ { "item", std::format("{:08X}", item.formId) },
+            items.add({ { "item", std::format("{:08X}", item.formId) },
                 { "stack", item.stack },
                 { "name", item.name },
                 { "type", cheats_tools::items::itemTypeId(item.type) },
@@ -217,6 +215,6 @@ namespace cheats_tools::areas::target
                 { "equippable", item.equippable },
                 { "quest", item.quest } });
         }
-        return { { "of", pickedName() }, { "all", carried->size() }, { "total", total }, { "items", std::move(items) } };
+        return { { "of", pickedName() }, { "all", carried->size() }, { "total", items.total() }, { "items", std::move(items).entries() } };
     }
 }

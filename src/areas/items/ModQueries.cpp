@@ -98,8 +98,8 @@ namespace
      */
     const ModStack& stackOf(const std::vector<ModStack>& stacks, const json& args)
     {
-        const auto form = cheats_tools::tool::textArg(args, "form", "");
-        if (form.empty()) {
+        const auto form = cheats_tools::tool::formIdArg(args, "form");
+        if (!form) {
             for (const auto& stack : stacks) {
                 if (stack.held()) {
                     return stack;
@@ -107,11 +107,10 @@ namespace
             }
             throw std::invalid_argument("nothing held: give form, or items: true to list what the player carries");
         }
-        const auto formId = static_cast<std::uint32_t>(std::stoul(form, nullptr, 16));
         const int wanted = args.contains("stack") && args["stack"].is_number_integer() ? args["stack"].get<int>() : -1;
         const ModStack* first = nullptr;
         for (const auto& stack : stacks) {
-            if (stack.formId != formId) {
+            if (stack.formId != *form) {
                 continue;
             }
             if (wanted >= 0 ? stack.stack == static_cast<std::uint32_t>(wanted) : stack.equipped) {
@@ -124,7 +123,7 @@ namespace
         if (wanted < 0 && first) {
             return *first;
         }
-        throw std::invalid_argument(std::format("the player carries no weapon or armor {}{}", form, wanted >= 0 ? std::format(" at stack {}", wanted) : ""));
+        throw std::invalid_argument(std::format("the player carries no weapon or armor {:08X}{}", *form, wanted >= 0 ? std::format(" at stack {}", wanted) : ""));
     }
 }
 
@@ -134,13 +133,13 @@ namespace cheats_tools::areas::items
      * The mods that fit an item, by slot as the mod index lists them (Legendary first), each mod with its name, plugin,
      * local form ID, attach point, the slots it opens, its target keywords, loose item, and whether it is legendary,
      * attached and fits; with `raw`, the item's record slots and keywords, its open slots and its instance's mods as the
-     * game holds them. With `items`, the player's weapon and armor stacks instead. Throws before the mods are read.
+     * game holds them. With `items`, the player's weapon and armor stacks instead.
      */
     json modsQuery(const ModQueriesHost& host, const json& args)
     {
         const auto index = host.index();
         if (!index) {
-            throw std::runtime_error("the mods are not read: load a game first");
+            return tool::notLoaded();
         }
         const auto stacks = host.stacks();
         if (tool::flagArg(args, "items")) {

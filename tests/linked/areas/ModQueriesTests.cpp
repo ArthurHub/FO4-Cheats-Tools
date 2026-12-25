@@ -150,5 +150,5 @@ TEST_CASE("ModQueries: mods refuses an item not carried, nothing held, and mods 
     setup.stacks.erase(setup.stacks.begin());
     CHECK_THROWS_AS(modsQuery(setup.host, json::object()), std::invalid_argument);
     setup.loaded = false;
-    CHECK_THROWS_AS(modsQuery(setup.host, json::object()), std::runtime_error);
+    CHECK(modsQuery(setup.host, json::object())["loaded"] == false);
 }

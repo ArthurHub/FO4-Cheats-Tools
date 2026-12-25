@@ -17,6 +17,7 @@
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameTime.h"
+#include "tool/QueryArgs.h"
 
 using json = nlohmann::json;
 
@@ -391,7 +392,7 @@ namespace cheats_tools::areas::world
     {
         const auto now = getGameTime();
         if (!now) {
-            return { { "loaded", false } };
+            return tool::notLoaded();
         }
         return { { "loaded", true },
             { "survival", readSurvival() },

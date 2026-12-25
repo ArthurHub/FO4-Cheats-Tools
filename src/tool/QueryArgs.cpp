@@ -1,6 +1,7 @@
 #include "QueryArgs.h"
 
 #include <algorithm>
+#include <charconv>
 #include <format>
 #include <stdexcept>
 
@@ -51,5 +52,69 @@ namespace cheats_tools::tool
             throw std::invalid_argument(std::format("limit must be a whole number from 1 to {}", max));
         }
         return (std::min)(found->get<std::size_t>(), max);
+    }
+
+    /**
+     * A form ID argument, a text in hex with or without 0x, none where it is not given or empty. Another text throws.
+     */
+    std::optional<std::uint32_t> formIdArg(const nlohmann::json& args, const std::string_view name)
+    {
+        const auto text = textArg(args, name, "");
+        if (text.empty()) {
+            return std::nullopt;
+        }
+        const auto digits = std::string_view(text).substr(text.starts_with("0x") || text.starts_with("0X") ? 2 : 0);
+        std::uint32_t formId = 0;
+        const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), formId, 16);
+        if (error != std::errc() || end != digits.data() + digits.size()) {
+            throw std::invalid_argument(std::format("{} must be a form ID in hex, not {}", name, text));
+        }
+        return formId;
+    }
+
+    /**
+     * An argument that is one of `choices`, as its place among them, none where it is not given or empty. Another text
+     * throws with the choices named, so a mistyped call is not answered for all of them.
+     */
+    std::optional<std::size_t> choiceArg(const nlohmann::json& args, const std::string_view name, const std::vector<std::string>& choices)
+    {
+        const auto text = textArg(args, name, "");
+        if (text.empty()) {
+            return std::nullopt;
+        }
+        const auto found = std::ranges::find(choices, text);
+        if (found == choices.end()) {
+            std::string known;
+            for (const auto& choice : choices) {
+                known += (known.empty() ? "" : ", ") + choice;
+            }
+            throw std::invalid_argument(std::format("no {} {}: one of {}", name, text, known));
+        }
+        return static_cast<std::size_t>(found - choices.begin());
+    }
+
+    /**
+     * The `plugin` argument, a plugin's file name, as its place among an index's plugins, none where it is not given or
+     * empty. One the index lacks throws.
+     */
+    std::optional<std::size_t> pluginArg(const nlohmann::json& args, const std::vector<std::string>& plugins)
+    {
+        const auto text = textArg(args, "plugin", "");
+        if (text.empty()) {
+            return std::nullopt;
+        }
+        const auto found = std::ranges::find(plugins, text);
+        if (found == plugins.end()) {
+            throw std::invalid_argument(std::format("no plugin {} is loaded", text));
+        }
+        return static_cast<std::size_t>(found - plugins.begin());
+    }
+
+    /**
+     * The answer of a query that needs a loaded game, or its data, before there is one.
+     */
+    nlohmann::json notLoaded()
+    {
+        return { { "loaded", false }, { "error", "no game is loaded" } };
     }
 }

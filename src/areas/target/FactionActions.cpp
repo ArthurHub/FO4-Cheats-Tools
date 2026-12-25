@@ -156,20 +156,18 @@ namespace cheats_tools::areas::target
     {
         const auto index = factionIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
         const bool membersOnly = tool::flagArg(args, "member");
-        const auto limit = tool::limitArg(args, 1000);
-        std::size_t total = 0;
-        auto factions = json::array();
+        tool::LimitedList factions(args, 1000);
         for (const auto place : index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")))) {
             const auto& listed = index->records()[place];
             const auto rank = rankOf(listed);
-            if ((membersOnly && rank.value_or(NOT_MEMBER) <= NOT_MEMBER) || ++total > limit) {
+            if ((membersOnly && rank.value_or(NOT_MEMBER) <= NOT_MEMBER) || !factions.takes()) {
                 continue;
             }
             const auto relation = relationOf(listed);
-            factions.push_back({ { "formId", std::format("{:08X}", listed.formId) },
+            factions.add({ { "formId", std::format("{:08X}", listed.formId) },
                 { "editorId", listed.editorId },
                 { "name", listed.name },
                 { "plugin", index->plugins()[listed.plugin] },
@@ -177,6 +175,6 @@ namespace cheats_tools::areas::target
                 { "rank", rank ? json(*rank) : json(nullptr) },
                 { "relation", relation ? json(cheats_tools::player::RELATION_IDS[static_cast<std::size_t>(*relation)]) : json(nullptr) } });
         }
-        return { { "total", total }, { "all", index->records().size() }, { "actor", pickedName() }, { "factions", std::move(factions) } };
+        return { { "total", factions.total() }, { "all", index->records().size() }, { "actor", pickedName() }, { "factions", std::move(factions).entries() } };
     }
 }

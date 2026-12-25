@@ -317,10 +317,10 @@ namespace cheats_tools::areas::conditions
     {
         const auto player = f4cf::game::getLoadedPlayer();
         if (!player) {
-            return { { "loaded", false } };
+            return tool::notLoaded();
         }
-        const auto of = tool::textArg(args, "of", "");
-        if (of.empty()) {
+        const auto kind = tool::choiceArg(args, "of", KIND_IDS);
+        if (!kind) {
             json owners = json::array();
             for (const auto& [owner, name, detail] : packageAndEffects(*player)) {
                 const auto read = readOwnerConditions(owner);
@@ -337,13 +337,8 @@ namespace cheats_tools::areas::conditions
             }
             return { { "loaded", true }, { "owners", std::move(owners) } };
         }
-        const auto kind = std::ranges::find(KIND_IDS, of);
-        if (kind == KIND_IDS.end()) {
-            return { { "error", "of: package, effect, perk, quest or idle" } };
-        }
-        const auto form = tool::textArg(args, "form", "0");
-        Owner owner{ .kind = static_cast<OwnerKind>(kind - KIND_IDS.begin()),
-            .formId = static_cast<std::uint32_t>(std::stoul(form, nullptr, 16)),
+        Owner owner{ .kind = static_cast<OwnerKind>(*kind),
+            .formId = tool::formIdArg(args, "form").value_or(0),
             .effect = args.contains("effect") ? args["effect"].get<std::uint16_t>() : std::uint16_t{ 0 } };
         if (owner.kind == OwnerKind::Perk) {
             player::perkChart(common::Await::Yes);

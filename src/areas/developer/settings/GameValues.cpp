@@ -242,13 +242,13 @@ namespace
     }
 
     /**
-     * The place of an id in a list of ids, none for one that is not in it.
+     * An argument that is one of an enum's ids, none where it is not given; another text throws.
      */
     template <typename Enum, std::size_t N>
-    std::optional<Enum> idOf(const std::array<std::string_view, N>& ids, const std::string& id)
+    std::optional<Enum> enumArg(const json& args, const std::string_view name, const std::array<std::string_view, N>& ids)
     {
-        const auto found = std::ranges::find(ids, id);
-        return found == ids.end() ? std::nullopt : std::optional(static_cast<Enum>(found - ids.begin()));
+        const auto place = cheats_tools::tool::choiceArg(args, name, ids);
+        return place ? std::optional(static_cast<Enum>(*place)) : std::nullopt;
     }
 }
 
@@ -416,27 +416,18 @@ namespace
     {
         const auto index = settings::globalIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return cheats_tools::tool::notLoaded();
         }
-        std::optional<std::size_t> plugin;
-        if (const auto name = cheats_tools::tool::textArg(args, "plugin", ""); !name.empty()) {
-            const auto found = std::ranges::find(index->plugins(), name);
-            if (found == index->plugins().end()) {
-                return { { "error", std::format("no plugin {} is loaded", name) } };
-            }
-            plugin = static_cast<std::size_t>(found - index->plugins().begin());
-        }
+        const auto plugin = cheats_tools::tool::pluginArg(args, index->plugins());
         const bool changedOnly = cheats_tools::tool::flagArg(args, "changed");
-        const auto limit = cheats_tools::tool::limitArg(args, 500);
-        std::size_t total = 0;
-        auto globals = json::array();
+        cheats_tools::tool::LimitedList globals(args, 500);
         for (const auto place : index->find(plugin, cheats_tools::search::SearchQuery(cheats_tools::tool::textArg(args, "query", "")))) {
             const auto& global = index->records()[place];
             const auto start = settings::globalStart(global);
-            if ((changedOnly && !start) || ++total > limit) {
+            if ((changedOnly && !start) || !globals.takes()) {
                 continue;
             }
-            globals.push_back({ { "formId", std::format("{:08X}", global.formId) },
+            globals.add({ { "formId", std::format("{:08X}", global.formId) },
                 { "editorId", global.editorId },
                 { "plugin", index->plugins()[global.plugin] },
                 { "localId", std::format("0x{:X}", global.localId) },
@@ -444,7 +435,7 @@ namespace
                 { "value", settings::globalValue(global) },
                 { "start", start ? json(*start) : json(nullptr) } });
         }
-        return { { "total", total }, { "plugins", index->sources().size() }, { "globals", std::move(globals) } };
+        return { { "total", globals.total() }, { "plugins", index->sources().size() }, { "globals", std::move(globals).entries() } };
     }
 
     /**
@@ -454,39 +445,25 @@ namespace
     {
         const auto index = settings::settingIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return cheats_tools::tool::notLoaded();
         }
-        std::optional<SettingSource> source;
-        if (const auto id = cheats_tools::tool::textArg(args, "source", ""); !id.empty()) {
-            source = idOf<SettingSource>(cheats_tools::settings::SETTING_SOURCE_IDS, id);
-            if (!source) {
-                return { { "error", "source is game, ini or preference" } };
-            }
-        }
-        std::optional<SettingKind> kind;
-        if (const auto id = cheats_tools::tool::textArg(args, "type", ""); !id.empty()) {
-            kind = idOf<SettingKind>(cheats_tools::settings::SETTING_KIND_IDS, id);
-            if (!kind) {
-                return { { "error", "type is decimal, whole, switch, text or color" } };
-            }
-        }
+        const auto source = enumArg<SettingSource>(args, "source", cheats_tools::settings::SETTING_SOURCE_IDS);
+        const auto kind = enumArg<SettingKind>(args, "type", cheats_tools::settings::SETTING_KIND_IDS);
         const bool changedOnly = cheats_tools::tool::flagArg(args, "changed");
-        const auto limit = cheats_tools::tool::limitArg(args, 500);
-        std::size_t total = 0;
-        auto settings = json::array();
+        cheats_tools::tool::LimitedList listed(args, 500);
         for (const auto place : index->find(source, kind, cheats_tools::search::SearchQuery(cheats_tools::tool::textArg(args, "query", "")))) {
             const auto& setting = index->settings()[place];
             const auto start = settings::settingStart(setting);
-            if ((changedOnly && !start) || ++total > limit) {
+            if ((changedOnly && !start) || !listed.takes()) {
                 continue;
             }
-            settings.push_back({ { "name", setting.name },
+            listed.add({ { "name", setting.name },
                 { "source", cheats_tools::settings::SETTING_SOURCE_IDS[static_cast<std::size_t>(setting.source)] },
                 { "type", cheats_tools::settings::SETTING_KIND_IDS[static_cast<std::size_t>(setting.kind)] },
                 { "value", valueJson(settings::settingValue(setting)) },
                 { "start", start ? valueJson(*start) : json(nullptr) } });
         }
-        return { { "total", total }, { "settings", std::move(settings) } };
+        return { { "total", listed.total() }, { "settings", std::move(listed).entries() } };
     }
 }
 

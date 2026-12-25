@@ -16,6 +16,7 @@
 #include "core/game/PlayerNodes.h"
 #include "game/EntryPointHook.h"
 #include "tool/DevBenchTool.h"
+#include "tool/QueryArgs.h"
 
 namespace
 {
@@ -205,7 +206,7 @@ namespace cheats_tools::areas::player
                 { "changed", { { "type", "boolean" }, { "description", "actorValues: true lists only those changed in the session" } } } },
             .handler = [](const nlohmann::json& args) {
                 const auto player = f4cf::game::getLoadedPlayer();
-                return player ? actor_values::readActorValues(args, *player) : nlohmann::json{ { "loaded", false } };
+                return player ? actor_values::readActorValues(args, *player) : tool::notLoaded();
             } });
         tool.addQuery({ .name = "effects",
             .summary = "effects lists the player's active effects",

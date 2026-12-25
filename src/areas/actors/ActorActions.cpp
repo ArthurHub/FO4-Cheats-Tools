@@ -690,10 +690,10 @@ namespace cheats_tools::areas::actors
     {
         const auto index = npcIndex(common::Await::Yes);
         if (!index) {
-            return { { "loaded", false } };
+            return tool::notLoaded();
         }
-        if (const auto form = tool::textArg(args, "form", ""); !form.empty()) {
-            return recordJson(static_cast<std::uint32_t>(std::stoul(form, nullptr, 16)));
+        if (const auto form = tool::formIdArg(args, "form")) {
+            return recordJson(*form);
         }
         const auto sourceId = tool::textArg(args, "source", cheats_tools::actors::ALL_SOURCE);
         const auto source = index->sourceById(sourceId);
@@ -706,7 +706,6 @@ namespace cheats_tools::areas::actors
             throw std::invalid_argument(std::format("no type {}: all, or one of humans, ghouls, superMutants, synths, robots, creatures, other", typeId));
         }
         const auto query = search::SearchQuery(tool::textArg(args, "query", ""));
-        const auto limit = tool::limitArg(args, MAX_LIMIT);
         const bool withKeywords = tool::flagArg(args, "keywords");
 
         const auto& entries = index->entries();
@@ -717,11 +716,10 @@ namespace cheats_tools::areas::actors
             shared += index->sameNameCount(place) > 1 ? 1 : 0;
         }
         const bool oneOfEachName = index->options().oneOfEachName;
-        const auto found = index->find(*source, type, query, true);
-        auto npcs = json::array();
-        for (const auto place : found) {
-            if (npcs.size() >= limit) {
-                break;
+        tool::LimitedList npcs(args, MAX_LIMIT);
+        for (const auto place : index->find(*source, type, query, true)) {
+            if (!npcs.takes()) {
+                continue;
             }
             const auto& entry = entries[place];
             const auto race = RE::TESForm::GetFormByID(entry.race);
@@ -739,7 +737,7 @@ namespace cheats_tools::areas::actors
             if (withKeywords && race) {
                 item["raceKeywords"] = f4cf::game::getKeywordEditorIds(*race);
             }
-            npcs.push_back(std::move(item));
+            npcs.add(std::move(item));
         }
         auto sources = json::array();
         for (std::size_t at = 0; at < index->sources().size(); ++at) {
@@ -757,8 +755,8 @@ namespace cheats_tools::areas::actors
             { "sources", std::move(sources) },
             { "commonGroups", std::move(groups) },
             { "commonMissing", index->commonMissing() },
-            { "total", found.size() },
-            { "npcs", std::move(npcs) } };
+            { "total", npcs.total() },
+            { "npcs", std::move(npcs).entries() } };
     }
 
     /**
@@ -807,7 +805,7 @@ namespace cheats_tools::areas::actors
     {
         const auto player = getLoadedPlayer();
         if (!player) {
-            return { { "loaded", false } };
+            return tool::notLoaded();
         }
         const auto aggression = RE::ActorValue::GetSingleton()->aggression;
         const auto worn = wornFrameId();

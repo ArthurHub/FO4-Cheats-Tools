@@ -8,6 +8,7 @@
 #include "core/game/Forms.h"
 #include "core/game/Inventory.h"
 #include "core/game/PowerArmor.h"
+#include "tool/QueryArgs.h"
 
 using json = nlohmann::json;
 
@@ -59,10 +60,8 @@ namespace cheats_tools::areas::items
      */
     json powerArmorQuery(const json& args)
     {
-        if (const auto ref = args.find("ref"); ref != args.end() && ref->is_string()) {
-            const auto text = ref->get<std::string>();
-            RE::TESObjectREFR* found =
-                text == "player" ? RE::PlayerCharacter::GetSingleton() : RE::TESForm::GetFormByID<RE::TESObjectREFR>(static_cast<std::uint32_t>(std::stoul(text, nullptr, 16)));
+        if (const auto text = tool::textArg(args, "ref", ""); !text.empty()) {
+            RE::TESObjectREFR* found = text == "player" ? RE::PlayerCharacter::GetSingleton() : RE::TESForm::GetFormByID<RE::TESObjectREFR>(*tool::formIdArg(args, "ref"));
             if (!found) {
                 return { { "error", std::format("no reference {}", text) } };
             }
@@ -71,7 +70,7 @@ namespace cheats_tools::areas::items
         const auto dataHandler = RE::TESDataHandler::GetSingleton();
         const auto sets = powerArmorSets(common::Await::Yes);
         if (!dataHandler || !sets) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
         const auto pieceOf = [&](const std::size_t place) {
             const auto& piece = sets->pieces()[place];

@@ -228,19 +228,23 @@ namespace cheats_tools::areas::developer::sounds
     {
         const auto index = soundIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
-        const auto found = index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")));
-        const auto limit = tool::limitArg(args, 1000);
-        auto sounds = json::array();
-        for (std::size_t i = 0; i < found.size() && i < limit; ++i) {
-            const auto& listed = index->records()[found[i]];
-            sounds.push_back({ { "formId", std::format("{:08X}", listed.formId) },
+        tool::LimitedList sounds(args, 1000);
+        for (const auto place : index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")))) {
+            if (!sounds.takes()) {
+                continue;
+            }
+            const auto& listed = index->records()[place];
+            sounds.add({ { "formId", std::format("{:08X}", listed.formId) },
                 { "editorId", listed.editorId },
                 { "plugin", index->plugins()[listed.plugin] },
                 { "localId", std::format("0x{:X}", listed.localId) },
                 { "loop", isLoop(*static_cast<const RE::BGSSoundDescriptorForm*>(listed.record)) } });
         }
-        return { { "playing", isPlaying() ? json(g_played.name) : json(nullptr) }, { "all", index->records().size() }, { "total", found.size() }, { "sounds", std::move(sounds) } };
+        return { { "playing", isPlaying() ? json(g_played.name) : json(nullptr) },
+            { "all", index->records().size() },
+            { "total", sounds.total() },
+            { "sounds", std::move(sounds).entries() } };
     }
 }

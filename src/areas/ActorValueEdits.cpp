@@ -327,21 +327,19 @@ namespace cheats_tools::areas::actor_values
     {
         const auto index = actorValueIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
         const bool changedOnly = tool::flagArg(args, "changed");
-        const auto limit = tool::limitArg(args, 1000);
-        std::size_t total = 0;
-        auto values = json::array();
+        tool::LimitedList values(args, 1000);
         for (const auto place : index->find(std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")))) {
             const auto& listed = index->records()[place];
             const auto& info = infoOf(listed);
             const auto start = startOf(actor, info);
-            if ((changedOnly && !start) || ++total > limit) {
+            if ((changedOnly && !start) || !values.takes()) {
                 continue;
             }
             using enum RE::ACTOR_VALUE_MODIFIER;
-            values.push_back({ { "formId", std::format("{:08X}", listed.formId) },
+            values.add({ { "formId", std::format("{:08X}", listed.formId) },
                 { "editorId", listed.editorId },
                 { "name", listed.name },
                 { "plugin", index->plugins()[listed.plugin] },
@@ -354,6 +352,6 @@ namespace cheats_tools::areas::actor_values
                 { "derived", info.GetFlags().any(RE::ActorValue::Flags::kDerived) },
                 { "start", start ? json(*start) : json(nullptr) } });
         }
-        return { { "total", total }, { "all", index->records().size() }, { "values", std::move(values) } };
+        return { { "total", values.total() }, { "all", index->records().size() }, { "values", std::move(values).entries() } };
     }
 }

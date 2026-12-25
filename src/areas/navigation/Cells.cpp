@@ -330,29 +330,17 @@ namespace cheats_tools::areas::navigation
     {
         const auto index = cellIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
-        std::optional<std::size_t> plugin;
-        if (const auto name = tool::textArg(args, "plugin", ""); !name.empty()) {
-            const auto found = std::ranges::find(index->plugins(), name);
-            if (found == index->plugins().end()) {
-                return { { "error", "no plugin " + name } };
+        const auto plugin = tool::pluginArg(args, index->plugins());
+        const auto kindPlace = tool::choiceArg(args, "type", CELL_KIND_IDS);
+        const auto kind = kindPlace ? std::optional(static_cast<CellKind>(*kindPlace)) : std::nullopt;
+        tool::LimitedList cells(args, 1000);
+        for (const auto place : index->find(plugin, kind, search::SearchQuery(tool::textArg(args, "query", "")))) {
+            if (!cells.takes()) {
+                continue;
             }
-            plugin = static_cast<std::size_t>(found - index->plugins().begin());
-        }
-        std::optional<CellKind> kind;
-        if (const auto id = tool::textArg(args, "type", ""); !id.empty()) {
-            const auto found = std::ranges::find(CELL_KIND_IDS, id);
-            if (found == CELL_KIND_IDS.end()) {
-                return { { "error", "type is interiors or exteriors" } };
-            }
-            kind = static_cast<CellKind>(found - CELL_KIND_IDS.begin());
-        }
-        const auto places = index->find(plugin, kind, search::SearchQuery(tool::textArg(args, "query", "")));
-        const auto limit = tool::limitArg(args, 1000);
-        auto cells = json::array();
-        for (std::size_t i = 0; i < places.size() && i < limit; ++i) {
-            const auto& cell = index->cells()[places[i]];
+            const auto& cell = index->cells()[place];
             json entry{ { "formId", std::format("{:08X}", cell.formId) },
                 { "name", cell.name },
                 { "editorId", cell.editorId },
@@ -363,12 +351,12 @@ namespace cheats_tools::areas::navigation
                 entry["worldspace"] = index->worlds()[cell.world].editorId;
                 entry["square"] = { cell.square.x, cell.square.y };
             }
-            cells.push_back(std::move(entry));
+            cells.add(std::move(entry));
         }
-        json answer{ { "total", places.size() },
+        json answer{ { "total", cells.total() },
             { "interiors", index->count(plugin, CellKind::Interior) },
             { "exteriors", index->count(plugin, CellKind::Exterior) },
-            { "cells", std::move(cells) } };
+            { "cells", std::move(cells).entries() } };
         if (tool::flagArg(args, "worlds")) {
             auto worlds = json::array();
             for (const auto& world : index->worlds()) {

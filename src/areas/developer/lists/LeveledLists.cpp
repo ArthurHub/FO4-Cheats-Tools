@@ -185,46 +185,34 @@ namespace cheats_tools::areas::developer::lists
      */
     json readLists(const json& args)
     {
-        if (const auto form = tool::textArg(args, "form", ""); !form.empty()) {
+        if (const auto form = tool::formIdArg(args, "form")) {
             leveledIndex(common::Await::Yes);
-            const auto facts = readFacts(static_cast<std::uint32_t>(std::stoul(form, nullptr, 16)));
+            const auto facts = readFacts(*form);
             return { { "list", facts ? factsJson(*facts) : json() } };
         }
         const auto index = leveledIndex(common::Await::Yes);
         if (!index) {
-            return { { "error", "the game's data is not loaded" } };
+            return tool::notLoaded();
         }
-        std::optional<std::size_t> plugin;
-        if (const auto name = tool::textArg(args, "plugin", ""); !name.empty()) {
-            const auto found = std::ranges::find(index->plugins(), name);
-            if (found == index->plugins().end()) {
-                return { { "error", "no plugin " + name } };
+        const auto plugin = tool::pluginArg(args, index->plugins());
+        const auto kindPlace = tool::choiceArg(args, "type", cheats_tools::lists::LIST_KIND_IDS);
+        const auto kind = kindPlace ? std::optional(static_cast<ListKind>(*kindPlace)) : std::nullopt;
+        tool::LimitedList lists(args, 500);
+        for (const auto place : index->find(plugin, kind, search::SearchQuery(tool::textArg(args, "query", "")))) {
+            if (!lists.takes()) {
+                continue;
             }
-            plugin = static_cast<std::size_t>(found - index->plugins().begin());
-        }
-        std::optional<ListKind> kind;
-        if (const auto id = tool::textArg(args, "type", ""); !id.empty()) {
-            const auto found = std::ranges::find(cheats_tools::lists::LIST_KIND_IDS, id);
-            if (found == cheats_tools::lists::LIST_KIND_IDS.end()) {
-                return { { "error", "type is items or npcs" } };
-            }
-            kind = static_cast<ListKind>(found - cheats_tools::lists::LIST_KIND_IDS.begin());
-        }
-        const auto places = index->find(plugin, kind, search::SearchQuery(tool::textArg(args, "query", "")));
-        const auto limit = tool::limitArg(args, 500);
-        auto lists = json::array();
-        for (std::size_t i = 0; i < places.size() && i < limit; ++i) {
-            const auto& list = index->lists()[places[i]];
-            lists.push_back({ { "formId", std::format("{:08X}", list.formId) },
+            const auto& list = index->lists()[place];
+            lists.add({ { "formId", std::format("{:08X}", list.formId) },
                 { "editorId", list.editorId },
                 { "plugin", index->plugins()[list.plugin] },
                 { "localId", std::format("0x{:X}", list.localId) },
                 { "kind", cheats_tools::lists::LIST_KIND_IDS[static_cast<std::size_t>(list.kind)] } });
         }
-        return { { "total", places.size() },
+        return { { "total", lists.total() },
             { "items", index->count(plugin, ListKind::Items) },
             { "npcs", index->count(plugin, ListKind::Npcs) },
             { "plugins", index->sources().size() },
-            { "lists", std::move(lists) } };
+            { "lists", std::move(lists).entries() } };
     }
 }

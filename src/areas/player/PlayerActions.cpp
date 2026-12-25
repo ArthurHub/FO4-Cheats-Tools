@@ -1070,7 +1070,7 @@ namespace cheats_tools::areas::player
     {
         const auto p = getLoadedPlayer();
         if (!p) {
-            return { { "loaded", false } };
+            return cheats_tools::tool::notLoaded();
         }
         auto& values = actorValues();
         json special = json::object();
@@ -1138,7 +1138,7 @@ namespace cheats_tools::areas::player
     {
         const auto p = getLoadedPlayer();
         if (!p) {
-            return { { "loaded", false } };
+            return cheats_tools::tool::notLoaded();
         }
         const auto query = cheats_tools::tool::textArg(args, "query", "");
         const auto lower = [](std::string text) {

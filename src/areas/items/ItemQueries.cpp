@@ -20,13 +20,13 @@ namespace cheats_tools::areas::items
 
     /**
      * The items of a source and a type whose names match a query, in name order, up to a limit. A source or a type the
-     * index does not have throws, and so do items asked for before the game's data is loaded.
+     * index does not have throws.
      */
     json itemsQuery(const ItemQueriesHost& host, const json& args)
     {
         const auto index = host.index();
         if (!index) {
-            throw std::runtime_error("the items are not read: load a game first");
+            return tool::notLoaded();
         }
         const auto sourceId = tool::textArg(args, "source", "all");
         const auto source = index->sourceById(sourceId);
@@ -42,22 +42,23 @@ namespace cheats_tools::areas::items
             }
             throw std::invalid_argument(std::format("no type {}: {}", typeId, known));
         }
-        const auto limit = tool::limitArg(args, MAX_ITEMS);
         const bool withKeywords = tool::flagArg(args, "keywords");
         const bool withSlots = tool::flagArg(args, "slots");
         const bool withStats = tool::flagArg(args, "stats");
 
-        const auto found = index->find(*source, *filter, search::SearchQuery(tool::textArg(args, "query", "")));
-        auto list = json::array();
-        for (std::size_t i = 0; i < found.size() && i < limit; ++i) {
-            const auto& entry = index->entries()[found[i]];
+        tool::LimitedList list(args, MAX_ITEMS);
+        for (const auto place : index->find(*source, *filter, search::SearchQuery(tool::textArg(args, "query", "")))) {
+            if (!list.takes()) {
+                continue;
+            }
+            const auto& entry = index->entries()[place];
             auto groups = json::array();
             for (std::size_t group = 0; group < index->groups().size(); ++group) {
                 if ((entry.groups >> group & 1) != 0) {
                     groups.push_back(index->groups()[group].id);
                 }
             }
-            json item{ { "name", index->name(found[i]) },
+            json item{ { "name", index->name(place) },
                 { "plugin", index->plugins()[entry.plugin].name },
                 { "localId", std::format("0x{:X}", index->localId(entry)) },
                 { "type", cheats_tools::items::itemTypeId(entry.type) },
@@ -74,9 +75,9 @@ namespace cheats_tools::areas::items
             if (withStats && host.stats) {
                 item["stats"] = host.stats(entry.formId);
             }
-            list.push_back(std::move(item));
+            list.add(std::move(item));
         }
-        return { { "total", found.size() }, { "items", std::move(list) } };
+        return { { "total", list.total() }, { "items", std::move(list).entries() } };
     }
 
     /**

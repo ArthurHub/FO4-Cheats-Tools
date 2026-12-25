@@ -655,7 +655,7 @@ namespace cheats_tools::areas::navigation
     {
         const auto list = markerList();
         if (!list || !getLoadedPlayer()) {
-            return { { "loaded", false } };
+            return tool::notLoaded();
         }
         const auto worldspaceId = tool::textArg(args, "worldspace", cheats_tools::navigation::ALL_WORLDSPACES);
         const auto worldspace = list->worldspaceById(worldspaceId);
@@ -663,17 +663,15 @@ namespace cheats_tools::areas::navigation
             throw std::invalid_argument(std::format("no worldspace {}: all, or a worldspace's id as worldspaces lists it", worldspaceId));
         }
         const auto query = search::SearchQuery(tool::textArg(args, "query", ""));
-        const auto limit = tool::limitArg(args, MAX_LIMIT);
 
         auto worldspaces = json::array();
         for (const auto& world : list->worldspaces()) {
             worldspaces.push_back({ { "id", world.id }, { "name", world.name }, { "count", world.count } });
         }
-        const auto places = list->find(*worldspace, query);
-        auto markers = json::array();
-        for (const auto place : places) {
-            if (markers.size() >= limit) {
-                break;
+        tool::LimitedList markers(args, MAX_LIMIT);
+        for (const auto place : list->find(*worldspace, query)) {
+            if (!markers.takes()) {
+                continue;
             }
             const auto& marker = list->markers()[place];
             json entry{ { "name", marker.record.name },
@@ -694,9 +692,13 @@ namespace cheats_tools::areas::navigation
                 entry["icon"] = data->type;
                 entry["disabled"] = reference->IsDisabled();
             }
-            markers.push_back(std::move(entry));
+            markers.add(std::move(entry));
         }
-        return { { "loaded", true }, { "total", places.size() }, { "unnamed", list->unnamed() }, { "worldspaces", std::move(worldspaces) }, { "markers", std::move(markers) } };
+        return { { "loaded", true },
+            { "total", markers.total() },
+            { "unnamed", list->unnamed() },
+            { "worldspaces", std::move(worldspaces) },
+            { "markers", std::move(markers).entries() } };
     }
 
     /**
@@ -709,7 +711,7 @@ namespace cheats_tools::areas::navigation
         const auto player = getLoadedPlayer();
         const auto cell = player ? player->GetParentCell() : nullptr;
         if (!cell) {
-            return { { "loaded", false } };
+            return tool::notLoaded();
         }
         const auto position = player->GetPosition();
         json answer{ { "loaded", true },

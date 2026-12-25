@@ -64,5 +64,5 @@ TEST_CASE("ItemQueries: items refuses an unknown source, type or limit, and item
     CHECK_THROWS_AS(itemsQuery(setup.host, { { "type", "weapons.energy" } }), std::invalid_argument);
     CHECK_THROWS_AS(itemsQuery(setup.host, { { "limit", 0 } }), std::invalid_argument);
     setup.loaded = false;
-    CHECK_THROWS_AS(itemsQuery(setup.host, json::object()), std::runtime_error);
+    CHECK(itemsQuery(setup.host, json::object())["loaded"] == false);
 }

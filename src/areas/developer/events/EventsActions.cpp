@@ -289,19 +289,17 @@ namespace
         }
         const auto since = args.contains("since") ? args["since"].get<std::uint64_t>() : 0;
         const cheats_tools::search::SearchQuery query(cheats_tools::tool::textArg(args, "query", ""));
-        const auto limit = cheats_tools::tool::limitArg(args, EventLog::EVENTS_KEPT);
-        std::size_t total = 0;
-        json events = json::array();
+        cheats_tools::tool::LimitedList events(args, EventLog::EVENTS_KEPT);
         for (const auto& line : g_log.lines() | std::views::reverse) {
             const auto& event = line.event;
             const auto kind = std::string(kindId(event.kind));
             if (line.number <= since || (!query.empty() && !cheats_tools::search::matches(query, cheats_tools::search::FoldedName(kind + " " + line.about + " " + line.detail)))) {
                 continue;
             }
-            if (++total > limit) {
+            if (!events.takes()) {
                 continue;
             }
-            events.push_back({ { "number", line.number },
+            events.add({ { "number", line.number },
                 { "kind", kind },
                 { "about", line.about },
                 { "detail", line.detail },
@@ -313,7 +311,12 @@ namespace
                 { "raw", event.number },
                 { "flag", event.flag } });
         }
-        return { { "on", g_on }, { "groups", groups }, { "targetOnly", g_targetOnly }, { "last", g_log.last() }, { "total", total }, { "events", events } };
+        return { { "on", g_on },
+            { "groups", groups },
+            { "targetOnly", g_targetOnly },
+            { "last", g_log.last() },
+            { "total", events.total() },
+            { "events", std::move(events).entries() } };
     }
 }
 

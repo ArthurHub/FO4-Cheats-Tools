@@ -172,25 +172,18 @@ namespace cheats_tools::areas::world
     {
         const auto index = objectIndex(common::Await::Yes);
         if (!index) {
-            return { { "total", 0 } };
+            return tool::notLoaded();
         }
-        std::optional<std::size_t> plugin;
-        if (const auto name = tool::textArg(args, "plugin", ""); !name.empty()) {
-            const auto found = std::ranges::find(index->plugins(), name);
-            if (found == index->plugins().end()) {
-                return { { "error", "no plugin " + name } };
+        const auto plugin = tool::pluginArg(args, index->plugins());
+        const auto typePlace = tool::choiceArg(args, "type", cheats_tools::world::OBJECT_TYPES, cheats_tools::world::objectTypeId);
+        const auto type = typePlace ? std::optional(cheats_tools::world::OBJECT_TYPES[*typePlace]) : std::nullopt;
+        tool::LimitedList objects(args, 1000);
+        for (const auto place : index->find(plugin, type, search::SearchQuery(tool::textArg(args, "query", "")))) {
+            if (!objects.takes()) {
+                continue;
             }
-            plugin = static_cast<std::size_t>(found - index->plugins().begin());
-        }
-        const auto typeId = tool::textArg(args, "type", "");
-        const auto type = std::ranges::find(cheats_tools::world::OBJECT_TYPES, typeId, cheats_tools::world::objectTypeId);
-        const auto found =
-            index->find(plugin, type != cheats_tools::world::OBJECT_TYPES.end() ? std::optional(*type) : std::nullopt, search::SearchQuery(tool::textArg(args, "query", "")));
-        const auto limit = tool::limitArg(args, 1000);
-        auto objects = json::array();
-        for (std::size_t place = 0; place < found.size() && place < limit; ++place) {
-            const auto& object = index->objects()[found[place]];
-            objects.push_back({ { "formId", std::format("{:08X}", object.formId) },
+            const auto& object = index->objects()[place];
+            objects.add({ { "formId", std::format("{:08X}", object.formId) },
                 { "editorId", object.editorId },
                 { "name", object.name },
                 { "plugin", index->plugins()[object.plugin] },
@@ -201,6 +194,6 @@ namespace cheats_tools::areas::world
         for (const auto each : cheats_tools::world::OBJECT_TYPES) {
             types[std::string(cheats_tools::world::objectTypeId(each))] = index->count(plugin, each);
         }
-        return { { "total", found.size() }, { "types", types }, { "objects", objects } };
+        return { { "total", objects.total() }, { "types", types }, { "objects", std::move(objects).entries() } };
     }
 }
