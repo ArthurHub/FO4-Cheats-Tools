@@ -120,9 +120,9 @@ namespace
         std::vector<std::string> shownSettings() const
         {
             std::vector<std::string> names;
-            for (const auto& [id, places] : settingsView->sections()) {
-                for (const auto place : places) {
-                    names.push_back(id + ":" + settings.settings()[place].name);
+            for (const auto& section : settingsView->sections()) {
+                for (const auto place : section.places) {
+                    names.push_back(section.id + ":" + settings.settings()[place].name);
                 }
             }
             return names;

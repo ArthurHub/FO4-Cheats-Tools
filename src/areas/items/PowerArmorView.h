@@ -72,10 +72,8 @@ namespace cheats_tools::areas::items
         // the load order's sets, read again as the page is shown; none before the game's data is loaded
         std::optional<std::vector<SetRow>> _sets;
 
-        // the list's query, its one section and the places in _sets of the sets it shows, taken again as the query
-        // changes or the page is shown
+        // the list's query and its one section, taken again as the query changes or the page is shown
         ui::SectionedList _list;
-        std::vector<std::size_t> _shown;
 
         // the last Place's set and result, its mark on the row until it is read
         ui::RowResults _results;

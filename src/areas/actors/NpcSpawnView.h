@@ -90,18 +90,8 @@ namespace cheats_tools::areas::actors
         [[nodiscard]] std::vector<std::string> sectionNames() const;
 
     private:
-        /**
-         * A section of the list: a Common NPCs group, or a type. Its key is the group's place or the type's id.
-         */
-        struct Section
-        {
-            std::string key;
-            std::string name;
-            std::vector<std::size_t> npcs;
-        };
-
         void refresh(const cheats_tools::actors::NpcIndex& index);
-        void buildSections(const cheats_tools::actors::NpcIndex& index);
+        [[nodiscard]] std::vector<ui::ListSection> sectionsOf(const cheats_tools::actors::NpcIndex& index) const;
         [[nodiscard]] std::string typeName(std::optional<cheats_tools::actors::NpcType> type) const;
         ui::FilterLead lead(const cheats_tools::actors::NpcIndex& index);
         std::optional<ui::PointedRow> drawSpawnAs(const ImVec2& pos);
@@ -122,7 +112,7 @@ namespace cheats_tools::areas::actors
         // each NPC's amount, by its place among the stops, kept for the session; a row not moved is at 1
         std::map<std::size_t, std::size_t> _amounts;
 
-        // the list under its filters: its query, sections and folds; and its sections' NPCs
+        // the list under its filters: its query, sections and folds
         ui::FilteredList _browser{ { .filters = "actors.filters",
             .options = "actors.options",
             .section = "actors.section",
@@ -130,7 +120,6 @@ namespace cheats_tools::areas::actors
             .nothingHere = "actors.nothingHere",
             .nothingMatches = "actors.nothingMatches",
             .matchesElsewhere = "actors.matchesElsewhere" } };
-        std::vector<Section> _sections;
 
         // the last Spawn's row and result, its mark on the row until it is read
         ui::RowResults _results;

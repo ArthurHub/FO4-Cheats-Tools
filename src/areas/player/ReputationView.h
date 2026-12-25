@@ -75,16 +75,6 @@ namespace cheats_tools::areas::player
 
     private:
         /**
-         * A section of the list: its id (a shipped one's or the file's text), and the places in the read's factions of
-         * those it shows.
-         */
-        struct Section
-        {
-            std::string id;
-            std::vector<std::size_t> factions;
-        };
-
-        /**
          * A relation a row set, and when, which it shows until the game's read agrees or the time is up.
          */
         struct SetRelation
@@ -109,9 +99,8 @@ namespace cheats_tools::areas::player
         std::vector<bool> _loaded;
         std::size_t _notLoaded = 0;
 
-        // the list's query, sections and folds; and the factions it shows by section
+        // the list's query, sections and folds
         ui::SectionedList _list;
-        std::vector<Section> _sections;
 
         // the relations rows set, by the faction's place, until the game's read agrees
         std::map<std::size_t, SetRelation> _setRelations;

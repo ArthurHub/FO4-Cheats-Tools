@@ -83,8 +83,8 @@ namespace cheats_tools::areas::navigation
                     },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        const auto& shown = _sections[section];
-                        return shown.id == SQUARE_SECTION ? drawSquareRow(*index, section, row) : drawCell(*index, shown.cells[row]);
+                        const auto& list = _browser.list();
+                        return list.sections()[section].id == SQUARE_SECTION ? drawSquareRow(*index, section, row) : drawCell(*index, list.place(section, row));
                     } });
     }
 
@@ -143,26 +143,16 @@ namespace cheats_tools::areas::navigation
             _kinds.add(kind, kindName(kind), index.count(_plugin, kind));
         }
 
-        _sections.clear();
-        _listed = 0;
         std::vector<ui::ListSection> sections;
         if (_browser.query().empty() && !_plugin && _kind != CellKind::Interior && !index.worlds().empty()) {
             _world = (std::min)(_world, index.worlds().size() - 1);
             sections.push_back({ .id = SQUARE_SECTION, .name = common::text("cells.square.section"), .rows = SQUARE_ROWS, .help = "cells.square.section" });
-            _sections.push_back({ .id = SQUARE_SECTION });
         }
         for (const auto kind : { CellKind::Interior, CellKind::Exterior }) {
             auto places = _kind && *_kind != kind ? std::vector<std::size_t>() : index.find(_plugin, kind, _browser.query());
-            if (places.empty()) {
-                continue;
-            }
-            const auto id = std::string(CELL_KIND_IDS[static_cast<std::size_t>(kind)]);
-            _listed += places.size();
-            sections.push_back({ .id = id, .name = kindName(kind), .count = places.size(), .rows = places.size() });
-            _sections.push_back({ .id = id, .cells = std::move(places) });
+            sections.push_back({ .id = std::string(CELL_KIND_IDS[static_cast<std::size_t>(kind)]), .name = kindName(kind), .places = std::move(places) });
         }
-        const auto headings = _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain;
-        _browser.list().setSections(std::move(sections), headings);
+        _browser.list().setPlaces(std::move(sections), ui::Headings::Plain);
     }
 
     /**
@@ -172,7 +162,7 @@ namespace cheats_tools::areas::navigation
     ui::FilterLead CellsView::lead()
     {
         ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _kind ? _kinds.nameOf(_kind) : common::text("cells.heading.allKinds")),
-            .listed = _listed };
+            .listed = _browser.list().listed() };
         lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("cells.from.help"), [this](const auto chosen) {
             setSource(chosen);
         }));

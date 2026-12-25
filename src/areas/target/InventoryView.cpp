@@ -48,7 +48,7 @@ namespace cheats_tools::areas::target
                                       : _items->empty() ? "inventory.empty"
                                                         : "inventory.nothingMatches"),
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
-                    return drawItem((*_items)[_sections[section][row]]);
+                    return drawItem((*_items)[_list.place(section, row)]);
                 } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
@@ -101,7 +101,6 @@ namespace cheats_tools::areas::target
      */
     void InventoryView::refresh()
     {
-        _sections.clear();
         std::vector<ui::ListSection> sections;
         for (const auto type : ITEM_TYPES) {
             std::vector<std::size_t> places;
@@ -111,13 +110,10 @@ namespace cheats_tools::areas::target
                     places.push_back(place);
                 }
             }
-            if (!places.empty()) {
-                const std::string id(itemTypeId(type));
-                sections.push_back({ .id = id, .name = common::text("items.type." + id), .count = places.size(), .rows = places.size() });
-                _sections.push_back(std::move(places));
-            }
+            const std::string id(itemTypeId(type));
+            sections.push_back({ .id = id, .name = common::text("items.type." + id), .places = std::move(places) });
         }
-        _list.setSections(std::move(sections), ui::Headings::Folding, std::exchange(_toTop, false));
+        _list.setPlaces(std::move(sections), ui::Headings::Folding, std::exchange(_toTop, false));
     }
 
     /**

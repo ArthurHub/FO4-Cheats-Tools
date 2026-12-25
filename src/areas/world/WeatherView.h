@@ -55,9 +55,9 @@ namespace cheats_tools::areas::world
         }
 
         // the places of the weathers the list shows, in its order, as it last took them
-        [[nodiscard]] const std::vector<std::size_t>& shownWeathers() const
+        [[nodiscard]] std::vector<std::size_t> shownWeathers() const
         {
-            return _shown;
+            return _list.places();
         }
 
         // whether Set blends a weather in, kept while the game runs
@@ -67,15 +67,6 @@ namespace cheats_tools::areas::world
         }
 
     private:
-        /**
-         * A section of the list: a kind, and its weathers that the query finds.
-         */
-        struct Section
-        {
-            cheats_tools::world::WeatherKind kind = cheats_tools::world::WeatherKind::Other;
-            std::vector<std::size_t> weathers;
-        };
-
         void refresh(const cheats_tools::world::WeatherList& list);
         std::optional<ui::PointedRow> drawWeatherHeading(float width);
         std::optional<ui::PointedRow> drawWeatherRows(const std::optional<WeatherNow>& now, float left, float top);
@@ -87,11 +78,8 @@ namespace cheats_tools::areas::world
         // whether the Weather section is folded, kept for the session
         bool _weatherFolded = false;
 
-        // the list's query, sections and folds; and the weathers of each kind that the query finds, and all of them in
-        // the list's order, taken again as the query or the list changes
+        // the list's query, sections and folds, taken again as the query or the list changes
         ui::SectionedList _list;
-        std::vector<Section> _sections;
-        std::vector<std::size_t> _shown;
         const cheats_tools::world::WeatherList* _shownList = nullptr;
 
         // the last result of a row, its mark on the row until it is read: a weather's Set or Hold the weather's

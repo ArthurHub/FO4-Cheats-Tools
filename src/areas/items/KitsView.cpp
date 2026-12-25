@@ -48,7 +48,7 @@ namespace cheats_tools::areas::items
                 .headingHelp = "items.kits.section",
                 .empty = empty,
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
-                    return drawKit(kits().kits[_sections[section].kits[row]]);
+                    return drawKit(kits().kits[_list.place(section, row)]);
                 } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
@@ -86,10 +86,8 @@ namespace cheats_tools::areas::items
         if (!_kits) {
             return names;
         }
-        for (const auto& section : _sections) {
-            for (const auto place : section.kits) {
-                names.push_back(_kits->kits[place].name);
-            }
+        for (const auto place : _list.places()) {
+            names.push_back(_kits->kits[place].name);
         }
         return names;
     }
@@ -116,25 +114,21 @@ namespace cheats_tools::areas::items
     void KitsView::refresh()
     {
         const auto& read = kits();
-        _sections.clear();
+        std::vector<ui::ListSection> sections;
         for (std::size_t place = 0; place < read.kits.size(); ++place) {
             if (!_list.query().empty() && !search::matches(_list.query(), _folded[place])) {
                 continue;
             }
             const auto& kit = read.kits[place];
             const auto name = kit.section.empty() ? common::text("items.kits.section.kits") : kit.section;
-            auto section = std::ranges::find(_sections, name, &Section::name);
-            if (section == _sections.end()) {
-                _sections.push_back({ .name = name });
-                section = std::prev(_sections.end());
+            auto section = std::ranges::find(sections, name, &ui::ListSection::name);
+            if (section == sections.end()) {
+                sections.push_back({ .id = name, .name = name });
+                section = std::prev(sections.end());
             }
-            section->kits.push_back(place);
+            section->places.push_back(place);
         }
-        std::vector<ui::ListSection> sections;
-        for (const auto& section : _sections) {
-            sections.push_back({ .id = section.name, .name = section.name, .count = section.kits.size(), .rows = section.kits.size() });
-        }
-        _list.setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::None);
+        _list.setPlaces(std::move(sections), ui::Headings::None);
     }
 
     /**

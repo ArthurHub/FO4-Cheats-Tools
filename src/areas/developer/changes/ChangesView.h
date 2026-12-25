@@ -66,8 +66,6 @@ namespace cheats_tools::areas::developer::changes
         ChangesHost _host;
         ui::SectionedList _list;
         std::uint32_t _revision = 0;
-        // for each section listed, its lines' places in the host's
-        std::vector<std::vector<std::size_t>> _rows;
         ui::RowResults _results;
         std::size_t _noStop = 0;
     };

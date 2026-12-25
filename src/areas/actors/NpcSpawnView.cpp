@@ -86,7 +86,7 @@ namespace cheats_tools::areas::actors
                     },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        return drawNpc(*index, _sections[section].npcs[row]);
+                        return drawNpc(*index, _browser.list().place(section, row));
                     } });
     }
 
@@ -134,7 +134,7 @@ namespace cheats_tools::areas::actors
     std::vector<std::string> NpcSpawnView::sectionNames() const
     {
         std::vector<std::string> names;
-        for (const auto& section : _sections) {
+        for (const auto& section : _browser.list().sections()) {
             names.push_back(section.name);
         }
         return names;
@@ -160,13 +160,8 @@ namespace cheats_tools::areas::actors
         }
         const auto type = typeAt(_type);
         _shown = index.find(_source, type, _browser.query());
-        buildSections(index);
         // one section has its name over its NPCs, and does not fold
-        std::vector<ui::ListSection> sections;
-        for (const auto& section : _sections) {
-            sections.push_back({ .id = section.key, .name = section.name, .count = section.npcs.size(), .rows = section.npcs.size() });
-        }
-        _browser.list().setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain);
+        _browser.list().setPlaces(sectionsOf(index), ui::Headings::Plain);
 
         _sources.clear();
         for (std::size_t place = 0; place < index.sources().size(); ++place) {
@@ -196,37 +191,31 @@ namespace cheats_tools::areas::actors
 
     /**
      * The sections of the list: the Common NPCs by their groups, in the file's order, each narrowed by the type; any
-     * other source by type with Type All, or the one type chosen. A section with no NPCs is left out.
+     * other source by type with Type All, or the one type chosen.
      */
-    void NpcSpawnView::buildSections(const NpcIndex& index)
+    std::vector<ui::ListSection> NpcSpawnView::sectionsOf(const NpcIndex& index) const
     {
-        _sections.clear();
+        std::vector<ui::ListSection> sections;
         const auto type = typeAt(_type);
         if (index.sources()[_source].kind == NpcSource::Kind::Common) {
             auto groups = index.findCommon(type, _browser.query());
             for (std::size_t group = 0; group < groups.size(); ++group) {
-                if (!groups[group].empty()) {
-                    _sections.push_back({ .key = "group:" + std::to_string(group), .name = index.commonGroups()[group].name, .npcs = std::move(groups[group]) });
-                }
+                sections.push_back({ .id = "group:" + std::to_string(group), .name = index.commonGroups()[group].name, .places = std::move(groups[group]) });
             }
-            return;
-        }
-        if (type) {
-            if (!_shown.empty()) {
-                _sections.push_back({ .key = std::string(cheats_tools::actors::npcTypeId(*type)), .name = typeName(type), .npcs = _shown });
-            }
-            return;
+            return sections;
         }
         for (std::size_t place = 1; place <= cheats_tools::actors::NPC_TYPE_IDS.size(); ++place) {
             const auto of = typeAt(place);
+            if (type && type != of) {
+                continue;
+            }
             std::vector<std::size_t> npcs;
             std::ranges::copy_if(_shown, std::back_inserter(npcs), [&](const std::size_t npc) {
                 return index.entries()[npc].type == *of;
             });
-            if (!npcs.empty()) {
-                _sections.push_back({ .key = std::string(cheats_tools::actors::npcTypeId(*of)), .name = typeName(of), .npcs = std::move(npcs) });
-            }
+            sections.push_back({ .id = std::string(cheats_tools::actors::npcTypeId(*of)), .name = typeName(of), .places = std::move(npcs) });
         }
+        return sections;
     }
 
     /**

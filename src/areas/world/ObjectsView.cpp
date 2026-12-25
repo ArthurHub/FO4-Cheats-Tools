@@ -54,7 +54,7 @@ namespace cheats_tools::areas::world
                     },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        return drawObject(*index, _sections[section].second[row]);
+                        return drawObject(*index, _browser.list().place(section, row));
                     },
                 .nothingHere = pickPlugin ? "objects.pickPlugin" : "" });
     }
@@ -113,24 +113,15 @@ namespace cheats_tools::areas::world
             _types.add(type, typeName(type), index.count(_plugin, type));
         }
 
-        _sections.clear();
-        _listed = 0;
         std::vector<ui::ListSection> sections;
         for (const auto type : OBJECT_TYPES) {
             if ((_type && *_type != type) || cheats_tools::world::needsPlugin(_plugin, type, _browser.query())) {
                 continue;
             }
             auto places = index.find(_plugin, type, _browser.query());
-            if (places.empty()) {
-                continue;
-            }
-            const auto id = std::string(cheats_tools::world::objectTypeId(type));
-            _listed += places.size();
-            sections.push_back({ .id = id, .name = typeName(type), .count = places.size(), .rows = places.size() });
-            _sections.emplace_back(id, std::move(places));
+            sections.push_back({ .id = std::string(cheats_tools::world::objectTypeId(type)), .name = typeName(type), .places = std::move(places) });
         }
-        const auto headings = _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain;
-        _browser.list().setSections(std::move(sections), headings);
+        _browser.list().setPlaces(std::move(sections), ui::Headings::Plain);
     }
 
     /**
@@ -140,7 +131,7 @@ namespace cheats_tools::areas::world
     ui::FilterLead ObjectsView::lead()
     {
         ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _type ? _types.nameOf(_type) : common::text("objects.heading.allTypes")),
-            .listed = _listed };
+            .listed = _browser.list().listed() };
         lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("objects.from.help"), [this](const auto chosen) {
             setSource(chosen);
         }));

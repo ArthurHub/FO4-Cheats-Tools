@@ -59,21 +59,12 @@ namespace cheats_tools::areas::player
         }
 
         // the places of the perks the list shows, in its order, as it last took them
-        [[nodiscard]] const std::vector<std::size_t>& shownPerks() const
+        [[nodiscard]] std::vector<std::size_t> shownPerks() const
         {
-            return _shown;
+            return _list.places();
         }
 
     private:
-        /**
-         * A section of the list: the chart's section, and its perks that the query finds.
-         */
-        struct Section
-        {
-            std::size_t section = 0;
-            std::vector<std::size_t> perks;
-        };
-
         /**
          * A rank a row set, and when, which it shows until the game's read agrees or the time is up.
          */
@@ -91,11 +82,8 @@ namespace cheats_tools::areas::player
 
         PerksHost _host;
 
-        // the list's query, sections and folds; and the perks of each section that the query finds, and all of them in
-        // the list's order, taken again as the query or the chart changes
+        // the list's query, sections and folds, taken again as the query or the chart changes
         ui::SectionedList _list;
-        std::vector<Section> _sections;
-        std::vector<std::size_t> _shown;
         const cheats_tools::player::PerkChart* _shownChart = nullptr;
 
         // the ranks rows set, by the perk's place, until the game's read agrees

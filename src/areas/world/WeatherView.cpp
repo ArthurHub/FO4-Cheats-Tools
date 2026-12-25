@@ -76,7 +76,6 @@ namespace cheats_tools::areas::world
         const auto list = _host.list();
         if (!list) {
             _list.clear();
-            _shown.clear();
         } else if (_list.stale() || _shownList != list) {
             refresh(*list);
         }
@@ -103,7 +102,7 @@ namespace cheats_tools::areas::world
                     },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        return drawWeather(*list, _sections[section].weathers[row], now);
+                        return drawWeather(*list, _list.place(section, row), now);
                     } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
@@ -134,20 +133,12 @@ namespace cheats_tools::areas::world
      */
     void WeatherView::refresh(const WeatherList& list)
     {
-        _sections.clear();
-        _shown.clear();
         std::vector<ui::ListSection> sections;
         for (std::size_t kind = 0; kind < KIND_COUNT; ++kind) {
-            auto weathers = list.find(static_cast<WeatherKind>(kind), _list.query());
-            if (weathers.empty()) {
-                continue;
-            }
             const auto weatherKind = static_cast<WeatherKind>(kind);
-            sections.push_back({ .id = kindId(weatherKind), .name = kindName(weatherKind), .count = weathers.size(), .rows = weathers.size() });
-            _shown.insert(_shown.end(), weathers.begin(), weathers.end());
-            _sections.push_back({ .kind = weatherKind, .weathers = std::move(weathers) });
+            sections.push_back({ .id = kindId(weatherKind), .name = kindName(weatherKind), .places = list.find(weatherKind, _list.query()) });
         }
-        _list.setSections(std::move(sections), ui::Headings::Folding);
+        _list.setPlaces(std::move(sections));
         _shownList = &list;
     }
 

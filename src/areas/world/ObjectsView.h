@@ -48,10 +48,10 @@ namespace cheats_tools::areas::world
         void setSource(std::optional<std::size_t> plugin);
         void setType(std::optional<cheats_tools::world::ObjectType> type);
 
-        // the sections' ids and their objects' places in the index, in the list's order, as it last took them
-        [[nodiscard]] const std::vector<std::pair<std::string, std::vector<std::size_t>>>& sections() const
+        // the sections with their objects' places in the index, in the list's order, as it last took them
+        [[nodiscard]] const std::vector<ui::ListSection>& sections() const
         {
-            return _sections;
+            return _browser.list().sections();
         }
 
     private:
@@ -75,8 +75,6 @@ namespace cheats_tools::areas::world
             .nothingHere = "objects.nothingHere",
             .nothingMatches = "objects.nothingMatches",
             .matchesElsewhere = "objects.matchesElsewhere" } };
-        std::vector<std::pair<std::string, std::vector<std::size_t>>> _sections;
-        std::size_t _listed = 0;
         ui::RowResults _results;
     };
 }

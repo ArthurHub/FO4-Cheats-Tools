@@ -93,7 +93,7 @@ namespace cheats_tools::areas::world
                 },
             .drawRow =
                 [&](const std::size_t section, const std::size_t row, float) {
-                    return drawQuest(*index, _sections[section].quests[row]);
+                    return drawQuest(*index, _browser.list().place(section, row));
                 } };
         // taking the rows again reads the states too
         if (index && !_browser.takesRowsAgain(frame) && (_readAt < 0.0 || now() - _readAt >= QUEST_STATES_SECONDS)) {
@@ -156,15 +156,6 @@ namespace cheats_tools::areas::world
     {
         const auto filled = _filledNames.find(place);
         return filled == _filledNames.end() ? index.shownName(place) : filled->second;
-    }
-
-    std::vector<std::pair<std::string, std::vector<std::size_t>>> QuestsView::sections() const
-    {
-        std::vector<std::pair<std::string, std::vector<std::size_t>>> sections;
-        for (const auto& section : _sections) {
-            sections.emplace_back(std::string(QUEST_STATUS_IDS[static_cast<std::size_t>(section.status)]), section.quests);
-        }
-        return sections;
     }
 
     /**
@@ -235,18 +226,12 @@ namespace cheats_tools::areas::world
             }
             byStatus[static_cast<std::size_t>(state ? state->status() : QuestStatus::NotRunning)].push_back(place);
         }
-        _sections.clear();
-        for (std::size_t status = 0; status < byStatus.size(); ++status) {
-            if (!byStatus[status].empty()) {
-                _sections.push_back({ .status = static_cast<QuestStatus>(status), .quests = std::move(byStatus[status]) });
-            }
-        }
         std::vector<ui::ListSection> sections;
-        for (const auto& section : _sections) {
-            const auto id = std::string(QUEST_STATUS_IDS[static_cast<std::size_t>(section.status)]);
-            sections.push_back({ .id = id, .name = common::text("quest.status." + id), .count = section.quests.size(), .rows = section.quests.size() });
+        for (std::size_t status = 0; status < byStatus.size(); ++status) {
+            const std::string id(QUEST_STATUS_IDS[status]);
+            sections.push_back({ .id = id, .name = common::text("quest.status." + id), .places = std::move(byStatus[status]) });
         }
-        _browser.list().setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain, toTop);
+        _browser.list().setPlaces(std::move(sections), ui::Headings::Plain, toTop);
     }
 
     /**

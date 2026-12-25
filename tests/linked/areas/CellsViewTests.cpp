@@ -59,7 +59,7 @@ namespace
             std::vector<std::pair<std::string, std::vector<std::string>>> sections;
             for (const auto& section : view->sections()) {
                 std::vector<std::string> names;
-                for (const auto place : section.cells) {
+                for (const auto place : section.places) {
                     names.push_back(index.cells()[place].shown());
                 }
                 sections.emplace_back(section.id, std::move(names));

@@ -54,15 +54,6 @@ namespace cheats_tools::areas::items
         static std::string rowKey(const std::string& name);
 
     private:
-        /**
-         * A section of the list: its name, and the places in the read's kits of those it shows.
-         */
-        struct Section
-        {
-            std::string name;
-            std::vector<std::size_t> kits;
-        };
-
         const KitsRead& kits();
         void refresh();
         std::optional<ui::PointedRow> drawKit(const ItemKit& kit);
@@ -73,10 +64,8 @@ namespace cheats_tools::areas::items
         std::optional<KitsRead> _kits;
         std::vector<search::FoldedName> _folded;
 
-        // the list's query, sections and folds; and the kits it shows by section, taken again as the query changes or
-        // the page is shown
+        // the list's query, sections and folds, taken again as the query changes or the page is shown
         ui::SectionedList _list;
-        std::vector<Section> _sections;
 
         // the last Add's kit and result, its mark on the row until it is read
         ui::RowResults _results;

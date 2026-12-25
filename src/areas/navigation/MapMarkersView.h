@@ -76,21 +76,12 @@ namespace cheats_tools::areas::navigation
             return _browser.matchesElsewhere();
         }
 
-        [[nodiscard]] const std::vector<std::size_t>& shownMarkers() const
+        [[nodiscard]] std::vector<std::size_t> shownMarkers() const
         {
-            return _shown;
+            return _browser.list().places();
         }
 
     private:
-        /**
-         * A section of the list: a worldspace's place, and its markers that the list shows.
-         */
-        struct Section
-        {
-            std::size_t worldspace = 0;
-            std::vector<std::size_t> markers;
-        };
-
         void refresh(const cheats_tools::navigation::MarkerList& list);
         std::string choiceName() const;
         std::string worldspaceId(const cheats_tools::navigation::MarkerList& list) const;
@@ -101,16 +92,14 @@ namespace cheats_tools::areas::navigation
         std::size_t _from = 0;
         std::size_t _filter = 0;
 
-        // the list under its filters: its query, sections and folds; and the markers of From that match the query, in
-        // the list's order, by section, and From's and Filter's options, taken again as one of those or the list changes
+        // the list under its filters: its query, sections and folds; and From's and Filter's options, taken again as one of
+        // those or the list changes
         ui::FilteredList _browser{ { .filters = "markers.filters",
             .section = "markers.section",
             .notReadYet = "markers.notReadYet",
             .nothingHere = "markers.none",
             .nothingMatches = "markers.nothingMatches",
             .matchesElsewhere = "markers.matchesElsewhere" } };
-        std::vector<std::size_t> _shown;
-        std::vector<Section> _sections;
         ui::FilterOptions<std::size_t> _froms;
         ui::FilterOptions<std::size_t> _filters;
 

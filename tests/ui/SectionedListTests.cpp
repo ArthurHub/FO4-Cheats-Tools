@@ -54,6 +54,48 @@ TEST_CASE("SectionedList: each section's heading, then its rows, and the list's 
     CHECK(layout.height == 56.0f);
 }
 
+TEST_CASE("SectionedList: sections given by their rows' places have a row for each, and one with nothing to list is left out")
+{
+    SectionedList list;
+    // a section of something else has rows of its own, and lists none of the things
+    list.setPlaces({ { .id = "square", .name = "By square", .rows = 1, .help = "square" },
+        { .id = "a", .name = "A", .places = { 4, 7 } },
+        { .id = "b", .name = "B" },
+        { .id = "c", .name = "C", .places = { 2 } } });
+
+    CHECK(allLines(list) == std::vector<std::string>{ "h:square", "square:0", "h:a", "a:0", "a:1", "h:c", "c:0" });
+    CHECK(list.sections()[1].count == 2);
+    CHECK(list.place(1, 1) == 7);
+    CHECK(list.place(2, 0) == 2);
+    CHECK(list.places() == std::vector<std::size_t>{ 4, 7, 2 });
+    CHECK(list.listed() == 3);
+
+    // folded, its things are still listed
+    list.toggle("a");
+    CHECK(list.listed() == 3);
+}
+
+TEST_CASE("SectionedList: several sections fold, and one by itself is headed as its page says")
+{
+    SectionedList list;
+    const std::vector<ListSection> both{ { .id = "a", .name = "A", .places = { 0 } }, { .id = "b", .name = "B", .places = { 1 } } };
+    list.setPlaces(both, Headings::None);
+    CHECK(list.headings() == Headings::Folding);
+
+    const std::vector<ListSection> lone{ { .id = "a", .name = "A" }, { .id = "b", .name = "B", .places = { 1 } } };
+    list.setPlaces(lone, Headings::Plain);
+    CHECK(list.headings() == Headings::Plain);
+    list.setPlaces(lone, Headings::None);
+    CHECK(list.headings() == Headings::None);
+    list.setPlaces(lone);
+    CHECK(list.headings() == Headings::Folding);
+
+    // nothing found is no section, which the empty list says
+    list.setPlaces({ { .id = "a", .name = "A" } }, Headings::None);
+    CHECK(list.sections().empty());
+    CHECK(list.listed() == 0);
+}
+
 TEST_CASE("SectionedList: a folded section leaves out its rows, and opens again")
 {
     auto list = twoSections();

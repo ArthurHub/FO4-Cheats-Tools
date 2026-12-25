@@ -27,7 +27,8 @@ namespace cheats_tools::ui
     };
 
     /**
-     * A section of a list as its view gives it: what its heading shows, and how many rows it has.
+     * A section of a list as its view gives it: what its heading shows, how many rows it has, and for one of the view's
+     * things which of them each row is.
      */
     struct ListSection
     {
@@ -43,6 +44,8 @@ namespace cheats_tools::ui
         // the start of its heading's help line keys (`.help`, `.helpFolded`), where it is not the list's: a section of
         // something else than the list's things, which has no count
         std::string help = {};
+        // the place of each row's thing in what the view lists, as an index of the load order
+        std::vector<std::size_t> places = {};
     };
 
     /**
@@ -120,6 +123,10 @@ namespace cheats_tools::ui
         void setQuery(search::SearchQuery query);
         void clear();
         void setSections(std::vector<ListSection> sections, Headings headings, bool toTop = true);
+        void setPlaces(std::vector<ListSection> sections, Headings lone = Headings::Folding, bool toTop = true);
+        [[nodiscard]] std::size_t place(std::size_t section, std::size_t row) const;
+        [[nodiscard]] std::vector<std::size_t> places() const;
+        [[nodiscard]] std::size_t listed() const;
         [[nodiscard]] bool takeScrollToTop();
         [[nodiscard]] bool folded(std::string_view id) const;
         void toggle(const std::string& id);

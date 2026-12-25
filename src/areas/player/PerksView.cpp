@@ -65,7 +65,6 @@ namespace cheats_tools::areas::player
         const auto chart = _host.chart();
         if (!chart) {
             _list.clear();
-            _shown.clear();
         } else if (_list.stale() || _shownChart != chart) {
             refresh(*chart);
         }
@@ -79,7 +78,7 @@ namespace cheats_tools::areas::player
                                       : _list.query().empty() ? "perks.none"
                                                               : "perks.nothingMatches"),
                 .drawRow = [&](const std::size_t section, const std::size_t row, const float rowWidth) {
-                    return drawPerk(*chart, _sections[section].perks[row], rowWidth);
+                    return drawPerk(*chart, _list.place(section, row), rowWidth);
                 } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
@@ -111,19 +110,11 @@ namespace cheats_tools::areas::player
      */
     void PerksView::refresh(const PerkChart& chart)
     {
-        _sections.clear();
-        _shown.clear();
         std::vector<ui::ListSection> sections;
         for (std::size_t section = 0; section < SECTION_COUNT; ++section) {
-            auto perks = chart.find(section, _list.query());
-            if (perks.empty()) {
-                continue;
-            }
-            sections.push_back({ .id = std::string(SECTION_IDS[section]), .name = sectionName(section), .count = perks.size(), .rows = perks.size() });
-            _shown.insert(_shown.end(), perks.begin(), perks.end());
-            _sections.push_back({ .section = section, .perks = std::move(perks) });
+            sections.push_back({ .id = std::string(SECTION_IDS[section]), .name = sectionName(section), .places = chart.find(section, _list.query()) });
         }
-        _list.setSections(std::move(sections), ui::Headings::Folding);
+        _list.setPlaces(std::move(sections));
         _shownChart = &chart;
     }
 

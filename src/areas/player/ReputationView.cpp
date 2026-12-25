@@ -84,7 +84,7 @@ namespace cheats_tools::areas::player
                 },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        return drawFaction(_sections[section].factions[row]);
+                        return drawFaction(_list.place(section, row));
                     } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
@@ -126,10 +126,8 @@ namespace cheats_tools::areas::player
         if (!_factions) {
             return names;
         }
-        for (const auto& section : _sections) {
-            for (const auto place : section.factions) {
-                names.push_back(_factions->factions[place].name);
-            }
+        for (const auto place : _list.places()) {
+            names.push_back(_factions->factions[place].name);
         }
         return names;
     }
@@ -164,30 +162,23 @@ namespace cheats_tools::areas::player
     void ReputationView::refresh()
     {
         const auto& read = factions();
-        _sections.clear();
+        std::vector<ui::ListSection> sections;
         for (const auto* shipped : SHIPPED_SECTIONS) {
-            _sections.push_back({ .id = shipped });
+            sections.push_back({ .id = shipped, .name = sectionName(shipped) });
         }
         for (std::size_t place = 0; place < read.factions.size(); ++place) {
             if (!_loaded[place] || (!_list.query().empty() && !search::matches(_list.query(), _folded[place]))) {
                 continue;
             }
             const auto& section = read.factions[place].section;
-            auto found = std::ranges::find(_sections, section, &Section::id);
-            if (found == _sections.end()) {
-                _sections.push_back({ .id = section });
-                found = std::prev(_sections.end());
+            auto found = std::ranges::find(sections, section, &ui::ListSection::id);
+            if (found == sections.end()) {
+                sections.push_back({ .id = section, .name = sectionName(section) });
+                found = std::prev(sections.end());
             }
-            found->factions.push_back(place);
+            found->places.push_back(place);
         }
-        std::erase_if(_sections, [](const Section& section) {
-            return section.factions.empty();
-        });
-        std::vector<ui::ListSection> sections;
-        for (const auto& section : _sections) {
-            sections.push_back({ .id = section.id, .name = sectionName(section.id), .count = section.factions.size(), .rows = section.factions.size() });
-        }
-        _list.setSections(std::move(sections), ui::Headings::Folding);
+        _list.setPlaces(std::move(sections));
     }
 
     /**

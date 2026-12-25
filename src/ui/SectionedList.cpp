@@ -1,5 +1,8 @@
 #include "SectionedList.h"
 
+#include <algorithm>
+#include <numeric>
+
 namespace cheats_tools::ui
 {
     /**
@@ -32,6 +35,55 @@ namespace cheats_tools::ui
         _headings = headings;
         _stale = false;
         _scrollToTop = _scrollToTop || toTop;
+    }
+
+    /**
+     * As setSections, for sections given by the places of their rows' things: each section's rows and count are its
+     * places, and one with nothing to list is left out, so a list that finds nothing has none and says so. A section of
+     * something else gives its `rows` itself. Several sections fold; `lone` is how one by itself is headed.
+     */
+    void SectionedList::setPlaces(std::vector<ListSection> sections, const Headings lone, const bool toTop)
+    {
+        for (auto& section : sections) {
+            if (!section.places.empty()) {
+                section.count = section.rows = section.places.size();
+            }
+        }
+        std::erase_if(sections, [](const ListSection& section) {
+            return section.rows == 0;
+        });
+        const auto headings = sections.size() > 1 ? Headings::Folding : lone;
+        setSections(std::move(sections), headings, toTop);
+    }
+
+    /**
+     * The place of a row's thing, in a section given by places.
+     */
+    std::size_t SectionedList::place(const std::size_t section, const std::size_t row) const
+    {
+        return _sections[section].places[row];
+    }
+
+    /**
+     * The places of all the things listed, in the list's order, folded sections too.
+     */
+    std::vector<std::size_t> SectionedList::places() const
+    {
+        std::vector<std::size_t> all;
+        for (const auto& section : _sections) {
+            all.insert(all.end(), section.places.begin(), section.places.end());
+        }
+        return all;
+    }
+
+    /**
+     * How many things the list has, in every section, folded ones too.
+     */
+    std::size_t SectionedList::listed() const
+    {
+        return std::accumulate(_sections.begin(), _sections.end(), std::size_t{ 0 }, [](const std::size_t sum, const ListSection& section) {
+            return sum + section.places.size();
+        });
     }
 
     /**

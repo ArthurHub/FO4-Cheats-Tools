@@ -49,10 +49,10 @@ namespace cheats_tools::areas::developer::lists
         void setSource(std::optional<std::size_t> plugin);
         void setKind(std::optional<cheats_tools::lists::ListKind> kind);
 
-        // the sections' ids and their lists' places in the index, in the list's order, as it last took them
-        [[nodiscard]] const std::vector<std::pair<std::string, std::vector<std::size_t>>>& sections() const
+        // the sections with their lists' places in the index, in the list's order, as it last took them
+        [[nodiscard]] const std::vector<ui::ListSection>& sections() const
         {
-            return _sections;
+            return _browser.list().sections();
         }
 
     private:
@@ -76,7 +76,5 @@ namespace cheats_tools::areas::developer::lists
             .nothingHere = "lists.nothingHere",
             .nothingMatches = "lists.nothingMatches",
             .matchesElsewhere = "lists.matchesElsewhere" } };
-        std::vector<std::pair<std::string, std::vector<std::size_t>>> _sections;
-        std::size_t _listed = 0;
     };
 }

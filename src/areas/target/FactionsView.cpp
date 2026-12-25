@@ -67,8 +67,8 @@ namespace cheats_tools::areas::target
                         return lead();
                     },
                 .drawRow =
-                    [&](std::size_t, const std::size_t row, float) {
-                        return drawFaction(*index, _listed[row]);
+                    [&](const std::size_t section, const std::size_t row, float) {
+                        return drawFaction(*index, _browser.list().place(section, row));
                     },
                 .nothingHere = !_all && _actor == 0 ? "factions.nobodyPicked" : "" });
     }
@@ -150,8 +150,7 @@ namespace cheats_tools::areas::target
         _sets.clear();
         _sets.add(false, common::text("factions.set.member"));
         _sets.add(true, common::text("factions.set.relation"));
-        _listed = _plugin ? find(index, _plugin, _all) : everywhere;
-        _browser.list().setSections({ { .id = "factions", .name = {}, .count = _listed.size(), .rows = _listed.size() } }, ui::Headings::None);
+        _browser.list().setPlaces({ { .id = "factions", .name = {}, .places = _plugin ? find(index, _plugin, _all) : everywhere } }, ui::Headings::None);
     }
 
     /**
@@ -160,7 +159,7 @@ namespace cheats_tools::areas::target
      */
     ui::FilterLead FactionsView::lead()
     {
-        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _shows.nameOf(_all)), .listed = _listed.size() };
+        ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _shows.nameOf(_all)), .listed = _browser.list().listed() };
         lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("factions.from.help"), [this](const auto chosen) {
             setSource(chosen);
         }));

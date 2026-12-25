@@ -49,21 +49,12 @@ namespace cheats_tools::areas::navigation
         }
 
         // the places in TEST_CELLS of the cells the list shows, in its order, as it last took them
-        [[nodiscard]] const std::vector<std::size_t>& shownCells() const
+        [[nodiscard]] std::vector<std::size_t> shownCells() const
         {
-            return _shown;
+            return _list.places();
         }
 
     private:
-        /**
-         * A section of the list: a plugin, and its cells that the list shows.
-         */
-        struct Section
-        {
-            std::string plugin;
-            std::vector<std::size_t> cells;
-        };
-
         void refresh();
         std::vector<std::size_t> find(const search::SearchQuery& query) const;
         std::optional<ui::PointedRow> drawCell(std::size_t place);
@@ -73,11 +64,8 @@ namespace cheats_tools::areas::navigation
         // each cell's editor ID as words (search::identifierWords), folded once
         std::vector<search::FoldedName> _folded;
 
-        // the list's query, sections and folds; and the cells it shows, by plugin, taken again as the query changes or
-        // the page is shown
+        // the list's query, sections and folds, taken again as the query changes or the page is shown
         ui::SectionedList _list;
-        std::vector<std::size_t> _shown;
-        std::vector<Section> _sections;
 
         // the last Go's cell and result, its mark on the row until it is read
         ui::RowResults _results;

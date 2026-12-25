@@ -48,8 +48,8 @@ namespace cheats_tools::areas
                         return _typed.pinned();
                     },
                 .drawRow =
-                    [&](std::size_t, const std::size_t row, float) {
-                        return drawValue(*index, row);
+                    [&](const std::size_t section, const std::size_t row, float) {
+                        return drawValue(*index, { section, row });
                     } });
     }
 
@@ -145,15 +145,11 @@ namespace cheats_tools::areas
             }
         }
 
-        _listed = index.find(_plugin, _browser.query());
-        std::erase_if(_listed, [&](const std::size_t place) {
+        auto places = index.find(_plugin, _browser.query());
+        std::erase_if(places, [&](const std::size_t place) {
             return !isShown(values[place], _shown);
         });
-        std::vector<ui::ListSection> sections;
-        if (!_listed.empty()) {
-            sections.push_back({ .id = _page.texts, .count = _listed.size(), .rows = _listed.size() });
-        }
-        _browser.list().setSections(std::move(sections), ui::Headings::None);
+        _browser.list().setPlaces({ { .id = _page.texts, .name = {}, .places = std::move(places) } }, ui::Headings::None);
     }
 
     /**
@@ -163,7 +159,7 @@ namespace cheats_tools::areas
     ui::FilterLead ValuesView::lead()
     {
         ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _shown == ValuesShown::All ? common::text(_page.allValues) : _shows.nameOf(_shown)),
-            .listed = _listed.size() };
+            .listed = _browser.list().listed() };
         lead.choices.push_back(_sources.choice(_page.fromKey, _plugin, textOf("from.help"), [this](const auto chosen) {
             setSource(chosen);
         }));
@@ -178,9 +174,9 @@ namespace cheats_tools::areas
      * switches, else as a slider in whole steps while it is a whole number; and Reset while it is changed. The help line
      * has the host's text and what the value was before.
      */
-    std::optional<ui::PointedRow> ValuesView::drawValue(const RecordIndex& index, const std::size_t row)
+    std::optional<ui::PointedRow> ValuesView::drawValue(const RecordIndex& index, const ui::ListRow place)
     {
-        const auto& listed = index.records()[_listed[row]];
+        const auto& listed = index.records()[_browser.list().place(place.first, place.second)];
         const auto& plugin = index.plugins()[listed.plugin];
         const auto key = std::format("{}:0x{:X}", plugin, listed.localId);
         const actions::FormRef form{ .plugin = plugin, .localId = listed.localId };
@@ -195,7 +191,7 @@ namespace cheats_tools::areas
                                            .start = start ? std::optional<cheats_tools::settings::SettingValue>(*start) : std::nullopt,
                                            .asSwitch = _shown == ValuesShown::Switches && isSwitch,
                                            .wholeSteps = true },
-            { 0, row },
+            place,
             _results,
             [&] {
                 auto help = _host.help(listed, plugin);

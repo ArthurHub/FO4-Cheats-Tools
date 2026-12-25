@@ -72,7 +72,7 @@ namespace cheats_tools::areas::navigation
                     },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        return drawMarker(*list, _sections[section].markers[row]);
+                        return drawMarker(*list, _browser.list().place(section, row));
                     } });
     }
 
@@ -126,22 +126,16 @@ namespace cheats_tools::areas::navigation
             _filter = 0;
         }
         const auto chosen = _from == 0 ? std::nullopt : std::optional(_from - 1);
-        _shown = list.find(chosen, _browser.query(), static_cast<MarkerFilter>(_filter));
-        _sections.clear();
-        for (const auto place : _shown) {
-            const auto worldspace = list.markers()[place].worldspace;
-            if (_sections.empty() || _sections.back().worldspace != worldspace) {
-                _sections.push_back({ .worldspace = worldspace });
+        std::vector<ui::ListSection> sections;
+        for (const auto place : list.find(chosen, _browser.query(), static_cast<MarkerFilter>(_filter))) {
+            const auto& worldspace = list.worldspaces()[list.markers()[place].worldspace];
+            if (sections.empty() || sections.back().id != worldspace.id) {
+                sections.push_back({ .id = worldspace.id, .name = worldspace.name });
             }
-            _sections.back().markers.push_back(place);
+            sections.back().places.push_back(place);
         }
         // with All worldspaces each has a folding heading; one worldspace's markers stand alone, as From names it
-        std::vector<ui::ListSection> sections;
-        for (const auto& section : _sections) {
-            const auto& worldspace = list.worldspaces()[section.worldspace];
-            sections.push_back({ .id = worldspace.id, .name = worldspace.name, .count = section.markers.size(), .rows = section.markers.size() });
-        }
-        _browser.list().setSections(std::move(sections), _from == 0 ? ui::Headings::Folding : ui::Headings::None);
+        _browser.list().setPlaces(std::move(sections), _from == 0 ? ui::Headings::Folding : ui::Headings::None);
 
         _froms.clear();
         _froms.add(0, common::text("markers.source.all"), list.markers().size());
@@ -189,7 +183,7 @@ namespace cheats_tools::areas::navigation
      */
     ui::FilterLead MapMarkersView::lead(const MarkerList& list)
     {
-        ui::FilterLead lead{ .heading = choiceName(), .listed = _shown.size() };
+        ui::FilterLead lead{ .heading = choiceName(), .listed = _browser.list().listed() };
         const auto fromCount = _from == 0 ? list.markers().size() : list.worldspaces()[_from - 1].count;
         lead.choices.push_back(_froms.choice(FROM_KEY, _from, common::pluralText("markers.from.help", fromCount, fromCount), [this](const auto chosen) {
             _from = chosen;

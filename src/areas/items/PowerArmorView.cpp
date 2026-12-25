@@ -70,8 +70,8 @@ namespace cheats_tools::areas::items
             { .id = "PowerArmorRows",
                 .size = ImVec2(ImGui::GetContentRegionAvail().x, (std::max)(look().controlHeight, listHeight)),
                 .empty = common::text(empty),
-                .drawRow = [&](std::size_t, const std::size_t row, float) {
-                    return drawSet((*_sets)[_shown[row]]);
+                .drawRow = [&](const std::size_t section, const std::size_t row, float) {
+                    return drawSet((*_sets)[_list.place(section, row)]);
                 } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
@@ -110,7 +110,7 @@ namespace cheats_tools::areas::items
     std::vector<std::string> PowerArmorView::shownSets() const
     {
         std::vector<std::string> ids;
-        for (const auto place : _shown) {
+        for (const auto place : _list.places()) {
             ids.push_back((*_sets)[place].id);
         }
         return ids;
@@ -132,19 +132,15 @@ namespace cheats_tools::areas::items
                 }
             }
         }
-        _shown.clear();
+        std::vector<std::size_t> shown;
         if (_sets) {
             for (std::size_t place = 0; place < _sets->size(); ++place) {
                 if (_list.query().empty() || search::matches(_list.query(), (*_sets)[place].folded)) {
-                    _shown.push_back(place);
+                    shown.push_back(place);
                 }
             }
         }
-        std::vector<ui::ListSection> sections;
-        if (!_shown.empty()) {
-            sections.push_back({ .id = SETS_SECTION, .name = common::text("items.powerArmor.section.sets"), .count = _shown.size(), .rows = _shown.size() });
-        }
-        _list.setSections(std::move(sections), ui::Headings::Plain);
+        _list.setPlaces({ { .id = SETS_SECTION, .name = common::text("items.powerArmor.section.sets"), .places = std::move(shown) } }, ui::Headings::Plain);
     }
 
     /**

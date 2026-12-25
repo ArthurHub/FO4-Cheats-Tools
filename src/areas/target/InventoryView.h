@@ -84,8 +84,6 @@ namespace cheats_tools::areas::target
         std::optional<std::vector<CarriedItem>> _items;
         double _readAt = -1.0;
         std::uint32_t _picked = 0;
-        // the items of each section, as places in _items
-        std::vector<std::vector<std::size_t>> _sections;
         // whether the sections are taken for another pick or query, so the list starts at its top
         bool _toTop = true;
         ui::SectionedList _list;

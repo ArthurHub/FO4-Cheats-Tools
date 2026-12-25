@@ -58,7 +58,7 @@ namespace cheats_tools::areas::developer::changes
                 .headingHelp = "changes.section",
                 .empty = common::text(empty),
                 .drawRow = [&](const std::size_t section, const std::size_t place, float) -> std::optional<ui::PointedRow> {
-                    const auto& line = (*lines)[_rows[section][place]];
+                    const auto& line = (*lines)[_list.place(section, place)];
                     controls::labelledValue(line.name, common::formatText("changes.change", line.before, line.now), { .slot = ui::slotWidth() });
                     if (!ImGui::IsItemHovered()) {
                         return std::nullopt;
@@ -129,15 +129,10 @@ namespace cheats_tools::areas::developer::changes
             bySection[static_cast<std::size_t>((*_host.lines())[place].section)].push_back(place);
         }
         std::vector<ui::ListSection> sections;
-        _rows.clear();
         for (std::size_t section = 0; section < CHANGE_SECTION_COUNT; ++section) {
-            auto& rows = bySection[section];
-            if (!rows.empty()) {
-                const std::string id(CHANGE_SECTION_IDS[section]);
-                sections.push_back({ .id = id, .name = common::text("changes.section." + id), .count = rows.size(), .rows = rows.size() });
-                _rows.push_back(std::move(rows));
-            }
+            const std::string id(CHANGE_SECTION_IDS[section]);
+            sections.push_back({ .id = id, .name = common::text("changes.section." + id), .places = std::move(bySection[section]) });
         }
-        _list.setSections(std::move(sections), ui::Headings::Folding);
+        _list.setPlaces(std::move(sections));
     }
 }

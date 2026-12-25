@@ -48,19 +48,10 @@ namespace cheats_tools::areas::navigation
         void setSource(std::optional<std::size_t> plugin);
         void setKind(std::optional<cheats_tools::navigation::CellKind> kind);
 
-        /**
-         * A section of the list: its id, a kind's or `square`, and its cells' places in the index, none for By square.
-         */
-        struct Section
-        {
-            std::string id;
-            std::vector<std::size_t> cells;
-        };
-
         // the sections as the list last took them
-        [[nodiscard]] const std::vector<Section>& sections() const
+        [[nodiscard]] const std::vector<ui::ListSection>& sections() const
         {
-            return _sections;
+            return _browser.list().sections();
         }
 
     private:
@@ -93,8 +84,6 @@ namespace cheats_tools::areas::navigation
             .nothingHere = "cells.nothingHere",
             .nothingMatches = "cells.nothingMatches",
             .matchesElsewhere = "cells.matchesElsewhere" } };
-        std::vector<Section> _sections;
-        std::size_t _listed = 0;
         ui::TypedRow _typed;
 
         // the last Go's cell and result, its mark on the row until it is read

@@ -53,7 +53,7 @@ namespace cheats_tools::areas::developer::lists
                     },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        return drawList(*index, _sections[section].second[row]);
+                        return drawList(*index, _browser.list().place(section, row));
                     } });
     }
 
@@ -111,21 +111,12 @@ namespace cheats_tools::areas::developer::lists
             _kinds.add(kind, kindName(kind), index.count(_plugin, kind));
         }
 
-        _sections.clear();
-        _listed = 0;
         std::vector<ui::ListSection> sections;
         for (const auto kind : { ListKind::Items, ListKind::Npcs }) {
             auto places = _kind && *_kind != kind ? std::vector<std::size_t>() : index.find(_plugin, kind, _browser.query());
-            if (places.empty()) {
-                continue;
-            }
-            const auto id = std::string(LIST_KIND_IDS[static_cast<std::size_t>(kind)]);
-            _listed += places.size();
-            sections.push_back({ .id = id, .name = kindName(kind), .count = places.size(), .rows = places.size() });
-            _sections.emplace_back(id, std::move(places));
+            sections.push_back({ .id = std::string(LIST_KIND_IDS[static_cast<std::size_t>(kind)]), .name = kindName(kind), .places = std::move(places) });
         }
-        const auto headings = _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain;
-        _browser.list().setSections(std::move(sections), headings);
+        _browser.list().setPlaces(std::move(sections), ui::Headings::Plain);
     }
 
     /**
@@ -135,7 +126,7 @@ namespace cheats_tools::areas::developer::lists
     ui::FilterLead ListsView::lead()
     {
         ui::FilterLead lead{ .heading = std::format("{} \xC2\xB7 {}", _sources.nameOf(_plugin), _kind ? _kinds.nameOf(_kind) : common::text("lists.heading.allKinds")),
-            .listed = _listed };
+            .listed = _browser.list().listed() };
         lead.choices.push_back(_sources.choice(FROM_KEY, _plugin, common::text("lists.from.help"), [this](const auto chosen) {
             setSource(chosen);
         }));

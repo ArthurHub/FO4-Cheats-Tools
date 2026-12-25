@@ -82,9 +82,9 @@ namespace cheats_tools::areas::playback
         void setSource(std::optional<std::size_t> plugin);
 
         // the places in the index of the rows listed, as the page last took them
-        [[nodiscard]] const std::vector<std::size_t>& listed() const
+        [[nodiscard]] std::vector<std::size_t> listed() const
         {
-            return _listed;
+            return _browser.list().places();
         }
 
     private:
@@ -100,7 +100,6 @@ namespace cheats_tools::areas::playback
         bool _atTarget = false;
 
         ui::FilteredList _browser;
-        std::vector<std::size_t> _listed;
         // the options of From and of where to play it, taken again with the rows
         ui::PluginOptions _sources;
         ui::FilterOptions<bool> _places;

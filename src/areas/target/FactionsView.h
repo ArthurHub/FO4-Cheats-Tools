@@ -62,9 +62,9 @@ namespace cheats_tools::areas::target
         void setRelations(bool relations);
 
         // the places in the index of the factions listed, in the list's order, as it last took them
-        [[nodiscard]] const std::vector<std::size_t>& listed() const
+        [[nodiscard]] std::vector<std::size_t> listed() const
         {
-            return _listed;
+            return _browser.list().places();
         }
 
     private:
@@ -107,7 +107,6 @@ namespace cheats_tools::areas::target
             .nothingHere = "factions.nothingHere",
             .nothingMatches = "factions.nothingMatches",
             .matchesElsewhere = "factions.matchesElsewhere" } };
-        std::vector<std::size_t> _listed;
         std::optional<SetRelation> _set;
         ui::RowResults _results;
     };

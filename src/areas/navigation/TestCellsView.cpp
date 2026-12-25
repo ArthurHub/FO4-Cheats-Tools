@@ -51,7 +51,7 @@ namespace cheats_tools::areas::navigation
                 .headingHelp = "testCells.section",
                 .empty = common::text(_list.query().empty() ? "testCells.none" : "testCells.nothingMatches"),
                 .drawRow = [&](const std::size_t section, const std::size_t row, float) {
-                    return drawCell(_sections[section].cells[row]);
+                    return drawCell(_list.place(section, row));
                 } });
         ImGui::SetCursorScreenPos(pos);
         ImGui::Dummy(ImVec2(width, height));
@@ -93,20 +93,15 @@ namespace cheats_tools::areas::navigation
      */
     void TestCellsView::refresh()
     {
-        _shown = find(_list.query());
-        _sections.clear();
-        for (const auto place : _shown) {
-            const std::string plugin(TEST_CELLS[place].plugin);
-            if (_sections.empty() || _sections.back().plugin != plugin) {
-                _sections.push_back({ .plugin = plugin });
-            }
-            _sections.back().cells.push_back(place);
-        }
         std::vector<ui::ListSection> sections;
-        for (const auto& section : _sections) {
-            sections.push_back({ .id = section.plugin, .name = section.plugin, .count = section.cells.size(), .rows = section.cells.size() });
+        for (const auto place : find(_list.query())) {
+            const std::string plugin(TEST_CELLS[place].plugin);
+            if (sections.empty() || sections.back().id != plugin) {
+                sections.push_back({ .id = plugin, .name = plugin });
+            }
+            sections.back().places.push_back(place);
         }
-        _list.setSections(std::move(sections), _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::None);
+        _list.setPlaces(std::move(sections), ui::Headings::None);
     }
 
     /**

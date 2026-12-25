@@ -53,10 +53,10 @@ namespace cheats_tools::areas::developer::settings
         void setKind(std::optional<cheats_tools::settings::SettingKind> kind);
         void setChangedOnly(bool changedOnly);
 
-        // the sections' ids and their settings' places in the index, in the list's order, as it last took them
-        [[nodiscard]] const std::vector<std::pair<std::string, std::vector<std::size_t>>>& sections() const
+        // the sections with their settings' places in the index, in the list's order, as it last took them
+        [[nodiscard]] const std::vector<ui::ListSection>& sections() const
         {
-            return _sections;
+            return _browser.list().sections();
         }
 
     private:
@@ -82,8 +82,6 @@ namespace cheats_tools::areas::developer::settings
             .nothingHere = "settings.nothingHere",
             .nothingMatches = "settings.nothingMatches",
             .matchesElsewhere = "settings.matchesElsewhere" } };
-        std::vector<std::pair<std::string, std::vector<std::size_t>>> _sections;
-        std::size_t _listed = 0;
         ui::TypedRow _typed;
         ui::RowResults _results;
     };

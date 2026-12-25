@@ -97,16 +97,16 @@ namespace cheats_tools::areas
         void setShown(ValuesShown shown);
 
         // the places in the index of the values listed, in the list's order, as it last took them
-        [[nodiscard]] const std::vector<std::size_t>& listed() const
+        [[nodiscard]] std::vector<std::size_t> listed() const
         {
-            return _listed;
+            return _browser.list().places();
         }
 
     private:
         void refresh(const cheats_tools::records::RecordIndex& index);
         bool isShown(const cheats_tools::records::ListedRecord& listed, ValuesShown shown) const;
         ui::FilterLead lead();
-        std::optional<ui::PointedRow> drawValue(const cheats_tools::records::RecordIndex& index, std::size_t row);
+        std::optional<ui::PointedRow> drawValue(const cheats_tools::records::RecordIndex& index, ui::ListRow place);
         [[nodiscard]] std::string textOf(std::string_view key) const;
 
         ValuesPage _page;
@@ -120,7 +120,6 @@ namespace cheats_tools::areas
         ui::FilterOptions<ValuesShown> _shows;
 
         ui::FilteredList _browser;
-        std::vector<std::size_t> _listed;
         ui::TypedRow _typed;
         ui::RowResults _results;
     };

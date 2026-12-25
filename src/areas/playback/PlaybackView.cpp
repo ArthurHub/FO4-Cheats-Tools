@@ -37,8 +37,8 @@ namespace cheats_tools::areas::playback
                         return lead(*index);
                     },
                 .drawRow =
-                    [&](std::size_t, const std::size_t row, float) {
-                        return drawRow(*index, _listed[row]);
+                    [&](const std::size_t section, const std::size_t row, float) {
+                        return drawRow(*index, _browser.list().place(section, row));
                     } });
     }
 
@@ -73,8 +73,7 @@ namespace cheats_tools::areas::playback
 
     void PlaybackView::refresh(const RecordIndex& index)
     {
-        _listed = index.find(_plugin, _browser.query());
-        _browser.list().setSections({ { .id = "all", .name = {}, .count = _listed.size(), .rows = _listed.size() } }, ui::Headings::None);
+        _browser.list().setPlaces({ { .id = "all", .name = {}, .places = index.find(_plugin, _browser.query()) } }, ui::Headings::None);
         const auto everywhere = index.find(std::nullopt, _browser.query());
         std::vector<std::size_t> ofPlugin(index.plugins().size());
         for (const auto place : everywhere) {
@@ -93,7 +92,7 @@ namespace cheats_tools::areas::playback
 
     ui::FilterLead PlaybackView::lead(const RecordIndex& index)
     {
-        ui::FilterLead lead{ .heading = _sources.nameOf(_plugin), .listed = _listed.size() };
+        ui::FilterLead lead{ .heading = _sources.nameOf(_plugin), .listed = _browser.list().listed() };
         lead.choices.push_back(_sources.choice(_page.fromKey, _plugin, common::text(std::string(_page.fromKey) + ".help"), [this](const auto chosen) {
             setSource(chosen);
         }));

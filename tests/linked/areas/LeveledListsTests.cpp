@@ -97,12 +97,12 @@ namespace
         std::vector<std::pair<std::string, std::vector<std::string>>> shown() const
         {
             std::vector<std::pair<std::string, std::vector<std::string>>> sections;
-            for (const auto& [id, places] : view->sections()) {
+            for (const auto& section : view->sections()) {
                 std::vector<std::string> names;
-                for (const auto place : places) {
+                for (const auto place : section.places) {
                     names.push_back(index.lists()[place].editorId);
                 }
-                sections.emplace_back(id, std::move(names));
+                sections.emplace_back(section.id, std::move(names));
             }
             return sections;
         }

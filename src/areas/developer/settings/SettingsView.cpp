@@ -69,7 +69,7 @@ namespace cheats_tools::areas::developer::settings
                     },
                 .drawRow =
                     [&](const std::size_t section, const std::size_t row, float) {
-                        return drawSetting(index->settings()[_sections[section].second[row]], { section, row });
+                        return drawSetting(index->settings()[_browser.list().place(section, row)], { section, row });
                     } });
     }
 
@@ -146,8 +146,6 @@ namespace cheats_tools::areas::developer::settings
         _shows.addRule();
         _shows.add(true, common::text("settings.show.changed"), ofShown[1]);
 
-        _sections.clear();
-        _listed = 0;
         std::vector<ui::ListSection> sections;
         for (std::size_t place = 0; place < SETTING_SOURCE_IDS.size(); ++place) {
             const auto source = static_cast<SettingSource>(place);
@@ -157,16 +155,9 @@ namespace cheats_tools::areas::developer::settings
                     return !_host.start(settings[at]);
                 });
             }
-            if (places.empty()) {
-                continue;
-            }
-            const std::string id(SETTING_SOURCE_IDS[place]);
-            _listed += places.size();
-            sections.push_back({ .id = id, .name = _sources.nameOf(source), .count = places.size(), .rows = places.size() });
-            _sections.emplace_back(id, std::move(places));
+            sections.push_back({ .id = std::string(SETTING_SOURCE_IDS[place]), .name = _sources.nameOf(source), .places = std::move(places) });
         }
-        const auto headings = _sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain;
-        _browser.list().setSections(std::move(sections), headings);
+        _browser.list().setPlaces(std::move(sections), ui::Headings::Plain);
     }
 
     /**
@@ -181,7 +172,7 @@ namespace cheats_tools::areas::developer::settings
         if (_changedOnly) {
             heading += " \xC2\xB7 " + _shows.nameOf(true);
         }
-        ui::FilterLead lead{ .heading = std::move(heading), .listed = _listed };
+        ui::FilterLead lead{ .heading = std::move(heading), .listed = _browser.list().listed() };
         lead.choices.push_back(_sources.choice(SOURCE_KEY, _source, common::text("settings.source.help"), [this](const auto chosen) {
             setSource(chosen);
         }));

@@ -69,8 +69,9 @@ namespace cheats_tools::areas::effects
                         return lead();
                     },
                 .drawRow =
-                    [&](std::size_t, const std::size_t row, float) {
-                        return effects ? drawEffect(row) : drawSpell(*index, row);
+                    [&](const std::size_t section, const std::size_t row, float) {
+                        const auto place = _browser.list().place(section, row);
+                        return effects ? drawEffect(_effects[place]) : drawSpell(*index, place);
                     },
                 .nothingHere = _show == Show::All       ? ""
                                : _actor == 0            ? "effects.nobody"
@@ -146,25 +147,23 @@ namespace cheats_tools::areas::effects
         _shows.add(Show::HeldOff, common::text("effects.show.heldOff"));
         _shows.add(Show::Its, common::text("effects.show.its"));
         _shows.add(Show::All, common::text("effects.show.all"));
-        std::size_t rows = 0;
+        std::vector<std::size_t> places;
         if (showsEffects()) {
-            _listedEffects = cheats_tools::effects::findEffects(_effects, _browser.query());
-            std::erase_if(_listedEffects, [this](const std::size_t place) {
+            places = cheats_tools::effects::findEffects(_effects, _browser.query());
+            std::erase_if(places, [this](const std::size_t place) {
                 return _effects[place].inactive != (_show == Show::HeldOff);
             });
-            rows = _listedEffects.size();
         } else if (index) {
-            refreshSpells(*index);
-            rows = _listed.size();
+            places = findSpells(*index);
         }
-        _browser.list().setSections({ { .id = "effects", .name = {}, .count = rows, .rows = rows } }, ui::Headings::None);
+        _browser.list().setPlaces({ { .id = "effects", .name = {}, .places = std::move(places) } }, ui::Headings::None);
     }
 
     /**
-     * Takes the spells again, and the options of From and Type with how many spells each has with the other's choice: each
+     * The places of the spells the page lists, taking again the options of From and Type with how many spells each has with the other's choice: each
      * with any to list, the one chosen always.
      */
-    void EffectsView::refreshSpells(const RecordIndex& index)
+    std::vector<std::size_t> EffectsView::findSpells(const RecordIndex& index)
     {
         auto everywhere = index.find(std::nullopt, _browser.query());
         if (_show == Show::Its) {
@@ -176,7 +175,7 @@ namespace cheats_tools::areas::effects
         std::vector<std::size_t> ofKind(SPELL_KIND_COUNT);
         std::size_t pluginsAll = 0;
         std::size_t kindsAll = 0;
-        _listed.clear();
+        std::vector<std::size_t> spells;
         for (const auto place : everywhere) {
             const auto& listed = index.records()[place];
             const auto kind = _host.kindOf(listed);
@@ -191,7 +190,7 @@ namespace cheats_tools::areas::effects
                 ++kindsAll;
             }
             if (pluginChosen && kindChosen) {
-                _listed.push_back(place);
+                spells.push_back(place);
             }
         }
         _sources = ui::pluginOptions(common::text("effects.source.all"), index, _plugin, [&](const std::optional<std::size_t> plugin) {
@@ -206,6 +205,7 @@ namespace cheats_tools::areas::effects
                 _kinds.add(kind, kindText(kind), ofKind[place]);
             }
         }
+        return spells;
     }
 
     /**
@@ -235,9 +235,8 @@ namespace cheats_tools::areas::effects
      * An effect's row: its name, its magnitude and the time it has left muted, Conditions where it has any, and End. The help
      * line has what it comes from, and that it does nothing now where it is held off.
      */
-    std::optional<ui::PointedRow> EffectsView::drawEffect(const std::size_t row)
+    std::optional<ui::PointedRow> EffectsView::drawEffect(const cheats_tools::effects::ActiveEffect& effect)
     {
-        const auto& effect = _effects[_listedEffects[row]];
         const auto id = cheats_tools::effects::effectKey(effect);
         const auto key = "effect:" + id;
         auto detail = cheats_tools::effects::magnitudeText(effect.magnitude);
@@ -284,9 +283,9 @@ namespace cheats_tools::areas::effects
      * its own; one its record or race gives cannot be taken from it alone. The help line has the spell's name, form ID and
      * plugin, and how the actor has it.
      */
-    std::optional<ui::PointedRow> EffectsView::drawSpell(const RecordIndex& index, const std::size_t row)
+    std::optional<ui::PointedRow> EffectsView::drawSpell(const RecordIndex& index, const std::size_t place)
     {
-        const auto& listed = index.records()[_listed[row]];
+        const auto& listed = index.records()[place];
         const auto& plugin = index.plugins()[listed.plugin];
         const auto key = std::format("spell:{}:0x{:X}", plugin, listed.localId);
         const actions::FormRef form{ .plugin = plugin, .localId = listed.localId };

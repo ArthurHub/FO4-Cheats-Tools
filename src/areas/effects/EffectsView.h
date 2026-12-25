@@ -81,7 +81,7 @@ namespace cheats_tools::areas::effects
         // how many rows the page lists, as it last took them
         [[nodiscard]] std::size_t listed() const
         {
-            return showsEffects() ? _listedEffects.size() : _listed.size();
+            return _browser.list().listed();
         }
 
     private:
@@ -93,10 +93,10 @@ namespace cheats_tools::areas::effects
 
         void readEffects();
         void refresh(const cheats_tools::records::RecordIndex* index);
-        void refreshSpells(const cheats_tools::records::RecordIndex& index);
+        std::vector<std::size_t> findSpells(const cheats_tools::records::RecordIndex& index);
         ui::FilterLead lead();
-        std::optional<ui::PointedRow> drawEffect(std::size_t row);
-        std::optional<ui::PointedRow> drawSpell(const cheats_tools::records::RecordIndex& index, std::size_t row);
+        std::optional<ui::PointedRow> drawEffect(const cheats_tools::effects::ActiveEffect& effect);
+        std::optional<ui::PointedRow> drawSpell(const cheats_tools::records::RecordIndex& index, std::size_t place);
 
         EffectsHost _host;
         Show _show = Show::Active;
@@ -106,12 +106,9 @@ namespace cheats_tools::areas::effects
         // the actor the rows were taken for
         std::uint32_t _actor = 0;
 
-        // the effects on the actor, read again now and then while they are listed, and the places of those listed
+        // the effects on the actor, read again now and then while they are listed
         std::vector<cheats_tools::effects::ActiveEffect> _effects;
         double _readAt = 0.0;
-        std::vector<std::size_t> _listedEffects;
-        // the places in the index of the spells listed
-        std::vector<std::size_t> _listed;
 
         // the options of Show, and of From and Type for the spells, taken again with the rows
         ui::FilterOptions<Show> _shows;

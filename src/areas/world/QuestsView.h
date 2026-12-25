@@ -77,20 +77,15 @@ namespace cheats_tools::areas::world
             return _browser.matchesElsewhere();
         }
 
-        // the sections' ids and their quests' places, in the list's order, as it last took them
-        [[nodiscard]] std::vector<std::pair<std::string, std::vector<std::size_t>>> sections() const;
+        // the sections with their quests' places in the index, in the list's order, as it last took them
+        [[nodiscard]] const std::vector<ui::ListSection>& sections() const
+        {
+            return _browser.list().sections();
+        }
+
         [[nodiscard]] const std::string& rowName(const cheats_tools::world::QuestIndex& index, std::size_t place) const;
 
     private:
-        /**
-         * A section of the list: a status, and the places of its quests in the index.
-         */
-        struct Section
-        {
-            cheats_tools::world::QuestStatus status = cheats_tools::world::QuestStatus::Running;
-            std::vector<std::size_t> quests;
-        };
-
         void refresh(const cheats_tools::world::QuestIndex& index);
         void readStates(const cheats_tools::world::QuestIndex& index, bool toTop);
         [[nodiscard]] std::string typeName(std::optional<int> type) const;
@@ -109,7 +104,7 @@ namespace cheats_tools::areas::world
         // when the states were last read (ImGui's time), below 0 to read them on the next frame
         double _readAt = -1.0;
 
-        // the list under its filters: its query, sections and folds; and its sections' quests
+        // the list under its filters: its query, sections and folds
         ui::FilteredList _browser{ { .filters = "quests.filters",
             .options = "quests.options",
             .section = "quests.section",
@@ -117,7 +112,6 @@ namespace cheats_tools::areas::world
             .nothingHere = "quests.nothingHere",
             .nothingMatches = "quests.nothingMatches",
             .matchesElsewhere = "quests.matchesElsewhere" } };
-        std::vector<Section> _sections;
         // the names the game fills in for running quests, by place in the index, as the states were last read
         std::unordered_map<std::size_t, std::string> _filledNames;
     };
