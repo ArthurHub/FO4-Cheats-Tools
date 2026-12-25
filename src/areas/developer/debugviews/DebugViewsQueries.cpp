@@ -305,7 +305,10 @@ namespace cheats_tools::areas::developer::debugviews
             .description =
                 "the references near the player and the hits the game reports. views: the world views on (bounds, axes, names, markers, volumes, precombined, missingModels), "
                 "skeleton (what the "
-                "target's switches draw, null while both are off), kinds, "
+                "target's switches draw, null while both are off), collision (null while its switches are off: shown, inRange, unbuilt, the shapes still to build, "
+                "lines, asBoxes, scanMs, buildMs, drawMs and bodies, nearest first, at most limit, each its id, formId, kind, layer, shape, the hknpShapeType, distance, size, "
+                "points, "
+                "edges, nearEdges, those drawn of a large one, and label), kinds, "
                 "within (meters), overlayEnabled (the framework's debug draw), inRange (how many passed Kinds and Within), scanMs and drawn "
                 "(nearest first, each its formId, label, kind, unseen: markers, volumes, precombined or missingModels, null for one the player may see, and distance). readout: "
                 "the damage "
@@ -328,7 +331,7 @@ namespace cheats_tools::areas::developer::debugviews
                 { "within", { { "type", "number" }, { "description", "debugviews: the range of the scan in meters, 10 by default" } } },
                 { "watch", { { "type", "boolean" }, { "description", "debugviews: true records every hit event from now on, false stops" } } },
                 { "hits", { { "type", "boolean" }, { "description", "debugviews: true lists the hits recorded" } } },
-                { "limit", { { "type", "integer" }, { "description", "debugviews: the most references to list, 50 by default, up to 1000" } } } },
+                { "limit", { { "type", "integer" }, { "description", "debugviews: the most references, and collision bodies, to list, 50 by default, up to 1000" } } } },
             .handler = [](const json& args) {
                 return readDebugViews(args);
             } });
@@ -367,7 +370,7 @@ namespace cheats_tools::areas::developer::debugviews
      */
     json readDebugViews(const json& args)
     {
-        json answer{ { "views", readReferenceViews() }, { "readout", readHitReadout() } };
+        json answer{ { "views", readReferenceViews(tool::limitArg(args, 1000)) }, { "readout", readHitReadout() } };
         if (const auto watch = args.find("watch"); watch != args.end() && watch->is_boolean()) {
             if (watch->get<bool>() && !g_watchRegistered) {
                 // registered the first time a watch starts, so the game's hits call nothing of it before

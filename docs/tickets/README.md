@@ -17,7 +17,7 @@ In the order to build. Everything is built and checked through devbench, which a
 | [conditions](conditions/spec.md) | Built but for a perk's entry points, which come after the others |  |  |
 | [changing-actors](changing-actors/spec.md) | Built but for one actor's AI on and off | `Actor::SetProcessMe` in FO4-CommonLib |  |
 | [missing-models](missing-models/spec.md) | Built: only its look in the headset is left |  | The marks' look |
-| [collision-view](collision-view/spec.md) | The collision shapes of what is near, drawn by the mod itself |  | The shapes' look; the frame rate in the headset |
+| [collision-view](collision-view/spec.md) | Built: only its look in the headset is left |  | The shapes' look; the frame rate in the headset |
 
 ## How the work is done
 

@@ -1,4 +1,4 @@
-Developer » Debug views: the references near you, drawn in the world with CommonFramework's debug draw, through walls, under the panel (its layer under the panels), so the panel stays readable over what it draws. Four sections: which references, what to draw of them, what the player never sees, and the target. The damage readout is a page of its own (`DamagePage`).
+Developer » Debug views: the references near you, drawn in the world with CommonFramework's debug draw, through walls, under the panel (its layer under the panels), so the panel stays readable over what it draws. Five sections: which references, what to draw of them, what the player never sees, the collision, and the target. The damage readout is a page of its own (`DamagePage`).
 
 - **Which references**, first, as a list page's filters are:
   - **Kinds**, a dropdown: All but statics (at first), Actors, Items, Doors and containers, Activators and furniture, Statics, All.
@@ -12,10 +12,17 @@ Developer » Debug views: the references near you, drawn in the world with Commo
   - **Precombined references**: a box round each whose geometry is in its cell's precombined mesh.
   - **Missing models**: a box round each whose base names a model that no loose file and no loaded archive has, always named, with the file's path after the name ("Workbench · 0001F5BC · Meshes\Props\Bench.nif"). Not a marker, a volume or a precombined reference. A file's answer is kept, and looked for again as the switch is turned on.
   - A box counts from its nearest part, so the volume the player stands in shows however large it is. Reference names, while on, names these too.
+- **Draw the collision**, four switches: what things collide with, as the physics world has it, whatever the Kinds, within the range. Each body's real shape as lines, in its layer's color, moving with it: a hull's or a mesh's edges, those inside a flat face left out, a capsule or a ball as such.
+  - **Static collision**: what never moves, a building's walls as its mesh has them, and the land.
+  - **Physics collision**: what the physics moves, as loose items, a dead actor's limbs, and the shape a living one walks by.
+  - **Animated collision**: what the game moves, as doors, lifts and a living actor's body. Not the player's own.
+  - **Zone collision**: what things pass through, whatever moves it: triggers, water, actor zones.
+  - The nearest are labeled with their layer and whose they are ("static · Metal Desk"), 20 at most, once for a reference's bodies of one layer.
+  - The nearest 400 bodies at most. Of a large mesh only the 1,500 lines nearest the player, and past 16,000 lines in all a body is its box, as it is for the moment its shape takes to build.
+  - Its own legend under the switches, a color for what a layer is for: solid violet, see-through blue, invisible walls a full red, loose things amber, actors red, zones white, what collides with nothing grey, the rest pale green.
 - **Draw of the target**, two switches: **Skeleton**, the picked actor's bones, a line from each to its parent and a small cross at each, in the accent, following the pick; **Bone names**, their names beside them, small. On with nothing picked, or a thing that is no actor, they draw nothing, and the help line says so.
 - **Colors:** bounds and names take a color per kind: actors red, items amber, doors and containers blue, activators and furniture green, statics violet, the rest pale green; markers pink, volumes white, precombined references grey, missing models a full red. A legend under the switches names them, each in its color ("Colors: actors, items, …"); the axes are red, green and blue.
-- **How many:** the nearest 200 at most. Turning a switch on says how many as its result, and Within's help line too: "Drawing the nearest 200 of 412."
+- **How many:** the nearest 200 references at most. Turning a switch on says how many as its result, and Within's help line too: "Drawing the nearest 200 of 412."
 - **The overlay off:** the framework's debug overlay can be turned off in the config or by its controller binding, and the mod leaves it so. While it is off, the help line says so: "The debug overlay is off: its binding or bDebugDrawEnabled turns it on."
 - The switches are temporary: on while the mod holds them, listed on the front page with Turn off, turned off by Reset and a load, kept on by a checkpoint loaded from the panel. Each has the favorite star; Kinds and Within have none.
 - **Flat Fallout 4:** the debug draw is VR only, so every row is disabled, and the help line says why: "Not available on flat Fallout 4: the world views draw in VR only."
-- Not here: the collision view is the collision-view ticket's.

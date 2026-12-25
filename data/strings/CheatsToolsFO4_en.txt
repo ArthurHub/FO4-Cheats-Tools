@@ -481,11 +481,12 @@ $events.state.effect.1	put on
 $events.state.menu.0	closed
 $events.state.menu.1	opened
 $page.developer.debugViews	Debug views
-$page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked; markers, volumes and precombined references; and the target's skeleton.
+$page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked; markers, volumes and precombined references; the collision; and the target's skeleton.
 $page.developer.debugViews.help.flat	The world views draw in VR only: not available on flat Fallout 4.
 $page.developer.debugViews.which	Which references
 $page.developer.debugViews.draw	Draw
 $page.developer.debugViews.unseen	Draw what you never see
+$page.developer.debugViews.collision	Draw the collision
 $page.developer.debugViews.target	Draw of the target
 $page.developer.damage	Damage
 $page.developer.damage.help	The damage readout: the damage of each hit you deal where it lands, and the last hits you dealt, and took while Hits you take is on.
@@ -508,6 +509,14 @@ $action.debug.precombined	Precombined references
 $action.debug.precombined.help	A box round each reference near you whose geometry is in its cell's precombined mesh, whatever the Kinds: it has no 3D of its own, so the game's console cannot click it. Drawn through walls. Reset turns it off; a load starts with it off.
 $action.debug.missingModels	Missing models
 $action.debug.missingModels.help	Each reference near you whose model the game has no file of, loose or in an archive, whatever the Kinds: nothing shows there, or the game's error mesh. A box with the file's path, drawn through walls. Files are looked for again as it is turned on. Reset turns it off; a load starts with it off.
+$action.debug.collisionStatic	Static collision
+$action.debug.collisionStatic.help	What never moves and stops what walks into it: walls, floors, the land, furniture. The real shapes near you, drawn through walls in their layer's color, the nearest with the layer's name. Reset turns it off; a load starts with it off.
+$action.debug.collisionPhysics	Physics collision
+$action.debug.collisionPhysics.help	The shapes of what the physics moves near you: loose items and clutter, a dead actor's limbs, the capsule a living one walks by. Drawn through walls in their layer's color. An item with none falls through the floor or cannot be picked up. Reset turns it off; a load starts with it off.
+$action.debug.collisionAnimated	Animated collision
+$action.debug.collisionAnimated.help	The shapes of what the game moves near you: doors, lifts, signs that swing, a living actor's body, not yours. Drawn through walls in their layer's color. Reset turns it off; a load starts with it off.
+$action.debug.collisionZones	Zone collision
+$action.debug.collisionZones.help	The shapes near you that things pass through and the game watches: triggers, water, and the zones that keep actors or shots out. Drawn through walls. Reset turns it off; a load starts with it off.
 $action.debug.skeleton	Skeleton
 $action.debug.skeleton.help	The bones of the picked actor, a line from each to the one it hangs on, drawn through walls as the actor moves. It follows the pick. Reset turns it off; a load starts with it off.
 $action.debug.boneNames	Bone names
@@ -515,7 +524,7 @@ $action.debug.boneNames.help	The names of the picked actor's bones, as a mesh or
 $action.debug.kinds	Kinds
 $action.debug.kinds.help	The kinds of references the views draw. Kept while the game runs; Reset leaves it.
 $action.debug.within	Within
-$action.debug.within.help	How far from you the views draw references, the nearest 200 at most. Kept while the game runs; Reset leaves it.
+$action.debug.within.help	How far from you the views draw, the nearest 200 references and 400 collision bodies at most. Kept while the game runs; Reset leaves it.
 $debug.on	{} on.
 $debug.off	{} off.
 $debug.flat	Not available on flat Fallout 4: the world views draw in VR only.
@@ -537,6 +546,16 @@ $debug.kind.doorsAndContainers	doors and containers
 $debug.kind.activatorsAndFurniture	activators and furniture
 $debug.kind.statics	statics
 $debug.kind.other	other
+$debug.layers.solid	solid
+$debug.layers.seeThrough	see-through
+$debug.layers.invisibleWalls	invisible walls
+$debug.layers.loose	loose things
+$debug.layers.actors	actors
+$debug.layers.zones	zones
+$debug.layers.noCollision	collides with nothing
+$debug.layers.other	other
+$debug.collision.drawing	Drawing the collision of {} bodies.
+$debug.collision.drawingNearest	Drawing the collision of the nearest {} of {} bodies.
 $debug.skeleton.drawing	Drawing the skeleton of {}, {} bones.
 $debug.skeleton.noTarget	Nothing is picked: pick an actor as the target to see its skeleton.
 $debug.unseen.markers	markers

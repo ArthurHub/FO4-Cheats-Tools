@@ -2667,6 +2667,10 @@ namespace
                      "debug.volumes",
                      "debug.precombined",
                      "debug.missingModels",
+                     "debug.collisionStatic",
+                     "debug.collisionPhysics",
+                     "debug.collisionAnimated",
+                     "debug.collisionZones",
                      "debug.skeleton",
                      "debug.boneNames",
                      "debug.damage",
@@ -2778,6 +2782,20 @@ TEST_CASE("Panel render: Developer » Debug views, scrolled to what the player n
     test_panel::drawFrames(setup.panel, 2);
     test_panel::pointAt(setup.panel, "row", "debug.boneNames");
     WARN("Saved " << test_render::saveRender("developer-debug-views-unseen"));
+}
+
+TEST_CASE("Panel render: Developer » Debug views, scrolled to the collision, the still one's shapes on", "[.render]")
+{
+    DebugViewsSetup setup(2);
+    setup.on["debug.collisionStatic"] = true;
+    for (auto* window : GImGui->Windows) {
+        if (std::string_view(window->Name).find("Content") != std::string_view::npos) {
+            ImGui::SetScrollY(window, window->ScrollMax.y - 180.0f);
+        }
+    }
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "row", "debug.collisionStatic");
+    WARN("Saved " << test_render::saveRender("developer-debug-views-collision"));
 }
 
 TEST_CASE("Panel render: Developer » Damage, the readout and Hits you take on with four hits, the ray on the switch", "[.render]")

@@ -5,6 +5,7 @@
 #include <format>
 #include <unordered_map>
 
+#include "CollisionView.h"
 #include "Config.h"
 #include "SkeletonView.h"
 #include "areas/DataFiles.h"
@@ -35,6 +36,10 @@ namespace
     using cheats_tools::areas::developer::debugviews::AXES;
     using cheats_tools::areas::developer::debugviews::BONE_NAMES;
     using cheats_tools::areas::developer::debugviews::BOUNDS;
+    using cheats_tools::areas::developer::debugviews::COLLISION_ANIMATED;
+    using cheats_tools::areas::developer::debugviews::COLLISION_PHYSICS;
+    using cheats_tools::areas::developer::debugviews::COLLISION_STATIC;
+    using cheats_tools::areas::developer::debugviews::COLLISION_ZONES;
     using cheats_tools::areas::developer::debugviews::KINDS;
     using cheats_tools::areas::developer::debugviews::MARKERS;
     using cheats_tools::areas::developer::debugviews::MISSING_MODELS;
@@ -79,6 +84,8 @@ namespace
     bool g_missingModels = false;
     bool g_skeleton = false;
     bool g_boneNames = false;
+
+    cheats_tools::areas::developer::debugviews::CollisionView g_collision;
 
     // Kinds and Within as their rows set them, kept while the game runs
     KindsFilter g_kinds = KINDS_DEFAULT;
@@ -215,6 +222,11 @@ namespace
         return missesModel ? std::format("{} · {}", label, f4cf::game::gameTextToUtf8(f4cf::game::getModelPath(base))) : label;
     }
 
+    float withinUnits()
+    {
+        return static_cast<float>(g_within) * UNITS_PER_METER;
+    }
+
     /**
      * Finds the references in range again and picks those to draw, with their kinds and labels: the nearest of the kinds
      * picked, of the unseen ones and of those with no model, each as many as may be drawn, nearest first.
@@ -228,7 +240,7 @@ namespace
         if (!player || !player->GetParentCell()) {
             return;
         }
-        const float within = static_cast<float>(g_within) * UNITS_PER_METER;
+        const float within = withinUnits();
         const bool boxes = g_volumes || g_precombined;
         const auto nearby = f4cf::game::findReferencesNear(player->data.location, boxes ? within + BOX_REACH : within);
         g_scanMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - *g_lastScan).count();
@@ -341,35 +353,61 @@ namespace
         return bones > 0 ? common::formatText("debug.skeleton.drawing", name, bones) : common::formatText("target.isNotLoaded", name);
     }
 
+    /**
+     * What a view draws: the references in range, the target's pick, or the collision in range.
+     */
+    enum class Draws : std::uint8_t
+    {
+        References,
+        Target,
+        Collision
+    };
+
     std::string drawnDetail();
+    std::string collisionDetail();
 
     /**
-     * A view's switch result: turned on, how many references it draws ("Drawing the nearest 200 of 412."), found at
-     * once, or whose skeleton; turned off, that it is.
+     * What a view just turned on draws: how many references ("Drawing the nearest 200 of 412.") or bodies, found at once,
+     * or whose skeleton.
      */
-    ActionResult switched(const std::string& id, const bool on, const bool ofTarget)
+    std::string drawnNow(const Draws draws)
+    {
+        switch (draws) {
+        case Draws::Target:
+            return targetView(false);
+        case Draws::Collision:
+            g_collision.scan(withinUnits());
+            return collisionDetail();
+        case Draws::References:
+            break;
+        }
+        rescan();
+        return drawnDetail();
+    }
+
+    /**
+     * A view's switch result: turned on, what it draws; turned off, that it is.
+     */
+    ActionResult switched(const std::string& id, const bool on, const Draws draws)
     {
         if (on && id == MISSING_MODELS) {
             cheats_tools::areas::forgetFiles();
         }
-        if (on && !ofTarget) {
-            rescan();
-        }
-        auto result = ActionResult::done(on ? (ofTarget ? targetView(false) : drawnDetail()) : common::formatText("debug.off", common::text("action." + id)));
+        auto result = ActionResult::done(on ? drawnNow(draws) : common::formatText("debug.off", common::text("action." + id)));
         result.data = { { "on", on } };
         return result;
     }
 
     /**
-     * A world view's switch: on, it draws its part of the references in range each frame, or of the target's pick;
+     * A world view's switch: on, it draws its part of the references or the collision in range each frame, or of the target's pick;
      * refused on flat, where there is no overlay to draw on.
      */
-    Action viewSwitch(const char* id, bool* flag, const bool ofTarget = false)
+    Action viewSwitch(const char* id, bool* flag, const Draws draws = Draws::References)
     {
         auto turn = [=](const bool on) {
             *flag = on;
             logger::info("Debug views: {} {}", id, on ? "on" : "off");
-            return switched(id, on, ofTarget);
+            return switched(id, on, draws);
         };
         return { .id = id,
             .actionClass = ActionClass::Temporary,
@@ -400,18 +438,33 @@ namespace
     }
 
     /**
-     * The help line's detail for Within: how many references are drawn, and that the overlay is off where it is.
+     * That the overlay is off, after a detail, where it is.
      */
-    std::string drawnDetail()
+    std::string withOverlayOff(std::string detail)
     {
-        std::string detail =
-            g_inRange > g_drawn.size() ? common::formatText("debug.drawingNearest", g_drawn.size(), g_inRange) : common::formatText("debug.drawing", g_drawn.size());
 #ifdef ENABLE_FALLOUT_VR
         if (!debug::dd().isEnabled()) {
             detail += " " + common::text("debug.overlayOff");
         }
 #endif
         return detail;
+    }
+
+    /**
+     * How many references are drawn, and that the overlay is off where it is.
+     */
+    std::string drawnDetail()
+    {
+        return withOverlayOff(
+            g_inRange > g_drawn.size() ? common::formatText("debug.drawingNearest", g_drawn.size(), g_inRange) : common::formatText("debug.drawing", g_drawn.size()));
+    }
+
+    /**
+     * How many bodies the collision views draw, and that the overlay is off where it is.
+     */
+    std::string collisionDetail()
+    {
+        return withOverlayOff(g_collision.detail());
     }
 
     /**
@@ -476,6 +529,8 @@ namespace
                     std::string detail = common::formatText("debug.within.default", WITHIN_DEFAULT);
                     if (anyViewOn()) {
                         detail += " " + drawnDetail();
+                    } else if (g_collision.anyShown()) {
+                        detail += " " + collisionDetail();
                     }
                     return std::optional(ValueSpec{ .value = static_cast<float>(g_within),
                         .min = static_cast<float>(WITHIN_STOPS.front()),
@@ -489,13 +544,30 @@ namespace
                         .enabled = unavailable().empty() });
                 } };
     }
+
+    /**
+     * A legend's line: "Colors:" then each name in its color.
+     */
+    void drawLegend(const std::vector<std::pair<std::string, KindColor>>& names, const float width)
+    {
+        const auto muted = cheats_tools::ui::colors().muted;
+        const auto label = common::text("debug.legend") + " ";
+        std::vector<cheats_tools::ui::controls::TextPiece> pieces{ { .text = label, .color = muted } };
+        for (const auto& [name, color] : names) {
+            if (pieces.size() > 1) {
+                pieces.push_back({ .text = ", ", .color = muted });
+            }
+            pieces.push_back({ .text = name, .color = IM_COL32(color.r, color.g, color.b, 255) });
+        }
+        cheats_tools::ui::drawTextPieces(pieces, width);
+    }
 }
 
 namespace cheats_tools::areas::developer::debugviews
 {
     /**
-     * Registers the world views' switches, Reference bounds, axes and names, those of what the player never sees and those
-     * of the target's pick, and Kinds and Within, which pick the references they draw.
+     * Registers the world views' switches, Reference bounds, axes and names, those of what the player never sees, of the
+     * collision and of the target's pick, and Kinds and Within, which pick what they draw.
      */
     void registerDebugViewsActions(ActionRegistry& registry)
     {
@@ -506,15 +578,19 @@ namespace cheats_tools::areas::developer::debugviews
         registry.add(viewSwitch(VOLUMES, &g_volumes));
         registry.add(viewSwitch(PRECOMBINED, &g_precombined));
         registry.add(viewSwitch(MISSING_MODELS, &g_missingModels));
-        registry.add(viewSwitch(SKELETON, &g_skeleton, true));
-        registry.add(viewSwitch(BONE_NAMES, &g_boneNames, true));
+        registry.add(viewSwitch(SKELETON, &g_skeleton, Draws::Target));
+        registry.add(viewSwitch(BONE_NAMES, &g_boneNames, Draws::Target));
+        registry.add(viewSwitch(COLLISION_STATIC, &g_collision.shown(CollisionKind::Static), Draws::Collision));
+        registry.add(viewSwitch(COLLISION_PHYSICS, &g_collision.shown(CollisionKind::Physics), Draws::Collision));
+        registry.add(viewSwitch(COLLISION_ANIMATED, &g_collision.shown(CollisionKind::Animated), Draws::Collision));
+        registry.add(viewSwitch(COLLISION_ZONES, &g_collision.shown(CollisionKind::Zone), Draws::Collision));
         registry.add(kindsAction());
         registry.add(withinAction());
     }
 
     /**
-     * Each frame while a view is on: the picked actor's skeleton, and the references in range, found again every
-     * RESCAN_INTERVAL, then each drawn.
+     * Each frame while a view is on: the picked actor's skeleton, the collision in range, and the references in range,
+     * found again every RESCAN_INTERVAL, then each drawn.
      */
     void onReferenceViewsFrameUpdate()
     {
@@ -523,6 +599,9 @@ namespace cheats_tools::areas::developer::debugviews
         const auto layer = debug::dd().layerScope(debug::Layer::UnderPanels);
         if (g_skeleton || g_boneNames) {
             targetView(true);
+        }
+        if (g_collision.anyShown()) {
+            g_collision.draw(withinUnits());
         }
 #endif
         if (!anyViewOn()) {
@@ -554,45 +633,44 @@ namespace cheats_tools::areas::developer::debugviews
         g_missingModels = false;
         g_skeleton = false;
         g_boneNames = false;
+        g_collision.clear();
         g_drawn.clear();
         g_inRange = 0;
         g_lastScan.reset();
     }
 
     /**
-     * The legend of the colors, under the page's switches: "Colors:" then the name of each kind, and of what the player
-     * never sees, in its color, as the world views draw it.
+     * The legend of the references' colors, under their switches: the name of each kind, and of what the player never
+     * sees, in its color, as the world views draw it.
      */
     void drawKindsLegend(const float width)
     {
-        std::vector<std::string> texts;
-        // the pieces point into it, so it never grows past this
-        texts.reserve((REFERENCE_KINDS.size() + UNSEEN_KINDS.size()) * 2 + 1);
-        std::vector<ui::controls::TextPiece> pieces;
-        const auto muted = ui::colors().muted;
-        texts.push_back(common::text("debug.legend") + " ");
-        pieces.push_back({ .text = texts.back(), .color = muted });
-        const auto add = [&](std::string name, const KindColor& color) {
-            if (pieces.size() > 1) {
-                texts.emplace_back(", ");
-                pieces.push_back({ .text = texts.back(), .color = muted });
-            }
-            texts.push_back(std::move(name));
-            pieces.push_back({ .text = texts.back(), .color = IM_COL32(color.r, color.g, color.b, 255) });
-        };
+        std::vector<std::pair<std::string, KindColor>> names;
         for (const auto kind : REFERENCE_KINDS) {
-            add(common::text(std::format("debug.kind.{}", kindId(kind))), kindColor(kind));
+            names.emplace_back(common::text(std::format("debug.kind.{}", kindId(kind))), kindColor(kind));
         }
         for (const auto kind : UNSEEN_KINDS) {
-            add(common::text(std::format("debug.unseen.{}", unseenId(kind))), unseenColor(kind));
+            names.emplace_back(common::text(std::format("debug.unseen.{}", unseenId(kind))), unseenColor(kind));
         }
-        ui::drawTextPieces(pieces, width);
+        drawLegend(names, width);
     }
 
     /**
-     * For devbench's `debugviews`: the views on, the kinds and range, and the references drawn.
+     * The legend of the collision's colors, under its switches: what each layer is for, in its color.
      */
-    json readReferenceViews()
+    void drawLayersLegend(const float width)
+    {
+        std::vector<std::pair<std::string, KindColor>> names;
+        for (const auto group : LAYER_GROUPS) {
+            names.emplace_back(common::text(std::format("debug.layers.{}", layerGroupId(group))), layerGroupColor(group));
+        }
+        drawLegend(names, width);
+    }
+
+    /**
+     * For devbench's `debugviews`: the views on, the kinds and range, the references drawn, and the collision's bodies, at most `most`.
+     */
+    json readReferenceViews(const std::size_t most)
     {
         json drawn = json::array();
         for (const auto& reference : g_drawn) {
@@ -615,6 +693,7 @@ namespace cheats_tools::areas::developer::debugviews
             { "precombined", g_precombined },
             { "missingModels", g_missingModels },
             { "skeleton", g_skeleton || g_boneNames ? json(targetView(false)) : json(nullptr) },
+            { "collision", g_collision.anyShown() ? g_collision.read(most) : json(nullptr) },
             { "kinds", kindsFilterId(g_kinds) },
             { "within", g_within },
             { "namesSize", g_config.debugNamesSize },
