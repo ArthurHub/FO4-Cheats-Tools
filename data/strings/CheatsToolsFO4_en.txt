@@ -1601,7 +1601,7 @@ $action.world.damageTaken	Damage you take, times
 $action.world.damageTaken.help	Times the difficulty's own. A game setting: the game does not save it, so a load puts it back.
 $action.world.damageDealt	Damage you deal, times
 $action.world.damageDealt.help	Times the difficulty's own. A game setting: the game does not save it, so a load puts it back.
-$world.weather.notFound	Not changed: no weather {} of {:#x} in the load order.
+$world.weather.notFound	Not changed: no weather {} of {} in the load order.
 $world.weather.none	Not held: no weather shows yet.
 $world.weather.set	Weather set to {}.
 $world.weather.blend	{} blending in.

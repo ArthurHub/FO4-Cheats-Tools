@@ -51,8 +51,7 @@ namespace
      */
     std::string describeWeather(const Params& params)
     {
-        const auto form = cheats_tools::areas::formOf(params.getForm("weather"));
-        const auto weather = form ? form->As<RE::TESWeather>() : nullptr;
+        const auto weather = cheats_tools::areas::formAs<RE::TESWeather>(params.getForm("weather"));
         if (!weather) {
             return {};
         }
@@ -115,10 +114,9 @@ namespace
             return noGame();
         }
         const auto& ref = params.getForm("weather");
-        const auto form = cheats_tools::areas::formOf(ref);
-        const auto weather = form ? form->As<RE::TESWeather>() : nullptr;
+        const auto weather = cheats_tools::areas::formAs<RE::TESWeather>(ref);
         if (!weather) {
-            return ActionResult::refused(common::formatText("world.weather.notFound", ref.plugin, ref.localId));
+            return ActionResult::refused(cheats_tools::areas::noFormText("world.weather.notFound", ref));
         }
         const bool blend = params.getBool("blend");
         f4cf::game::setWeather(*weather, blend);

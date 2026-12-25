@@ -8,13 +8,13 @@
 
 #include "Config.h"
 #include "actions/Switches.h"
+#include "areas/GameForms.h"
 #include "areas/items/StatsReader.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/BodyParts.h"
 #include "core/game/DamageKinds.h"
 #include "core/game/Forms.h"
-#include "core/game/GameText.h"
 #include "core/game/Hits.h"
 #include "items/ItemIndex.h"
 
@@ -51,8 +51,7 @@ namespace
     std::string nameOf(const RE::ObjectRefHandle& handle)
     {
         const auto ref = handle.get();
-        const auto name = ref ? ref->GetDisplayFullName() : nullptr;
-        return name ? f4cf::game::gameTextToUtf8(name) : std::string();
+        return ref ? cheats_tools::areas::referenceName(*ref) : std::string();
     }
 
     /**

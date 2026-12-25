@@ -136,7 +136,7 @@ namespace
         const auto& ref = params.getForm(cheats_tools::areas::world::OBJECT_PARAM);
         const auto object = placeable(cheats_tools::areas::formOf(ref));
         if (!object) {
-            return ActionResult::refused(common::formatText("objects.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("objects.notFound", ref));
         }
         return cheats_tools::areas::pointing::placeWithPreview(*object, nameOf(*object), [object, name = nameOf(*object)](const RE::NiPoint3& position, const float heading) {
             return placeAt(*object, name, position, heading);

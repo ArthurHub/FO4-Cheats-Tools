@@ -53,10 +53,9 @@ namespace
             return ActionResult::refused(why);
         }
         const auto& ref = params.getForm(FACTION_PARAM);
-        const auto form = cheats_tools::areas::formOf(ref);
-        const auto faction = form ? form->As<RE::TESFaction>() : nullptr;
+        const auto faction = cheats_tools::areas::formAs<RE::TESFaction>(ref);
         if (!faction) {
-            return ActionResult::refused(common::formatText("reputation.notFound", std::format("{:06X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("reputation.notFound", ref));
         }
         const bool join = params.getInt(VALUE_PARAM) != 0;
         const auto actor = pickedActor();

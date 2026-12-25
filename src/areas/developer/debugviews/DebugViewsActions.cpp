@@ -10,6 +10,7 @@
 #include "SkeletonView.h"
 #include "actions/Switches.h"
 #include "areas/DataFiles.h"
+#include "areas/GameForms.h"
 #include "areas/LoadOrderIndex.h"
 #include "areas/ReferenceBox.h"
 #include "areas/target/TargetActions.h"
@@ -19,7 +20,6 @@
 #include "core/game/ModelFiles.h"
 #include "core/game/Places.h"
 #include "debugviews/ReferenceSelection.h"
-#include "items/ItemIndex.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 
@@ -212,8 +212,7 @@ namespace
      */
     std::string labelOf(RE::TESObjectREFR& reference, RE::TESBoundObject& base, const bool missesModel)
     {
-        const auto stored = reference.GetDisplayFullName();
-        const auto name = stored ? std::string(cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(stored))) : std::string();
+        const auto name = cheats_tools::areas::referenceName(reference);
         std::string_view editorId;
         if (const auto ids = name.empty() && (g_names || missesModel) ? g_editorIds.get(f4cf::common::Await::No) : nullptr) {
             const auto found = ids->find(base.formID);

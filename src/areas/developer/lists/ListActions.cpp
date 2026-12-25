@@ -97,7 +97,7 @@ namespace
         const auto form = cheats_tools::areas::formOf(ref);
         auto facts = form ? readFacts(form->GetFormID()) : std::nullopt;
         if (!facts || facts->kind != kind) {
-            return common::formatText(kind == ListKind::Items ? "lists.notItems" : "lists.notNpcs", std::format("0x{:X}", ref.localId), ref.plugin);
+            return cheats_tools::areas::noFormText(kind == ListKind::Items ? "lists.notItems" : "lists.notNpcs", ref);
         }
         return *std::move(facts);
     }

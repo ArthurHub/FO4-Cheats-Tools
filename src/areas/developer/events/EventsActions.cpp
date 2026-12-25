@@ -15,7 +15,6 @@
 #include "core/common/Texts.h"
 #include "core/game/BodyParts.h"
 #include "core/game/GameEvents.h"
-#include "core/game/GameText.h"
 #include "core/game/Places.h"
 #include "core/game/Spells.h"
 #include "search/Search.h"
@@ -64,9 +63,8 @@ namespace
         }
         std::string name;
         if (const auto reference = form->As<RE::TESObjectREFR>()) {
-            if (const auto shown = reference->GetDisplayFullName(); shown && *shown) {
-                name = cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(shown));
-            } else if (const auto base = reference->GetObjectReference()) {
+            name = cheats_tools::areas::referenceName(*reference);
+            if (const auto base = name.empty() ? reference->GetObjectReference() : nullptr) {
                 name = cheats_tools::areas::nameOrId(*base);
                 // a base with no name kept says no more than the reference's own ID
                 if (name == std::format("{:08X}", base->GetFormID())) {

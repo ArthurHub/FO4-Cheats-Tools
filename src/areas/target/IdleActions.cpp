@@ -89,8 +89,7 @@ namespace
 
     RE::TESIdleForm* idleParam(const Params& params)
     {
-        const auto form = cheats_tools::areas::formOf(params.getForm(IDLE_PARAM));
-        return form ? form->As<RE::TESIdleForm>() : nullptr;
+        return cheats_tools::areas::formAs<RE::TESIdleForm>(params.getForm(IDLE_PARAM));
     }
 
     ActionResult playIdle(const Params& params)
@@ -98,7 +97,7 @@ namespace
         const auto idle = idleParam(params);
         if (!idle) {
             const auto& ref = params.getForm(IDLE_PARAM);
-            return ActionResult::refused(common::formatText("idles.notFound", std::format("{:06X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("idles.notFound", ref));
         }
         const auto actor = pickedActor();
         const bool played = f4cf::game::playIdle(*actor, *idle);

@@ -194,10 +194,9 @@ namespace
             return ActionResult::refused(blocked);
         }
         const auto& ref = params.getForm("cell");
-        const auto form = cheats_tools::areas::formOf(ref);
-        const auto cell = form ? form->As<RE::TESObjectCELL>() : nullptr;
+        const auto cell = cheats_tools::areas::formAs<RE::TESObjectCELL>(ref);
         if (!cell || !cell->IsInterior()) {
-            return ActionResult::refused(common::formatText("navigation.goCell.notFound", localText(ref), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("navigation.goCell.notFound", ref));
         }
         const auto name = cellName(ref);
         if (!f4cf::game::movePlayerToCell(*cell)) {
@@ -217,12 +216,11 @@ namespace
             return ActionResult::refused(blocked);
         }
         const auto& ref = params.getForm("worldspace");
-        const auto form = cheats_tools::areas::formOf(ref);
-        const auto world = form ? form->As<RE::TESWorldSpace>() : nullptr;
+        const auto world = cheats_tools::areas::formAs<RE::TESWorldSpace>(ref);
         const auto index = cheats_tools::areas::navigation::cellIndex(common::Await::Yes);
         const auto place = index ? index->worldByForm(ref.plugin, ref.localId) : std::nullopt;
         if (!world || !place) {
-            return ActionResult::refused(common::formatText("navigation.goSquare.notFound", localText(ref), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("navigation.goSquare.notFound", ref));
         }
         const Square square{ .x = params.getInt("x"), .y = params.getInt("y") };
         if (!index->worlds()[*place].has(square)) {

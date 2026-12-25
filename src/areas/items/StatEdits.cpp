@@ -175,8 +175,7 @@ namespace
             const auto held = getHeldWeapon(player);
             return held ? cheats_tools::areas::items::carriedItem(player, *held->weapon, -1) : std::nullopt;
         }
-        const auto form = cheats_tools::areas::formOf(ref);
-        const auto object = form ? form->As<RE::TESBoundObject>() : nullptr;
+        const auto object = cheats_tools::areas::formAs<RE::TESBoundObject>(ref);
         return object ? cheats_tools::areas::items::carriedItem(player, *object, params.getInt("stack")) : std::nullopt;
     }
 
@@ -187,8 +186,7 @@ namespace
     {
         if (!item) {
             const auto& ref = params.getForm("item");
-            return ActionResult::refused(
-                ref.plugin.empty() ? common::text("statsPage.nothingHeld") : common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(ref.plugin.empty() ? common::text("statsPage.nothingHeld") : cheats_tools::areas::noFormText("items.mods.notCarried", ref));
         }
         const auto& id = params.getString("stat");
         if (!def || !readStatOf(*item, id)) {

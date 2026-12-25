@@ -38,8 +38,7 @@ namespace
      */
     RE::Actor* actorOf(const cheats_tools::actions::FormRef& ref)
     {
-        const auto form = cheats_tools::areas::formOf(ref);
-        return form ? form->As<RE::Actor>() : nullptr;
+        return cheats_tools::areas::formAs<RE::Actor>(ref);
     }
 
     /**

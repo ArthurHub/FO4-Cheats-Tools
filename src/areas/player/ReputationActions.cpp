@@ -29,8 +29,7 @@ namespace
 
     RE::TESFaction* factionOf(const FormRef& ref)
     {
-        const auto form = cheats_tools::areas::formOf(ref);
-        return form ? form->As<RE::TESFaction>() : nullptr;
+        return cheats_tools::areas::formAs<RE::TESFaction>(ref);
     }
 
     /**
@@ -67,14 +66,14 @@ namespace
         const auto& ref = params.getForm("faction");
         const auto faction = factionOf(ref);
         if (!faction || !playerFaction()) {
-            return ActionResult::refused(common::formatText("reputation.notFound", std::format("{:06X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("reputation.notFound", ref));
         }
         const auto relation = cheats_tools::player::relationAt(params.getInt("relation"));
         if (!relation) {
             return ActionResult::refused(common::formatText("reputation.badRelation", static_cast<int>(RELATION_COUNT) - 1));
         }
         const bool taken = f4cf::game::setReactionToPlayer(*faction, static_cast<RE::FIGHT_REACTION>(cheats_tools::player::fightReactionOf(*relation)));
-        const auto name = cheats_tools::areas::player::factionName(*faction);
+        const auto name = cheats_tools::areas::nameOrId(*faction);
         const auto now = relationNow(*faction);
         logger::info("Reputation: {} set to {}, reads {}", name, RELATION_IDS[static_cast<std::size_t>(*relation)], RELATION_IDS[static_cast<std::size_t>(now)]);
         if (!taken) {
@@ -88,20 +87,6 @@ namespace
 
 namespace cheats_tools::areas::player
 {
-    /**
-     * A faction's name as the game has it, else its editor ID, else its form ID.
-     */
-    std::string factionName(RE::TESFaction& faction)
-    {
-        if (const auto name = RE::TESFullName::GetFullName(faction); !name.empty()) {
-            return std::string(name);
-        }
-        if (const char* editorId = faction.GetFormEditorID(); editorId && *editorId) {
-            return editorId;
-        }
-        return std::format("{:08X}", faction.GetFormID());
-    }
-
     /**
      * Registers the faction relation's set, persistent: no favorite and no recent run, a faction being reached from its
      * row.

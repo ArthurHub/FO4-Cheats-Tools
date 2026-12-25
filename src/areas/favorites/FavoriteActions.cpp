@@ -182,7 +182,7 @@ namespace cheats_tools::areas::favorites
                 return common::formatText("favorites.pluginMissing", ref.plugin);
             }
             if (!formOf(ref) && !actors::vendorPlace(ref)) {
-                return common::formatText("favorites.recordMissing", std::format("0x{:X}", ref.localId), ref.plugin);
+                return cheats_tools::areas::noFormText("favorites.recordMissing", ref);
             }
             return std::string();
         });

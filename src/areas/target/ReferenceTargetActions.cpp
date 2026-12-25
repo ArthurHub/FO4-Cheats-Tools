@@ -5,12 +5,12 @@
 #include <format>
 
 #include "TargetActions.h"
+#include "areas/GameForms.h"
 #include "areas/actors/ActorActions.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Console.h"
 #include "core/game/Forms.h"
-#include "core/game/GameText.h"
 #include "core/game/Places.h"
 #include "core/game/Placing.h"
 #include "core/game/PlayerNodes.h"
@@ -324,9 +324,8 @@ namespace
      */
     std::string nameOf(RE::TESObjectREFR& reference)
     {
-        const auto name = reference.GetDisplayFullName();
         const auto base = reference.GetObjectReference();
-        return cheats_tools::target::shownName(name ? f4cf::game::gameTextToUtf8(name) : std::string(), RE::TESForm::GetFormTypeString(base->GetFormType()), base->formID);
+        return cheats_tools::target::shownName(cheats_tools::areas::referenceName(reference), RE::TESForm::GetFormTypeString(base->GetFormType()), base->formID);
     }
 
     ActionResult unlock()
@@ -439,12 +438,6 @@ namespace
         return owner == otherOwner() ? Owner::Other : Owner::SomebodyElse;
     }
 
-    std::string ownerName(const RE::TESForm& owner)
-    {
-        const auto name = RE::TESFullName::GetFullName(owner);
-        return name.empty() ? std::format("{:08X}", owner.formID) : f4cf::game::gameTextToUtf8(name);
-    }
-
     /**
      * Why the pick's owner cannot be set, empty where it can: an actor has none.
      */
@@ -501,11 +494,11 @@ namespace
         const auto kind = ownerKindOf(owner);
         std::vector<std::string> choices{ common::text("target.owner.nobody"), common::text("target.owner.you"), common::text("target.owner.other") };
         if (kind == Owner::SomebodyElse) {
-            choices.push_back(ownerName(*owner));
+            choices.push_back(cheats_tools::areas::nameOrId(*owner));
         }
         if (reference && !owner) {
             if (const auto place = reference->GetOwner()) {
-                detail = common::formatText("target.owner.byPlace", ownerName(*place));
+                detail = common::formatText("target.owner.byPlace", cheats_tools::areas::nameOrId(*place));
             }
         }
         return ValueSpec{ .value = static_cast<float>(std::to_underlying(kind)),
@@ -564,7 +557,7 @@ namespace cheats_tools::areas::target
         return StateText{ .value = common::text(value == 0                   ? "target.lock.unlocked"
                                                 : value > LOCK_LEVELS.size() ? "target.lock.other"
                                                                              : LOCK_LEVELS[value - 1].text),
-            .note = lock && lock->key ? ownerName(*lock->key) : std::string() };
+            .note = lock && lock->key ? cheats_tools::areas::nameOrId(*lock->key) : std::string() };
     }
 
     /**
@@ -578,7 +571,7 @@ namespace cheats_tools::areas::target
             return { .value = common::text("target.owner.nobody") };
         }
         const auto id = std::format("{:08X}", owner->formID);
-        auto name = ownerKindOf(owner) == Owner::Player ? common::text("target.owner.you") : ownerName(*owner);
+        auto name = ownerKindOf(owner) == Owner::Player ? common::text("target.owner.you") : cheats_tools::areas::nameOrId(*owner);
         auto note = !own ? common::formatText("inspect.owner.byPlace", id) : name == id ? std::string() : id;
         return { .value = std::move(name), .note = std::move(note) };
     }

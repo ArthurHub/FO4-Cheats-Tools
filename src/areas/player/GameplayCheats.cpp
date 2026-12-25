@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "CheatSwitch.h"
+#include "areas/GameForms.h"
 #include "core/common/Texts.h"
 #include "core/game/GameUtils.h"
 #include "core/game/HeldGlobals.h"
@@ -103,7 +104,7 @@ namespace
         }
         lock->SetLocked(false);
         terminal.AddLockChange();
-        g_lastTerminal = UnlockedTerminal{ .name = terminal.GetDisplayFullName() ? terminal.GetDisplayFullName() : "", .formId = terminal.GetFormID() };
+        g_lastTerminal = UnlockedTerminal{ .name = cheats_tools::areas::referenceName(terminal), .formId = terminal.GetFormID() };
         logger::info("Player: terminal {:08X} unlocked", terminal.GetFormID());
     }
 

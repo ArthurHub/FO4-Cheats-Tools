@@ -116,14 +116,13 @@ namespace
 
     RE::TESGlobal* globalOf(const Params& params)
     {
-        const auto form = cheats_tools::areas::formOf(params.getForm("global"));
-        return form ? form->As<RE::TESGlobal>() : nullptr;
+        return cheats_tools::areas::formAs<RE::TESGlobal>(params.getForm("global"));
     }
 
     ActionResult noGlobal(const Params& params)
     {
         const auto& global = params.getForm("global");
-        return ActionResult::refused(common::formatText("globals.none", std::format("0x{:X}", global.localId), global.plugin));
+        return ActionResult::refused(cheats_tools::areas::noFormText("globals.none", global));
     }
 
     /**

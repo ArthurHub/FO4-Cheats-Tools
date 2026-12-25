@@ -6,6 +6,7 @@
 #include "ReferenceTargetActions.h"
 #include "TargetActions.h"
 #include "areas/DataFiles.h"
+#include "areas/GameForms.h"
 #include "areas/items/StatsReader.h"
 #include "areas/items/StatsText.h"
 #include "areas/scripts/ScriptSections.h"
@@ -86,11 +87,10 @@ namespace
     /**
      * The name the player sees of a reference, else its base's.
      */
-    std::string referenceName(RE::TESObjectREFR& reference)
+    std::string ownOrBaseName(RE::TESObjectREFR& reference)
     {
-        const auto name = reference.GetDisplayFullName();
-        if (name && *name) {
-            return f4cf::game::gameTextToUtf8(name);
+        if (auto name = cheats_tools::areas::referenceName(reference); !name.empty()) {
+            return name;
         }
         const auto base = reference.GetObjectReference();
         return base ? nameOf(*base) : std::string();
@@ -98,7 +98,7 @@ namespace
 
     InspectLine referenceLine(std::string id, RE::TESObjectREFR& reference, const std::string& how = {})
     {
-        const auto name = referenceName(reference);
+        const auto name = ownOrBaseName(reference);
         return { .id = std::move(id), .value = name.empty() ? hexId(reference.formID) : name + " " + hexId(reference.formID), .note = how };
     }
 

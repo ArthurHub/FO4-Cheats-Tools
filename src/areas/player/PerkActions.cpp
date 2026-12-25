@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "areas/GameForms.h"
 #include "areas/LoadOrderIndex.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
@@ -245,7 +246,7 @@ namespace
         const auto chart = cheats_tools::areas::player::perkChart(common::Await::Yes);
         const auto perk = chart ? chart->findPerk(form.plugin, form.localId) : nullptr;
         if (!perk) {
-            return ActionResult::refused(common::formatText("player.perk.notFound", localIdText(form.localId), form.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("player.perk.notFound", form));
         }
         const int rank = params.getInt("rank");
         const int ranks = static_cast<int>(perk->ranks.size());

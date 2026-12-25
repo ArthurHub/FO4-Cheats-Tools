@@ -26,8 +26,7 @@ namespace
      */
     RE::TESQuest* questOf(const FormRef& ref)
     {
-        const auto form = cheats_tools::areas::formOf(ref);
-        return form ? form->As<RE::TESQuest>() : nullptr;
+        return cheats_tools::areas::formAs<RE::TESQuest>(ref);
     }
 
     /**
@@ -35,7 +34,7 @@ namespace
      */
     ActionResult notFound(const FormRef& ref)
     {
-        return ActionResult::refused(common::formatText("quest.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+        return ActionResult::refused(cheats_tools::areas::noFormText("quest.notFound", ref));
     }
 
     /**

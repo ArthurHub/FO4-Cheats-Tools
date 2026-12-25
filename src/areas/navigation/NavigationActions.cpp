@@ -132,7 +132,7 @@ namespace
         const auto list = cheats_tools::areas::navigation::markerList();
         const auto marker = list ? list->findMarker(ref.plugin, ref.localId) : nullptr;
         const auto reference = marker ? RE::TESForm::GetFormByID<RE::TESObjectREFR>(marker->record.formId) : nullptr;
-        const auto notFound = common::formatText("navigation.goMarker.notFound", std::format("0x{:X}", ref.localId), ref.plugin);
+        const auto notFound = cheats_tools::areas::noFormText("navigation.goMarker.notFound", ref);
         if (!reference) {
             return ActionResult::refused(notFound);
         }
@@ -185,7 +185,7 @@ namespace
         const auto form = formOf(ref);
         const RE::NiPoint3 position(params.getFloat("x"), params.getFloat("y"), params.getFloat("z"));
         if (!form || !f4cf::game::movePlayerTo(*form, position, headingRadians(params.getFloat("heading")))) {
-            return ActionResult::refused(common::formatText("navigation.goPosition.noPlace", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("navigation.goPosition.noPlace", ref));
         }
         const auto name = f4cf::game::getFormName(*form);
         logger::info("Navigation: go to {} at {:.0f}, {:.0f}, {:.0f}", name, position.x, position.y, position.z);
@@ -222,7 +222,7 @@ namespace
         }
         const auto& ref = params.getForm("marker");
         const auto marker = list->findMarker(ref.plugin, ref.localId);
-        const auto notFound = common::formatText("navigation.marker.notFound", std::format("0x{:X}", ref.localId), ref.plugin);
+        const auto notFound = cheats_tools::areas::noFormText("navigation.marker.notFound", ref);
         if (!marker) {
             return ActionResult::refused(notFound);
         }

@@ -1,6 +1,7 @@
 #include "Quests.h"
 
 #include "Config.h"
+#include "areas/GameForms.h"
 #include "areas/LoadOrderScan.h"
 #include "areas/scripts/ScriptSections.h"
 #include "core/game/Conditions.h"
@@ -163,7 +164,7 @@ namespace
         for (std::size_t place = 0; place < aliases.size(); ++place) {
             for (const auto& handle : handles[place]) {
                 if (const auto reference = handle.get()) {
-                    aliases[place].holds.push_back(holderOf(*reference, textOf(reference->GetDisplayFullName())));
+                    aliases[place].holds.push_back(holderOf(*reference, cheats_tools::areas::referenceName(*reference)));
                 }
             }
         }

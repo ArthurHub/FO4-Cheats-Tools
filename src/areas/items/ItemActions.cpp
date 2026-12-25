@@ -117,7 +117,7 @@ namespace
         }
         const auto place = index->findForm(ref.plugin, ref.localId);
         if (!place) {
-            return ActionResult::refused(common::formatText("items.add.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("items.add.notFound", ref));
         }
         const auto& entry = index->entries()[*place];
         const auto object = RE::TESForm::GetFormByID<RE::TESBoundObject>(entry.formId);

@@ -82,8 +82,7 @@ namespace
 
     RE::BGSSoundDescriptorForm* soundParam(const Params& params)
     {
-        const auto form = cheats_tools::areas::formOf(params.getForm(SOUND_PARAM));
-        return form ? form->As<RE::BGSSoundDescriptorForm>() : nullptr;
+        return cheats_tools::areas::formAs<RE::BGSSoundDescriptorForm>(params.getForm(SOUND_PARAM));
     }
 
     std::string whyNot(const bool atTarget)
@@ -104,7 +103,7 @@ namespace
         const auto sound = soundParam(params);
         if (!sound) {
             const auto& ref = params.getForm(SOUND_PARAM);
-            return ActionResult::refused(common::formatText("sounds.notFound", std::format("{:06X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("sounds.notFound", ref));
         }
         letGo();
         const auto name = soundName(*sound);

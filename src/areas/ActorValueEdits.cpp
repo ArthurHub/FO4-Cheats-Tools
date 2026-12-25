@@ -115,10 +115,9 @@ namespace
             return ActionResult::refused(whose.whyNone());
         }
         const auto& ref = params.getForm(ACTOR_VALUE_PARAM);
-        const auto form = cheats_tools::areas::formOf(ref);
-        const auto info = form ? form->As<RE::ActorValueInfo>() : nullptr;
+        const auto info = cheats_tools::areas::formAs<RE::ActorValueInfo>(ref);
         if (!info) {
-            return ActionResult::refused(common::formatText("actorValues.none", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("actorValues.none", ref));
         }
         const float value = params.getFloat(VALUE_PARAM);
         if (!std::isfinite(value)) {
@@ -152,10 +151,9 @@ namespace
             return ActionResult::refused(whose.whyNone());
         }
         const auto& ref = params.getForm(ACTOR_VALUE_PARAM);
-        const auto form = cheats_tools::areas::formOf(ref);
-        const auto info = form ? form->As<RE::ActorValueInfo>() : nullptr;
+        const auto info = cheats_tools::areas::formAs<RE::ActorValueInfo>(ref);
         if (!info) {
-            return ActionResult::refused(common::formatText("actorValues.none", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("actorValues.none", ref));
         }
         const auto start = g_starts.find({ actor->GetFormID(), info->GetFormID() });
         if (start == g_starts.end()) {

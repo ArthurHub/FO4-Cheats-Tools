@@ -102,14 +102,13 @@ namespace
      */
     RE::SpellItem* spellParam(const Params& params)
     {
-        const auto form = cheats_tools::areas::formOf(params.getForm(SPELL_PARAM));
-        return form ? form->As<RE::SpellItem>() : nullptr;
+        return cheats_tools::areas::formAs<RE::SpellItem>(params.getForm(SPELL_PARAM));
     }
 
     ActionResult notFound(const Params& params)
     {
         const auto& ref = params.getForm(SPELL_PARAM);
-        return ActionResult::refused(common::formatText("effects.spell.notFound", std::format("{:06X}", ref.localId), ref.plugin));
+        return ActionResult::refused(cheats_tools::areas::noFormText("effects.spell.notFound", ref));
     }
 
     /**

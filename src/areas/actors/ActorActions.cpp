@@ -377,7 +377,7 @@ namespace
         const auto record = findNpc(ref, common::Await::Yes);
         const auto npc = record ? RE::TESForm::GetFormByID<RE::TESNPC>(record->formId) : nullptr;
         if (!npc) {
-            return ActionResult::refused(common::formatText("actors.spawn.notFound", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("actors.spawn.notFound", ref));
         }
         const auto& asId = params.getString("as");
         const auto asked = cheats_tools::actors::dispositionById(asId);

@@ -138,8 +138,8 @@ namespace
 
     std::string nameOf(RE::TESObjectREFR& reference)
     {
-        const auto name = reference.GetDisplayFullName();
-        return name && *name ? name : std::format("{:08X}", reference.formID);
+        const auto name = cheats_tools::areas::referenceName(reference);
+        return name.empty() ? std::format("{:08X}", reference.formID) : name;
     }
 
     /**
@@ -150,8 +150,7 @@ namespace
         if (ref.plugin.empty()) {
             return yourActor();
         }
-        const auto form = cheats_tools::areas::formOf(ref);
-        return form ? form->As<RE::Actor>() : nullptr;
+        return cheats_tools::areas::formAs<RE::Actor>(ref);
     }
 
     /**
@@ -213,7 +212,7 @@ namespace
         if (!faction) {
             return {};
         }
-        return { .name = cheats_tools::areas::player::factionName(*faction), .playerEnemy = faction->GetPCAnEnemy() };
+        return { .name = cheats_tools::areas::nameOrId(*faction), .playerEnemy = faction->GetPCAnEnemy() };
     }
 
     RE::BGSKeyword* keywordOf(const std::string_view actionId)
@@ -678,8 +677,7 @@ namespace cheats_tools::areas::actors
                 continue;
             }
             const FormRef ref{ .plugin = entry.plugin, .localId = entry.localId };
-            const auto form = formOf(ref);
-            const auto actor = form ? form->As<RE::Actor>() : nullptr;
+            const auto actor = formAs<RE::Actor>(ref);
             list.companions.push_back({ .name = entry.name,
                 .actor = ref,
                 .withYou = actor && (actor == with.companion.get() || actor == with.dogmeat.get()),
@@ -726,9 +724,7 @@ namespace cheats_tools::areas::actors
                 { "hostileToPlayer", isHostileToPlayer(*actor) },
                 { "inCombat", actor->IsInActiveCombat() } };
             if (const auto crime = actor->GetCrimeTrackingFaction()) {
-                entry["crimeFaction"] = { { "formId", std::format("{:08X}", crime->formID) },
-                    { "name", cheats_tools::areas::player::factionName(*crime) },
-                    { "playerEnemy", crime->GetPCAnEnemy() } };
+                entry["crimeFaction"] = { { "formId", std::format("{:08X}", crime->formID) }, { "name", nameOrId(*crime) }, { "playerEnemy", crime->GetPCAnEnemy() } };
             } else {
                 entry["crimeFaction"] = nullptr;
             }
@@ -759,8 +755,7 @@ namespace cheats_tools::areas::actors
         json companions = json::array();
         const auto list = companionList();
         for (const auto& line : list.companions) {
-            const auto form = formOf(line.actor);
-            const auto actor = form ? form->As<RE::Actor>() : nullptr;
+            const auto actor = formAs<RE::Actor>(line.actor);
             companions.push_back({ { "name", line.name },
                 { "plugin", line.actor.plugin },
                 { "localId", std::format("{:#x}", line.actor.localId) },

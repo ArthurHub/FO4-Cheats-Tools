@@ -230,7 +230,7 @@ namespace
         const auto& modRef = params.getForm("mod");
         const auto place = index->findForm(modRef.plugin, modRef.localId);
         if (!place) {
-            return ActionResult::refused(common::formatText("items.attachMod.notFound", std::format("0x{:X}", modRef.localId), modRef.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("items.attachMod.notFound", modRef));
         }
         const auto& entry = index->entries()[*place];
         const auto mod = RE::TESForm::GetFormByID<RE::BGSMod::Attachment::Mod>(entry.formId);
@@ -243,7 +243,7 @@ namespace
         const ModStack* target = nullptr;
         if (!itemForm) {
             const auto& ref = params.getForm("item");
-            return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
         }
         if (*itemForm == 0) {
             const auto fitting = std::ranges::find_if(stacks, [&](const ModStack& stack) {
@@ -257,7 +257,7 @@ namespace
             target = givenStack(stacks, *itemForm, params.getInt("stack"));
             if (!target) {
                 const auto& ref = params.getForm("item");
-                return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+                return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
             }
             if (!index->fits(*place, target->target)) {
                 return ActionResult::refused(common::formatText("items.attachMod.doesNotFit", target->name, name));
@@ -362,7 +362,7 @@ namespace
         const auto itemForm = itemFormOf(params);
         const auto& ref = params.getForm("item");
         if (!itemForm) {
-            return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
         }
         const ModStack* target = nullptr;
         if (*itemForm == 0) {
@@ -376,7 +376,7 @@ namespace
         } else {
             target = givenStack(stacks, *itemForm, params.getInt("stack"));
             if (!target) {
-                return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+                return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
             }
             if (target->legendary == 0) {
                 return ActionResult::refused(common::formatText("items.removeLegendary.none", target->name));
@@ -463,7 +463,7 @@ namespace
             target = givenStack(stacks, *itemForm, params.getInt("stack"));
         }
         if (!target) {
-            return ActionResult::refused(common::formatText("items.mods.notCarried", std::format("0x{:X}", ref.localId), ref.plugin));
+            return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
         }
         if (target->powerArmor) {
             return ActionResult::refused(common::formatText("items.equip.powerArmor", target->name));

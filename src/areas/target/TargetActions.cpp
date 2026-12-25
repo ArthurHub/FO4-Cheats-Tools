@@ -6,6 +6,7 @@
 #include <format>
 
 #include "Inspector.h"
+#include "areas/GameForms.h"
 #include "areas/ReferenceBox.h"
 #include "areas/pointing/Aiming.h"
 #include "areas/scripts/ScriptsJson.h"
@@ -13,12 +14,10 @@
 #include "core/game/ActorValues.h"
 #include "core/game/Console.h"
 #include "core/game/Forms.h"
-#include "core/game/GameText.h"
 #include "core/game/GameUtils.h"
 #include "core/game/Places.h"
 #include "core/game/PlayerNodes.h"
 #include "debugviews/ReferenceSelection.h"
-#include "items/ItemIndex.h"
 #include "search/Search.h"
 #include "tool/QueryArgs.h"
 #include "ui/Theme.h"
@@ -63,15 +62,6 @@ namespace
     std::string recordTypeOf(const RE::TESForm& base)
     {
         return RE::TESForm::GetFormTypeString(base.GetFormType());
-    }
-
-    /**
-     * The name the player sees of a reference, without its sorting tag; empty for one with none.
-     */
-    std::string displayName(RE::TESObjectREFR& reference)
-    {
-        const auto name = reference.GetDisplayFullName();
-        return name ? std::string(cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(name))) : std::string();
     }
 
     /**
@@ -290,7 +280,8 @@ namespace cheats_tools::areas::target
     std::string nameOfReference(RE::TESObjectREFR& reference)
     {
         const auto base = reference.GetObjectReference();
-        return base ? cheats_tools::target::shownName(displayName(reference), recordTypeOf(*base), base->formID) : displayName(reference);
+        auto name = cheats_tools::areas::referenceName(reference);
+        return base ? cheats_tools::target::shownName(std::move(name), recordTypeOf(*base), base->formID) : name;
     }
 
     /**
@@ -346,7 +337,7 @@ namespace cheats_tools::areas::target
             records.push_back({ .formId = reference->formID,
                 .baseId = base->formID,
                 .recordType = recordTypeOf(*base),
-                .name = displayName(*reference),
+                .name = cheats_tools::areas::referenceName(*reference),
                 .meters = distance / UNITS_PER_METER,
                 .disabled = reference->IsDisabled() });
         }
