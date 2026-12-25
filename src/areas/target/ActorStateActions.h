@@ -4,6 +4,7 @@
 
 #include "actions/ActionRegistry.h"
 #include "areas/conditions/ConditionForms.h"
+#include "core/game/SaveHolds.h"
 
 namespace cheats_tools::areas::target
 {
@@ -16,6 +17,8 @@ namespace cheats_tools::areas::target
     // persistent: it chooses its AI package again; read-only: opens the page of the conditions of the one it runs
     inline constexpr auto CHOOSE_PACKAGE = "target.choosePackage";
     inline constexpr auto PACKAGE_CONDITIONS = "target.packageConditions";
+    // temporary, `value` 0 or 1: the picked actor's AI off, held on one actor at a time
+    inline constexpr auto NO_AI = "target.noAI";
     // persistent, `value` one of the game's levels, from 0
     inline constexpr auto AGGRESSION = "target.aggression";
     inline constexpr auto CONFIDENCE = "target.confidence";
@@ -26,5 +29,6 @@ namespace cheats_tools::areas::target
     // opens the page of an owner's conditions, by the name its crumb has
     using OpenConditions = std::function<void(const conditions::Owner& owner, const std::string& name)>;
 
-    void registerActorStateActions(actions::ActionRegistry& registry, OpenConditions openConditions);
+    void registerActorStateActions(actions::ActionRegistry& registry, f4cf::game::SaveHolds& holds, OpenConditions openConditions);
+    void onActorStateSessionLoaded();
 }

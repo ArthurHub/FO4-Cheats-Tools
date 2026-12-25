@@ -14,7 +14,6 @@ In the order to build. Everything is built and checked through devbench, which a
 | [markers-and-volumes](markers-and-volumes/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [target-views](target-views/spec.md) | Built: only its look in the headset is left |  | The skeleton's look |
 | [placing-objects](placing-objects/spec.md) | Built: only its feel in the headset is left |  | How turning and placing feel |
-| [changing-actors](changing-actors/spec.md) | Built but for one actor's AI on and off | `Actor::SetProcessMe` in FO4-CommonLib |  |
 | [missing-models](missing-models/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [collision-view](collision-view/spec.md) | Built: only its look in the headset is left |  | The shapes' look; the frame rate in the headset |
 | [cheats-back-on](cheats-back-on/spec.md) | The front page offers to turn on again the cheats a load turned off |  |  |

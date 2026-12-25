@@ -2509,6 +2509,8 @@ $action.target.attackYou.button	Attack
 $action.target.calm	Calm
 $action.target.calm.help	Ends the actor's fight and lowers its aggression, so it attacks nobody first.
 $action.target.calm.button	Calm
+$action.target.noAI	No AI
+$action.target.noAI.help	The actor stops where it is and does nothing, one actor at a time. Reset turns it off; a load starts with it off.
 $action.target.choosePackage	Choose its package again
 $action.target.choosePackage.help	Has the actor's AI pick what it does now, as the console's evp: after a change its package's conditions ask of.
 $action.target.choosePackage.button	Choose
@@ -2610,6 +2612,12 @@ $target.attackYou.done	{} attacks you.
 $target.attackYou.failed	{} does not fight you: it flees, or its package, its factions or a quest keep it from it.
 $target.calm.done	{} is calm.
 $target.calm.failed	{} did not calm down.
+$target.noAI.on	The AI of {} is off.
+$target.noAI.off	The AI of {} is on again.
+$target.noAI.onName	No AI: {}
+$target.noAI.other	It is on for {} now, whose AI comes on again as you turn it on here.
+$target.noAI.already	The AI of {} is off already, not by this mod.
+$target.noAI.failed	The AI of {} did not turn off.
 $target.choosePackage.done	{} chose its package again.
 $target.packageConditions.none	{} runs no AI package now.
 $target.packageConditions.done	The conditions of the package {} runs.

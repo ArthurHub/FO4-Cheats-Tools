@@ -2941,6 +2941,11 @@ namespace
                         return std::optional(spec);
                     };
                 }
+                if (pick && copy.isOn) {
+                    copy.isOn = [on = values.contains(copy.id) && values.at(copy.id).value > 0.5f] {
+                        return on;
+                    };
+                }
                 registry.add(std::move(copy));
             }
             const auto shown = areas::panelAreas(modules);
@@ -3021,6 +3026,7 @@ TEST_CASE("Panel render: Target » Actor, a raider picked, the ray on Aggression
             return std::string();
         },
         { { "target.teammate", { .value = 0.0f, .toggle = true } },
+            { "target.noAI", { .value = 1.0f, .toggle = true } },
             { "target.aggression", spec(1.0f, "target.aggression", 4) },
             { "target.confidence", spec(3.0f, "target.confidence", 5) },
             { "target.assistance", spec(1.0f, "target.assistance", 3) },

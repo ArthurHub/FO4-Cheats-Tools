@@ -56,7 +56,7 @@ namespace cheats_tools::areas::target
         registerTargetActions(context.registry, context.tracker.spawns());
         registerActorTargetActions(context.registry);
         registerReferenceTargetActions(context.registry);
-        registerActorStateActions(context.registry, [this](const conditions::Owner& owner, const std::string& name) {
+        registerActorStateActions(context.registry, context.tracker.holds(), [this](const conditions::Owner& owner, const std::string& name) {
             _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), common::formatText("target.packageOf", name));
         });
         registerFactionActions(context.registry);
@@ -121,6 +121,7 @@ namespace cheats_tools::areas::target
                         ui::PageRow{ .actionId = TEAMMATE, .section = "withYou" },
                         { .actionId = ATTACK_YOU, .section = "withYou" },
                         { .actionId = CALM, .section = "withYou" },
+                        ui::PageRow{ .actionId = NO_AI, .section = "behavior" },
                         { .actionId = CHOOSE_PACKAGE, .section = "behavior" },
                         { .actionId = PACKAGE_CONDITIONS, .section = "behavior" },
                         ui::PageRow{ .actionId = AGGRESSION, .section = "behavior" },
@@ -225,6 +226,7 @@ namespace cheats_tools::areas::target
     {
         target::onSessionLoaded();
         onFactionsSessionLoaded();
+        onActorStateSessionLoaded();
     }
 
     /**

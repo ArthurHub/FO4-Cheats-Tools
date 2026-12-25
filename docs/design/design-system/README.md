@@ -181,4 +181,4 @@ Every page built has a component:
 
 ## What this system does not have yet
 
-- In [tickets](../../tickets/README.md): the actor page: AI, factions, equipment, actor values (changing-actors); events (game-events); the collision view (collision-view).
+- In [tickets](../../tickets/README.md): the effects and spells pages (effects-and-spells), What changed (what-changed), animations and sounds (animations-and-sounds).
