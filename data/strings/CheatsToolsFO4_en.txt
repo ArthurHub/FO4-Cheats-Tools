@@ -373,6 +373,113 @@ $conditions.line.on.eventData	on the event's data
 $conditions.line.on.commandTarget	on the command target
 $conditions.line.on.cameraReference	on the event camera's reference
 $conditions.line.on.myKiller	on its killer
+$page.developer.events	Events
+$page.developer.events.help	The game's own events as they come, for a mod that waits for one: which the game raises, in what order, with what in them. A search finds them by their kind and by what is in them.
+$action.developer.watchEvents	Watch events
+$action.developer.watchEvents.help	Lists the game's own events as they come, of the kinds chosen below. It changes nothing in the game. A load turns it off and keeps the list.
+$events.on	The game's events are watched.
+$events.offNow	The game's events are not watched any more.
+$events.choices	What to watch
+$events.choices.count	{} of {}
+$events.choices.help	Folds what to watch.
+$events.choices.helpFolded	Shows what to watch.
+$events.group.combat	Combat
+$events.group.combat.help	A hit, a death, a fight that starts or ends, an actor that goes down, a limb crippled.
+$events.group.things	Doors, furniture and triggers
+$events.group.things.help	A thing activated, opened, closed, locked, sat in, grabbed, or a trigger volume entered or left.
+$events.group.items	Items
+$events.group.items.help	An item equipped or taken off, by anyone, and one that goes from one inventory to another.
+$events.group.cells	Cells and loads
+$events.group.cells.help	A cell attached, fully loaded or detached, an actor in another location, a save loaded, a reference reset.
+$events.group.quests	Quests, scenes and lines
+$events.group.quests.help	A quest started or stopped, a stage set, a scene that begins or ends, a line of dialogue spoken.
+$events.group.ai	AI packages
+$events.group.ai.help	An actor that starts, changes or ends an AI package. In a full cell they come many times a second.
+$events.group.effects	Effects and spells
+$events.group.effects.help	An effect put on someone or gone, a spell cast. In a full cell they come many times a second.
+$events.group.menus	Menus
+$events.group.menus.help	A menu of the game opened or closed.
+$events.targetOnly	Only the target
+$events.targetOnly.help	Keeps only the events the picked reference is in. With nothing picked none is kept.
+$events.clear	Clear
+$events.listed.one	{} event
+$events.listed.other	{} events
+$events.listed.help	The last events, the newest first, at most 500. One that comes again right after is counted on its line. Clear empties the list.
+$events.counted	{} (×{})
+$events.countedOnly	×{}
+$events.none	Nothing has happened yet.
+$events.off	Turn the watch on to list the game's events.
+$events.nothingMatches	No event matches the search.
+$events.help	{} · {} · {}
+$events.helpShort	{} · {}
+$events.you	You
+$events.noOne	No one
+$events.noLocation	No location
+$events.by	by {}
+$events.from	from {}
+$events.damage	{} damage
+$events.items	{} × {}
+$events.stage	stage {}
+$events.kind.hit	Hit
+$events.kind.death	Death
+$events.kind.combat	Combat
+$events.kind.bleedout	Down
+$events.kind.limb	Limb crippled
+$events.kind.activate	Activated
+$events.kind.openClose	Door
+$events.kind.lock	Lock changed
+$events.kind.furniture	Furniture
+$events.kind.trigger	Trigger
+$events.kind.grab	Grab
+$events.kind.equip	Equip
+$events.kind.itemMoved	Item moved to
+$events.kind.cellAttach	Cell
+$events.kind.cellLoaded	Cell fully loaded
+$events.kind.location	Location
+$events.kind.saveLoaded	Save loaded
+$events.kind.reset	Reset
+$events.kind.quest	Quest
+$events.kind.stage	Quest stage
+$events.kind.scene	Scene
+$events.kind.line	Line
+$events.kind.package	AI package
+$events.kind.effect	Effect
+$events.kind.spell	Spell cast
+$events.kind.menu	Menu
+$events.state.death.0	dying
+$events.state.death.1	dead
+$events.state.combat.0	fights no more
+$events.state.combat.1	fights
+$events.state.combat.2	searches
+$events.state.openClose.0	closed
+$events.state.openClose.1	opened
+$events.state.furniture.0	gets out
+$events.state.furniture.1	gets in
+$events.state.trigger.0	left
+$events.state.trigger.1	entered
+$events.state.grab.0	let go
+$events.state.grab.1	grabbed
+$events.state.equip.0	takes off
+$events.state.equip.1	equips
+$events.state.cellAttach.0	about to attach
+$events.state.cellAttach.1	attached
+$events.state.cellAttach.2	about to detach
+$events.state.cellAttach.3	detached
+$events.state.quest.0	stopped
+$events.state.quest.1	started
+$events.state.scene.0	begins
+$events.state.scene.1	ends
+$events.state.lock.0	unlocked
+$events.state.lock.1	locked
+$events.state.line.0	begins
+$events.state.line.1	ends
+$events.state.package.0	starts
+$events.state.package.1	changes
+$events.state.package.2	ends
+$events.state.effect.0	gone
+$events.state.effect.1	put on
+$events.state.menu.0	closed
+$events.state.menu.1	opened
 $page.developer.debugViews	Debug views
 $page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked; markers, volumes and precombined references; and the target's skeleton.
 $page.developer.debugViews.help.flat	The world views draw in VR only: not available on flat Fallout 4.

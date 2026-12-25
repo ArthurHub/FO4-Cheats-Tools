@@ -1,0 +1,8 @@
+Developer » Events: the game's own events as they come, for a mod that waits for one: which the game raises, in what order, with what in them.
+
+- **Watch events**, a switch (`CheatRow`) that stays at the top: while on, the events of the kinds chosen go in the list. Temporary: listed on the front page with Turn off, turned off by Reset and a load; it has the favorite star. A load leaves the list, as a load's events are among those looked for.
+- **What to watch**, a folding heading (`SectionHeader`), folded at first, with how many groups are on: a switch for each of eight groups (Combat; Doors, furniture and triggers; Items; Cells and loads; Quests, scenes and lines; AI packages; Effects and spells; Menus), all on at first but AI packages and Effects, which come many times a second in a full cell; then **Only the target**, which keeps the events the target (`TargetBar`) is in. These are choices of the page, not cheats: no amber, no star.
+- **How many events there are**, with **Clear**, off while there are none.
+- **The events**, the newest first, read-only (`InspectList`'s `prop-row` lines), at most 500, scrolling with the choices: the kind, muted; whom or what it is about, with its form ID; what happened, by whom and with what, muted; and the time of day at the right, muted. One told the same right after is counted on its line ("(×3)"). A line of dialogue that ends as it begins was not said and is left out, as a radio station out of reach runs through all of its own. The help line has all of a line cut short, with the time to the millisecond.
+- With none it says that nothing happened yet, that the watch is off, or that the search finds none.
+- **Search**: by the kind's name and by what is in the event.

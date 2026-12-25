@@ -25,6 +25,7 @@ add_executable(${PROJECT_NAME}_tests
   debugviews/BonesTests.cpp
   debugviews/HitLogTests.cpp
   debugviews/ReferenceSelectionTests.cpp
+  events/EventLogTests.cpp
   favorites/FavoritesStoreTests.cpp
   favorites/FavoritesTests.cpp
   files/ModFilesTests.cpp
@@ -73,6 +74,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/debugviews/Bones.cpp
   ${SOURCE_DIR}/debugviews/HitLog.cpp
   ${SOURCE_DIR}/debugviews/ReferenceSelection.cpp
+  ${SOURCE_DIR}/events/EventLog.cpp
   ${SOURCE_DIR}/favorites/Favorites.cpp
   ${SOURCE_DIR}/favorites/FavoritesStore.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp

@@ -15,6 +15,7 @@
 #include "debugviews/DebugViewsActions.h"
 #include "debugviews/DebugViewsQueries.h"
 #include "debugviews/HitReadout.h"
+#include "events/EventsActions.h"
 #include "lists/LeveledLists.h"
 #include "lists/ListActions.h"
 #include "lists/ListPageView.h"
@@ -43,6 +44,7 @@ namespace cheats_tools::areas::developer
         console::registerConsoleActions(context.registry, modFolder() / console::SHORTCUTS_FILE);
         debugviews::registerDebugViewsActions(context.registry);
         debugviews::registerHitReadout(context.registry);
+        events::registerEventsActions(context.registry);
         lists::registerListActions(context.registry);
         settings::registerValueActions(context.registry, context.tracker.settings());
         _listsView = std::make_shared<lists::ListsView>(lists::ListsHost{ .index = []() -> const cheats_tools::lists::LeveledIndex* {
@@ -136,6 +138,22 @@ namespace cheats_tools::areas::developer
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
                 } });
+        _eventsView = std::make_shared<events::EventsView>(events::EventsHost{ .on =
+                                                                                   [&registry = context.registry] {
+                                                                                       return registry.find(events::WATCH)->isOn();
+                                                                                   },
+            .watches = events::watchesGroup,
+            .setWatches = events::setWatchesGroup,
+            .targetOnly = events::watchesTargetOnly,
+            .setTargetOnly = events::setWatchesTargetOnly,
+            .lines = events::eventLines,
+            .timeText = events::timeText,
+            .lineHelp = events::lineHelp,
+            .clear = events::clearEvents,
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runRow(actionId, params, std::move(onResult));
+                } });
     }
 
     /**
@@ -189,6 +207,7 @@ namespace cheats_tools::areas::developer
             .handler = conditions::readConditionsQuery });
         settings::addValueQueries(tool);
         debugviews::addDebugViewsQuery(tool);
+        events::addEventsQuery(tool);
         console::addCommandsQuery(tool);
         console::addFormsQuery(tool);
         tool.addQuery({ .name = "commandLine",
@@ -307,6 +326,7 @@ namespace cheats_tools::areas::developer
         debugviews::onDebugViewsSessionLoaded();
         debugviews::onReferenceViewsSessionLoaded();
         debugviews::onHitReadoutSessionLoaded();
+        events::onEventsSessionLoaded();
         settings::onValuesSessionLoaded();
     }
 
@@ -329,7 +349,8 @@ namespace cheats_tools::areas::developer
 
     /**
      * Developer: Console, Checkpoints, Leveled lists, Globals, Game settings and Conditions, their views; Debug views, which references
-     * then what to draw of them, what the player never sees and the target; and Damage, the readout's switch and Last hits, its view.
+     * then what to draw of them, what the player never sees and the target; Damage, the readout's switch and Last hits,
+     * and Events, the watch's switch, what to watch and the events, their views.
      */
     ui::Area DeveloperModule::panelArea() const
     {
@@ -352,6 +373,7 @@ namespace cheats_tools::areas::developer
                         { .actionId = debugviews::MISSING_MODELS, .section = "unseen", .below = debugviews::drawKindsLegend },
                         { .actionId = debugviews::SKELETON, .section = "target" },
                         { .actionId = debugviews::BONE_NAMES, .section = "target" } } },
-                { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE, debugviews::DAMAGE_TAKEN } } } };
+                { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE, debugviews::DAMAGE_TAKEN } },
+                { .id = "events", .view = _eventsView, .viewActions = { events::WATCH } } } };
     }
 }

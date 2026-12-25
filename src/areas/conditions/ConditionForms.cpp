@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "ConditionTexts.h"
+#include "areas/GameForms.h"
 #include "areas/player/PerkActions.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
@@ -23,26 +24,15 @@ using nlohmann::json;
 namespace
 {
     using namespace cheats_tools::areas::conditions;
+    using cheats_tools::areas::nameOrId;
 
     // the devbench query's names of the kinds, in OwnerKind's order
     constexpr std::array KIND_IDS{ "package", "effect", "perk", "quest" };
 
-    /**
-     * A form's name, its editor ID where it has none, else its form ID, as a package often has neither.
-     */
-    std::string nameOf(const RE::TESForm& form)
-    {
-        if (auto name = f4cf::game::getFormName(form); !name.empty()) {
-            return name;
-        }
-        const auto editorId = form.GetFormEditorID();
-        return editorId && *editorId ? f4cf::game::gameTextToUtf8(editorId) : std::format("{:08X}", form.GetFormID());
-    }
-
     OwnerConditions describe(const RE::TESForm& form)
     {
         const auto plugin = f4cf::game::findPluginOf(form.GetFormID());
-        return { .name = nameOf(form), .plugin = plugin ? std::string(plugin->GetFilename()) : std::string(), .formId = form.GetFormID() };
+        return { .name = nameOrId(form), .plugin = plugin ? std::string(plugin->GetFilename()) : std::string(), .formId = form.GetFormID() };
     }
 
     /**
@@ -104,7 +94,7 @@ namespace
         const auto setting = effect->effect->effectSetting;
         const auto scope = f4cf::game::getEffectScope(*effect);
         auto owner = describe(*setting);
-        addGroup(owner, "effectItem", effect->spell ? nameOf(*effect->spell) : std::string(), effect->effect->conditions, scope);
+        addGroup(owner, "effectItem", effect->spell ? nameOrId(*effect->spell) : std::string(), effect->effect->conditions, scope);
         addGroup(owner, "magicEffect", {}, setting->conditions, scope);
         owner.result = ConditionResult::True;
         for (const auto& group : owner.groups) {
@@ -179,7 +169,7 @@ namespace
             for (const auto& node : start.nodes) {
                 const auto form = RE::TESForm::GetFormByID(node.formId);
                 if (form && !node.conditions.empty()) {
-                    addGroup(owner, "node", nameOf(*form), static_cast<const RE::BGSStoryManagerNodeBase*>(form)->conditions, story);
+                    addGroup(owner, "node", nameOrId(*form), static_cast<const RE::BGSStoryManagerNodeBase*>(form)->conditions, story);
                 }
             }
         }
@@ -217,14 +207,14 @@ namespace cheats_tools::areas::conditions
     {
         std::vector<NamedOwner> owners;
         if (const auto package = f4cf::game::getPackageScope(actor).owner) {
-            owners.push_back({ .owner = { .kind = OwnerKind::Package, .formId = package->GetFormID(), .actor = actor.GetFormID() }, .name = nameOf(*package) });
+            owners.push_back({ .owner = { .kind = OwnerKind::Package, .formId = package->GetFormID(), .actor = actor.GetFormID() }, .name = nameOrId(*package) });
         }
         for (const auto effect : f4cf::game::getActiveEffects(actor)) {
             const auto setting = effect->effect->effectSetting;
             if (effect->effect->conditions || setting->conditions) {
                 owners.push_back({ .owner = { .kind = OwnerKind::Effect, .formId = setting->GetFormID(), .effect = effect->uniqueID, .actor = actor.GetFormID() },
-                    .name = nameOf(*setting),
-                    .detail = effect->spell ? nameOf(*effect->spell) : std::string() });
+                    .name = nameOrId(*setting),
+                    .detail = effect->spell ? nameOrId(*effect->spell) : std::string() });
             }
         }
         return owners;

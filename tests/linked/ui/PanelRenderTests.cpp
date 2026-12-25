@@ -37,6 +37,8 @@
 #include "areas/developer/console/ConsoleView.h"
 #include "areas/developer/console/FormIndex.h"
 #include "areas/developer/debugviews/DamageView.h"
+#include "areas/developer/events/EventsActions.h"
+#include "areas/developer/events/EventsView.h"
 #include "areas/developer/lists/ListActions.h"
 #include "areas/developer/lists/ListPageView.h"
 #include "areas/developer/lists/ListsView.h"
@@ -3600,4 +3602,86 @@ TEST_CASE("Panel render: Navigation » Cells, then By square opened", "[.render]
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("navigation-cells-square"));
+}
+
+TEST_CASE("Panel render: Developer » Events, watched in Concord, the choices folded and open", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    using enum events::GameEventKind;
+    events::EventLog log;
+    const auto add = [&](const events::GameEventKind kind, const char* about, const char* detail) {
+        log.add({ .kind = kind }, about, detail);
+    };
+    add(CellAttach, "Museum of Freedom 0001D7F5", "about to attach");
+    add(CellAttach, "Museum of Freedom 0001D7F5", "attached");
+    add(CellLoaded, "Museum of Freedom 0001D7F5", "");
+    add(Location, "You", "Museum of Freedom 00023768 · from Concord 0001D8CD");
+    add(QuestStage, "When Freedom Calls 0001ED86", "stage 40");
+    add(Menu, "PipboyMenu", "opened");
+    add(Menu, "PipboyMenu", "closed");
+    add(Equip, "You", "equips · 10mm Pistol 00004822");
+    add(Activate, "Door 00077D22", "by You");
+    add(OpenClose, "Door 00077D22", "opened · by You");
+    add(Combat, "Raider 0001D808", "fights · You");
+    for (int shot = 0; shot < 3; ++shot) {
+        add(Hit, "Raider 0001D808", "18 damage · by You · 10mm Pistol 00004822");
+    }
+    add(Death, "Raider 0001D808", "dead · by You");
+    add(ItemMoved, "You", "12 × .38 Round 0004CE87 · from Raider 0001D808");
+    const auto view = std::make_shared<areas::developer::events::EventsView>(areas::developer::events::EventsHost{ .on =
+                                                                                                                       [] {
+                                                                                                                           return true;
+                                                                                                                       },
+        .watches =
+            [](const events::EventGroup group) {
+                return group != events::EventGroup::Ai && group != events::EventGroup::Effects;
+            },
+        .setWatches =
+            [](events::EventGroup, bool) {
+            },
+        .targetOnly =
+            [] {
+                return false;
+            },
+        .setTargetOnly =
+            [](bool) {
+            },
+        .lines = [&]() -> const auto& {
+            return log.lines();
+        },
+        .timeText =
+            [](const events::EventLine& line) {
+                return std::format("21:26:{:02}.{}", 30 + line.number, line.number * 7 % 10);
+            },
+        .lineHelp =
+            [](const events::EventLine& line) {
+                return "21:26:44.813 · " + line.about + " · " + line.detail;
+            },
+        .clear =
+            [] {
+            } });
+    panel.setAreas({ { .id = "target", .pages = { { .id = "nearby" } } },
+        { .id = "developer",
+            .pages = { { .id = "console" },
+                { .id = "checkpoints" },
+                { .id = "lists" },
+                { .id = "globals" },
+                { .id = "settings" },
+                { .id = "conditions" },
+                { .id = "debugViews" },
+                { .id = "damage" },
+                { .id = "events", .view = view } } } });
+    panel.openPage(1, 8);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", areas::developer::events::WATCH);
+    WARN("Saved " << test_render::saveRender("events"));
+
+    test_panel::pressTarget(panel, "row", "section:events");
+    test_panel::drawFrames(panel, 2);
+    test_panel::pointAt(panel, "row", "events.group.cells");
+    WARN("Saved " << test_render::saveRender("events-choices"));
 }

@@ -604,6 +604,8 @@ svg.ct-info .i { fill: var(--green); stroke: none; }
 .ct-prop.is-cond { grid-template-columns: 64px minmax(0, 1fr) auto; }
 .ct-prop .r.is-false { color: var(--red); }
 .ct-prop .r.is-unknown { color: var(--green-muted); }
+/* an event: its kind, what is in it, when it came at the right */
+.ct-prop.is-event { grid-template-columns: var(--prop-key-width) minmax(0, 1fr) auto; }
 
 /* the front page: what the session changed, and the actions on all of it */
 .mc-crumb.is-selected { background: var(--green); color: var(--on-green); }

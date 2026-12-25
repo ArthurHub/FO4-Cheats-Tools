@@ -23,6 +23,7 @@ using json = nlohmann::json;
 namespace
 {
     using namespace cheats_tools::actions;
+    using cheats_tools::areas::nameOrId;
     using cheats_tools::areas::target::Needs;
     using cheats_tools::areas::target::pickedActor;
     using cheats_tools::areas::target::pickedName;
@@ -88,18 +89,6 @@ namespace
     }
 
     /**
-     * What a faction is called in a result: its name, else its editor ID, else its form ID.
-     */
-    std::string nameOf(const RE::TESFaction& faction)
-    {
-        if (auto name = f4cf::game::getFormName(faction); !name.empty()) {
-            return name;
-        }
-        const auto id = faction.GetFormEditorID();
-        return id && *id ? std::string(id) : std::format("{:08X}", faction.GetFormID());
-    }
-
-    /**
      * Puts the picked actor in a faction, at the rank it had there where the session took it out, or takes it out of one.
      * The loaded actors' cached reactions are dropped, or they go on as before. A Unique actor's is in its record, as the
      * game keeps it.
@@ -129,11 +118,11 @@ namespace
             lists->ClearCachedFactionFightReactions();
         }
         const auto rank = actor->GetFactionRank(faction, false);
-        logger::info("Target: {} ({:08X}) in faction {} from rank {} to {}", name, actor->GetFormID(), nameOf(*faction), before, rank);
+        logger::info("Target: {} ({:08X}) in faction {} from rank {} to {}", name, actor->GetFormID(), nameOrId(*faction), before, rank);
         if ((rank > NOT_MEMBER) != join) {
             return ActionResult::failed(common::formatText("factions.member.failed", name));
         }
-        auto result = ActionResult::done(common::formatText(join ? "factions.member.on" : "factions.member.off", name, nameOf(*faction)));
+        auto result = ActionResult::done(common::formatText(join ? "factions.member.on" : "factions.member.off", name, nameOrId(*faction)));
         result.data = { { "rank", static_cast<int>(rank) } };
         return result;
     }

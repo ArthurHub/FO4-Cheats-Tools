@@ -11,6 +11,7 @@
 #include "areas/conditions/ConditionsView.h"
 #include "console/ConsoleView.h"
 #include "debugviews/DamageView.h"
+#include "events/EventsView.h"
 #include "lists/ListsView.h"
 #include "settings/SettingsView.h"
 
@@ -18,7 +19,8 @@ namespace cheats_tools::areas::developer
 {
     /**
      * Developer: the session's actions (Where am I, Save, Load, Delete), the console, the Console and Checkpoints
-     * pages' views, the leveled lists with their pages, the globals, the game settings, the conditions, and the front page's Saves.
+     * pages' views, the leveled lists with their pages, the globals, the game settings, the conditions, the game's
+     * events, and the front page's Saves.
      */
     class DeveloperModule : public AreaModule
     {
@@ -54,6 +56,9 @@ namespace cheats_tools::areas::developer
 
         // the Conditions page's view; each owner's page is its own
         std::shared_ptr<conditions::ConditionsView> _conditionsView;
+
+        // the Events page's view, which keeps its switch's last result while the panel is closed
+        std::shared_ptr<events::EventsView> _eventsView;
 
         // the front page's Saves, which keeps Save here's name and the last Load's result while the panel is closed
         std::shared_ptr<SavesView> _savesView;
