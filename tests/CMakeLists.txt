@@ -59,6 +59,7 @@ add_executable(${PROJECT_NAME}_tests
   session/CheckpointsTests.cpp
   session/SnapshotTests.cpp
   target/InspectionTests.cpp
+  times/SavedTimeTests.cpp
   target/NearbyListTests.cpp
   ui/FavoriteStarsTests.cpp
   ui/NavigationTests.cpp
@@ -112,6 +113,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/settings/SettingValues.cpp
   ${SOURCE_DIR}/target/Inspection.cpp
   ${SOURCE_DIR}/target/NearbyList.cpp
+  ${SOURCE_DIR}/times/SavedTime.cpp
   ${SOURCE_DIR}/ui/FavoriteStars.cpp
   ${SOURCE_DIR}/ui/Navigation.cpp
   ${SOURCE_DIR}/ui/SectionedList.cpp

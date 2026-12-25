@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <ctime>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -25,6 +24,7 @@
 #include "core/perf/Perf.h"
 #include "debugviews/ReferenceSelection.h"
 #include "navigation/TestCells.h"
+#include "times/TimeTexts.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::areas::formOf;
@@ -292,17 +292,6 @@ namespace
     }
 
     /**
-     * The computer's local time now.
-     */
-    std::tm localNow()
-    {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return local;
-    }
-
-    /**
      * The form a bookmark keeps of a cell: an exterior's worldspace, else the cell itself.
      */
     const RE::TESForm& placeForm(const RE::TESObjectCELL& cell)
@@ -371,12 +360,12 @@ namespace
         if (!ref) {
             return ActionResult::refused(common::text("navigation.bookmark.noPlugin"));
         }
-        const auto now = localNow();
+        const auto now = cheats_tools::times::timeNow();
         const auto here = placeName(*player, *ref);
         const auto given = cheats_tools::navigation::cleanBookmarkName(params.getString("name"));
-        const auto date = common::formatText("bookmarks.dateShort", now.tm_mday, common::text(std::format("bookmarks.monthShort.{}", now.tm_mon + 1)));
+        const auto date = cheats_tools::times::shortDateText(now);
         const auto name =
-            cheats_tools::navigation::uniqueBookmarkName(read.bookmarks, given.empty() ? cheats_tools::navigation::placeTimeName(here, date, now.tm_hour, now.tm_min) : given);
+            cheats_tools::navigation::uniqueBookmarkName(read.bookmarks, given.empty() ? cheats_tools::navigation::placeTimeName(here, date, now.hour, now.minute) : given);
         const auto position = player->GetPosition();
         read.bookmarks.push_back({ .name = name,
             .plugin = ref->plugin,
@@ -386,8 +375,7 @@ namespace
             .y = position.y,
             .z = position.z,
             .heading = headingDegrees(player->data.angle.z),
-            .saved = cheats_tools::navigation::savedText(
-                { .year = now.tm_year + 1900, .month = now.tm_mon + 1, .day = now.tm_mday, .hour = now.tm_hour, .minute = now.tm_min, .second = now.tm_sec }) });
+            .saved = cheats_tools::times::savedText(now) });
         if (const auto error = cheats_tools::areas::navigation::writeBookmarks(g_bookmarksFile, read.bookmarks); !error.empty()) {
             return ActionResult::failed(common::formatText("navigation.bookmarks.writeError", error));
         }

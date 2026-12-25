@@ -1,12 +1,12 @@
 #include "BookmarksView.h"
 
-#include <ctime>
 #include <format>
 #include <utility>
 
 #include "NavigationActions.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Rows.h"
+#include "times/TimeTexts.h"
 #include "ui/ActionRows.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
@@ -27,17 +27,6 @@ namespace
     std::string bookmarkKey(const Bookmark& bookmark)
     {
         return "bookmark:" + bookmark.name;
-    }
-
-    /**
-     * The computer's year now, which a date of this year is told without.
-     */
-    int currentYear()
-    {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return local.tm_year + 1900;
     }
 }
 
@@ -258,13 +247,10 @@ namespace cheats_tools::areas::navigation
     {
         const auto placeText = bookmark.place.empty() ? std::format("{} 0x{:X}", bookmark.plugin, bookmark.localId) : bookmark.place;
         const auto facing = common::text(std::format("bookmarks.facing.{}", cheats_tools::navigation::compassPoint(bookmark.heading)));
-        const auto saved = cheats_tools::navigation::parseSaved(bookmark.saved);
+        const auto saved = times::parseSaved(bookmark.saved);
         if (!saved) {
             return common::formatText("bookmarks.row.helpNoDate", placeText, facing);
         }
-        const auto month = common::text(std::format("bookmarks.month.{}", saved->month));
-        const auto date =
-            saved->year == currentYear() ? common::formatText("bookmarks.date", saved->day, month) : common::formatText("bookmarks.dateYear", saved->day, month, saved->year);
-        return common::formatText("bookmarks.row.help", placeText, facing, date, std::format("{:02}:{:02}", saved->hour, saved->minute));
+        return common::formatText("bookmarks.row.help", placeText, facing, times::dateText(*saved, times::timeNow()), times::clockText(*saved));
     }
 }

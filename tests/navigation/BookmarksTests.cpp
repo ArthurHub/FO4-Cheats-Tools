@@ -72,27 +72,3 @@ TEST_CASE("Bookmarks: a heading is told as the nearest of the eight points of th
     CHECK(compassPoint(-90.0f) == "west");
     CHECK(compassPoint(720.0f + 135.0f) == "southeast");
 }
-
-TEST_CASE("Bookmarks: when a bookmark was saved is written and read back, with or without its seconds")
-{
-    const SavedTime time{ .year = 2026, .month = 11, .day = 28, .hour = 9, .minute = 41, .second = 5 };
-    CHECK(savedText(time) == "2026-11-28T09:41:05");
-
-    const auto read = parseSaved("2026-11-28T09:41:05");
-    REQUIRE(read);
-    CHECK(read->year == 2026);
-    CHECK(read->month == 11);
-    CHECK(read->day == 28);
-    CHECK(read->hour == 9);
-    CHECK(read->minute == 41);
-    CHECK(read->second == 5);
-
-    const auto noSeconds = parseSaved("2026-01-02 03:04");
-    REQUIRE(noSeconds);
-    CHECK(noSeconds->second == 0);
-
-    CHECK_FALSE(parseSaved(""));
-    CHECK_FALSE(parseSaved("yesterday"));
-    CHECK_FALSE(parseSaved("2026-13-01T00:00:00"));
-    CHECK_FALSE(parseSaved("2026-11-28T24:00:00"));
-}

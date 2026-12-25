@@ -1,6 +1,5 @@
 #include "SnapshotActions.h"
 
-#include <ctime>
 #include <format>
 
 #include "areas/ActorValueEdits.h"
@@ -20,6 +19,7 @@
 #include "session/Snapshot.h"
 #include "settings/GameValues.h"
 #include "settings/SettingValues.h"
+#include "times/SavedTime.h"
 #include "ui/Pages.h"
 
 using namespace cheats_tools::actions;
@@ -29,17 +29,6 @@ using cheats_tools::settings::valueText;
 // The file is for whoever reads the bug report, so its own words are English in every language.
 namespace
 {
-    /**
-     * The computer's local time now.
-     */
-    cheats_tools::navigation::SavedTime timeNow()
-    {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return { .year = local.tm_year + 1900, .month = local.tm_mon + 1, .day = local.tm_mday, .hour = local.tm_hour, .minute = local.tm_min, .second = local.tm_sec };
-    }
-
     /**
      * A place as devbench's position has it: "Tunnels (0x0001F7A9, Fallout4.esm)".
      */
@@ -178,7 +167,7 @@ namespace
      */
     ActionResult writeSnapshot(SessionTracker& tracker, const std::filesystem::path& folder)
     {
-        const auto time = timeNow();
+        const auto time = cheats_tools::times::timeNow();
         const auto plugins = f4cf::game::getPlugins();
         std::vector<SnapshotSection> sections{ gameSection(), modSection(tracker, tracker.settings().held()), spawnsSection(tracker.spawns()), targetSection() };
         if (const auto markedAt = cheats_tools::areas::developer::changes::markedAt(); !markedAt.empty()) {

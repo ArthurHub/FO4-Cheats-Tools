@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "core/game/Plugins.h"
-#include "navigation/Bookmarks.h"
+#include "times/SavedTime.h"
 
 // Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
 
@@ -24,7 +24,7 @@ namespace cheats_tools::session
         std::string none;
     };
 
-    std::string snapshotFileName(const navigation::SavedTime& time);
+    std::string snapshotFileName(const times::SavedTime& time);
     std::string snapshotText(const std::string& title, const std::vector<SnapshotSection>& sections);
     std::vector<SnapshotSection> pluginSections(const std::vector<f4cf::game::Plugin>& plugins);
     std::size_t pluginsMissingMasters(const std::vector<f4cf::game::Plugin>& plugins);

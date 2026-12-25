@@ -1,7 +1,6 @@
 #include "ActorActions.h"
 
 #include <algorithm>
-#include <ctime>
 #include <format>
 #include <numbers>
 #include <optional>
@@ -32,6 +31,7 @@
 #include "core/game/PowerArmor.h"
 #include "core/perf/Perf.h"
 #include "search/Search.h"
+#include "times/SavedTime.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::actors::Disposition;
@@ -114,10 +114,7 @@ namespace
      */
     std::string timeNow()
     {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return std::format("{:02}:{:02}", local.tm_hour, local.tm_min);
+        return cheats_tools::times::clockText(cheats_tools::times::timeNow());
     }
 
     // what another area does with a reference of its kind before it is removed (a settler taken out of its settlement)

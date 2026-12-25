@@ -1,12 +1,9 @@
 #include "CheckpointRows.h"
 
-#include <ctime>
-#include <format>
-
 #include "SessionActions.h"
 #include "core/common/Texts.h"
 #include "core/game/SaveNames.h"
-#include "navigation/Bookmarks.h"
+#include "times/TimeTexts.h"
 
 using cheats_tools::session::Checkpoint;
 
@@ -17,17 +14,6 @@ namespace
 
     // the characters a save's name never has, as the game reads the player ID after the first of them
     constexpr auto EXCLUDED = "-_";
-
-    /**
-     * The computer's year now, which a date of this year is told without.
-     */
-    int currentYear()
-    {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return local.tm_year + 1900;
-    }
 }
 
 namespace cheats_tools::areas::developer
@@ -83,12 +69,11 @@ namespace cheats_tools::areas::developer
      */
     std::string checkpointSavedShort(const Checkpoint& checkpoint)
     {
-        const auto saved = navigation::parseSaved(checkpoint.saved);
+        const auto saved = times::parseSaved(checkpoint.saved);
         if (!saved) {
             return {};
         }
-        const auto date = common::formatText("bookmarks.dateShort", saved->day, common::text(std::format("bookmarks.monthShort.{}", saved->month)));
-        return std::format("{} {:02}:{:02}", date, saved->hour, saved->minute);
+        return times::shortDateText(*saved) + " " + times::clockText(*saved);
     }
 
     /**
@@ -105,11 +90,9 @@ namespace cheats_tools::areas::developer
             where = where.empty() ? common::formatText("checkpoints.row.gameTime", clock) : common::formatText("checkpoints.row.placeTime", where, clock);
         }
         std::string text;
-        if (const auto saved = navigation::parseSaved(checkpoint.saved)) {
-            const auto month = common::text(std::format("bookmarks.month.{}", saved->month));
-            const auto date =
-                saved->year == currentYear() ? common::formatText("bookmarks.date", saved->day, month) : common::formatText("bookmarks.dateYear", saved->day, month, saved->year);
-            const auto time = std::format("{:02}:{:02}", saved->hour, saved->minute);
+        if (const auto saved = times::parseSaved(checkpoint.saved)) {
+            const auto date = times::dateText(*saved, times::timeNow());
+            const auto time = times::clockText(*saved);
             text = where.empty() ? common::formatText("checkpoints.row.savedOnly", date, time) : common::formatText("checkpoints.row.saved", where, date, time);
         } else if (!where.empty()) {
             text = where + ".";

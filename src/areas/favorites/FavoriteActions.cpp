@@ -1,6 +1,5 @@
 #include "FavoriteActions.h"
 
-#include <ctime>
 #include <format>
 
 #include "areas/GameForms.h"
@@ -8,7 +7,7 @@
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "favorites/FavoritesFile.h"
-#include "navigation/Bookmarks.h"
+#include "times/SavedTime.h"
 #include "tool/ActionJson.h"
 #include "ui/Pages.h"
 
@@ -38,11 +37,7 @@ namespace
      */
     std::string keptNow()
     {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return cheats_tools::navigation::savedText(
-            { .year = local.tm_year + 1900, .month = local.tm_mon + 1, .day = local.tm_mday, .hour = local.tm_hour, .minute = local.tm_min, .second = local.tm_sec });
+        return cheats_tools::times::savedText(cheats_tools::times::timeNow());
     }
 
     /**

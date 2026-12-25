@@ -1,7 +1,6 @@
 #include "FavoritesView.h"
 
 #include <algorithm>
-#include <ctime>
 #include <format>
 #include <utility>
 #include <variant>
@@ -9,7 +8,7 @@
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Rows.h"
-#include "navigation/Bookmarks.h"
+#include "times/TimeTexts.h"
 #include "ui/Drawing.h"
 #include "ui/Rows.h"
 #include "ui/SectionedListPane.h"
@@ -21,14 +20,6 @@ namespace
 {
     namespace controls = f4cf::imgui::controls;
     using cheats_tools::ui::look;
-
-    int currentYear()
-    {
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        return local.tm_year + 1900;
-    }
 }
 
 namespace cheats_tools::areas::favorites
@@ -194,13 +185,10 @@ namespace cheats_tools::areas::favorites
         if (!kept) {
             return common::text("favorites.row.removed");
         }
-        const auto time = cheats_tools::navigation::parseSaved(_read.favorites[place].kept);
+        const auto time = times::parseSaved(_read.favorites[place].kept);
         if (!time) {
             return common::text("favorites.row.helpNoDate");
         }
-        const auto month = common::text(std::format("bookmarks.month.{}", time->month));
-        const auto date =
-            time->year == currentYear() ? common::formatText("bookmarks.date", time->day, month) : common::formatText("bookmarks.dateYear", time->day, month, time->year);
-        return common::formatText("favorites.row.help", date, std::format("{:02}:{:02}", time->hour, time->minute));
+        return common::formatText("favorites.row.help", times::dateText(*time, times::timeNow()), times::clockText(*time));
     }
 }

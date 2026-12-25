@@ -34,7 +34,7 @@ namespace cheats_tools::session
     /**
      * A snapshot's file name, by when it is written, the computer's local time: "Snapshot 2026-12-24 17.30.05.txt".
      */
-    std::string snapshotFileName(const navigation::SavedTime& time)
+    std::string snapshotFileName(const times::SavedTime& time)
     {
         return std::format("Snapshot {:04}-{:02}-{:02} {:02}.{:02}.{:02}.txt", time.year, time.month, time.day, time.hour, time.minute, time.second);
     }

@@ -2,7 +2,6 @@
 
 #include <chrono>
 #include <cmath>
-#include <ctime>
 #include <filesystem>
 #include <format>
 #include <mutex>
@@ -16,8 +15,8 @@
 #include "core/game/GameTime.h"
 #include "core/game/GameUtils.h"
 #include "core/game/SavedGames.h"
-#include "navigation/Bookmarks.h"
 #include "session/CheckpointsFile.h"
+#include "times/SavedTime.h"
 #include "ui/Pages.h"
 
 namespace
@@ -107,11 +106,7 @@ namespace
             checkpoint.gameTime =
                 cheats_tools::session::gameTimeText(world["year"].get<int>(), world["month"].get<int>(), world["day"].get<int>(), minutes / 60 % 24, minutes % 60);
         }
-        const auto now = std::time(nullptr);
-        std::tm local{};
-        localtime_s(&local, &now);
-        checkpoint.saved = cheats_tools::navigation::savedText(
-            { .year = local.tm_year + 1900, .month = local.tm_mon + 1, .day = local.tm_mday, .hour = local.tm_hour, .minute = local.tm_min, .second = local.tm_sec });
+        checkpoint.saved = cheats_tools::times::savedText(cheats_tools::times::timeNow());
         return checkpoint;
     }
 

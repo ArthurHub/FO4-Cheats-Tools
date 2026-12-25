@@ -58,19 +58,6 @@ namespace cheats_tools::navigation
         std::string error;
     };
 
-    /**
-     * A local date and time, as a bookmark's `saved` has it.
-     */
-    struct SavedTime
-    {
-        int year = 0;
-        int month = 0;
-        int day = 0;
-        int hour = 0;
-        int minute = 0;
-        int second = 0;
-    };
-
     std::string cleanBookmarkName(std::string_view name);
     bool sameBookmarkName(std::string_view a, std::string_view b);
     std::optional<std::size_t> findBookmark(const std::vector<Bookmark>& bookmarks, std::string_view name);
@@ -78,6 +65,4 @@ namespace cheats_tools::navigation
     std::string placeTimeName(std::string_view place, std::string_view date, int hour, int minute);
     std::vector<std::size_t> newestFirst(const std::vector<Bookmark>& bookmarks);
     std::string_view compassPoint(float heading);
-    std::string savedText(const SavedTime& time);
-    std::optional<SavedTime> parseSaved(std::string_view text);
 }
