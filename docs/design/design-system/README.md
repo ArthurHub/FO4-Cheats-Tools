@@ -19,7 +19,7 @@ The `mc-` classes in `components/bundle.css` are Mods Config's preview style, co
 - **One hue, as Mods Config.** Draw text, borders, fills and focus in `green`, at full value or as a tint. The other hues each carry one meaning: `amber` for what the mod changed, `red` for destructive and failed, `accent` for what the ray picked.
 - **Immediate.** A change takes effect as it is made, while the game runs. There is no Save, and no pending state. A row always shows the game's current value, not a copy of it.
 - **Visible.** Every action says what it did in the help line, with the info mark on its row until it is read. What the mod has on is listed on the front page, where the panel opens; Minimize keeps the panel at hand while testing.
-- **Amber means "Reset turns this off".** A cheat or an override that is on is drawn in amber, with the dot after the name. A value is not: if the player set it, they want it, and the slider is the way back, with the game's default in the help line. Nothing else is amber except a warning's hollow triangle, as in Mods Config.
+- **Amber means "Reset turns this off".** A cheat or an override that is on is drawn in amber, with the dot after the name. A value is not: if the player set it, they want it, and the slider is the way back, with the game's default in the help line. A stat of an item the mod holds changed (`ItemStatsPage`) is amber as an override is, the value from before in a tag. Nothing else is amber except a warning's hollow triangle, as in Mods Config.
 - **Say what Reset does, where the player acts.** Every row's help line ends with what Reset does to it, or what keeps it: "Reset turns it off.", "It stays in the save: Reset does not take it back.", or for a game setting "A load puts it back." The ray is on the row whenever it is pressed, so the sentence is always in view. Headings group by topic and carry no tag. A destructive action asks first and says what cannot be undone.
 - **A named save is the way back.** Reset turns off what the mod holds on in this session. Everything else (a value, a persistent or destructive action) is set back by hand or undone by loading a named save made from the panel beforehand, a checkpoint. The front page shows both ways back.
 - **Point at it.** Whatever acts on a thing in the world acts on the target bar's pick, outlined in `accent` in the panel and in the world.
@@ -163,7 +163,7 @@ Every page built has a component:
 | NPCs | `NpcSpawnPage`; the spawns on the front page (`FrontPage`) |
 | World | `TimePage`, `WeatherPage`, `DifficultyPage` |
 | Workflow | `FavoritesPage`; Last action with Rerun on `FrontPage` |
-| Mods and legendary | `ModsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
+| Mods and legendary | `ModsPage`, `ItemStatsPage`, `PowerArmorPage`, `KitsPage`; a placed frame on `FrontPage` |
 | Checkpoints | `CheckpointsPage`; the Saves section of `FrontPage` |
 | Entry-point cheats | `CheatsPage`: the entry-point cheats, the four sections with Common first, folding |
 | Debug views | `DebugViewsPage`, `DamagePage` |
@@ -178,4 +178,4 @@ Every page built has a component:
 
 ## What this system does not have yet
 
-- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the weapon and armor inspectors (weapon-armor-inspectors); the player's values (player-actor-values); the world's toggles (world-toggles); a snapshot and events (snapshot, game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).
+- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the player's values (player-actor-values); the world's toggles (world-toggles); a snapshot and events (snapshot, game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).

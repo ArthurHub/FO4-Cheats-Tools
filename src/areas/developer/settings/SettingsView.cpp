@@ -249,9 +249,9 @@ namespace cheats_tools::areas::developer::settings
         const auto drawn =
             _typed.draw({ .key = key, .name = setting.name, .found = found, .mark = _results.mark(key), .value = value, .start = start, .readOnly = !setting.editable() }, place);
         if (drawn.set) {
-            _host.run(SET_SETTING, { { "setting", setting.name }, { actions::VALUE_PARAM, cheats_tools::settings::valueText(*drawn.set) } }, keepRefusal(_results, key));
+            _host.run(SET_SETTING, { { "setting", setting.name }, { actions::VALUE_PARAM, cheats_tools::settings::valueText(*drawn.set) } }, ui::keepRefusal(_results, key));
         } else if (drawn.reset) {
-            _host.run(RESET_SETTING, { { "setting", setting.name } }, keepRefusal(_results, key));
+            _host.run(RESET_SETTING, { { "setting", setting.name } }, ui::keepRefusal(_results, key));
         }
         _results.follow(key, drawn.hovered);
         if (!drawn.hovered) {

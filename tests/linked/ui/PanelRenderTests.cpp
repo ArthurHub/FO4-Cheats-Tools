@@ -41,6 +41,7 @@
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
 #include "areas/items/ItemBrowserView.h"
+#include "areas/items/ItemStatsView.h"
 #include "areas/items/KitsView.h"
 #include "areas/items/ModsView.h"
 #include "areas/items/PowerArmorView.h"
@@ -1999,6 +2000,80 @@ TEST_CASE("Panel render: Items » Mods, the held combat rifle, the ray on Automa
         test_panel::drawFrame(panel, *at);
     }
     WARN("Saved " << test_render::saveRender("items-mods"));
+}
+
+TEST_CASE("Panel render: Items » Stats, the held rifle with two stats changed, and a worn armor", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    using cheats_tools::items::ItemSheet;
+    using cheats_tools::items::ItemType;
+    using cheats_tools::items::StatKind;
+    const std::vector<areas::items::ModStack> stacks{
+        { .formId = 0xDF42E, .plugin = "Fallout4.esm", .localId = 0xDF42E, .name = "Hardened Combat Rifle", .equipped = true, .target = { .kind = ItemType::Weapon } },
+        { .formId = 0x7B9C6, .plugin = "Fallout4.esm", .localId = 0x7B9C6, .name = "Leather Chest Piece", .equipped = true, .target = { .kind = ItemType::Armor } },
+    };
+    const ItemSheet rifle{ .kind = StatKind::Gun,
+        .stats = { { .id = "damage", .section = "damage", .value = std::int32_t{ 60 }, .start = std::int32_t{ 33 } },
+            { .id = "critDamage", .section = "damage", .value = 2.0f },
+            { .id = "critCharge", .section = "damage", .value = 1.0f },
+            { .id = "speed", .section = "attack", .value = 1.5f, .start = 1.0f },
+            { .id = "reload", .section = "attack", .value = 1.0f },
+            { .id = "capacity", .section = "attack", .value = std::int32_t{ 20 } },
+            { .id = "projectiles", .section = "attack", .value = std::int32_t{ 1 } },
+            { .id = "apCost", .section = "attack", .value = 25.0f },
+            { .id = "spreadLeast", .section = "aim", .value = 0.0f },
+            { .id = "spreadMost", .section = "aim", .value = 4.0f },
+            { .id = "recoilLeast", .section = "aim", .value = 1.5f },
+            { .id = "recoilMost", .section = "aim", .value = 2.5f },
+            { .id = "rangeLeast", .section = "aim", .value = 7168.0f },
+            { .id = "rangeMost", .section = "aim", .value = 12800.0f },
+            { .id = "outOfRange", .section = "aim", .value = 0.5f },
+            { .id = "weight", .section = "item", .value = 11.1f },
+            { .id = "value", .section = "item", .value = std::int32_t{ 117 } } },
+        .ammo = ".45 Round",
+        .projectile = ".45 bullet",
+        .mods = "Hardened Receiver, Short Barrel, Full Stock, Standard Sights",
+        .shotsPerSecond = 7.5f };
+    const ItemSheet chest{ .kind = StatKind::Armor,
+        .stats = { { .id = "rating", .section = "resistances", .value = std::int32_t{ 40 }, .start = std::int32_t{ 8 } },
+            { .id = "type:00060A81", .section = "resistances", .name = "Resistance, energy", .value = std::int32_t{ 13 } },
+            { .id = "weight", .section = "item", .value = 4.0f },
+            { .id = "value", .section = "item", .value = std::int32_t{ 50 } } } };
+    const auto view = std::make_shared<areas::items::ItemStatsView>(areas::items::ItemStatsHost{ .stacks =
+                                                                                                     [&stacks] {
+                                                                                                         return stacks;
+                                                                                                     },
+        .itemName =
+            [](const std::string& name) {
+                return name;
+            },
+        .sheet =
+            [&](const std::uint32_t formId, int) {
+                return std::optional(formId == 0xDF42E ? rifle : chest);
+            },
+        .run =
+            [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler&) {
+            } });
+    panel.setAreas({ { .id = "items", .pages = { { .id = "browser" }, { .id = "mods" }, { .id = "stats", .view = view }, { .id = "powerArmor" }, { .id = "bulk" } } },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(0, 2);
+    test_panel::drawFrames(panel, 3);
+    const auto pointed = [&](const std::string_view key, const char* file) {
+        const auto at = test_panel::targetAt("row", key);
+        REQUIRE(at);
+        for (int frame = 0; frame < 3; ++frame) {
+            test_panel::drawFrame(panel, *at);
+        }
+        WARN("Saved " << test_render::saveRender(file));
+    };
+    pointed("damage", "items-stats");
+    view->pick(1);
+    test_panel::drawFrames(panel, 2);
+    pointed("type:00060A81", "items-stats-armor");
 }
 
 TEST_CASE("Panel render: Items » Power armor, the vanilla sets, the ray on T-60 placed", "[.render]")

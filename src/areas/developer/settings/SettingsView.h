@@ -7,8 +7,8 @@
 #include <utility>
 #include <vector>
 
-#include "EditRow.h"
 #include "settings/SettingIndex.h"
+#include "ui/EditRow.h"
 #include "ui/FilteredList.h"
 #include "ui/PageView.h"
 
@@ -87,7 +87,7 @@ namespace cheats_tools::areas::developer::settings
             .matchesElsewhere = "settings.matchesElsewhere" } };
         std::vector<std::pair<std::string, std::vector<std::size_t>>> _sections;
         std::size_t _listed = 0;
-        TypedRow _typed;
+        ui::TypedRow _typed;
         ui::RowResults _results;
     };
 }

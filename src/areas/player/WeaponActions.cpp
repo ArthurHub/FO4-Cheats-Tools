@@ -314,4 +314,30 @@ namespace cheats_tools::areas::player
         }
         return weapon;
     }
+
+    /**
+     * Makes a change to a weapon's data while the weapon cheats' own are off it, and makes theirs again after it, so each
+     * takes back only what it changed.
+     */
+    void withoutWeaponCheats(const std::function<void()>& change)
+    {
+        const bool changed = g_changed.has_value();
+        putBackChanged();
+        change();
+        if (changed) {
+            syncHeldWeapon();
+        }
+    }
+
+    /**
+     * The held weapon's speed and recoil from before the weapon cheats that are on, for data they changed; empty for
+     * any other.
+     */
+    BeforeCheats beforeWeaponCheats(const RE::TBO_InstanceData& data)
+    {
+        if (!g_changed || static_cast<const RE::TBO_InstanceData*>(g_changed->data) != &data) {
+            return {};
+        }
+        return { .speed = g_changed->original.speed, .recoil = g_changed->aimModel ? std::optional(g_changed->recoil) : std::nullopt };
+    }
 }

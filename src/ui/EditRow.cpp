@@ -5,11 +5,11 @@
 #include <string>
 #include <utility>
 
+#include "Rows.h"
 #include "core/common/Texts.h"
 #include "core/imgui/controls/Controls.h"
 #include "core/imgui/controls/Labelled.h"
 #include "core/imgui/controls/Rows.h"
-#include "ui/Rows.h"
 
 using cheats_tools::settings::MOST_DECIMALS;
 using cheats_tools::settings::MOST_WHOLE;
@@ -67,7 +67,7 @@ namespace
      * A number's slider, over a range made for the value it has (rangeFor); a typed number may go past the range, and
      * have more decimals than the row shows.
      */
-    std::optional<SettingValue> drawNumber(const cheats_tools::areas::developer::settings::EditRow& row, const double now, const controls::Labelled& look)
+    std::optional<SettingValue> drawNumber(const cheats_tools::ui::EditRow& row, const double now, const controls::Labelled& look)
     {
         const double start = row.start ? numberOf(*row.start).value_or(now) : now;
         const bool decimal = std::holds_alternative<float>(row.value);
@@ -88,7 +88,7 @@ namespace
     /**
      * A text's input, and that of a whole number too large for a slider, which is written only where it is one.
      */
-    std::optional<SettingValue> drawTyped(const cheats_tools::areas::developer::settings::EditRow& row, const controls::Labelled& look)
+    std::optional<SettingValue> drawTyped(const cheats_tools::ui::EditRow& row, const controls::Labelled& look)
     {
         auto text = cheats_tools::settings::valueText(row.value);
         controls::TextOptions options{ .selectAll = true };
@@ -99,17 +99,24 @@ namespace
     }
 }
 
-namespace cheats_tools::areas::developer::settings
+namespace cheats_tools::ui
 {
     /**
      * A row at the cursor, by what its value is: Off and On for a switch, a slider for a number, an input for a text,
      * and the value alone where it is read only, a text read only cut at the column. While the value is not the one it
-     * started with, its slot has Reset. Never amber, as a value set is not a cheat that is on.
+     * started with, its slot has Reset. Amber only where asked (`amber`): a value set is not a cheat that is on.
      */
     EditDrawn drawEditRow(const EditRow& row)
     {
         const auto pos = ImGui::GetCursorScreenPos();
-        const controls::Labelled look{ .mark = row.mark, .found = row.found, .slot = ui::slotWidth(), .key = row.key };
+        const bool changed = row.amber && row.start;
+        const controls::Labelled look{ .mark = row.mark,
+            .tone = changed ? controls::Tone::Warning : controls::Tone::Normal,
+            .found = row.found,
+            .dot = changed,
+            .tag = changed ? row.tag : std::string_view(),
+            .slot = slotWidth(),
+            .key = row.key };
         const auto now = numberOf(row.value);
         EditDrawn drawn;
         if (row.readOnly) {
@@ -128,7 +135,7 @@ namespace cheats_tools::areas::developer::settings
         }
         drawn.hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
         if (row.start && !row.readOnly) {
-            const auto reset = ui::drawResetButton(ui::slotBox(pos.x + controls::rowWidth(), pos.y), drawn.hovered, row.key);
+            const auto reset = drawResetButton(slotBox(pos.x + controls::rowWidth(), pos.y), drawn.hovered, row.key);
             drawn.reset = reset.pressed;
             drawn.onReset = reset.pointed;
         }
@@ -139,7 +146,7 @@ namespace cheats_tools::areas::developer::settings
      * What a row does with its change's result: one refused or failed stays with it for its mark and the help line, a
      * done one tells nothing, as the row shows the value.
      */
-    ui::RowResultHandler keepRefusal(ui::RowResults& results, std::string key)
+    RowResultHandler keepRefusal(RowResults& results, std::string key)
     {
         return [&results, key = std::move(key)](const actions::ActionResult& result) {
             if (result.isDone()) {
@@ -153,7 +160,7 @@ namespace cheats_tools::areas::developer::settings
     /**
      * Draws a list's row, and keeps it as the one typed in where a press on it started a text input.
      */
-    EditDrawn TypedRow::draw(const EditRow& row, const ui::ListRow place)
+    EditDrawn TypedRow::draw(const EditRow& row, const ListRow place)
     {
         const auto before = controls::get().text().edited;
         const auto drawn = drawEditRow(row);
@@ -167,7 +174,7 @@ namespace cheats_tools::areas::developer::settings
     /**
      * The row typed in now, for the list to draw it wherever it is; none while nothing is typed.
      */
-    std::optional<ui::ListRow> TypedRow::pinned() const
+    std::optional<ListRow> TypedRow::pinned() const
     {
         return controls::get().isTextEdited(_field) ? std::optional(_place) : std::nullopt;
     }

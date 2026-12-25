@@ -10,8 +10,8 @@
 #include <utility>
 #include <vector>
 
-#include "EditRow.h"
 #include "settings/GlobalIndex.h"
+#include "ui/EditRow.h"
 #include "ui/FilteredList.h"
 #include "ui/PageView.h"
 
@@ -100,7 +100,7 @@ namespace cheats_tools::areas::developer::settings
             .nothingMatches = "globals.nothingMatches",
             .matchesElsewhere = "globals.matchesElsewhere" } };
         std::vector<std::size_t> _listed;
-        TypedRow _typed;
+        ui::TypedRow _typed;
         ui::RowResults _results;
     };
 }

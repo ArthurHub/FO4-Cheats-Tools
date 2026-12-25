@@ -11,6 +11,7 @@
 #include <imgui.h>
 
 #include "ModStack.h"
+#include "StackChoice.h"
 #include "actions/Action.h"
 #include "items/ModIndex.h"
 #include "ui/ActionRows.h"
@@ -27,7 +28,7 @@ namespace cheats_tools::areas::items
     {
         // the load order's object mods, read on the first call; null before the game's data is loaded
         std::function<const cheats_tools::items::ModIndex*()> index;
-        // the player's weapon and armor stacks now: the held weapon first, the worn pieces, then the rest; none with no game
+        // the player's weapon and armor stacks, and their names, as the choice of the item has them
         std::function<std::vector<ModStack>()> stacks;
         // a form by its form ID as an action names it, its plugin and its form ID within it; none where it has no plugin
         std::function<std::optional<actions::FormRef>(std::uint32_t formId)> formRef;
@@ -36,9 +37,6 @@ namespace cheats_tools::areas::items
         // runs a row's action with its params as a press does (the panel's runRow), giving the row its result
         ui::RowRunner run;
     };
-
-    // how often the page reads the player's stacks again while it is shown, in seconds, so it follows the inventory
-    inline constexpr double STACKS_SECONDS = 0.5;
 
     /**
      * Items » Mods, as the design system's ModsPage: Item and Equip the item pinned under a folding heading that names
@@ -52,7 +50,8 @@ namespace cheats_tools::areas::items
     {
     public:
         explicit ModsView(ModsHost host)
-            : _host(std::move(host))
+            : _host(std::move(host)),
+              _choice({ .stacks = _host.stacks, .itemName = _host.itemName })
         {}
 
         std::optional<ui::PointedRow> draw(float width, float height) override;
@@ -68,29 +67,29 @@ namespace cheats_tools::areas::items
         void pick(std::size_t option);
 
         // the item the page shows, null for none
-        [[nodiscard]] const ModStack* item() const;
+        [[nodiscard]] const ModStack* item() const
+        {
+            return _choice.item();
+        }
 
         // the Item list's names and details, in its order, as it last took them
         [[nodiscard]] const std::vector<std::string>& itemNames() const
         {
-            return _optionNames;
+            return _choice.names();
         }
 
         [[nodiscard]] const std::vector<std::string>& itemDetails() const
         {
-            return _optionDetails;
+            return _choice.details();
         }
 
         // the sections' names, in the list's order, as it last took them
         [[nodiscard]] std::vector<std::string> sectionNames() const;
 
     private:
-        void readStacks(bool force);
+        void readStacks();
         void ranOut(const actions::ActionResult& result);
         void refresh(const cheats_tools::items::ModIndex& index);
-        void buildOptions(const cheats_tools::items::ModIndex& index);
-        void resolvePicked();
-        [[nodiscard]] std::string shownName(const ModStack& stack) const;
         [[nodiscard]] std::optional<actions::FormRef> itemRef(const ModStack& stack) const;
         std::optional<ui::PointedRow> drawItemHeading(const ImVec2& pos, float width);
         std::optional<ui::PointedRow> drawItemChoice(const ImVec2& pos);
@@ -101,23 +100,9 @@ namespace cheats_tools::areas::items
 
         ModsHost _host;
 
-        // the stacks as last read, and when, by ImGui's clock; a negative time reads them on the next frame. Not read
-        // while a run of the page's waits for the game
-        std::vector<ModStack> _stacks;
-        double _readAt = -1.0;
+        // the item shown, chosen among the stacks a mod fits; not read again while a run of the page's waits for the game
+        StackChoice _choice;
         bool _running = false;
-
-        // the Item list: the places in _stacks it shows, in its order, its names and details, and the option after which
-        // its rule sets the held and worn ones apart
-        std::vector<std::size_t> _options;
-        std::vector<std::string> _optionNames;
-        std::vector<std::string> _optionDetails;
-        std::optional<std::size_t> _ruleAfter;
-
-        // the item picked, by its form ID and its place in the item's chain of stacks, kept for the session; none for the
-        // first of the list. The place in _stacks of the one shown, none for none
-        std::optional<std::pair<std::uint32_t, std::uint32_t>> _picked;
-        std::optional<std::size_t> _shown;
 
         // the item the list's sections were last taken for, and whether they start at the list's top when next taken
         std::optional<std::pair<std::uint32_t, std::uint32_t>> _sectionsFor;

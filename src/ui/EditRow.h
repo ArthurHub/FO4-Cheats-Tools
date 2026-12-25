@@ -7,23 +7,23 @@
 
 #include <imgui.h>
 
+#include "ActionRows.h"
+#include "SectionedList.h"
 #include "core/imgui/controls/Marks.h"
 #include "settings/SettingValues.h"
-#include "ui/ActionRows.h"
-#include "ui/SectionedList.h"
 
-namespace cheats_tools::areas::developer::settings
+namespace cheats_tools::ui
 {
     /**
-     * A row of a global or a setting as a view gives it for a frame: its target key and name, what of the name the
-     * search found, its value now and the one Reset puts back, where it is another.
+     * A row of a value the player edits, as a global, a setting or an item's stat, as a view gives it for a frame: its
+     * target key and name, what of the name the search found, its value now and the one Reset puts back, where it is another.
      */
     struct EditRow
     {
         std::string_view key;
         std::string_view name;
-        std::span<const ui::controls::TextRange> found;
-        ui::controls::Mark mark = ui::controls::Mark::None;
+        std::span<const controls::TextRange> found;
+        controls::Mark mark = controls::Mark::None;
         cheats_tools::settings::SettingValue value;
         std::optional<cheats_tools::settings::SettingValue> start;
         // a value the panel only shows
@@ -32,6 +32,10 @@ namespace cheats_tools::areas::developer::settings
         bool asSwitch = false;
         // a decimal number edited in whole steps while it has no decimals, as a counter
         bool wholeSteps = false;
+        // a change the mod takes back, as a cheat: the row is in amber with the dot while it is changed, and its tag has
+        // the value from before
+        bool amber = false;
+        std::string_view tag;
     };
 
     /**
@@ -53,14 +57,14 @@ namespace cheats_tools::areas::developer::settings
     class TypedRow
     {
     public:
-        EditDrawn draw(const EditRow& row, ui::ListRow place);
-        [[nodiscard]] std::optional<ui::ListRow> pinned() const;
+        EditDrawn draw(const EditRow& row, ListRow place);
+        [[nodiscard]] std::optional<ListRow> pinned() const;
 
     private:
         ImGuiID _field = 0;
-        ui::ListRow _place;
+        ListRow _place;
     };
 
     EditDrawn drawEditRow(const EditRow& row);
-    ui::RowResultHandler keepRefusal(ui::RowResults& results, std::string key);
+    RowResultHandler keepRefusal(RowResults& results, std::string key);
 }

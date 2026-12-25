@@ -216,9 +216,9 @@ namespace cheats_tools::areas::developer::settings
                                            .wholeSteps = true },
             { 0, row });
         if (drawn.set) {
-            _host.run(SET_GLOBAL, { { "global", form }, { actions::VALUE_PARAM, std::get<float>(*drawn.set) } }, keepRefusal(_results, key));
+            _host.run(SET_GLOBAL, { { "global", form }, { actions::VALUE_PARAM, std::get<float>(*drawn.set) } }, ui::keepRefusal(_results, key));
         } else if (drawn.reset) {
-            _host.run(RESET_GLOBAL, { { "global", form } }, keepRefusal(_results, key));
+            _host.run(RESET_GLOBAL, { { "global", form } }, ui::keepRefusal(_results, key));
         }
         _results.follow(key, drawn.hovered);
         if (!drawn.hovered) {

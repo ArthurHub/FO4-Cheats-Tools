@@ -15,6 +15,7 @@
 #include "PowerArmorQueries.h"
 #include "PowerArmorView.h"
 #include "RemoveAll.h"
+#include "StatEdits.h"
 #include "StatsReader.h"
 #include "core/game/Forms.h"
 #include "tool/DevBenchTool.h"
@@ -63,6 +64,7 @@ namespace cheats_tools::areas::items
         registerBulkActions(context.registry, modFolder() / KITS_FILE);
         registerRemoveAction(context.registry);
         registerModActions(context.registry);
+        registerStatActions(context.registry, context.tracker.holds());
         registerPowerArmorActions(context.registry);
         _browserView = std::make_shared<ItemBrowserView>(ItemBrowserHost{ .index =
                                                                               [] {
@@ -125,6 +127,16 @@ namespace cheats_tools::areas::items
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
                 } });
+        _statsView = std::make_shared<ItemStatsView>(ItemStatsHost{ .stacks = modStacks,
+            .itemName =
+                [](const std::string& name) {
+                    return g_config.hideSortingTags ? std::string(cheats_tools::items::withoutTag(name)) : name;
+                },
+            .sheet = itemSheet,
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runValue(actionId, params, std::move(onResult));
+                } });
         _powerArmorView = std::make_shared<PowerArmorView>(PowerArmorHost{ .sets =
                                                                                [] {
                                                                                    return powerArmorSets(common::Await::No);
@@ -147,13 +159,14 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * Items: Browser, Mods, Power armor, Kits, then Bulk adds.
+     * Items: Browser, Mods, Stats, Power armor, Kits, then Bulk adds.
      */
     ui::Area ItemsModule::panelArea() const
     {
         return { .id = "items",
             .pages = { { .id = "browser", .view = _browserView },
                 { .id = "mods", .view = _modsView },
+                { .id = "stats", .view = _statsView, .viewActions = { SET_STAT } },
                 { .id = "powerArmor", .view = _powerArmorView },
                 { .id = "kits", .view = _kitsView },
                 { .id = "bulk", .view = _bulkAddsView } } };
@@ -255,6 +268,15 @@ namespace cheats_tools::areas::items
             .handler = [modsHost](const nlohmann::json& args) {
                 return modsQuery(modsHost, args);
             } });
+        tool.addQuery({ .name = "itemStats",
+            .summary = "itemStats reads the stats of the held weapon or an item carried, one changed with run items.setStat and put back with run items.resetStat",
+            .description = "the stats of an item the player carries, as Items » Stats shows them: item, its name, form, ownData (data of its own, not its record's), inHand, "
+                           "ammo, projectile, mods, shotsPerSecond and stats, each its id (the stat items.setStat takes), name, value, start (the one from before while it is "
+                           "changed) and readOnly; null for none; edited, every item with a stat changed, each stat from and to; applied (the changes are in the game: not "
+                           "while a save is written); and what the game makes of the items: armorRating and carried, the weight",
+            .arguments = { { "form", { { "type", "string" }, { "description", "itemStats: the item's form ID in hex; the held weapon by default" } } },
+                { "stack", { { "type", "integer" }, { "description", "itemStats: the item's stack; the equipped one by default, else the first" } } } },
+            .handler = statsQuery });
         tool.addQuery({ .name = "powerArmor",
             .summary = "powerArmor lists the power armor sets, to place one with run items.placePowerArmor",
             .description = "the load order's power armor by family (read on the first call): sets (how many), families, each its id (the set "
@@ -286,10 +308,11 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * Mods forgets the item picked: the inventory is the save's.
+     * Mods and Stats forget the item picked: the inventory is the save's.
      */
     void ItemsModule::onSessionLoaded()
     {
         _modsView->forget();
+        _statsView->forget();
     }
 }

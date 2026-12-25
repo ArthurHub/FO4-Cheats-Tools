@@ -9,7 +9,7 @@ In the order to build. Everything is built and checked through devbench, which a
 | Ticket | Holds | Blocked by | Left at the end |
 | --- | --- | --- | --- |
 | [target](target/spec.md) | Built: only its look in the headset is left |  | The outline's look |
-| [weapon-armor-inspectors](weapon-armor-inspectors/spec.md) | The held weapon, then a chosen armor, edited live |  | How a changed weapon feels |
+| [weapon-armor-inspectors](weapon-armor-inspectors/spec.md) | Built: only a changed weapon's feel in the headset is left |  | How a changed weapon feels |
 | [snapshot](snapshot/spec.md) | A file of the state that matters for a bug report |  |  |
 | [world-toggles](world-toggles/spec.md) | AI, detection, grass and the like switched; clearing the area |  |  |
 | [player-actor-values](player-actor-values/spec.md) | Every actor value of the player |  |  |

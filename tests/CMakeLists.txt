@@ -27,6 +27,7 @@ add_executable(${PROJECT_NAME}_tests
   favorites/FavoritesStoreTests.cpp
   favorites/FavoritesTests.cpp
   files/ModFilesTests.cpp
+  items/ItemEditsTests.cpp
   items/ItemPartsTests.cpp
   items/ItemIndexTests.cpp
   items/ItemRulesTests.cpp
@@ -67,6 +68,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/favorites/Favorites.cpp
   ${SOURCE_DIR}/favorites/FavoritesStore.cpp
   ${SOURCE_DIR}/files/ModFiles.cpp
+  ${SOURCE_DIR}/items/ItemEdits.cpp
   ${SOURCE_DIR}/items/ItemParts.cpp
   ${SOURCE_DIR}/items/ItemIndex.cpp
   ${SOURCE_DIR}/items/ItemRules.cpp

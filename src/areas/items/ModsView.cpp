@@ -41,30 +41,6 @@ namespace
     constexpr auto DOT = " \xC2\xB7 ";
 
     /**
-     * A text without the spaces at its ends, as an instance's name ends with one ("10mm Pistol | Survivor ").
-     */
-    std::string trimmed(const std::string& text)
-    {
-        const auto first = text.find_first_not_of(' ');
-        if (first == std::string::npos) {
-            return {};
-        }
-        return text.substr(first, text.find_last_not_of(' ') - first + 1);
-    }
-
-    /**
-     * Whether two reads of the stacks show the same: each stack's item, place, count, name, whether it is equipped,
-     * and its mods and legendary effect. A change takes the page's list again.
-     */
-    bool sameStacks(const std::vector<cheats_tools::areas::items::ModStack>& a, const std::vector<cheats_tools::areas::items::ModStack>& b)
-    {
-        return std::ranges::equal(a, b, [](const auto& x, const auto& y) {
-            return x.formId == y.formId && x.stack == y.stack && x.count == y.count && x.name == y.name && x.equipped == y.equipped && x.target.attached == y.target.attached &&
-                   x.legendary == y.legendary;
-        });
-    }
-
-    /**
      * A mod's target key: its plugin and its form ID within it, as Attach takes it.
      */
     std::string modKey(const ModIndex& index, const std::size_t place)
@@ -100,7 +76,7 @@ namespace cheats_tools::areas::items
             ui::drawMutedText(common::text("items.mods.notReadYet"), width);
             return std::nullopt;
         }
-        readStacks(false);
+        readStacks();
         if (_list.stale() || _shownIndex != index) {
             refresh(*index);
         }
@@ -111,9 +87,9 @@ namespace cheats_tools::areas::items
         if (!shown) {
             empty = common::text("items.mods.noItem");
         } else if (_fullFit.slots.empty() || (_fullFit.count() == 0 && _list.query().empty())) {
-            empty = common::formatText("items.mods.nothingFits", shownName(*shown));
+            empty = common::formatText("items.mods.nothingFits", _choice.shownName(*shown));
         } else {
-            empty = common::formatText("items.mods.nothingMatches", shownName(*shown));
+            empty = common::formatText("items.mods.nothingMatches", _choice.shownName(*shown));
         }
         // the pane reaches into the room of the content pane's scroll bar, which does not show, so its own scroll bar is
         // at the pane's edge, as the other pages'
@@ -168,7 +144,7 @@ namespace cheats_tools::areas::items
         if (!index) {
             return 0;
         }
-        readStacks(false);
+        readStacks();
         if (_shownIndex != index) {
             refresh(*index);
         }
@@ -180,7 +156,7 @@ namespace cheats_tools::areas::items
      */
     void ModsView::shown([[maybe_unused]] const bool searching)
     {
-        _readAt = -1.0;
+        _choice.readAgain();
         _list.markStale();
     }
 
@@ -189,12 +165,9 @@ namespace cheats_tools::areas::items
      */
     void ModsView::forget()
     {
-        _picked.reset();
-        _shown.reset();
+        _choice.forget();
         _sectionsFor.reset();
         _toTop = true;
-        _stacks.clear();
-        _readAt = -1.0;
         _list.clear();
         _itemFolded = false;
         _running = false;
@@ -209,7 +182,7 @@ namespace cheats_tools::areas::items
     {
         if (result.status != actions::ResultStatus::Pending) {
             _running = false;
-            _readAt = -1.0;
+            _choice.readAgain();
         }
     }
 
@@ -218,17 +191,8 @@ namespace cheats_tools::areas::items
      */
     void ModsView::pick(const std::size_t option)
     {
-        if (option >= _options.size()) {
-            return;
-        }
-        const auto& stack = _stacks[_options[option]];
-        _picked = std::pair(stack.formId, stack.stack);
+        _choice.pick(option);
         _list.markStale();
-    }
-
-    const ModStack* ModsView::item() const
-    {
-        return _shown && *_shown < _stacks.size() ? &_stacks[*_shown] : nullptr;
     }
 
     std::vector<std::string> ModsView::sectionNames() const
@@ -241,23 +205,13 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * Reads the stacks again where STACKS_SECONDS passed since the last read, or at once with `force`, and marks the
-     * list stale where they changed. Not while a run of the page's waits for the game: an attach to an equipped item
-     * unequips and equips it again on the way, which would show another item for a moment.
+     * Reads the stacks again where it is time, and marks the list stale where they changed. Not while a run of the page's
+     * waits for the game: an attach to an equipped item unequips and equips it again on the way, which would show another
+     * item for a moment.
      */
-    void ModsView::readStacks(const bool force)
+    void ModsView::readStacks()
     {
-        if (_running) {
-            return;
-        }
-        const double now = ImGui::GetCurrentContext() ? ImGui::GetTime() : 0.0;
-        if (!force && _readAt >= 0.0 && now - _readAt < STACKS_SECONDS) {
-            return;
-        }
-        _readAt = now;
-        auto stacks = _host.stacks ? _host.stacks() : std::vector<ModStack>();
-        if (!sameStacks(stacks, _stacks)) {
-            _stacks = std::move(stacks);
+        if (!_running && _choice.read(ImGui::GetCurrentContext() ? ImGui::GetTime() : 0.0)) {
             _list.markStale();
         }
     }
@@ -270,8 +224,9 @@ namespace cheats_tools::areas::items
     void ModsView::refresh(const ModIndex& index)
     {
         _shownIndex = &index;
-        buildOptions(index);
-        resolvePicked();
+        _choice.take([&index](const ModStack& stack) {
+            return index.fit(stack.target).count() > 0;
+        });
         const auto* shown = item();
         _fullFit = shown ? index.fit(shown->target) : ModFit();
         _fit = index.find(_fullFit, _list.query());
@@ -290,90 +245,10 @@ namespace cheats_tools::areas::items
         const auto headings = sections.size() > 1 ? ui::Headings::Folding : ui::Headings::Plain;
         // the list keeps its place while the same item changes, as an attach renames it, and starts at its top for
         // another item or another search
-        const auto shownKey = shown ? std::optional(std::pair(shown->formId, shown->stack)) : std::nullopt;
+        const auto shownKey = _choice.key();
         const bool toTop = std::exchange(_toTop, false) || shownKey != _sectionsFor;
         _sectionsFor = shownKey;
         _list.setSections(std::move(sections), headings, toTop);
-    }
-
-    /**
-     * The Item list, the stacks a mod of the index fits: the held and worn ones in the order read, a rule, then the
-     * others by name, then place. Each is named as the game names the instance; its detail says it is held or worn, or
-     * for another stack of an item listed twice its place ("stack 2").
-     */
-    void ModsView::buildOptions(const ModIndex& index)
-    {
-        _options.clear();
-        _optionNames.clear();
-        _optionDetails.clear();
-        _ruleAfter.reset();
-        std::vector<std::size_t> carried;
-        for (std::size_t place = 0; place < _stacks.size(); ++place) {
-            const auto& stack = _stacks[place];
-            if (index.fit(stack.target).count() == 0) {
-                continue;
-            }
-            (stack.equipped ? _options : carried).push_back(place);
-        }
-        std::ranges::stable_sort(carried, [this](const std::size_t a, const std::size_t b) {
-            return std::pair(shownName(_stacks[a]), _stacks[a].stack) < std::pair(shownName(_stacks[b]), _stacks[b].stack);
-        });
-        if (!_options.empty() && !carried.empty()) {
-            _ruleAfter = _options.size() - 1;
-        }
-        _options.insert(_options.end(), carried.begin(), carried.end());
-        for (const auto place : _options) {
-            const auto& stack = _stacks[place];
-            _optionNames.push_back(shownName(stack));
-            const bool twice = std::ranges::count_if(_options, [&](const std::size_t other) {
-                return _stacks[other].formId == stack.formId;
-            }) > 1;
-            if (stack.held()) {
-                _optionDetails.push_back(common::text("items.mods.where.held"));
-            } else if (stack.worn()) {
-                _optionDetails.push_back(common::text("items.mods.where.worn"));
-            } else {
-                _optionDetails.push_back(twice ? common::formatText("items.mods.where.stack", stack.stack + 1) : std::string());
-            }
-        }
-    }
-
-    /**
-     * The item shown: the one picked while it is still listed, by its form and place, else by its form alone, which
-     * the picked one follows; otherwise the first of the Item list, the held weapon where there is one.
-     */
-    void ModsView::resolvePicked()
-    {
-        _shown.reset();
-        if (_picked) {
-            const auto [formId, place] = *_picked;
-            auto found = std::ranges::find_if(_options, [&](const std::size_t option) {
-                return _stacks[option].formId == formId && _stacks[option].stack == place;
-            });
-            if (found == _options.end()) {
-                found = std::ranges::find_if(_options, [&](const std::size_t option) {
-                    return _stacks[option].formId == formId;
-                });
-            }
-            if (found != _options.end()) {
-                _shown = *found;
-                _picked = std::pair(formId, _stacks[*found].stack);
-                return;
-            }
-            _picked.reset();
-        }
-        if (!_options.empty()) {
-            _shown = _options.front();
-        }
-    }
-
-    /**
-     * A stack's name as the page shows it: the game's for the instance, without its sorting tag where [Items] hides
-     * them, and without the spaces at its ends.
-     */
-    std::string ModsView::shownName(const ModStack& stack) const
-    {
-        return trimmed(_host.itemName ? _host.itemName(stack.name) : stack.name);
     }
 
     /**
@@ -395,15 +270,7 @@ namespace cheats_tools::areas::items
     {
         std::optional<ui::PointedRow> pointed;
         ImGui::SetCursorScreenPos(pos);
-        std::string text = common::text("items.mods.heading.none");
-        if (const auto* shown = item()) {
-            text = shownName(*shown);
-            if (shown->held()) {
-                text += DOT + common::text("items.mods.where.held");
-            } else if (shown->worn()) {
-                text += DOT + common::text("items.mods.where.worn");
-            }
-        }
+        const auto text = _choice.heading(common::text("items.mods.heading.none"));
         const auto row = controls::addFoldingRow("##item", _itemFolded);
         if (row.pressed) {
             controls::get().pulse();
@@ -426,24 +293,15 @@ namespace cheats_tools::areas::items
      */
     std::optional<ui::PointedRow> ModsView::drawItemChoice(const ImVec2& pos)
     {
-        std::vector<std::string_view> texts;
-        std::vector<std::string_view> details;
+        std::vector<std::string_view> texts(_choice.names().begin(), _choice.names().end());
+        std::vector<std::string_view> details(_choice.details().begin(), _choice.details().end());
         const auto none = common::text("items.mods.item.none");
-        for (std::size_t option = 0; option < _options.size(); ++option) {
-            texts.emplace_back(_optionNames[option]);
-            details.emplace_back(_optionDetails[option]);
-        }
         const bool disabled = texts.empty();
         if (disabled) {
             texts.emplace_back(none);
             details.emplace_back();
         }
-        std::size_t chosen = 0;
-        for (std::size_t option = 0; option < _options.size(); ++option) {
-            if (_shown == _options[option]) {
-                chosen = option;
-            }
-        }
+        auto chosen = _choice.chosen();
         const auto label = common::text(ITEM_KEY);
         std::optional<std::size_t> pointedOption;
         ImGui::SetCursorScreenPos(pos);
@@ -451,7 +309,7 @@ namespace cheats_tools::areas::items
                 chosen,
                 texts,
                 { .disabled = disabled, .slot = ui::slotWidth(), .key = ITEM_KEY },
-                { .details = details, .ruleAfter = _ruleAfter },
+                { .details = details, .ruleAfter = _choice.ruleAfter() },
                 &pointedOption) &&
             !disabled) {
             pick(chosen);
@@ -506,7 +364,7 @@ namespace cheats_tools::areas::items
      */
     std::string ModsView::equipHelp(const ModStack& stack) const
     {
-        const auto name = shownName(stack);
+        const auto name = _choice.shownName(stack);
         if (stack.held()) {
             return common::formatText("items.mods.equip.held", name);
         }
@@ -517,13 +375,14 @@ namespace cheats_tools::areas::items
             return common::formatText("items.mods.equip.powerArmor", name);
         }
         if (stack.target.kind == ItemType::Weapon) {
-            const auto held = std::ranges::find_if(_stacks, &ModStack::held);
-            return held != _stacks.end() ? common::formatText("items.mods.equip.replacesHeld", name, shownName(*held)) : common::formatText("items.mods.equip.toHand", name);
+            const auto held = std::ranges::find_if(_choice.stacks(), &ModStack::held);
+            return held != _choice.stacks().end() ? common::formatText("items.mods.equip.replacesHeld", name, _choice.shownName(*held))
+                                                  : common::formatText("items.mods.equip.toHand", name);
         }
         std::string replaced;
-        for (const auto& other : _stacks) {
+        for (const auto& other : _choice.stacks()) {
             if (other.worn() && shareSlot(other.bipedSlots, stack.bipedSlots)) {
-                replaced += (replaced.empty() ? "" : ", ") + shownName(other);
+                replaced += (replaced.empty() ? "" : ", ") + _choice.shownName(other);
             }
         }
         return replaced.empty() ? common::formatText("items.mods.equip.wear", name) : common::formatText("items.mods.equip.replacesWorn", name, replaced);
@@ -547,9 +406,7 @@ namespace cheats_tools::areas::items
         const auto tag = attached ? common::text("items.mods.tag.attached") : std::string();
         const auto found = ui::foundIn(_list.query(), entry.name);
         const actions::FormRef modRef{ .plugin = index.plugins()[entry.plugin].name, .localId = index.localId(entry) };
-        const ui::RowFavorite favorite{ .action = ATTACH_MOD,
-            .params = { { "mod", modRef } },
-            .name = shown ? entry.name + DOT + trimmed(_host.itemName ? _host.itemName(shown->baseName) : shown->baseName) : entry.name };
+        const ui::RowFavorite favorite{ .action = ATTACH_MOD, .params = { { "mod", modRef } }, .name = shown ? entry.name + DOT + _choice.recordName(*shown) : entry.name };
         std::size_t stop = 0;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = key,

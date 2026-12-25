@@ -746,6 +746,89 @@ $items.part.mines	Mines
 $items.part.other	Other
 $page.items.mods	Mods
 $page.items.mods.help	The mods and legendary effects that fit an item you have, attached at once. They stay in the save: Reset does not take them back.
+$page.items.stats	Stats
+$page.items.stats.help	The numbers of a weapon or an armor you have, as its mods made them, changed at once to try them. Reset and a load put them back, and no save has them.
+$action.items.setStat	Set an item's stat
+$action.items.setStat.help	Changes a stat of a weapon or an armor you have. Reset and a load put it back.
+$action.items.resetStat	Reset an item's stat
+$action.items.resetStat.help	Puts a changed stat of an item back.
+$statsPage.nothingHere	Nothing you hold, wear or carry has stats. Pick up a weapon or a piece of armor.
+$statsPage.nothingMatches	No stat of the item matches the search.
+$statsPage.filters.help	The item whose stats the page shows. A press folds it, so more of the list fits.
+$statsPage.filters.helpFolded	The item, folded. A press opens it.
+$statsPage.item	Item
+$statsPage.item.help	The item whose stats the page shows: what you hold, what you wear, then what you carry. Picking it does not equip it.
+$statsPage.section.help.one	{} line. A press folds the section.
+$statsPage.section.help.other	{} lines. A press folds the section.
+$statsPage.section.helpFolded.one	{} line, folded. A press opens the section.
+$statsPage.section.helpFolded.other	{} lines, folded. A press opens the section.
+$statsPage.section.damage	Damage
+$statsPage.section.attack	Attack
+$statsPage.section.aim	Aim and range
+$statsPage.section.resistances	Resistances
+$statsPage.section.item	The item
+$statsPage.was	Was {}
+$statsPage.shotsPerSecond	It fires {} shots a second now.
+$statsPage.onlyInHand	Read only: the game works it out for the weapon in your hand alone.
+$statsPage.everyCopy	The item has no data of its own, so every copy of it changes.
+$statsPage.nothingHeld	Not done: no weapon is in your hand.
+$statsPage.noStat	Not done: {} has no stat {}.
+$statsPage.notInHand	Not set: {} can be changed only while {} is in your hand.
+$statsPage.set	{} of {} set to {}.
+$statsPage.reset	{} of {} put back to {}.
+$statsPage.notChanged	Not reset: {} of {} is not changed.
+$statsPage.off	Every changed stat is put back.
+$statsPage.onName	Changed stats: {}
+$statsPage.onNames.one	Changed stats: {} item
+$statsPage.onNames.other	Changed stats: {} items
+$stat.damage	Damage
+$stat.damage.help	The physical damage of a hit, before your perks and what you hit resist it. A shot's is shared among its projectiles.
+$stat.typedDamage	Damage, {}
+$stat.typedDamage.help	The damage of this type a hit does beside the physical, before what you hit resists it.
+$stat.critDamage	Critical damage
+$stat.critDamage.help	How much a critical hit in VATS adds: 1 adds the damage once more.
+$stat.critCharge	Critical charge
+$stat.critCharge.help	How fast a hit in VATS fills the critical meter.
+$stat.speed	Speed
+$stat.speed.help	How fast it attacks: twice the speed, twice the attacks. Rapid fire comes on top of it.
+$stat.reload	Reload speed
+$stat.reload.help	How fast it reloads: twice the speed, half the time.
+$stat.capacity	Magazine
+$stat.capacity.help	How many shots it holds, from the next reload.
+$stat.projectiles	Projectiles
+$stat.projectiles.help	How many projectiles a shot fires, as a shotgun's pellets.
+$stat.apCost	Action points
+$stat.apCost.help	What an attack in VATS costs.
+$stat.reach	Reach
+$stat.reach.help	How far a swing reaches, as a multiple of the game's own distance.
+$stat.spreadLeast	Spread, least
+$stat.spreadLeast.help	How far a shot strays when you stand still, in degrees across.
+$stat.spreadMost	Spread, most
+$stat.spreadMost.help	How far a shot strays when you move or fire on and on, in degrees across.
+$stat.recoilLeast	Recoil, least
+$stat.recoilLeast.help	The least a shot kicks the gun up, in degrees.
+$stat.recoilMost	Recoil, most
+$stat.recoilMost.help	The most a shot kicks the gun up, in degrees.
+$stat.rangeLeast	Full damage up to
+$stat.rangeLeast.help	The distance up to which a shot does its whole damage, in the game's units: 70 are a meter.
+$stat.rangeMost	Range
+$stat.rangeMost.help	The distance at which a shot's damage has fallen to its least, in the game's units: 70 are a meter.
+$stat.outOfRange	Damage out of range
+$stat.outOfRange.help	The part of the damage a shot does past its range: 0.5 is half.
+$stat.rating	Damage resistance
+$stat.rating.help	How well it holds off physical damage, while you wear it.
+$stat.typedResistance	Resistance, {}
+$stat.typedResistance.help	How well it holds off damage of this type, while you wear it.
+$stat.weight	Weight
+$stat.weight.help	What it weighs in the inventory.
+$stat.value	Value
+$stat.value.help	What it is worth in caps, before a vendor's prices.
+$stat.ammo	Ammo
+$stat.ammo.help	{}. Its own damage adds to a shot's.
+$stat.projectile	Fires
+$stat.projectile.help	{}: the projectile a shot fires.
+$stat.mods	Mods
+$stat.mods.help	{}. The stats are the ones they make: Mods attaches others.
 $page.items.powerArmor	Power armor
 $page.items.powerArmor.help	Every power armor set of the load order, placed in front of you ready to enter. It stays in the save: Reset does not take it back.
 $items.powerArmor.section.sets	Sets
