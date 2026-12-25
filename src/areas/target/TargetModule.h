@@ -2,8 +2,11 @@
 
 #include <memory>
 
+#include "FactionsView.h"
 #include "InspectView.h"
+#include "InventoryView.h"
 #include "NearbyView.h"
+#include "PickedValuesView.h"
 #include "TargetBar.h"
 #include "areas/AreaModule.h"
 
@@ -19,6 +22,8 @@ namespace cheats_tools::areas::target
         explicit TargetModule(const ModuleContext& context);
         ui::Area panelArea() const override;
         void addQueries(tool::DevBenchTool& tool) override;
+        void onGameDataLoaded() override;
+        void onSearchStarted() override;
         void onSessionLoaded() override;
         void onFrameUpdate() override;
 
@@ -31,5 +36,9 @@ namespace cheats_tools::areas::target
         std::shared_ptr<TargetBar> _targetBar;
         // Nearby's view, which keeps its filters and folds while the game runs
         std::shared_ptr<NearbyView> _nearbyView;
+        // the views of the picked actor's factions and actor values, and of what the pick carries
+        std::shared_ptr<FactionsView> _factionsView;
+        std::shared_ptr<PickedValuesView> _valuesView;
+        std::shared_ptr<InventoryView> _inventoryView;
     };
 }

@@ -458,21 +458,10 @@ namespace
         if (!actor && !ref.plugin.empty() && cheats_tools::areas::actors::vendorPlace(ref)) {
             return ActionResult::refused(common::formatText("vendors.notInMemory", cheats_tools::areas::actors::vendorName(ref)));
         }
-        if (const auto why = whyNotMove(actor); !why.empty()) {
-            return ActionResult::refused(why);
-        }
-        if (actor == player) {
+        if (!actor || actor == player) {
             return ActionResult::refused(noneText());
         }
-        const float heading = player->data.angle.z;
-        const auto offset = cheats_tools::actors::worldOffset(cheats_tools::actors::spawnSpots(1).front(), heading);
-        const auto& at = player->data.location;
-        const RE::NiPoint3 position(at.x + offset.x, at.y + offset.y, at.z);
-        if (!f4cf::game::moveToPlayer(*actor, position, heading + std::numbers::pi_v<float>)) {
-            return ActionResult::refused(common::text("player.noGame"));
-        }
-        logger::info("Companions: brought {:08X} {}", actor->formID, nameOf(*actor));
-        return ActionResult::done(common::formatText("companions.brought", nameOf(*actor)));
+        return cheats_tools::areas::actors::bringActor(*actor);
     }
 
     /**
@@ -557,6 +546,29 @@ namespace cheats_tools::areas::actors
             .describe = describeActor });
         registry.add({ .id = ACTOR_BRING, .actionClass = ActionClass::Persistent, .params = { actor }, .run = bring, .describe = describeActor });
         registry.add({ .id = ACTOR_GO_TO, .actionClass = ActionClass::Persistent, .params = { actor }, .run = goTo, .describe = describeActor });
+    }
+
+    /**
+     * Moves an actor in front of the player, facing them, from anywhere; refused for a dead or a disabled one.
+     */
+    ActionResult bringActor(RE::Actor& actor)
+    {
+        const auto player = getLoadedPlayer();
+        if (!player) {
+            return ActionResult::refused(common::text("player.noGame"));
+        }
+        if (const auto why = whyNotMove(&actor); !why.empty()) {
+            return ActionResult::refused(why);
+        }
+        const float heading = player->data.angle.z;
+        const auto offset = cheats_tools::actors::worldOffset(cheats_tools::actors::spawnSpots(1).front(), heading);
+        const auto& at = player->data.location;
+        const RE::NiPoint3 position(at.x + offset.x, at.y + offset.y, at.z);
+        if (!f4cf::game::moveToPlayer(actor, position, heading + std::numbers::pi_v<float>)) {
+            return ActionResult::refused(common::text("player.noGame"));
+        }
+        logger::info("Actors: brought {:08X} {}", actor.formID, nameOf(actor));
+        return ActionResult::done(common::formatText("companions.brought", nameOf(actor)));
     }
 
     /**

@@ -56,7 +56,9 @@
 #include "areas/player/PerksView.h"
 #include "areas/player/ReputationActions.h"
 #include "areas/player/ReputationView.h"
+#include "areas/target/FactionsView.h"
 #include "areas/target/InspectView.h"
+#include "areas/target/InventoryView.h"
 #include "areas/target/NearbyView.h"
 #include "areas/target/TargetBar.h"
 #include "areas/world/Objects.h"
@@ -2896,7 +2898,7 @@ namespace
         ui::ToolPanel panel{ registry, tracker };
 
         TargetActionsSetup(std::optional<target::TargetFacts> pick, const std::function<std::string(const std::string& id)>& why,
-            const std::map<std::string, actions::ValueSpec>& values)
+            const std::map<std::string, actions::ValueSpec>& values, const std::string& pageId = "actions")
         {
             test_texts::loadEnglish();
             for (const auto* action : realRegistry.actions()) {
@@ -2923,7 +2925,8 @@ namespace
             }
             const auto shown = areas::panelAreas(modules);
             auto area = *std::ranges::find(shown, "target", &ui::Area::id);
-            auto& page = area.pages[1];
+            const auto shownPage = std::ranges::find(area.pages, pageId, &ui::Page::id);
+            auto& page = *shownPage;
             page.pinned = std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{ .target =
                                                                                                        [pick] {
                                                                                                            return pick;
@@ -2941,10 +2944,170 @@ namespace
                 }
             }
             panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } }, area, { .id = "developer", .pages = { { .id = "console" } } } });
-            panel.openPage(1, 1);
+            panel.openPage(1, static_cast<std::size_t>(shownPage - area.pages.begin()));
             test_panel::drawFrames(panel, 3);
         }
     };
+
+    /**
+     * The raider the target's pages are drawn with, and the target bar of it.
+     */
+    target::TargetFacts raider()
+    {
+        return { .formId = 0xFF001B2E, .baseId = 0x0002F1E0, .name = "Raider Waster", .plugin = "Fallout4.esm", .actor = true, .meters = 7.2f };
+    }
+
+    std::shared_ptr<areas::target::TargetBar> raiderBar()
+    {
+        return std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{ .target =
+                                                                                            [] {
+                                                                                                return std::optional(raider());
+                                                                                            },
+            .openNearby =
+                [] {
+                } });
+    }
+
+    /**
+     * The Target area's pages with a view on one of them, which the others only name in the area list.
+     */
+    std::vector<ui::Page> targetPages(const std::string& id, std::shared_ptr<ui::PageView> view)
+    {
+        std::vector<ui::Page> pages;
+        for (const char* page : { "nearby", "actions", "actor", "factions", "inventory", "actorValues", "inspect" }) {
+            pages.push_back({ .id = page });
+            if (id == page) {
+                pages.back().view = view;
+                pages.back().pinned = raiderBar();
+            }
+        }
+        return pages;
+    }
+}
+
+TEST_CASE("Panel render: Target » Actor, a raider picked, the ray on Aggression", "[.render]")
+{
+    const auto spec = [](const float value, const std::string& key, const int levels) {
+        std::vector<std::string> choices;
+        for (int level = 0; level < levels; ++level) {
+            choices.push_back(common::text(key + "." + std::to_string(level)));
+        }
+        return actions::ValueSpec{ .value = value, .max = static_cast<float>(levels - 1), .choices = std::move(choices), .dropdown = true };
+    };
+    test_texts::loadEnglish();
+    TargetActionsSetup setup(
+        raider(),
+        [](const std::string&) {
+            return std::string();
+        },
+        { { "target.teammate", { .value = 0.0f, .toggle = true } },
+            { "target.aggression", spec(1.0f, "target.aggression", 4) },
+            { "target.confidence", spec(3.0f, "target.confidence", 5) },
+            { "target.assistance", spec(1.0f, "target.assistance", 3) },
+            { "target.size", { .value = 1.0f, .min = 0.1f, .max = 5.0f, .step = 0.1f, .decimals = 1, .unit = "\u00D7" } } },
+        "actor");
+    test_panel::pressTarget(setup.panel, "row", "section:withYou");
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "row", "target.aggression");
+    WARN("Saved " << test_render::saveRender("target-actor"));
+}
+
+TEST_CASE("Panel render: Target » Factions, a raider's, then every faction and how it treats you", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const std::vector<std::string> names{ "AtomCatsFaction",
+        "BrotherhoodofSteelFaction",
+        "GunnerFaction",
+        "InstituteFaction",
+        "MinutemenFaction",
+        "PlayerFaction",
+        "RaiderFaction",
+        "RaiderFriendFaction",
+        "RailroadFaction",
+        "SuperMutantFaction" };
+    std::vector<settings::ListedValue> listed;
+    for (std::size_t place = 0; place < names.size(); ++place) {
+        const auto id = static_cast<std::uint32_t>(0x1CBE7 + place);
+        listed.push_back({ .formId = id, .localId = id, .editorId = names[place], .name = names[place] == "RaiderFaction" ? "Raider" : "" });
+    }
+    const settings::ValueIndex index{ { "Fallout4.esm" }, std::move(listed) };
+    const auto view = std::make_shared<areas::target::FactionsView>(areas::target::FactionsHost{ .index =
+                                                                                                     [&] {
+                                                                                                         return &index;
+                                                                                                     },
+        .actor =
+            [] {
+                return 0xFF001B2Eu;
+            },
+        .actorName =
+            [] {
+                return std::string("Raider Waster");
+            },
+        .whyNoActor =
+            [] {
+                return std::string();
+            },
+        .rank =
+            [](const settings::ListedValue& faction) {
+                return std::optional(faction.editorId.starts_with("Raider") ? 0 : -1);
+            },
+        .relation =
+            [](const settings::ListedValue& faction) {
+                using enum player::Relation;
+                const auto& id = faction.editorId;
+                return std::optional(id.starts_with("Raider") || id.starts_with("Gunner") || id.starts_with("Super") ? Enemy : id.starts_with("Minute") ? Friend : Neutral);
+            } });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } },
+        { .id = "target", .pages = targetPages("factions", view) },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(1, 3);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "Fallout4.esm:0x1CBED");
+    WARN("Saved " << test_render::saveRender("target-factions"));
+
+    view->setShowAll(true);
+    view->setRelations(true);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "Fallout4.esm:0x1CBE8");
+    WARN("Saved " << test_render::saveRender("target-factions-relations"));
+}
+
+TEST_CASE("Panel render: Target » Inventory, what a raider carries, the ray on a bat", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    using enum items::ItemType;
+    const std::vector<areas::target::CarriedItem> carried{
+        { .formId = 0x00024F55, .type = Weapon, .name = "Pipe Pistol", .plugin = "Fallout4.esm", .equipped = true, .equippable = true },
+        { .formId = 0x000FE269, .type = Weapon, .name = "Baseball Bat", .plugin = "Fallout4.esm", .equippable = true },
+        { .formId = 0x0018E3F7, .type = Armor, .name = "Raider Leathers", .plugin = "Fallout4.esm", .equipped = true, .equippable = true },
+        { .formId = 0x00023742, .type = Armor, .name = "Leather Chest Piece", .plugin = "Fallout4.esm", .equippable = true },
+        { .formId = 0x0004CE87, .type = Ammo, .name = ".38 Round", .plugin = "Fallout4.esm", .count = 24 },
+        { .formId = 0x00023736, .type = Aid, .name = "Stimpak", .plugin = "Fallout4.esm", .count = 2 },
+        { .formId = 0x000866A5, .type = Key, .name = "Corvega Key", .plugin = "Fallout4.esm", .quest = true },
+    };
+    const auto view = std::make_shared<areas::target::InventoryView>(areas::target::InventoryHost{ .picked =
+                                                                                                       [] {
+                                                                                                           return 0xFF001B2Eu;
+                                                                                                       },
+        .items =
+            [&] {
+                return std::optional(carried);
+            } });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } },
+        { .id = "target", .pages = targetPages("inventory", view) },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(1, 4);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "000FE269:0");
+    WARN("Saved " << test_render::saveRender("target-inventory"));
 }
 
 TEST_CASE("Panel render: Target » Actions, nothing picked, the ray on Go to it", "[.render]")
@@ -3008,6 +3171,10 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
                                                                           { .id = "position", .value = "-11 482.0, 3 917.4, 1 422.8" },
                                                                           { .id = "rotation", .value = "0.0\u00B0, 0.0\u00B0, 212.0\u00B0" },
                                                                           { .id = "flags", .value = "Enabled, not persistent" } } },
+            { .id = "actor",
+                .lines = { { .id = "package", .value = "RaiderSandboxCorvega", .note = "0010C3A2" },
+                    { .id = "fights", .value = "Nobody" },
+                    { .id = "holds", .value = "Pipe Pistol", .note = "00024F55" } } },
             { .id = "base",
                 .lines = { { .id = "formId", .value = "0001E5F4", .note = "EncRaider01Template" },
                     { .id = "definedBy", .value = "Fallout4.esm" },
@@ -3015,19 +3182,9 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
                     { .id = "race", .value = "HumanRace", .note = "00013746" },
                     { .id = "keywords", .value = "ActorTypeHuman, ActorTypeNPC" } } } });
     });
-    const auto bar = std::make_shared<areas::target::TargetBar>(areas::target::TargetBarHost{
-        .target =
-            [] {
-                return std::optional(
-                    target::TargetFacts{ .formId = 0x001C8A6E, .baseId = 0x0001E5F4, .name = "Raider Waster", .plugin = "Fallout4.esm", .actor = true, .meters = 12.0f });
-            },
-        .openNearby =
-            [] {
-            } });
-    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } },
-        { .id = "target", .pages = { { .id = "nearby" }, { .id = "actions" }, { .id = "inspect", .view = view, .pinned = bar } } },
-        { .id = "developer", .pages = { { .id = "console" } } } });
-    panel.openPage(1, 2);
+    panel.setAreas(
+        { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("inspect", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(1, 6);
     test_panel::drawFrames(panel, 3);
     // a line is no target: the fifth is under the bar and the heading
     const auto nearby = test_panel::targetAt("button", "target.nearby");

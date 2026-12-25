@@ -315,7 +315,7 @@ $conditions.row.notKnown	Whether its conditions hold is not known: Open shows wh
 $conditions.row.package	What the game runs you by, picked by its conditions among your packages.
 $conditions.row.effect	An effect on you now, which works while its spell's conditions for it hold.
 $conditions.row.perk	Whether you can take its next rank now: its conditions and level, not your perk points.
-$conditions.page.gone	This is no longer on you.
+$conditions.page.gone	This is not there any more.
 $conditions.page.none	It has no conditions: it always holds.
 $conditions.page.package	AI package
 $conditions.page.effect	Effect
@@ -329,7 +329,7 @@ $conditions.page.madeInGame	Made as the game runs
 $conditions.page.formId	Form ID
 $conditions.page.formId.help	Its form ID in this load order, as the console takes it.
 $conditions.group.package	Its conditions
-$conditions.group.package.help	The game asks them of you, with the package's target, as it picks which package you run.
+$conditions.group.package.help	The game asks them of who runs the package, with its target, as it picks which one to run.
 $conditions.group.effectItem	Its spell's conditions
 $conditions.group.effectItem.of	Conditions in {}
 $conditions.group.effectItem.help	The game asks them of who the effect is on, its caster the target, again and again: it works only while they hold.
@@ -2299,6 +2299,21 @@ $page.target.actions.section.help.one	{} row. A press folds the section.
 $page.target.actions.section.help.other	{} rows. A press folds the section.
 $page.target.actions.section.helpFolded.one	{} row, folded. A press opens the section.
 $page.target.actions.section.helpFolded.other	{} rows, folded. A press opens the section.
+$page.target.actor	Actor
+$page.target.actor.help	What a picked actor does: with you, in a fight, by its AI, and its size. The game saves these changes.
+$page.target.actor.withYou	With you
+$page.target.actor.behavior	Behavior
+$page.target.actor.looks	Looks
+$page.target.actor.section.help.one	{} row. A press folds the section.
+$page.target.actor.section.help.other	{} rows. A press folds the section.
+$page.target.actor.section.helpFolded.one	{} row, folded. A press opens the section.
+$page.target.actor.section.helpFolded.other	{} rows, folded. A press opens the section.
+$page.target.factions	Factions
+$page.target.factions.help	The factions a picked actor is in, and every one of the load order, to put it in or take it out, or to change how a faction treats you. A search finds them by editor ID, name or form ID.
+$page.target.inventory	Inventory
+$page.target.inventory.help	What the target carries, an actor or a container, to equip or remove. Items » Browser adds to it, with its Add to on Where I point.
+$page.target.actorValues	Actor values
+$page.target.actorValues.help	Every number the game keeps of a picked actor, of every plugin: health, resistances, SPECIAL, what mods add. Each with what it is now, to change and to put back.
 $page.target.inspect	Inspect
 $page.target.inspect.help	What the game has of the target, picked with Point or on Nearby: which plugin put it there and which change it, where it is, its lock and owner, its keywords. Nothing here changes it.
 $action.target.pick	Pick
@@ -2349,6 +2364,41 @@ $action.target.lock	Lock
 $action.target.lock.help	The lock of a door, container or terminal and its level. A lock set closes what it locks.
 $action.target.owner	Owner
 $action.target.owner.help	Whose the thing is: taking what is not yours is stealing. Covenant's is for a test of it, as only Covenant's people care.
+$action.target.bring	Bring to you
+$action.target.bring.help	Moves the actor in front of you, from wherever it is.
+$action.target.bring.button	Bring
+$action.target.teammate	Teammate
+$action.target.teammate.help	Your side is its side: it fights who fights you, and you can trade with it. It does not follow you as a companion does. The game saves it.
+$action.target.attackYou	Attack you
+$action.target.attackYou.help	Has the actor start a fight with you. One whose factions are your friends may stop at once.
+$action.target.attackYou.button	Attack
+$action.target.calm	Calm
+$action.target.calm.help	Ends the actor's fight and lowers its aggression, so it attacks nobody first.
+$action.target.calm.button	Calm
+$action.target.choosePackage	Choose its package again
+$action.target.choosePackage.help	Has the actor's AI pick what it does now, as the console's evp: after a change its package's conditions ask of.
+$action.target.choosePackage.button	Choose
+$action.target.packageConditions	Its package's conditions
+$action.target.packageConditions.help	Opens the conditions of the AI package the actor runs, each true or false now.
+$action.target.packageConditions.button	Open
+$action.target.aggression	Aggression
+$action.target.aggression.help	Whom the actor attacks first: nobody, its enemies, everyone neutral to it too, or everyone.
+$action.target.confidence	Confidence
+$action.target.confidence.help	When the actor flees a fight: always, sooner or later by how strong the other is, or never.
+$action.target.assistance	Assistance
+$action.target.assistance.help	Whom the actor helps in a fight: nobody, its allies, or its friends too.
+$action.target.size	Size
+$action.target.size.help	The actor's size, times what its record gives it.
+$action.target.setFaction	Set a faction
+$action.target.setFaction.help	Puts the picked actor in a faction, or takes it out of one.
+$action.target.equipItem	Equip
+$action.target.equipItem.help	Has the picked actor hold or wear an item it carries.
+$action.target.removeItem	Remove
+$action.target.removeItem.help	Removes an item the target carries, the whole stack.
+$action.target.setActorValue	Set an actor value
+$action.target.setActorValue.help	Sets an actor value of the picked actor, and keeps what it was for the session.
+$action.target.resetActorValue	Reset an actor value
+$action.target.resetActorValue.help	Puts an actor value of the picked actor back to what it was before its first change in the session.
 $target.pick.notFormId	Not picked: {} is no form ID.
 $target.pick.notFound	Not picked: no reference {} is in the game now.
 $target.pick.player	Not picked: that is you. The Player area acts on you.
@@ -2422,6 +2472,83 @@ $target.owner.byPlace	It belongs to {} by where it is.
 $target.owner.done.nobody	{} has no owner of its own.
 $target.owner.done.you	{} is yours.
 $target.owner.done.other	{} is Covenant's.
+$target.attackYou.done	{} attacks you.
+$target.attackYou.failed	{} does not fight you: it flees, or its package, its factions or a quest keep it from it.
+$target.calm.done	{} is calm.
+$target.calm.failed	{} did not calm down.
+$target.choosePackage.done	{} chose its package again.
+$target.packageConditions.none	{} runs no AI package now.
+$target.packageConditions.done	The conditions of the package {} runs.
+$target.packageOf	{}'s package
+$target.teammate.on	{} is your teammate now.
+$target.teammate.off	{} is not your teammate now.
+$target.teammate.failed	{} did not change.
+$target.behavior.range	Not set: the level is from 0 to {}.
+$target.aggression.done	The aggression of {} is now: {}.
+$target.aggression.0	Unaggressive
+$target.aggression.1	Aggressive
+$target.aggression.2	Very aggressive
+$target.aggression.3	Frenzied
+$target.confidence.done	The confidence of {} is now: {}.
+$target.confidence.0	Cowardly
+$target.confidence.1	Cautious
+$target.confidence.2	Average
+$target.confidence.3	Brave
+$target.confidence.4	Foolhardy
+$target.assistance.done	{} now helps: {}.
+$target.assistance.0	Nobody
+$target.assistance.1	Allies
+$target.assistance.2	Friends and allies
+$target.size.range	Not set: the size is from {} to {}.
+$target.size.done	The size of {} is {} now.
+$factions.notReadYet	Reading the factions…
+$factions.nothingHere	No factions to show here with this From and Show.
+$factions.nobodyPicked	Pick an actor to see its factions. Show has every faction with All.
+$factions.nothingMatches	Nothing here matches the search. From All plugins with Show All searches every faction.
+$factions.matchesElsewhere.one	{} faction matches the search with every plugin and faction, none with this From and Show. Press Factions in the area list to show it.
+$factions.matchesElsewhere.other	{} factions match the search with every plugin and faction, none with this From and Show. Press Factions in the area list to show them.
+$factions.filters.help	From, Show and Set. A press folds them, so more of the list fits.
+$factions.filters.helpFolded	From, Show and Set, folded. A press opens them.
+$factions.from	From
+$factions.from.help	Where the factions come from: every plugin, or one. The number is how many of its factions Show has.
+$factions.source.all	All plugins
+$factions.show	Show
+$factions.show.help	The factions the picked actor is in, as it was when the page opened, or every one.
+$factions.show.its	Its factions
+$factions.show.all	All factions
+$factions.set	Set
+$factions.set.help	What each row changes: whether the picked actor is in the faction, or how the faction treats you.
+$factions.set.member	Membership
+$factions.set.relation	Relation to you
+$factions.row.help	Form ID {} of {}.
+$factions.row.member	{} is in it, at rank {}.
+$factions.row.notMember	{} is not in it.
+$factions.row.relation	It treats you as: {}.
+$factions.member.on	{} is in {} now.
+$factions.member.off	{} is not in {} now.
+$factions.member.failed	{} did not change.
+$inventory.nothingPicked	Pick an actor or a container to see what it carries.
+$inventory.empty	It carries nothing.
+$inventory.nothingMatches	Nothing it carries matches the search.
+$inventory.section.help.one	{} item. A press folds the section.
+$inventory.section.help.other	{} items. A press folds the section.
+$inventory.section.helpFolded.one	{} item, folded. A press opens the section.
+$inventory.section.helpFolded.other	{} items, folded. A press opens the section.
+$inventory.row	{} ({})
+$inventory.row.help	Form ID {} of {}.
+$inventory.row.help.madeInGame	Form ID {}, made in the game.
+$inventory.row.quest	A quest needs it, so it is not removed.
+$inventory.equipped	Equipped
+$inventory.equip	Equip
+$inventory.equip.help	Equip has the actor hold or wear it. In a fight it may take another weapon again.
+$inventory.equip.done	{} has {} equipped.
+$inventory.equip.cannot	{} cannot be equipped from here: a weapon or armor can, a power armor piece goes on a frame.
+$inventory.equip.failed	{} did not equip {}.
+$inventory.remove	Remove
+$inventory.remove.help	Remove takes the whole stack out of the game.
+$inventory.remove.done	Removed {} ({}) from {}.
+$inventory.remove.failed	{} still has {}.
+$inventory.gone	{} no longer carries it.
 $target.health	{}: health {} of {}
 $target.health.dead	{}: dead
 $inspect.none	Nothing picked. Pick a thing on Nearby to see what the game has of it.
@@ -2468,6 +2595,24 @@ $inspect.linkedTo.more.other	and {} more
 $inspect.enableParent	Follows
 $inspect.enableParent.opposite	the opposite of it
 $inspect.enableParent.help	The reference whose being enabled or disabled it follows.
+$inspect.section.actor	Actor
+$inspect.package	AI package
+$inspect.package.none	None
+$inspect.package.help	What its AI does now. Its conditions are on Actor.
+$inspect.fights	Fights
+$inspect.fights.nobody	Nobody
+$inspect.fights.you	You
+$inspect.teammate	Teammate
+$inspect.teammate.yes	Yours
+$inspect.holds	Holds
+$inspect.effect	Effect
+$inspect.effect.help	An effect on it now, with the spell it comes from.
+$inspect.effect.more.one	and {} more
+$inspect.effect.more.other	and {} more
+$inspect.perk	Perk
+$inspect.perk.help	A perk it has. Each rank is a perk of its own.
+$inspect.perk.more.one	and {} more
+$inspect.perk.more.other	and {} more
 $inspect.formId	Form ID
 $inspect.baseName	Name
 $inspect.type	Type

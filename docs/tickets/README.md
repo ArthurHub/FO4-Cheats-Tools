@@ -15,7 +15,7 @@ In the order to build. Everything is built and checked through devbench, which a
 | [target-views](target-views/spec.md) | Built: only its look in the headset is left |  | The skeleton's look |
 | [placing-objects](placing-objects/spec.md) | Built: only its feel in the headset is left |  | How turning and placing feel |
 | [conditions](conditions/spec.md) | Built but for a perk's entry points, which come after the others |  |  |
-| [changing-actors](changing-actors/spec.md) | The picked actor's AI, factions, equipment and actor values, as a teammate |  |  |
+| [changing-actors](changing-actors/spec.md) | Built but for one actor's AI on and off | `Actor::SetProcessMe` in FO4-CommonLib |  |
 | [missing-models](missing-models/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [game-events](game-events/spec.md) | Chosen game events as they happen |  |  |
 | [collision-view](collision-view/spec.md) | The collision shapes of what is near, drawn by the mod itself |  | The shapes' look; the frame rate in the headset |

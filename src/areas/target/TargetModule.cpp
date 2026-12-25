@@ -1,11 +1,49 @@
 #include "TargetModule.h"
 
+#include "ActorStateActions.h"
 #include "ActorTargetActions.h"
+#include "FactionActions.h"
 #include "Inspector.h"
+#include "InventoryActions.h"
+#include "PickedActor.h"
 #include "ReferenceTargetActions.h"
 #include "TargetActions.h"
+#include "areas/ActorValueEdits.h"
+#include "areas/conditions/ConditionsPageView.h"
 #include "areas/pointing/Aiming.h"
+#include "core/common/Texts.h"
 #include "tool/DevBenchTool.h"
+
+namespace
+{
+    using cheats_tools::areas::target::Needs;
+    using cheats_tools::areas::target::pickedActor;
+    using cheats_tools::areas::target::whyNotActor;
+
+    // persistent, each on the picked actor: an actor value set, and put back to what it was before its first change in the session
+    constexpr auto SET_ACTOR_VALUE = "target.setActorValue";
+    constexpr auto RESET_ACTOR_VALUE = "target.resetActorValue";
+
+    std::string whyNoActor()
+    {
+        return whyNotActor(Needs::Actor);
+    }
+
+    std::uint32_t pickedActorId()
+    {
+        const auto actor = pickedActor();
+        return actor ? actor->GetFormID() : 0;
+    }
+
+    /**
+     * The picked actor, as whose actor values the page edits.
+     */
+    const cheats_tools::areas::actor_values::Whose& ofPick()
+    {
+        static const cheats_tools::areas::actor_values::Whose whose{ .setAction = SET_ACTOR_VALUE, .resetAction = RESET_ACTOR_VALUE, .actor = pickedActor, .whyNone = whyNoActor };
+        return whose;
+    }
+}
 
 namespace cheats_tools::areas::target
 {
@@ -18,8 +56,18 @@ namespace cheats_tools::areas::target
         registerTargetActions(context.registry, context.tracker.spawns());
         registerActorTargetActions(context.registry);
         registerReferenceTargetActions(context.registry);
+        registerActorStateActions(context.registry, [this](const conditions::Owner& owner, const std::string& name) {
+            _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), common::formatText("target.packageOf", name));
+        });
+        registerFactionActions(context.registry);
+        registerInventoryActions(context.registry);
+        actor_values::registerActorValueActions(context.registry, ofPick());
         const ui::RowRunner run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
             _context.panel.runRow(actionId, params, std::move(onResult));
+        };
+        // a change of a value tells nothing when done: its row shows it
+        const ui::RowRunner runValue = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+            _context.panel.runValue(actionId, params, std::move(onResult));
         };
         _nearbyBar = std::make_shared<TargetBar>(TargetBarHost{ .target = readTarget, .run = run });
         _targetBar = std::make_shared<TargetBar>(TargetBarHost{ .target = readTarget, .run = run, .openNearby = [this] {
@@ -35,10 +83,16 @@ namespace cheats_tools::areas::target
             .unseenToo = pointing::unseenToo,
             .setUnseenToo = pointing::setUnseenToo,
             .run = run });
+        _factionsView = std::make_shared<FactionsView>(factionsHost(runValue));
+        _inventoryView = std::make_shared<InventoryView>(inventoryHost(run));
+        _valuesView = std::make_shared<PickedValuesView>(std::make_shared<ValuesView>(actor_values::actorValuesPage(ofPick()), actor_values::actorValuesHost(ofPick(), runValue)),
+            pickedActorId,
+            whyNoActor);
     }
 
     /**
-     * Target: Nearby, then Actions, what is done to the pick, and Inspect, what the game has of it.
+     * Target: Nearby, then what is done to the pick: Actions; Actor, what an actor does; its Factions; Inventory, what the
+     * pick carries; an actor's Actor values; and Inspect, what the game has of it.
      */
     ui::Area TargetModule::panelArea() const
     {
@@ -62,6 +116,23 @@ namespace cheats_tools::areas::target
                     .foldingSections = true,
                     .openAtFirst = { "any", "actor", "thing" },
                     .pinned = _targetBar },
+                { .id = "actor",
+                    .rows = { { .actionId = BRING, .section = "withYou" },
+                        ui::PageRow{ .actionId = TEAMMATE, .section = "withYou" },
+                        { .actionId = ATTACK_YOU, .section = "withYou" },
+                        { .actionId = CALM, .section = "withYou" },
+                        { .actionId = CHOOSE_PACKAGE, .section = "behavior" },
+                        { .actionId = PACKAGE_CONDITIONS, .section = "behavior" },
+                        ui::PageRow{ .actionId = AGGRESSION, .section = "behavior" },
+                        ui::PageRow{ .actionId = CONFIDENCE, .section = "behavior" },
+                        ui::PageRow{ .actionId = ASSISTANCE, .section = "behavior" },
+                        ui::PageRow{ .actionId = SIZE, .section = "looks" } },
+                    .foldingSections = true,
+                    .openAtFirst = { "withYou", "behavior", "looks" },
+                    .pinned = _targetBar },
+                { .id = "factions", .view = _factionsView, .pinned = _targetBar },
+                { .id = "inventory", .view = _inventoryView, .pinned = _targetBar },
+                { .id = "actorValues", .view = _valuesView, .pinned = _targetBar },
                 { .id = "inspect", .view = _inspectView, .pinned = _targetBar } } };
     }
 
@@ -100,6 +171,51 @@ namespace cheats_tools::areas::target
             .handler = [](const nlohmann::json&) {
                 return pointing::readPointing();
             } });
+        tool.addQuery({ .name = "factions",
+            .summary = "factions lists the load order's factions with the picked actor's rank in each, changed with run target.setFaction (faction, value 0 or 1)",
+            .description = "the factions of the load order, as Target » Factions lists them: all (how many there are), actor (the picked one's name), total (how many the "
+                           "query finds) and factions (at most limit, by editor ID), each its formId, editorId, name, plugin, localId, rank (the picked actor's in it, -1 for "
+                           "not in it, null with no actor picked) and relation (how it treats the player: enemy, neutral, ally or friend, set with run faction.setRelation)",
+            .arguments = { { "query", { { "type", "string" }, { "description", "factions: a search, as the page's: words of the editor ID or the name, or a form ID" } } },
+                { "member", { { "type", "boolean" }, { "description", "factions: true lists only those the picked actor is in" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return readFactions(args);
+            } });
+        tool.addQuery({ .name = "targetInventory",
+            .summary = "targetInventory lists what the pick carries, with run target.equipItem and target.removeItem (item, stack)",
+            .description = "the stacks the picked reference carries, as Target » Inventory lists them: of (its name), all (how many it carries), total (how many the query "
+                           "finds) and items (at most limit), each its item (its form ID) and stack (its place among the item's), which the actions take, name, type, count, "
+                           "equipped, equippable (the pick is an actor that can equip it) and quest (a quest holds it, so it is not removed)",
+            .arguments = { { "query", { { "type", "string" }, { "description", "targetInventory: words that each start a word of the name; none lists every stack" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return readInventory(args);
+            } });
+        tool.addQuery({ .name = "targetValues",
+            .summary = "targetValues lists every actor value of the picked actor, as actorValues does the player's, changed with run target.setActorValue",
+            .description =
+                "the actor values of the load order as the picked actor has them, answered as actorValues answers the player's; put back with run target.resetActorValue",
+            .arguments = { { "query", { { "type", "string" }, { "description", "targetValues: a search, as actorValues'" } } },
+                { "changed", { { "type", "boolean" }, { "description", "targetValues: true lists only those changed in the session" } } } },
+            .handler = [](const nlohmann::json& args) {
+                const auto actor = pickedActor();
+                return actor ? actor_values::readActorValues(args, *actor) : nlohmann::json{ { "error", whyNoActor() } };
+            } });
+    }
+
+    /**
+     * The factions can be read from now.
+     */
+    void TargetModule::onGameDataLoaded()
+    {
+        setFactionDataLoaded();
+    }
+
+    /**
+     * The factions are read as the panel's search is about to be used, which finds them.
+     */
+    void TargetModule::onSearchStarted()
+    {
+        factionIndex(common::Await::No);
     }
 
     /**
@@ -108,6 +224,7 @@ namespace cheats_tools::areas::target
     void TargetModule::onSessionLoaded()
     {
         target::onSessionLoaded();
+        onFactionsSessionLoaded();
     }
 
     /**

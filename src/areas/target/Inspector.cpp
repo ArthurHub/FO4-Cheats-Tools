@@ -9,11 +9,15 @@
 #include "areas/items/StatsReader.h"
 #include "areas/items/StatsText.h"
 #include "core/common/Texts.h"
+#include "core/game/ActorValues.h"
+#include "core/game/Conditions.h"
+#include "core/game/Equipping.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
 #include "core/game/ModelFiles.h"
 #include "core/game/NpcTemplates.h"
 #include "core/game/Places.h"
+#include "core/game/Spells.h"
 
 using cheats_tools::target::hexId;
 using cheats_tools::target::InspectLine;
@@ -24,8 +28,29 @@ namespace
 {
     // the most links listed, as a workshop's workbench has hundreds
     constexpr std::size_t MAX_LINKS = 10;
+    // the most effects, and perks, listed, as a companion has dozens
+    constexpr std::size_t MAX_FORMS = 8;
     // TESForm's flag for destroyed, which TESForm::SetDestroyed sets
     constexpr std::uint32_t DESTROYED_FLAG = 1u << 23;
+
+    // a form of an actor's list and what its line says after it, muted
+    using NotedForm = std::pair<const RE::TESForm*, std::string>;
+
+    /**
+     * Takes the perks an actor has. Each rank is a perk of its own.
+     */
+    struct PerkCollector : RE::PerkRankVisitor
+    {
+        RE::BSContainer::ForEachResult operator()(RE::PerkRankData* data) override
+        {
+            if (data && data->perk) {
+                perks.emplace_back(data->perk, std::string());
+            }
+            return RE::BSContainer::ForEachResult::kContinue;
+        }
+
+        std::vector<NotedForm> perks;
+    };
 
     /**
      * A form's editor ID, which the game keeps for few types; empty for one it does not keep.
@@ -236,6 +261,61 @@ namespace
     }
 
     /**
+     * Adds a list's forms, a line each, up to a limit, with how many more there are.
+     */
+    void addForms(std::vector<InspectLine>& lines, const char* id, const std::vector<NotedForm>& forms)
+    {
+        const std::string moreKey = std::string("inspect.") + id + ".more";
+        for (std::size_t place = 0; place < (std::min)(forms.size(), MAX_FORMS); ++place) {
+            const auto& [form, note] = forms[place];
+            const auto name = nameOf(*form);
+            lines.push_back({ .id = id, .value = name.empty() ? hexId(form->formID) : name + " " + hexId(form->formID), .note = note });
+        }
+        if (forms.size() > MAX_FORMS) {
+            const auto more = forms.size() - MAX_FORMS;
+            lines.push_back({ .id = id, .value = common::pluralText(moreKey, more, more) });
+        }
+    }
+
+    /**
+     * What an actor does now and what it has on it: its AI package, its fight, whether it is the player's teammate, the
+     * weapon it holds, the effects on it and its perks.
+     */
+    InspectSection actorSection(RE::Actor& actor)
+    {
+        std::vector<InspectLine> lines;
+        if (const auto package = f4cf::game::getPackageScope(actor).owner) {
+            lines.push_back(formLine("package", *package));
+        } else {
+            lines.push_back({ .id = "package", .value = common::text("inspect.package.none") });
+        }
+        // the game keeps the last target of a fight that ended
+        const auto opponent = actor.IsInActiveCombat() ? actor.currentCombatTarget.get() : nullptr;
+        if (!opponent) {
+            lines.push_back({ .id = "fights", .value = common::text("inspect.fights.nobody") });
+        } else if (opponent->IsPlayerRef()) {
+            lines.push_back({ .id = "fights", .value = common::text("inspect.fights.you") });
+        } else {
+            lines.push_back(referenceLine("fights", *opponent));
+        }
+        if (RE::IsPlayerTeammate(actor)) {
+            lines.push_back({ .id = "teammate", .value = common::text("inspect.teammate.yes") });
+        }
+        if (const auto held = f4cf::game::getHeldWeapon(actor)) {
+            lines.push_back(formLine("holds", *held->weapon));
+        }
+        std::vector<NotedForm> effects;
+        for (const auto effect : f4cf::game::getActiveEffects(actor)) {
+            effects.push_back({ effect->effect->effectSetting, effect->spell ? nameOf(*effect->spell) : std::string() });
+        }
+        addForms(lines, "effect", effects);
+        PerkCollector perks;
+        actor.ForEachPerk(perks);
+        addForms(lines, "perk", perks.perks);
+        return { .id = "actor", .lines = std::move(lines) };
+    }
+
+    /**
      * The base record, which every reference to it shares.
      */
     InspectSection baseSection(RE::TESObjectREFR& reference, RE::TESBoundObject& base)
@@ -264,8 +344,8 @@ namespace
 namespace cheats_tools::areas::target
 {
     /**
-     * What the game has of the pick now, for Inspect and devbench: its reference, then its base record. Only read; none
-     * while nothing is picked.
+     * What the game has of the pick now, for Inspect and devbench: its reference, what an actor does and has on it, then its
+     * base record. Only read; none while nothing is picked.
      */
     std::optional<std::vector<InspectSection>> inspectTarget()
     {
@@ -275,6 +355,11 @@ namespace cheats_tools::areas::target
         if (!base) {
             return std::nullopt;
         }
-        return std::vector{ referenceSection(*reference, *facts, *base), baseSection(*reference, *base) };
+        std::vector sections{ referenceSection(*reference, *facts, *base) };
+        if (const auto actor = reference->As<RE::Actor>()) {
+            sections.push_back(actorSection(*actor));
+        }
+        sections.push_back(baseSection(*reference, *base));
+        return sections;
     }
 }

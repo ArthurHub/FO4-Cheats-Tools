@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 
+#include "PickedActor.h"
 #include "TargetActions.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
@@ -14,67 +15,16 @@ using cheats_tools::target::TargetFacts;
 namespace
 {
     using namespace cheats_tools::actions;
-    using cheats_tools::areas::target::pickedReference;
+    using cheats_tools::areas::target::Needs;
+    using cheats_tools::areas::target::pickedActor;
     using cheats_tools::areas::target::readTarget;
+    using cheats_tools::areas::target::whyNotActor;
 
     // how long a kill or a resurrection, which the game does on a later frame, may take before it has failed
     constexpr std::chrono::milliseconds LIFE_TIMEOUT{ 3000 };
 
     constexpr int DEFAULT_DAMAGE = 50;
     constexpr int MAX_DAMAGE = 1000000;
-
-    /**
-     * What an action on the picked actor asks of it.
-     */
-    enum class Needs : std::uint8_t
-    {
-        // only that it is in memory, as a flag of it needs
-        Actor,
-        // in the world, alive or dead
-        Alive,
-        Dead
-    };
-
-    /**
-     * The picked actor, held while it is used; null while nothing is picked or the pick is no actor.
-     */
-    RE::NiPointer<RE::Actor> pickedActor()
-    {
-        const auto reference = pickedReference();
-        return RE::NiPointer<RE::Actor>(reference ? reference->As<RE::Actor>() : nullptr);
-    }
-
-    /**
-     * Why an action that needs an actor as told cannot act on the pick now, empty where it can.
-     */
-    std::string whyNotActor(const Needs needs)
-    {
-        const auto facts = readTarget();
-        if (!facts) {
-            return common::text("target.pickFirst");
-        }
-        const auto actor = pickedActor();
-        if (!actor) {
-            return common::formatText("target.notActor", facts->name);
-        }
-        if (needs == Needs::Actor) {
-            return {};
-        }
-        if (facts->disabled) {
-            return common::formatText("target.isDisabled", facts->name);
-        }
-        if (!actor->Get3D()) {
-            return common::formatText("target.isNotLoaded", facts->name);
-        }
-        const bool dead = f4cf::game::isDead(*actor);
-        if (needs == Needs::Alive && dead) {
-            return common::formatText("target.isDead", facts->name);
-        }
-        if (needs == Needs::Dead && !dead) {
-            return common::formatText("target.isAlive", facts->name);
-        }
-        return {};
-    }
 
     const RE::ActorValueInfo& healthValue()
     {

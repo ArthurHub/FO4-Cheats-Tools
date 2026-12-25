@@ -1,5 +1,6 @@
 #include "ItemScan.h"
 
+#include <algorithm>
 #include <chrono>
 #include <unordered_map>
 #include <unordered_set>
@@ -258,6 +259,15 @@ namespace
 
 namespace cheats_tools::areas::items
 {
+    /**
+     * The type the item browser has a form under, none for one that is no item.
+     */
+    std::optional<ItemType> itemTypeOf(const RE::TESForm& form)
+    {
+        const auto found = std::ranges::find(SCANNED_TYPES, form.GetFormType(), &ScannedType::formType);
+        return found == SCANNED_TYPES.end() ? std::nullopt : std::optional(found->type);
+    }
+
     /**
      * Game thread: the data handler's form arrays the item scan reads, the item types' and those it reads facts from.
      */

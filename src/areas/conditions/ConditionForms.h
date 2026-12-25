@@ -12,7 +12,7 @@
 namespace cheats_tools::areas::conditions
 {
     /**
-     * What carries the conditions: the AI package the player runs, an effect active on them, a perk's rank, or a quest.
+     * What carries the conditions: the AI package an actor runs, an effect active on one, a perk's rank, or a quest.
      */
     enum class OwnerKind : std::uint8_t
     {
@@ -24,13 +24,15 @@ namespace cheats_tools::areas::conditions
 
     /**
      * A form whose conditions are shown: a package's, a perk's first rank's or a quest's form ID; an active effect's is
-     * its magic effect's, with the number the game gives it on the player, as a magic effect may be active more than once.
+     * its magic effect's, with the number the game gives it on the actor, as a magic effect may be active more than once.
+     * A package and an effect are an actor's, the player's where none is named.
      */
     struct Owner
     {
         OwnerKind kind = OwnerKind::Package;
         std::uint32_t formId = 0;
         std::uint16_t effect = 0;
+        std::uint32_t actor = 0;
 
         auto operator<=>(const Owner&) const = default;
     };

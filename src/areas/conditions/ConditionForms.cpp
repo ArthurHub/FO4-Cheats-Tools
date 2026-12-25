@@ -217,12 +217,12 @@ namespace cheats_tools::areas::conditions
     {
         std::vector<NamedOwner> owners;
         if (const auto package = f4cf::game::getPackageScope(actor).owner) {
-            owners.push_back({ .owner = { .kind = OwnerKind::Package, .formId = package->GetFormID() }, .name = nameOf(*package) });
+            owners.push_back({ .owner = { .kind = OwnerKind::Package, .formId = package->GetFormID(), .actor = actor.GetFormID() }, .name = nameOf(*package) });
         }
         for (const auto effect : f4cf::game::getActiveEffects(actor)) {
             const auto setting = effect->effect->effectSetting;
             if (effect->effect->conditions || setting->conditions) {
-                owners.push_back({ .owner = { .kind = OwnerKind::Effect, .formId = setting->GetFormID(), .effect = effect->uniqueID },
+                owners.push_back({ .owner = { .kind = OwnerKind::Effect, .formId = setting->GetFormID(), .effect = effect->uniqueID, .actor = actor.GetFormID() },
                     .name = nameOf(*setting),
                     .detail = effect->spell ? nameOf(*effect->spell) : std::string() });
             }
@@ -231,8 +231,9 @@ namespace cheats_tools::areas::conditions
     }
 
     /**
-     * An owner's conditions evaluated now against the player. None with no player loaded, and for an owner that is gone:
-     * a package the player no longer runs, an effect that ended. Game thread only.
+     * An owner's conditions evaluated now, a package's and an effect's against their actor, any other against the player.
+     * None with no player loaded, and for an owner that is gone: an actor that runs no package, an effect that ended. Game
+     * thread only.
      */
     std::optional<OwnerConditions> readOwnerConditions(const Owner& owner)
     {
@@ -240,11 +241,12 @@ namespace cheats_tools::areas::conditions
         if (!player) {
             return std::nullopt;
         }
+        RE::Actor* const actor = owner.actor ? RE::TESForm::GetFormByID<RE::Actor>(owner.actor) : player;
         switch (owner.kind) {
         case OwnerKind::Package:
-            return readPackage(*player);
+            return actor ? readPackage(*actor) : std::nullopt;
         case OwnerKind::Effect:
-            return readEffect(*player, owner);
+            return actor ? readEffect(*actor, owner) : std::nullopt;
         case OwnerKind::Perk:
             return readPerk(*player, owner);
         case OwnerKind::Quest:
@@ -295,15 +297,17 @@ namespace cheats_tools::areas::conditions
             return { { "error", "of: package, effect, perk or quest" } };
         }
         const auto form = tool::textArg(args, "form", "0");
-        const Owner owner{ .kind = static_cast<OwnerKind>(kind - KIND_IDS.begin()),
+        Owner owner{ .kind = static_cast<OwnerKind>(kind - KIND_IDS.begin()),
             .formId = static_cast<std::uint32_t>(std::stoul(form, nullptr, 16)),
             .effect = args.contains("effect") ? args["effect"].get<std::uint16_t>() : std::uint16_t{ 0 } };
         if (owner.kind == OwnerKind::Perk) {
             player::perkChart(common::Await::Yes);
         }
         // a package's form is the actor that runs it, the player for none
-        const auto actor = owner.kind == OwnerKind::Package && owner.formId ? RE::TESForm::GetFormByID<RE::Actor>(owner.formId) : nullptr;
-        const auto read = actor ? readPackage(*actor) : readOwnerConditions(owner);
+        if (owner.kind == OwnerKind::Package) {
+            owner.actor = std::exchange(owner.formId, 0);
+        }
+        const auto read = readOwnerConditions(owner);
         if (!read) {
             return { { "loaded", true }, { "conditions", nullptr } };
         }

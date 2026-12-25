@@ -76,6 +76,7 @@ namespace cheats_tools::areas::actors
     };
 
     void registerCompanionActions(actions::ActionRegistry& registry, const std::filesystem::path& companionsFile, f4cf::game::SaveHolds& holds);
+    actions::ActionResult bringActor(RE::Actor& actor);
     std::string withYouText();
     bool actsOnTarget();
     void setActsOnTarget(bool on);
