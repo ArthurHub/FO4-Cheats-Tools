@@ -1,6 +1,7 @@
 #include "Cells.h"
 
 #include <algorithm>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -186,6 +187,39 @@ namespace
     }
 
     /**
+     * A place a run names by its form (an interior's cell, a worldspace), or why its Go cannot run: its plugin is not
+     * loaded, or lacks the place.
+     */
+    template <typename T>
+    std::expected<T*, std::string> placeOf(const FormRef& ref)
+    {
+        if (const auto place = cheats_tools::areas::formAs<T>(ref)) {
+            return place;
+        }
+        return std::unexpected(common::formatText(f4cf::game::findPlugin(ref.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", localText(ref), ref.plugin));
+    }
+
+    std::expected<RE::TESObjectCELL*, std::string> interiorOf(const Params& params)
+    {
+        const auto& ref = params.getForm("cell");
+        const auto cell = placeOf<RE::TESObjectCELL>(ref);
+        if (cell && !(*cell)->IsInterior()) {
+            return std::unexpected(cheats_tools::areas::noFormText("navigation.goCell.notFound", ref));
+        }
+        return cell;
+    }
+
+    std::string checkCell(const Params& params)
+    {
+        return interiorOf(params).error_or(std::string());
+    }
+
+    std::string checkSquare(const Params& params)
+    {
+        return placeOf<RE::TESWorldSpace>(params.getForm("worldspace")).error_or(std::string());
+    }
+
+    /**
      * Moves the player into an interior by its form, to its COC marker, else its center, as the console's coc.
      */
     ActionResult goCell(const Params& params)
@@ -194,12 +228,8 @@ namespace
             return ActionResult::refused(blocked);
         }
         const auto& ref = params.getForm("cell");
-        const auto cell = cheats_tools::areas::formAs<RE::TESObjectCELL>(ref);
-        if (!cell || !cell->IsInterior()) {
-            return ActionResult::refused(cheats_tools::areas::noFormText("navigation.goCell.notFound", ref));
-        }
         const auto name = cellName(ref);
-        if (!f4cf::game::movePlayerToCell(*cell)) {
+        if (!f4cf::game::movePlayerToCell(*interiorOf(params).value())) {
             return ActionResult::failed(common::formatText("navigation.goCell.failed", name));
         }
         logger::info("Navigation: go to cell {} ({} {})", name, ref.plugin, localText(ref));
@@ -216,10 +246,10 @@ namespace
             return ActionResult::refused(blocked);
         }
         const auto& ref = params.getForm("worldspace");
-        const auto world = cheats_tools::areas::formAs<RE::TESWorldSpace>(ref);
+        const auto world = placeOf<RE::TESWorldSpace>(ref).value();
         const auto index = cheats_tools::areas::navigation::cellIndex(common::Await::Yes);
         const auto place = index ? index->worldByForm(ref.plugin, ref.localId) : std::nullopt;
-        if (!world || !place) {
+        if (!place) {
             return ActionResult::refused(cheats_tools::areas::noFormText("navigation.goSquare.notFound", ref));
         }
         const Square square{ .x = params.getInt("x"), .y = params.getInt("y") };
@@ -232,32 +262,6 @@ namespace
         }
         logger::info("Navigation: go to {} {}, {} ({})", index->worlds()[*place].editorId, square.x, square.y, name);
         return ActionResult::done(common::formatText("navigation.goCell.done", name));
-    }
-
-    /**
-     * Why an interior's Go cannot run now, as a favorite asks: its plugin is not loaded, or lacks the cell.
-     */
-    std::string checkCell(const Params& params)
-    {
-        const auto& ref = params.getForm("cell");
-        const auto form = f4cf::game::findForm(ref.plugin, ref.localId);
-        if (form && form->As<RE::TESObjectCELL>()) {
-            return {};
-        }
-        return common::formatText(f4cf::game::findPlugin(ref.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", localText(ref), ref.plugin);
-    }
-
-    /**
-     * Why a square's Go cannot run now, as a favorite asks: its worldspace's plugin is not loaded, or lacks it.
-     */
-    std::string checkSquare(const Params& params)
-    {
-        const auto& ref = params.getForm("worldspace");
-        const auto form = f4cf::game::findForm(ref.plugin, ref.localId);
-        if (form && form->As<RE::TESWorldSpace>()) {
-            return {};
-        }
-        return common::formatText(f4cf::game::findPlugin(ref.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", localText(ref), ref.plugin);
     }
 
     /**

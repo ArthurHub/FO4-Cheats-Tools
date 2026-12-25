@@ -1,6 +1,7 @@
 #include "BulkActions.h"
 
 #include <array>
+#include <expected>
 #include <map>
 #include <set>
 #include <string>
@@ -324,6 +325,29 @@ namespace
     }
 
     /**
+     * The kit a run names, as ItemKits.toml has it now, or why its Add cannot run: the file cannot be read, or no longer
+     * has a kit of the name.
+     */
+    std::expected<ItemKit, std::string> kitOf(const Params& params)
+    {
+        auto read = readKits(g_kitsFile);
+        if (!read.error.empty()) {
+            return std::unexpected(common::formatText("favorites.check.kitsFile", read.error));
+        }
+        const auto& name = params.getString("kit");
+        const auto kit = std::ranges::find(read.kits, name, &ItemKit::name);
+        if (kit == read.kits.end()) {
+            return std::unexpected(common::formatText("favorites.check.kitGone", name));
+        }
+        return std::move(*kit);
+    }
+
+    std::string checkKit(const Params& params)
+    {
+        return kitOf(params).error_or(std::string());
+    }
+
+    /**
      * Adds a kit of ItemKits.toml by its name, read again for the run: each of its items in its amount, a weapon with
      * its ammo, found in the index by its plugin and form ID. An item the load order does not have is skipped and
      * counted, as a kit may hold the DLC's and mods' items. An item with mods or a name is added a copy at a time, each
@@ -337,14 +361,7 @@ namespace
         if (!at) {
             return ActionResult::refused(common::text("items.notRead"));
         }
-        const auto read = readKits(g_kitsFile);
-        if (!read.error.empty()) {
-            return ActionResult::failed(common::formatText("items.kit.badFile", read.error));
-        }
-        const auto kit = std::ranges::find(read.kits, name, &ItemKit::name);
-        if (kit == read.kits.end()) {
-            return ActionResult::refused(common::formatText("items.kit.unknown", name));
-        }
+        const auto kit = kitOf(params).value();
         int added = 0;
         int missing = 0;
         int modsSkipped = 0;
@@ -352,7 +369,7 @@ namespace
         const auto mods = modIndex(Await::Yes);
         // the items whose copies with mods have brought their ammo in this run
         std::set<std::uint32_t> withAmmo;
-        for (const auto& item : kit->items) {
+        for (const auto& item : kit.items) {
             const auto place = at.index->findForm(item.plugin, item.localId);
             const auto object = place ? formAt(*at.index, *place) : nullptr;
             if (!object) {
@@ -388,19 +405,6 @@ namespace
         auto result = ActionResult::done(message);
         result.data = { { "kit", name }, { "items", added }, { "missing", missing }, { "modsSkipped", modsSkipped }, { "namesSkipped", namesSkipped } };
         return result;
-    }
-
-    /**
-     * Why a kit's Add cannot run now, as a favorite asks: ItemKits.toml no longer has a kit of the name, or cannot be read.
-     */
-    std::string checkKit(const Params& params)
-    {
-        const auto& name = params.getString("kit");
-        const auto read = readKits(g_kitsFile);
-        if (!read.error.empty()) {
-            return common::formatText("favorites.check.kitsFile", read.error);
-        }
-        return std::ranges::contains(read.kits, name, &ItemKit::name) ? std::string() : common::formatText("favorites.check.kitGone", name);
     }
 }
 

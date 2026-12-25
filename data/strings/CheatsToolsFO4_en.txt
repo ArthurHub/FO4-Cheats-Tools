@@ -1271,8 +1271,6 @@ $items.kit.modsSkipped.one	{} mod was skipped: not in the load order, or it does
 $items.kit.modsSkipped.other	{} mods were skipped: not in the load order, or they do not fit.
 $items.kit.namesSkipped.one	{} name was not given: only a weapon or an armor takes a name.
 $items.kit.namesSkipped.other	{} names were not given: only a weapon or an armor takes a name.
-$items.kit.unknown	Not added: there is no kit {}.
-$items.kit.badFile	Not added: ItemKits.toml has an error, {}
 $action.items.removeAll	Remove every item
 $action.items.removeAll.button	Remove
 $action.items.removeAll.help	Removes everything you carry but the Pip-Boy, quest items and holotapes, worn items too, at once. Reset does not bring them back: make a save first to come back to.
@@ -2301,8 +2299,6 @@ $navigation.go.menu	Not moved: close the menu first.
 $navigation.go.furniture	Not moved: get up first. A move from a seat, a terminal or a vertibird can leave you stuck.
 $navigation.goMarker.notFound	Not moved: no map marker {} of {}.
 $navigation.goMarker.done	Going to {}, in {}.
-$navigation.goTestCell.unknown	Not moved: no test cell {}.
-$navigation.goTestCell.notLoaded	Not moved: {} is in {}, which is not loaded.
 $navigation.goTestCell.failed	Not moved: the game did not take {}.
 $navigation.goTestCell.done	Going to {}.
 $navigation.goCell.notFound	Not moved: {} of {} is no interior cell.
@@ -2395,8 +2391,6 @@ $navigation.bookmark.done	Bookmarked as {}.
 $navigation.bookmark.notFound	No bookmark {}.
 $navigation.bookmarks.fileError	Not changed: Bookmarks.toml has an error: {}
 $navigation.bookmarks.writeError	Not changed: {}.
-$navigation.goBookmark.notLoaded	Not moved: {} is in {}, which is not loaded.
-$navigation.goBookmark.noPlace	Not moved: {} is in {}, which no longer has its place.
 $navigation.goBookmark.done	Going to {}.
 $navigation.removeBookmark.done	Removed {}.
 $action.actors.spawn	Spawn

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <optional>
@@ -148,8 +149,31 @@ namespace
     }
 
     /**
-     * Moves the player into a test cell of the table, as the console's coc does with the cell: at its COC marker. Refused
-     * for a cell the table does not have, or whose plugin is not loaded.
+     * The cell of the test cells' table a run names, or why its Go cannot run: no such cell in the table, or its plugin
+     * not loaded.
+     */
+    std::expected<RE::TESObjectCELL*, std::string> testCellOf(const Params& params)
+    {
+        const auto& editorId = params.getString("cell");
+        const auto entry = std::ranges::find(TEST_CELLS, editorId, &cheats_tools::navigation::TestCell::editorId);
+        if (entry == TEST_CELLS.end()) {
+            return std::unexpected(common::formatText("favorites.check.testCellUnknown", editorId));
+        }
+        const auto form = f4cf::game::findForm(entry->plugin, entry->localId);
+        const auto cell = form ? form->As<RE::TESObjectCELL>() : nullptr;
+        if (!cell) {
+            return std::unexpected(common::formatText("favorites.check.notLoaded", editorId, entry->plugin));
+        }
+        return cell;
+    }
+
+    std::string checkTestCell(const Params& params)
+    {
+        return testCellOf(params).error_or(std::string());
+    }
+
+    /**
+     * Moves the player into a test cell of the table, as the console's coc does with the cell: at its COC marker.
      */
     ActionResult goTestCell(const Params& params)
     {
@@ -157,16 +181,7 @@ namespace
             return ActionResult::refused(blocked);
         }
         const auto& editorId = params.getString("cell");
-        const auto entry = std::ranges::find(TEST_CELLS, editorId, &cheats_tools::navigation::TestCell::editorId);
-        if (entry == TEST_CELLS.end()) {
-            return ActionResult::refused(common::formatText("navigation.goTestCell.unknown", editorId));
-        }
-        const auto cell = f4cf::game::findForm(entry->plugin, entry->localId);
-        const auto interior = cell ? cell->As<RE::TESObjectCELL>() : nullptr;
-        if (!interior) {
-            return ActionResult::refused(common::formatText("navigation.goTestCell.notLoaded", editorId, entry->plugin));
-        }
-        if (!f4cf::game::movePlayerToCell(*interior)) {
+        if (!f4cf::game::movePlayerToCell(*testCellOf(params).value())) {
             return ActionResult::failed(common::formatText("navigation.goTestCell.failed", editorId));
         }
         logger::info("Navigation: go to test cell {}", editorId);
@@ -386,28 +401,46 @@ namespace
     }
 
     /**
-     * Moves the player to a bookmark by its name: its cell or worldspace, position and heading. Refused where its plugin
-     * is not loaded, or does not have the place.
+     * The bookmark a run names, as Bookmarks.toml has it now, or why its Go cannot run: the file cannot be read or no
+     * longer has it, or its plugin or place is not loaded.
+     */
+    std::expected<cheats_tools::navigation::Bookmark, std::string> bookmarkOf(const Params& params)
+    {
+        auto read = cheats_tools::areas::navigation::readBookmarks(g_bookmarksFile);
+        if (!read.error.empty()) {
+            return std::unexpected(common::formatText("favorites.check.bookmarksFile", read.error));
+        }
+        const auto& name = params.getString("name");
+        const auto found = cheats_tools::navigation::findBookmark(read.bookmarks, name);
+        if (!found) {
+            return std::unexpected(common::formatText("favorites.check.bookmarkGone", name));
+        }
+        auto& bookmark = read.bookmarks[*found];
+        const auto place = f4cf::game::findForm(bookmark.plugin, bookmark.localId);
+        if (!place || !f4cf::game::isPlayerDestination(*place)) {
+            return std::unexpected(
+                common::formatText(f4cf::game::findPlugin(bookmark.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", bookmark.name, bookmark.plugin));
+        }
+        return std::move(bookmark);
+    }
+
+    std::string checkBookmark(const Params& params)
+    {
+        return bookmarkOf(params).error_or(std::string());
+    }
+
+    /**
+     * Moves the player to a bookmark by its name: its cell or worldspace, position and heading.
      */
     ActionResult goBookmark(const Params& params)
     {
         if (const auto blocked = goBlocked(); !blocked.empty()) {
             return ActionResult::refused(blocked);
         }
-        const auto read = cheats_tools::areas::navigation::readBookmarks(g_bookmarksFile);
-        if (!read.error.empty()) {
-            return ActionResult::refused(common::formatText("navigation.bookmarks.fileError", read.error));
-        }
-        const auto& name = params.getString("name");
-        const auto found = cheats_tools::navigation::findBookmark(read.bookmarks, name);
-        if (!found) {
-            return ActionResult::refused(common::formatText("navigation.bookmark.notFound", name));
-        }
-        const auto& bookmark = read.bookmarks[*found];
+        const auto bookmark = bookmarkOf(params).value();
         const auto place = f4cf::game::findForm(bookmark.plugin, bookmark.localId);
-        if (!place || !f4cf::game::movePlayerTo(*place, RE::NiPoint3(bookmark.x, bookmark.y, bookmark.z), headingRadians(bookmark.heading))) {
-            return ActionResult::refused(
-                common::formatText(f4cf::game::findPlugin(bookmark.plugin) ? "navigation.goBookmark.noPlace" : "navigation.goBookmark.notLoaded", bookmark.name, bookmark.plugin));
+        if (!f4cf::game::movePlayerTo(*place, RE::NiPoint3(bookmark.x, bookmark.y, bookmark.z), headingRadians(bookmark.heading))) {
+            return ActionResult::failed(common::formatText("navigation.goTestCell.failed", bookmark.name));
         }
         logger::info("Navigation: go to bookmark '{}' ({} 0x{:X})", bookmark.name, bookmark.plugin, bookmark.localId);
         auto result = ActionResult::done(common::formatText("navigation.goBookmark.done", bookmark.name));
@@ -448,42 +481,6 @@ namespace
         const auto list = cheats_tools::areas::navigation::markerList();
         const auto marker = list ? list->findMarker(ref.plugin, ref.localId) : nullptr;
         return marker ? marker->record.name : std::string();
-    }
-
-    /**
-     * Why a test cell's Go cannot run now, as a favorite asks: no such cell in the table, or its plugin not loaded.
-     */
-    std::string checkTestCell(const Params& params)
-    {
-        const auto& editorId = params.getString("cell");
-        const auto entry = std::ranges::find(TEST_CELLS, editorId, &cheats_tools::navigation::TestCell::editorId);
-        if (entry == TEST_CELLS.end()) {
-            return common::formatText("favorites.check.testCellUnknown", editorId);
-        }
-        return cheats_tools::areas::navigation::testCellLoaded(*entry) ? std::string() : common::formatText("favorites.check.notLoaded", editorId, entry->plugin);
-    }
-
-    /**
-     * Why a bookmark's Go cannot run now, as a favorite asks: Bookmarks.toml no longer has it or cannot be read, or its
-     * plugin or place is not loaded.
-     */
-    std::string checkBookmark(const Params& params)
-    {
-        const auto read = cheats_tools::areas::navigation::readBookmarks(g_bookmarksFile);
-        if (!read.error.empty()) {
-            return common::formatText("favorites.check.bookmarksFile", read.error);
-        }
-        const auto& name = params.getString("name");
-        const auto found = cheats_tools::navigation::findBookmark(read.bookmarks, name);
-        if (!found) {
-            return common::formatText("favorites.check.bookmarkGone", name);
-        }
-        const auto& bookmark = read.bookmarks[*found];
-        const auto place = f4cf::game::findForm(bookmark.plugin, bookmark.localId);
-        if (!place || !f4cf::game::isPlayerDestination(*place)) {
-            return common::formatText(f4cf::game::findPlugin(bookmark.plugin) ? "favorites.check.noPlace" : "favorites.check.notLoaded", bookmark.name, bookmark.plugin);
-        }
-        return {};
     }
 }
 
