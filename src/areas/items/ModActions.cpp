@@ -318,8 +318,8 @@ namespace
 
     /**
      * Why Attach with no item cannot run now, as a favorite or a recent run runs it: nothing held or worn takes the mod, or no
-     * game is loaded. Empty with an item given, which the run checks, and for a mod the index does not have, which the
-     * run names.
+     * game is loaded. Empty with an item given, which the run checks, for a mod the index does not have, which the run
+     * names, and while the mods are read, which the run waits for.
      */
     std::string checkAttach(const Params& params)
     {
@@ -327,9 +327,12 @@ namespace
             return {};
         }
         const auto player = f4cf::game::getLoadedPlayer();
+        if (!player) {
+            return common::text("items.mods.notRead");
+        }
         const auto index = cheats_tools::areas::items::modIndex(Await::No);
-        if (auto why = notReady(player, index); !why.empty()) {
-            return why;
+        if (!index) {
+            return {};
         }
         const auto& ref = params.getForm("mod");
         const auto place = index->findForm(ref.plugin, ref.localId);

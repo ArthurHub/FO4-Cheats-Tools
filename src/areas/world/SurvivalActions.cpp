@@ -208,9 +208,6 @@ namespace
      */
     ActionResult allowSurvivalAgain(const Params&)
     {
-        if (const auto why = whyNotAllow(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto before = survivalDenied().value_or(0);
         RE::MiscStatManager::ModVal(RE::BSFixedString(SURVIVAL_DENIED_STAT), -before, true);
         const auto after = survivalDenied().value_or(-1);

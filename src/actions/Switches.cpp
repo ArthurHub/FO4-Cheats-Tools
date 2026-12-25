@@ -11,20 +11,12 @@ namespace cheats_tools::actions
      */
     Action switchAction(Switch made)
     {
-        // on, it can be turned off whatever keeps it from being turned on
-        const auto whyNot = [isOn = made.isOn, whyNotOn = made.whyNotOn] {
-            return whyNotOn && !isOn() ? whyNotOn() : std::string();
-        };
         Action action{ .id = std::move(made.id),
             .actionClass = ActionClass::Temporary,
             .params = { { .name = ON_PARAM, .type = ParamType::Bool } },
             .run =
-                [turn = made.turn, whyNot](const Params& params) {
-                    const bool on = params.getBool(ON_PARAM);
-                    if (auto why = on ? whyNot() : std::string(); !why.empty()) {
-                        return ActionResult::refused(std::move(why));
-                    }
-                    return turn(on);
+                [turn = made.turn](const Params& params) {
+                    return turn(params.getBool(ON_PARAM));
                 },
             .isOn = std::move(made.isOn),
             .turnOff =
@@ -34,8 +26,9 @@ namespace cheats_tools::actions
             .onName = std::move(made.onName),
             .isOverride = made.isOverride };
         if (made.whyNotOn) {
-            action.check = [whyNot](const Params&) {
-                return whyNot();
+            // on, its row turns it off, whatever keeps it from being turned on
+            action.check = [isOn = action.isOn, whyNotOn = std::move(made.whyNotOn)](const Params&) {
+                return isOn() ? std::string() : whyNotOn();
             };
         }
         return action;

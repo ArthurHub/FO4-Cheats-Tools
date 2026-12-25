@@ -86,9 +86,6 @@ namespace
 
     ActionResult heal()
     {
-        if (const auto why = whyNotActor(Needs::Alive); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto name = readTarget()->name;
         pickedActor()->RestoreFullHealthAndConditions();
         logger::info("Target: healed {}", name);
@@ -101,9 +98,6 @@ namespace
      */
     ActionResult damage(const Params& params)
     {
-        if (const auto why = whyNotActor(Needs::Alive); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const int amount = params.getInt(COUNT_PARAM);
         if (amount < 1 || amount > MAX_DAMAGE) {
             return ActionResult::refused(common::formatText("target.damage.range", 1, MAX_DAMAGE));
@@ -131,9 +125,6 @@ namespace
      */
     ActionResult kill()
     {
-        if (const auto why = whyNotKill(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto name = readTarget()->name;
         logger::info("Target: kill {}", name);
         pickedActor()->Kill(nullptr, 0.0f, true, false);
@@ -146,9 +137,6 @@ namespace
      */
     ActionResult resurrect()
     {
-        if (const auto why = whyNotResurrect(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto name = readTarget()->name;
         logger::info("Target: resurrect {}", name);
         const auto actor = pickedActor();

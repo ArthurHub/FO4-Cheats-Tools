@@ -229,7 +229,8 @@ namespace cheats_tools::actions
      * A value action takes `value` and reads the game's with `readValue`, empty while there is none to show.
      * A favorite keeps an action with its parameters unless it is not `favorite` (a Remove, the favorites' own)
      * or `canFavorite` refuses it. `describe` names what its parameters pick ("Raider Waster, as foes"), empty to use
-     * the action's own name, and `check` says why its parameters cannot run now (a bookmark gone), empty where they can.
+     * the action's own name, and `check` says why its parameters cannot run now (a bookmark gone), empty where they can: a
+     * favorite and a row ask it to be shown as they are, and a run is refused with it before `run` is called.
      * A run of a persistent action a favorite can keep is listed in the front page's Recent, to run again in a press,
      * unless it is not `recent` (a save, a bookmark made, a perk's rank set as a value).
      * A run done of one that `minimizesPanel` (a move, a save loaded, a thing activated) minimizes the panel, from its row

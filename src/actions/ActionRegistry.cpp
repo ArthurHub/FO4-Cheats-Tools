@@ -348,11 +348,16 @@ namespace cheats_tools::actions
     }
 
     /**
-     * The handler's result, or the failure it threw.
+     * The handler's result, or the failure it threw. An action whose own check says why it cannot run now is refused with
+     * that, so its handler has only what the check does not cover to refuse; a switch is asked only as it is turned on.
      */
     ActionResult ActionRegistry::runChecked(const Action& action, const Params& params)
     {
         try {
+            const bool turnsOff = isSwitch(action) && !params.getBool(ON_PARAM);
+            if (auto why = action.check && !turnsOff ? action.check(params) : std::string(); !why.empty()) {
+                return ActionResult::refused(std::move(why));
+            }
             return action.run(params);
         } catch (const std::exception& e) {
             return ActionResult::failed(std::format("Failed: {}", e.what()));

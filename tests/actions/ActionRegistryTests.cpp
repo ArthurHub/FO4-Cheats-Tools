@@ -596,6 +596,52 @@ TEST_CASE("ActionRegistry: a row asks why its action cannot run now only of a sw
     CHECK(whyNotAsRow(unchecked).empty());
 }
 
+TEST_CASE("ActionRegistry: a run is refused with what the action's check says, before its handler, and a switch only as it is turned on")
+{
+    ActionRegistry registry;
+    int runs = 0;
+    bool on = true;
+    const auto run = [&runs](const Params&) {
+        ++runs;
+        return ActionResult::done("Done.");
+    };
+    registry.add(
+        { .id = "test.go", .actionClass = ActionClass::Persistent, .params = { { .name = "name", .type = ParamType::String } }, .run = run, .check = [](const Params& params) {
+             return params.getString("name") == "gone" ? std::string("There is no gone.") : std::string();
+         } });
+    registry.add({ .id = "test.switch",
+        .actionClass = ActionClass::Temporary,
+        .params = { { .name = ON_PARAM, .type = ParamType::Bool } },
+        .run = run,
+        .check =
+            [](const Params&) {
+                return std::string("Not now.");
+            },
+        .isOn =
+            [&on] {
+                return on;
+            },
+        .turnOff =
+            [] {
+                return ActionResult::done("Off.");
+            } });
+    std::vector<ResultStatus> told;
+    registry.addRunListener([&told](const Action&, const Params&, const ActionResult& result) {
+        told.push_back(result.status);
+    });
+
+    const auto gone = registry.run("test.go", { { "name", std::string("gone") } });
+    CHECK(gone.status == ResultStatus::Refused);
+    CHECK(gone.message == "There is no gone.");
+    CHECK(registry.run("test.switch", { { ON_PARAM, true } }).message == "Not now.");
+    CHECK(runs == 0);
+    CHECK(told == std::vector{ ResultStatus::Refused, ResultStatus::Refused });
+
+    CHECK(registry.run("test.go", { { "name", std::string("here") } }).isDone());
+    CHECK(registry.run("test.switch", { { ON_PARAM, false } }).isDone());
+    CHECK(runs == 2);
+}
+
 TEST_CASE("ActionRegistry: the same parameters are the same names with the same values, a float within a part in ten thousand")
 {
     const ParamValues place{ { "place", FormRef{ .plugin = "Fallout4.esm", .localId = 0x3C } }, { "x", 1000.0f }, { "heading", 90.0f } };

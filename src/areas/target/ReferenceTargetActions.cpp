@@ -131,9 +131,6 @@ namespace
      */
     ActionResult activate()
     {
-        if (const auto why = whyNotInWorld(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto facts = readTarget();
         const auto reference = pickedReference();
         // a stack is taken by its count: with less the game drops the rest
@@ -243,9 +240,6 @@ namespace
      */
     ActionResult deletePick()
     {
-        if (const auto why = whyNotDelete(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto facts = readTarget();
         const auto reference = pickedReference();
         if (!cheats_tools::areas::actors::removeSpawnedReference(facts->formId)) {
@@ -337,9 +331,6 @@ namespace
 
     ActionResult unlock()
     {
-        if (const auto why = whyNotUnlock(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
         const auto picked = pickedReference();
         const auto reference = picked ? picked : nearestLocked();
         if (!reference) {

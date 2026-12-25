@@ -87,9 +87,6 @@ namespace
             .actionClass = ActionClass::Persistent,
             .run =
                 [](const Params&) {
-                    if (const auto why = whyNotRepair(); !why.empty()) {
-                        return ActionResult::refused(why);
-                    }
                     const int repaired = f4cf::game::repairPowerArmor(*getLoadedPlayer());
                     logger::info("Player: {} repaired {} pieces", REPAIR_POWER_ARMOR, repaired);
                     if (repaired == 0) {

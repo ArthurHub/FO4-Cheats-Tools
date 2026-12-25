@@ -58,9 +58,6 @@ namespace
             .actionClass = ActionClass::Persistent,
             .run =
                 [=](const Params&) {
-                    if (const auto why = whyNotActor(needs); !why.empty()) {
-                        return ActionResult::refused(why);
-                    }
                     return run(*pickedActor(), pickedName());
                 },
             .pends = pends,
@@ -392,9 +389,6 @@ namespace cheats_tools::areas::target
             .actionClass = ActionClass::ReadOnly,
             .run =
                 [open = std::move(openConditions)](const Params&) {
-                    if (const auto why = whyNoPackage(); !why.empty()) {
-                        return ActionResult::refused(why);
-                    }
                     const auto name = pickedName();
                     open({ .kind = conditions::OwnerKind::Package, .actor = pickedActor()->GetFormID() }, name);
                     return ActionResult::done(common::formatText("target.packageConditions.done", name));

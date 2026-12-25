@@ -340,9 +340,6 @@ namespace cheats_tools::areas::world
         for (const auto& settler : SETTLERS) {
             auto spawn = settlementAction(settlerActionId(settler),
                 [&settler](const Params& params) {
-                    if (const auto why = whyNotInSettlement(); !why.empty()) {
-                        return ActionResult::refused(why);
-                    }
                     const int count = std::clamp(params.getInt("count"), 1, MAX_SETTLERS);
                     return placeWhere(params, settlerName(settler), [&settler, count](const PlaceOrigin& origin) {
                         return spawnSettlers(origin, settler, count);
