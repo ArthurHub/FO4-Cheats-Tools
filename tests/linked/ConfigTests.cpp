@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <filesystem>
+
 #include "Config.h"
 
 // The mod's config as it ships: data/config/CheatsToolsFO4.toml, one for both games, embedded in this executable as in
@@ -41,4 +43,29 @@ TEST_CASE("Config: the shipped config loads with its values")
     CHECK(config.openKey.key == 0);
     CHECK(config.minimizeKey == f4cf::input::KeyCombo{ .modifiers = f4cf::input::MODIFIER_SHIFT, .held = {}, .key = 0x2D });
     CHECK(config.panelChanged);
+}
+
+TEST_CASE("Config: a page's option overrides its key for the session while it differs from the file")
+{
+    const auto folder = std::filesystem::temp_directory_path() / "CheatsToolsConfigTests";
+    std::filesystem::remove_all(folder);
+    {
+        cheats_tools::Config config;
+        config.switchConfigFile((folder / "Config.toml").string());
+        REQUIRE(config.pipBoyQuestsOnly);
+
+        config.overrideForSession("Quests", "bPipBoyQuestsOnly", &cheats_tools::Config::pipBoyQuestsOnly, false);
+        CHECK_FALSE(config.pipBoyQuestsOnly);
+        CHECK(config.hasConfigOverride("Quests", "bPipBoyQuestsOnly"));
+
+        // the file is not written, and the override stays over a load of it
+        config.reload();
+        CHECK_FALSE(config.pipBoyQuestsOnly);
+
+        // back as the file has it: no override is left for Mods Config to show
+        config.overrideForSession("Quests", "bPipBoyQuestsOnly", &cheats_tools::Config::pipBoyQuestsOnly, true);
+        CHECK(config.pipBoyQuestsOnly);
+        CHECK_FALSE(config.hasConfigOverride("Quests", "bPipBoyQuestsOnly"));
+    }
+    std::filesystem::remove_all(folder);
 }

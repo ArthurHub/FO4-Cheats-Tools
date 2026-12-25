@@ -5,6 +5,7 @@
 
 #include "actions/ActionRegistry.h"
 #include "actions/SessionTracker.h"
+#include "areas/conditions/ConditionForms.h"
 #include "ui/Pages.h"
 #include "ui/ToolPanel.h"
 
@@ -75,6 +76,10 @@ namespace cheats_tools::areas
         {}
 
     protected:
+        [[nodiscard]] ui::RowRunner rowRunner() const;
+        [[nodiscard]] ui::RowRunner valueRunner() const;
+        [[nodiscard]] conditions::OpenConditions conditionsOpener() const;
+
         ModuleContext _context;
     };
 }

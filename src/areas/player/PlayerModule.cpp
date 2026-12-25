@@ -77,10 +77,7 @@ namespace cheats_tools::areas::player
                     return perkRank(perk);
                 },
             // a rank set tells nothing when done, as a value row's change: the row shows it
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runValue(actionId, params, std::move(onResult));
-                },
+            .run = valueRunner(),
             .rankText =
                 [](const std::uint32_t formId) {
                     return perkRankText(formId);
@@ -102,22 +99,9 @@ namespace cheats_tools::areas::player
                     return defaultRelation(faction);
                 },
             // a relation set tells nothing when done, as a value row's change: the row shows it
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runValue(actionId, params, std::move(onResult));
-                } });
-        _actorValuesView = std::make_shared<ValuesView>(actor_values::actorValuesPage(ofPlayer()),
-            actor_values::actorValuesHost(ofPlayer(), [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                _context.panel.runValue(actionId, params, std::move(onResult));
-            }));
-        _effectsView = std::make_shared<effects::EffectsView>(effects::effectsHost(
-            effectsOfPlayer(),
-            [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                _context.panel.runRow(actionId, params, std::move(onResult));
-            },
-            [this](const cheats_tools::effects::ActiveEffect& effect, RE::Actor& actor) {
-                effects::openEffectConditions(_context.panel, effect, actor);
-            }));
+            .run = valueRunner() });
+        _actorValuesView = std::make_shared<ValuesView>(actor_values::actorValuesPage(ofPlayer()), actor_values::actorValuesHost(ofPlayer(), valueRunner()));
+        _effectsView = std::make_shared<effects::EffectsView>(effects::effectsHost(effectsOfPlayer(), rowRunner(), conditionsOpener()));
     }
 
     /**

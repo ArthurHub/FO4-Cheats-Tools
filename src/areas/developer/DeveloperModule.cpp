@@ -3,7 +3,6 @@
 #include "Config.h"
 #include "SessionActions.h"
 #include "SnapshotActions.h"
-#include "areas/conditions/ConditionsPageView.h"
 #include "areas/player/PerkActions.h"
 #include "changes/ChangesActions.h"
 #include "console/ConsoleActions.h"
@@ -58,9 +57,6 @@ namespace cheats_tools::areas::developer
                 [this](const std::uint32_t formId) {
                     openList(formId);
                 } });
-        const auto runValue = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-            _context.panel.runValue(actionId, params, std::move(onResult));
-        };
         _globalsView = std::make_shared<ValuesView>(settings::globalsPage(),
             ValuesHost{ .index =
                             [] {
@@ -69,14 +65,14 @@ namespace cheats_tools::areas::developer
                 .value = settings::globalValue,
                 .start = settings::globalStart,
                 .help = settings::globalHelp,
-                .run = runValue });
+                .run = valueRunner() });
         _settingsView = std::make_shared<settings::SettingsView>(settings::SettingsHost{ .index =
                                                                                              [] {
                                                                                                  return settings::settingIndex(common::Await::No);
                                                                                              },
             .value = settings::settingValue,
             .start = settings::settingStart,
-            .run = runValue });
+            .run = valueRunner() });
         _conditionsView = std::make_shared<conditions::ConditionsView>(conditions::ConditionsHost{ .active =
                                                                                                        [] {
                                                                                                            const auto player = f4cf::game::getLoadedPlayer();
@@ -88,10 +84,7 @@ namespace cheats_tools::areas::developer
                     return player::perkChart(common::Await::No);
                 },
             .read = conditions::readOwnerConditions,
-            .open =
-                [this](const conditions::Owner& owner, const std::string& name) {
-                    _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), name);
-                } });
+            .open = conditionsOpener() });
         _consoleView = std::make_shared<console::ConsoleView>(console::ConsoleViewHost{ .startCapture =
                                                                                             [] {
                                                                                                 return f4cf::game::console::startCapture();
@@ -100,10 +93,7 @@ namespace cheats_tools::areas::developer
                 [] {
                     return console::selectedReference();
                 },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                },
+            .run = rowRunner(),
             .lines = &f4cf::game::console::lines(),
             .historyFile = modFolder() / "ConsoleHistory.txt",
             .shortcutsFile = modFolder() / console::SHORTCUTS_FILE,
@@ -114,12 +104,7 @@ namespace cheats_tools::areas::developer
                 },
             .forms = console::gameFormOffers,
             .formsRead = console::formsRead });
-        const CheckpointsHost checkpoints{ .read = readCheckpointsFile,
-            .playerId = f4cf::game::getPlayerId,
-            .saves = f4cf::game::getSaveFiles,
-            .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                _context.panel.runRow(actionId, params, std::move(onResult));
-            } };
+        const CheckpointsHost checkpoints{ .read = readCheckpointsFile, .playerId = f4cf::game::getPlayerId, .saves = f4cf::game::getSaveFiles, .run = rowRunner() };
         _checkpointsView = std::make_shared<CheckpointsView>(checkpoints);
         _savesView = std::make_shared<SavesView>(checkpoints, [this] {
             _context.panel.openPageById("developer", "checkpoints");
@@ -138,10 +123,7 @@ namespace cheats_tools::areas::developer
                     }
                     return lines;
                 },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         _eventsView = std::make_shared<events::EventsView>(events::EventsHost{ .on =
                                                                                    [&registry = context.registry] {
                                                                                        return registry.find(events::WATCH)->isOn();
@@ -154,18 +136,9 @@ namespace cheats_tools::areas::developer
             .timeText = events::timeText,
             .lineHelp = events::lineHelp,
             .clear = events::clearEvents,
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
-        _soundsView = std::make_shared<playback::PlaybackView>(sounds::soundsPage(),
-            sounds::soundsHost([this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                _context.panel.runRow(actionId, params, std::move(onResult));
-            }));
-        _changesView =
-            std::make_shared<changes::ChangesView>(changes::changesHost([this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                _context.panel.runRow(actionId, params, std::move(onResult));
-            }));
+            .run = rowRunner() });
+        _soundsView = std::make_shared<playback::PlaybackView>(sounds::soundsPage(), sounds::soundsHost(rowRunner()));
+        _changesView = std::make_shared<changes::ChangesView>(changes::changesHost(rowRunner()));
     }
 
     /**
@@ -307,10 +280,7 @@ namespace cheats_tools::areas::developer
                                                                   [this](const std::uint32_t inner) {
                                                                       openList(inner);
                                                                   },
-                                                              .run =
-                                                                  [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                                                                      _context.panel.runRow(actionId, params, std::move(onResult));
-                                                                  } },
+                                                              .run = rowRunner() },
             formId);
         return _context.panel.openChild(std::move(page), facts->editorId);
     }

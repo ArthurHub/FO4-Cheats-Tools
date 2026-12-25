@@ -21,10 +21,7 @@ namespace cheats_tools::areas::favorites
                                [] {
                                    return favoritesStore();
                                },
-                .run =
-                    [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                        _context.panel.runRow(actionId, params, std::move(onResult));
-                    } });
+                .run = rowRunner() });
     }
 
     /**

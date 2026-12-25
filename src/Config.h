@@ -133,6 +133,8 @@ namespace cheats_tools
         float damageSize = DAMAGE_SIZE_DEFAULT;
         float damageSeconds = DAMAGE_SECONDS_DEFAULT;
 
+        void overrideForSession(const char* section, const char* key, const bool Config::* value, bool on);
+
         // set by every load, which the panel takes on the game thread before its next frame
         std::atomic_bool panelChanged = false;
 

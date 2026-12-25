@@ -26,10 +26,7 @@ namespace cheats_tools::areas::actors
             .onTarget = actsOnTarget,
             .setOnTarget = setActsOnTarget,
             .targetBar = std::make_shared<target::TargetBar>(target::TargetBarHost{ .target = target::readTarget,
-                .run =
-                    [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                        _context.panel.runRow(actionId, params, std::move(onResult));
-                    },
+                .run = rowRunner(),
                 .openNearby =
                     [this] {
                         _context.panel.openPageById("target", "nearby");
@@ -37,33 +34,17 @@ namespace cheats_tools::areas::actors
             .cheatOn = companionCheatOn,
             .companions = companionList,
             .reload = reloadCompanions,
-            .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                _context.panel.runRow(actionId, params, std::move(onResult));
-            } });
+            .run = rowRunner() });
         setVendorsFile(modFolder() / VENDORS_FILE);
-        _vendorsView = std::make_shared<VendorsView>(VendorsHost{ .vendors = vendorList,
-            .reload = reloadVendors,
-            .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                _context.panel.runRow(actionId, params, std::move(onResult));
-            } });
+        _vendorsView = std::make_shared<VendorsView>(VendorsHost{ .vendors = vendorList, .reload = reloadVendors, .run = rowRunner() });
         _spawnView = std::make_shared<NpcSpawnView>(NpcSpawnHost{ .index = []() -> const cheats_tools::actors::NpcIndex* {
                                                                      return npcIndex(common::Await::No);
                                                                  },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                },
+            .run = rowRunner(),
             // a session override of the config's [Actors] key, as the item browser's options
             .setOneOfEachName =
                 [](const bool on) {
-                    const auto owner = std::string(Version::PROJECT);
-                    g_config.clearConfigOverride(owner, "Actors", "bOneNpcOfEachName");
-                    if (g_config.oneNpcOfEachName == on) {
-                        return;
-                    }
-                    if (const auto set = g_config.setConfigOverride(owner, "Actors", "bOneNpcOfEachName", on); !set) {
-                        logger::warn("Actors: One NPC of each name was not set: {}", set.error());
-                    }
+                    g_config.overrideForSession("Actors", "bOneNpcOfEachName", &Config::oneNpcOfEachName, on);
                 },
             .reloadCommon =
                 [] {
@@ -73,10 +54,7 @@ namespace cheats_tools::areas::actors
                                                                      return spawns.spawns();
                                                                  },
             .states = spawnStates,
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         context.panel.addFrontPageView(_spawnedView);
     }
 

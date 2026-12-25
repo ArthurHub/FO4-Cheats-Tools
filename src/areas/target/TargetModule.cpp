@@ -10,7 +10,6 @@
 #include "ReferenceTargetActions.h"
 #include "TargetActions.h"
 #include "areas/ActorValueEdits.h"
-#include "areas/conditions/ConditionsPageView.h"
 #include "areas/effects/EffectActions.h"
 #include "areas/pointing/Aiming.h"
 #include "core/common/Texts.h"
@@ -81,21 +80,17 @@ namespace cheats_tools::areas::target
         registerTargetActions(context.registry, context.tracker.spawns());
         registerActorTargetActions(context.registry);
         registerReferenceTargetActions(context.registry);
-        registerActorStateActions(context.registry, context.tracker.holds(), [this](const conditions::Owner& owner, const std::string& name) {
-            _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), common::formatText("target.packageOf", name));
+        registerActorStateActions(context.registry, context.tracker.holds(), [open = conditionsOpener()](const conditions::Owner& owner, const std::string& name) {
+            open(owner, common::formatText("target.packageOf", name));
         });
         registerFactionActions(context.registry);
         registerInventoryActions(context.registry);
         registerIdleActions(context.registry);
         actor_values::registerActorValueActions(context.registry, ofPick());
         effects::registerEffectActions(context.registry, effectsOfPick());
-        const ui::RowRunner run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-            _context.panel.runRow(actionId, params, std::move(onResult));
-        };
+        const auto run = rowRunner();
         // a change of a value tells nothing when done: its row shows it
-        const ui::RowRunner runValue = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-            _context.panel.runValue(actionId, params, std::move(onResult));
-        };
+        const auto runValue = valueRunner();
         _nearbyBar = std::make_shared<TargetBar>(TargetBarHost{ .target = readTarget, .run = run });
         _targetBar = std::make_shared<TargetBar>(TargetBarHost{ .target = readTarget, .run = run, .openNearby = [this] {
                                                                    _context.panel.openPageById("target", "nearby");
@@ -120,13 +115,8 @@ namespace cheats_tools::areas::target
             .run = run });
         _factionsView = std::make_shared<FactionsView>(factionsHost(runValue));
         _inventoryView = std::make_shared<InventoryView>(inventoryHost(run));
-        _effectsView =
-            std::make_shared<effects::EffectsView>(effects::effectsHost(effectsOfPick(), run, [this](const cheats_tools::effects::ActiveEffect& effect, RE::Actor& actor) {
-                effects::openEffectConditions(_context.panel, effect, actor);
-            }));
-        _idlesView = std::make_shared<playback::PlaybackView>(idlesPage(), idlesHost(run, [this](const conditions::Owner& owner, const std::string& name) {
-            _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), name);
-        }));
+        _effectsView = std::make_shared<effects::EffectsView>(effects::effectsHost(effectsOfPick(), run, conditionsOpener()));
+        _idlesView = std::make_shared<playback::PlaybackView>(idlesPage(), idlesHost(run, conditionsOpener()));
         _valuesView = std::make_shared<PickedValuesView>(std::make_shared<ValuesView>(actor_values::actorValuesPage(ofPick()), actor_values::actorValuesHost(ofPick(), runValue)),
             pickedActorId,
             whyNoActor);

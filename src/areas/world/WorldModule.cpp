@@ -16,32 +16,9 @@
 #include "WorkshopsView.h"
 #include "WorldActions.h"
 #include "areas/actors/ActorActions.h"
-#include "areas/conditions/ConditionsPageView.h"
 #include "core/game/Settlements.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
-
-namespace
-{
-    using cheats_tools::Config;
-    using cheats_tools::g_config;
-
-    /**
-     * Sets a [Quests] key for the session as a page's switch does, an override owned by the mod, never saved; cleared
-     * where the switch matches the file's value, which the config has once the override is cleared.
-     */
-    void overrideQuestsKey(const char* key, const bool Config::* value, const bool on)
-    {
-        const auto owner = std::string(Version::PROJECT);
-        g_config.clearConfigOverride(owner, "Quests", key);
-        if (g_config.*value == on) {
-            return;
-        }
-        if (const auto set = g_config.setConfigOverride(owner, "Quests", key, on); !set) {
-            logger::warn("Quests: {} was not set: {}", key, set.error());
-        }
-    }
-}
 
 namespace cheats_tools::areas::world
 {
@@ -63,10 +40,7 @@ namespace cheats_tools::areas::world
                                                                       [] {
                                                                           return objectIndex(common::Await::No);
                                                                       },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         registerWorkshopActions(context.registry);
         actors::setBeforeRemove([](const cheats_tools::actors::SpawnKind kind, RE::TESObjectREFR& reference) {
             removeFromSettlement(kind == cheats_tools::actors::SpawnKind::Settler, reference);
@@ -88,10 +62,7 @@ namespace cheats_tools::areas::world
                 [] {
                     return weatherHeld();
                 },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         _questPage = std::make_shared<QuestPageView>(QuestPageHost{ .progress =
                                                                         [](const std::uint32_t formId) {
                                                                             return readQuestProgress(formId);
@@ -112,15 +83,11 @@ namespace cheats_tools::areas::world
                 [](const std::uint32_t formId) {
                     return questTargetPlace(formId);
                 },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                },
+            .run = rowRunner(),
             .hasConditions = conditions::questHasConditions,
             .openConditions =
-                [this](const std::uint32_t formId, const std::string&) {
-                    const conditions::Owner owner{ .kind = conditions::OwnerKind::Quest, .formId = formId };
-                    _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), common::text("questPage.conditions"));
+                [open = conditionsOpener()](const std::uint32_t formId, const std::string&) {
+                    open({ .kind = conditions::OwnerKind::Quest, .formId = formId }, common::text("questPage.conditions"));
                 },
             .loggedOnly =
                 [] {
@@ -129,7 +96,7 @@ namespace cheats_tools::areas::world
             // a session override of [Quests]' key, as the list's options
             .setLoggedOnly =
                 [](const bool loggedOnly) {
-                    overrideQuestsKey("bQuestStagesWithLogOnly", &Config::questStagesWithLogOnly, loggedOnly);
+                    g_config.overrideForSession("Quests", "bQuestStagesWithLogOnly", &Config::questStagesWithLogOnly, loggedOnly);
                 } });
         _questsView = std::make_shared<QuestsView>(QuestsHost{ .index = []() -> const cheats_tools::world::QuestIndex* {
                                                                   return questIndex(common::Await::No);
@@ -141,8 +108,8 @@ namespace cheats_tools::areas::world
             // session overrides of the config's [Quests] keys, as Spawn's option
             .setOptions =
                 [](const cheats_tools::world::QuestIndex::Options& options) {
-                    overrideQuestsKey("bPipBoyQuestsOnly", &Config::pipBoyQuestsOnly, options.pipBoyOnly);
-                    overrideQuestsKey("bHideControlQuests", &Config::hideControlQuests, options.hideControl);
+                    g_config.overrideForSession("Quests", "bPipBoyQuestsOnly", &Config::pipBoyQuestsOnly, options.pipBoyOnly);
+                    g_config.overrideForSession("Quests", "bHideControlQuests", &Config::hideControlQuests, options.hideControl);
                 },
             // a quest's page, under Quests, named by the name the list shows
             .open =

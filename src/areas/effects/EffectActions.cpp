@@ -7,7 +7,6 @@
 #include <utility>
 
 #include "areas/GameForms.h"
-#include "areas/conditions/ConditionsPageView.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/LoadOrder.h"
@@ -268,9 +267,9 @@ namespace cheats_tools::areas::effects
     }
 
     /**
-     * An actor's Effects page over the game.
+     * An actor's Effects page over the game. An effect's conditions are evaluated on the actor it is on.
      */
-    EffectsHost effectsHost(const Whose& whose, ui::RowRunner run, std::function<void(const ActiveEffect&, RE::Actor&)> openConditions)
+    EffectsHost effectsHost(const Whose& whose, ui::RowRunner run, conditions::OpenConditions openConditions)
     {
         return { .endEffect = whose.endEffect,
             .setSpell = whose.setSpell,
@@ -306,24 +305,16 @@ namespace cheats_tools::areas::effects
             .openConditions =
                 [whose, open = std::move(openConditions)](const ActiveEffect& effect) {
                     if (const auto actor = whose.actor()) {
-                        open(effect, *actor);
+                        open({ .kind = conditions::OwnerKind::Effect,
+                                 .formId = effect.formId,
+                                 .effect = effect.number,
+                                 .source = effect.sourceId,
+                                 .place = effect.place,
+                                 .actor = actor->GetFormID() },
+                            effect.name);
                     }
                 },
             .run = std::move(run) };
-    }
-
-    /**
-     * Opens the page of an effect's conditions, evaluated on its actor, under the page shown.
-     */
-    void openEffectConditions(ui::ToolPanel& panel, const ActiveEffect& effect, RE::Actor& actor)
-    {
-        const conditions::Owner owner{ .kind = conditions::OwnerKind::Effect,
-            .formId = effect.formId,
-            .effect = effect.number,
-            .source = effect.sourceId,
-            .place = effect.place,
-            .actor = actor.GetFormID() };
-        panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), effect.name);
     }
 
     /**

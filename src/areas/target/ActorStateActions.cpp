@@ -351,7 +351,7 @@ namespace cheats_tools::areas::target
     /**
      * Registers the actions on what the picked actor does: with the player, in combat, by its AI, and its size.
      */
-    void registerActorStateActions(ActionRegistry& registry, f4cf::game::SaveHolds& holds, OpenConditions openConditions)
+    void registerActorStateActions(ActionRegistry& registry, f4cf::game::SaveHolds& holds, conditions::OpenConditions openConditions)
     {
         g_holds = &holds;
         registry.add(onActor(BRING, Needs::Living, [](RE::Actor& actor, const std::string&) {

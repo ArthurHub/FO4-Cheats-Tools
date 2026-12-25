@@ -1,6 +1,5 @@
 #pragma once
 
-#include <functional>
 #include <string>
 
 #include <nlohmann/json.hpp>
@@ -24,6 +23,6 @@ namespace cheats_tools::areas::target
     const cheats_tools::settings::ValueIndex* idleIndex(f4cf::common::Await await);
     void registerIdleActions(actions::ActionRegistry& registry);
     playback::PlaybackPage idlesPage();
-    playback::PlaybackHost idlesHost(ui::RowRunner run, std::function<void(const conditions::Owner&, const std::string& name)> openConditions);
+    playback::PlaybackHost idlesHost(ui::RowRunner run, conditions::OpenConditions openConditions);
     nlohmann::json readIdles(const nlohmann::json& args);
 }

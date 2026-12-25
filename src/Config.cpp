@@ -116,6 +116,23 @@ namespace cheats_tools
     }
 
     /**
+     * Sets a switch of the config for the session, as a page's option does: an override owned by the mod, never written to
+     * the file, which Mods Config shows as one. There is none while the switch is as the file has it, so it is cleared
+     * first, which loads the file's value into `value`. Game thread.
+     */
+    void Config::overrideForSession(const char* section, const char* key, const bool Config::* value, const bool on)
+    {
+        const auto owner = std::string(Version::PROJECT);
+        clearConfigOverride(owner, section, key);
+        if (this->*value == on) {
+            return;
+        }
+        if (const auto set = setConfigOverride(owner, section, key, on); !set) {
+            logger::warn("Config: {}.{} was not set for the session: {}", section, key, set.error());
+        }
+    }
+
+    /**
      * Keeps a Survival rule on or off, in memory and in the file, as its row on World » Survival sets it. Game thread.
      */
     void Config::saveSurvivalRule(const std::size_t rule, const bool on)

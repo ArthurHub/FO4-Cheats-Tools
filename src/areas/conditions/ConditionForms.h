@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -40,6 +41,9 @@ namespace cheats_tools::areas::conditions
 
         auto operator<=>(const Owner&) const = default;
     };
+
+    // opens the page of an owner's conditions under the page shown, by the name its crumb has
+    using OpenConditions = std::function<void(const Owner& owner, const std::string& name)>;
 
     /**
      * An owner as a list shows it: its name, and what tells it apart (an effect's spell).

@@ -208,7 +208,7 @@ namespace cheats_tools::areas::target
             .formParam = IDLE_PARAM };
     }
 
-    playback::PlaybackHost idlesHost(ui::RowRunner run, std::function<void(const conditions::Owner&, const std::string&)> openConditions)
+    playback::PlaybackHost idlesHost(ui::RowRunner run, conditions::OpenConditions openConditions)
     {
         return { .index =
                      [] {

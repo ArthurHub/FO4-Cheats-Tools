@@ -21,10 +21,7 @@ namespace cheats_tools::areas::navigation
                                                                             [] {
                                                                                 return markerList();
                                                                             },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         _bookmarksView = std::make_shared<BookmarksView>(BookmarksHost{ .read =
                                                                             [] {
                                                                                 return readBookmarks(modFolder() / BOOKMARKS_FILE);
@@ -33,26 +30,17 @@ namespace cheats_tools::areas::navigation
                 [](const cheats_tools::navigation::Bookmark& bookmark) {
                     return bookmarkPlace(bookmark);
                 },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         _testCellsView = std::make_shared<TestCellsView>(TestCellsHost{ .loaded =
                                                                             [](const cheats_tools::navigation::TestCell& cell) {
                                                                                 return testCellLoaded(cell);
                                                                             },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         _cellsView = std::make_shared<CellsView>(CellsHost{ .index =
                                                                 [] {
                                                                     return cellIndex(common::Await::No);
                                                                 },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
     }
 
     /**

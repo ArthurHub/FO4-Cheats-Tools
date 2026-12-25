@@ -1,7 +1,5 @@
 #pragma once
 
-#include <functional>
-
 #include "actions/ActionRegistry.h"
 #include "areas/conditions/ConditionForms.h"
 #include "core/game/SaveHolds.h"
@@ -26,9 +24,6 @@ namespace cheats_tools::areas::target
     // persistent, `value` a multiple of the size its plugin gives it
     inline constexpr auto SIZE = "target.size";
 
-    // opens the page of an owner's conditions, by the name its crumb has
-    using OpenConditions = std::function<void(const conditions::Owner& owner, const std::string& name)>;
-
-    void registerActorStateActions(actions::ActionRegistry& registry, f4cf::game::SaveHolds& holds, OpenConditions openConditions);
+    void registerActorStateActions(actions::ActionRegistry& registry, f4cf::game::SaveHolds& holds, conditions::OpenConditions openConditions);
     void onActorStateSessionLoaded();
 }

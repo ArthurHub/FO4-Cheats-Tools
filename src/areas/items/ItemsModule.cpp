@@ -78,32 +78,20 @@ namespace cheats_tools::areas::items
                 const auto form = RE::TESForm::GetFormByID(formId);
                 return form ? std::optional(readItemStats(*form)) : std::nullopt;
             },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                },
-            // a session override of the config's [Items] key, never written to the file, which Mods Config shows as one:
-            // set only while it differs from the file's value, so it is cleared first, which loads the file's value
+            .run = rowRunner(),
+            // a session override of the config's [Items] key, which Mods Config shows as one
             .setOption =
                 [](const BrowserOption option, const bool on) {
-                    const auto [key, saved] = [option]() -> std::pair<const char*, const bool*> {
-                        switch (option) {
-                        case BrowserOption::ObtainableOnly:
-                            return { "bObtainableOnly", &g_config.obtainableOnly };
-                        case BrowserOption::CollapseSameNames:
-                            return { "bCollapseSameNames", &g_config.collapseSameNames };
-                        case BrowserOption::PluginsByName:
-                            return { "bPluginsByName", &g_config.pluginsByName };
-                        }
-                        return { "bCollapseSameNames", &g_config.collapseSameNames };
-                    }();
-                    const auto owner = std::string(Version::PROJECT);
-                    g_config.clearConfigOverride(owner, "Items", key);
-                    if (*saved == on) {
-                        return;
-                    }
-                    if (const auto set = g_config.setConfigOverride(owner, "Items", key, on); !set) {
-                        logger::warn("Items: the browser's option {} was not set: {}", key, set.error());
+                    switch (option) {
+                    case BrowserOption::ObtainableOnly:
+                        g_config.overrideForSession("Items", "bObtainableOnly", &Config::obtainableOnly, on);
+                        break;
+                    case BrowserOption::CollapseSameNames:
+                        g_config.overrideForSession("Items", "bCollapseSameNames", &Config::collapseSameNames, on);
+                        break;
+                    case BrowserOption::PluginsByName:
+                        g_config.overrideForSession("Items", "bPluginsByName", &Config::pluginsByName, on);
+                        break;
                     }
                 } });
         _modsView = std::make_shared<ModsView>(ModsHost{ .index =
@@ -123,39 +111,25 @@ namespace cheats_tools::areas::items
                 [](const std::string& name) {
                     return g_config.hideSortingTags ? std::string(cheats_tools::items::withoutTag(name)) : name;
                 },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         _statsView = std::make_shared<ItemStatsView>(ItemStatsHost{ .stacks = modStacks,
             .itemName =
                 [](const std::string& name) {
                     return g_config.hideSortingTags ? std::string(cheats_tools::items::withoutTag(name)) : name;
                 },
             .sheet = itemSheet,
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runValue(actionId, params, std::move(onResult));
-                } });
+            .run = valueRunner() });
         _powerArmorView = std::make_shared<PowerArmorView>(PowerArmorHost{ .sets =
                                                                                [] {
                                                                                    return powerArmorSets(common::Await::No);
                                                                                },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
+            .run = rowRunner() });
         _kitsView = std::make_shared<KitsView>(KitsHost{ .kits =
                                                              [] {
                                                                  return readKits(modFolder() / KITS_FILE);
                                                              },
-            .run =
-                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-                    _context.panel.runRow(actionId, params, std::move(onResult));
-                } });
-        _bulkAddsView = std::make_shared<BulkAddsView>(BulkAddsHost{ .run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
-            _context.panel.runRow(actionId, params, std::move(onResult));
-        } });
+            .run = rowRunner() });
+        _bulkAddsView = std::make_shared<BulkAddsView>(BulkAddsHost{ .run = rowRunner() });
     }
 
     /**

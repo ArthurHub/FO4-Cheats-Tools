@@ -7,9 +7,9 @@
 
 #include "EffectsView.h"
 #include "actions/ActionRegistry.h"
+#include "areas/conditions/ConditionForms.h"
 #include "core/common/BackgroundRead.h"
 #include "settings/ValueIndex.h"
-#include "ui/ToolPanel.h"
 
 // The effects on an actor and its spells: read, ended, given, taken away and cast. For the player, and for any actor a page
 // is about. Game thread only.
@@ -36,7 +36,6 @@ namespace cheats_tools::areas::effects
     void setGameDataLoaded();
     const cheats_tools::settings::ValueIndex* spellIndex(f4cf::common::Await await);
     void registerEffectActions(actions::ActionRegistry& registry, const Whose& whose);
-    EffectsHost effectsHost(const Whose& whose, ui::RowRunner run, std::function<void(const cheats_tools::effects::ActiveEffect&, RE::Actor&)> openConditions);
-    void openEffectConditions(ui::ToolPanel& panel, const cheats_tools::effects::ActiveEffect& effect, RE::Actor& actor);
+    EffectsHost effectsHost(const Whose& whose, ui::RowRunner run, conditions::OpenConditions openConditions);
     nlohmann::json readSpells(const nlohmann::json& args, const Whose& whose);
 }
