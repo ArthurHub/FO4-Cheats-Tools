@@ -5,6 +5,7 @@
 #include "CompanionActions.h"
 #include "CompanionsFile.h"
 #include "Config.h"
+#include "SessionSpawns.h"
 #include "VendorActions.h"
 #include "areas/target/TargetActions.h"
 #include "areas/target/TargetBar.h"
@@ -19,7 +20,8 @@ namespace cheats_tools::areas::actors
     ActorsModule::ActorsModule(const ModuleContext& context)
         : AreaModule(context)
     {
-        registerActorActions(context.registry, modFolder() / COMMON_NPCS_FILE, context.tracker.spawns());
+        registerActorActions(context.registry, modFolder() / COMMON_NPCS_FILE);
+        registerSpawnedActions(context.registry, context.tracker.spawns());
         registerCompanionActions(context.registry, modFolder() / COMPANIONS_FILE, context.tracker.holds());
         _companionsView = std::make_shared<CompanionsView>(CompanionsHost{ .withYou = withYouText,
             .yourCompanion = yourCompanion,
@@ -109,7 +111,9 @@ namespace cheats_tools::areas::actors
                            "a member); gone for one no longer there. actors: how many references are left in all; pendingFoes: foes waiting for their AI "
                            "to attack; wornFrame: the power armor frame the player is in, null for none",
             .handler = [](const nlohmann::json&) {
-                return readSpawned();
+                auto answer = readSpawned();
+                answer["pendingFoes"] = pendingFoes();
+                return answer;
             } });
         tool.addQuery({ .name = "companions",
             .summary = "companions reads the companion with the player and the Companions and Vendors lists, brought with run actor.bring, gone to with run actor.goTo and made "
@@ -135,14 +139,17 @@ namespace cheats_tools::areas::actors
     void ActorsModule::onSessionLoaded()
     {
         actors::onSessionLoaded();
+        onSpawnsSessionLoaded();
         onCompanionsSessionLoaded();
     }
 
     /**
-     * A foe starts combat with the player once its AI is up.
+     * The spawned references that are gone leave the session's spawns, and a foe starts combat with the player once its AI
+     * is up.
      */
     void ActorsModule::onFrameUpdate()
     {
+        forgetGoneSpawns();
         actors::onFrameUpdate();
     }
 

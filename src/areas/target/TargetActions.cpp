@@ -8,6 +8,7 @@
 #include "Inspector.h"
 #include "areas/GameForms.h"
 #include "areas/ReferenceBox.h"
+#include "areas/actors/SessionSpawns.h"
 #include "areas/pointing/Aiming.h"
 #include "areas/scripts/ScriptsJson.h"
 #include "core/common/Texts.h"
@@ -51,8 +52,6 @@ namespace
     };
 
     std::optional<Pick> g_pick;
-    // the session's spawns, the session tracker's, set at load
-    const cheats_tools::actors::SpawnRegistry* g_spawns = nullptr;
     // how long the last scan of what is near took, for devbench
     double g_scanMs = 0.0;
 
@@ -78,13 +77,6 @@ namespace
         return cellA == cellB || (world && world == f4cf::game::getWorldspace(*cellB));
     }
 
-    bool isSpawned(const std::uint32_t formId)
-    {
-        return g_spawns && std::ranges::any_of(g_spawns->spawns(), [&](const cheats_tools::actors::Spawn& spawn) {
-            return std::ranges::contains(spawn.references, formId);
-        });
-    }
-
     /**
      * What the game says of a reference that decides whether it needs care. An actor's essential flag counts what is set on
      * it, its record and the quest aliases it fills.
@@ -96,7 +88,7 @@ namespace
         return { .essential = actor && actor->GetEssential(false),
             .questObject = extra && extra->HasQuestObjectAlias(),
             .persistent = reference.GetRefPersists(),
-            .spawned = isSpawned(reference.formID) };
+            .spawned = cheats_tools::areas::actors::isSpawned(reference.formID) };
     }
 
     /**
@@ -202,9 +194,8 @@ namespace cheats_tools::areas::target
      * Registers Pick, Point and Clear. None is a recent run, and only Point is a favorite: a pick is a form ID of this
      * session. Point goes past what is picked already, to what is behind it.
      */
-    void registerTargetActions(ActionRegistry& registry, const cheats_tools::actors::SpawnRegistry& spawns)
+    void registerTargetActions(ActionRegistry& registry)
     {
-        g_spawns = &spawns;
         pointing::setPicked([] {
             const auto reference = pickedReference();
             return reference ? reference->formID : 0u;

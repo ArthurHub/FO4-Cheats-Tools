@@ -78,10 +78,11 @@ namespace cheats_tools::actors
         }
 
         [[nodiscard]] const Spawn* find(int number) const;
+        [[nodiscard]] const Spawn* holding(std::uint32_t reference) const;
         [[nodiscard]] std::size_t referenceCount() const;
         bool forgetGone(const std::function<bool(std::uint32_t)>& gone);
+        void drop(std::uint32_t reference);
         std::optional<std::vector<std::uint32_t>> remove(int number);
-        std::vector<std::uint32_t> removeAll(const std::function<bool(const Spawn&)>& keep = {});
         void clear();
 
     private:

@@ -11,3 +11,7 @@ _Avoid_: Override, patch, lock
 **Index**:
 The load order's records of one kind (the items, the NPCs, the quests), read once in the background and kept until the game quits. The panel's lists and its search find things in it.
 _Avoid_: Cache, database, catalog
+
+**Spawn**:
+What one run placed in the world in this session: NPCs, a power armor frame, settlers, a workbench or an object. The mod lists it and can remove it; after a load it is the game's own and the mod forgets it.
+_Avoid_: Placement, entity

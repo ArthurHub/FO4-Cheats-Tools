@@ -58,7 +58,7 @@ TEST_CASE("SpawnRegistry: a reference gone drops out, and a spawn left with none
     }));
 }
 
-TEST_CASE("SpawnRegistry: Remove takes one spawn's references, Remove spawned every one's")
+TEST_CASE("SpawnRegistry: Remove takes one spawn's references")
 {
     SpawnRegistry registry;
     registry.add(spawn(0x100, { 0xFF000001, 0xFF000002 }));
@@ -70,28 +70,24 @@ TEST_CASE("SpawnRegistry: Remove takes one spawn's references, Remove spawned ev
     CHECK(*taken == std::vector<std::uint32_t>{ 0xFF000003 });
     CHECK_FALSE(registry.remove(2).has_value());
     CHECK(registry.spawns().size() == 2);
-
-    CHECK(registry.removeAll() == std::vector<std::uint32_t>{ 0xFF000001, 0xFF000002, 0xFF000004 });
-    CHECK(registry.spawns().empty());
-    CHECK(registry.removeAll().empty());
 }
 
-TEST_CASE("SpawnRegistry: Remove spawned keeps what it is told to keep, the frame worn")
+TEST_CASE("SpawnRegistry: a reference taken out alone leaves its spawn, which goes with its last")
 {
     SpawnRegistry registry;
-    registry.add(spawn(0x100, { 0xFF000001 }));
-    auto frame = spawn(0x19DED9, { 0xFF000002 });
-    frame.kind = SpawnKind::PowerArmor;
-    frame.name = "T-45 power armor";
-    registry.add(std::move(frame));
-    registry.add(spawn(0x300, { 0xFF000003 }));
+    registry.add(spawn(0x100, { 0xFF000001, 0xFF000002 }));
+    registry.add(spawn(0x200, { 0xFF000003 }));
 
-    CHECK(registry.removeAll([](const Spawn& spawn) {
-        return spawn.kind == SpawnKind::PowerArmor;
-    }) == std::vector<std::uint32_t>{ 0xFF000001, 0xFF000003 });
-    REQUIRE(registry.spawns().size() == 1);
-    CHECK(registry.spawns()[0].number == 2);
-    CHECK(registry.spawns()[0].kind == SpawnKind::PowerArmor);
+    REQUIRE(registry.holding(0xFF000003) != nullptr);
+    CHECK(registry.holding(0xFF000003)->number == 2);
+    CHECK(registry.holding(0xFF000009) == nullptr);
+
+    registry.drop(0xFF000001);
+    CHECK(registry.find(1)->references == std::vector<std::uint32_t>{ 0xFF000002 });
+    registry.drop(0xFF000003);
+    CHECK(registry.find(2) == nullptr);
+    registry.drop(0xFF000002);
+    CHECK(registry.spawns().empty());
 }
 
 TEST_CASE("SpawnRegistry: the session's end empties it, and the numbers go on")

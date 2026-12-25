@@ -6,7 +6,7 @@
 
 #include "TargetActions.h"
 #include "areas/GameForms.h"
-#include "areas/actors/ActorActions.h"
+#include "areas/actors/SessionSpawns.h"
 #include "areas/navigation/NavigationActions.h"
 #include "core/common/Texts.h"
 #include "core/game/Console.h"

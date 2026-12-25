@@ -77,7 +77,7 @@ namespace cheats_tools::areas::target
     TargetModule::TargetModule(const ModuleContext& context)
         : AreaModule(context)
     {
-        registerTargetActions(context.registry, context.tracker.spawns());
+        registerTargetActions(context.registry);
         registerActorTargetActions(context.registry);
         registerReferenceTargetActions(context.registry);
         registerActorStateActions(context.registry, context.tracker.holds(), [open = conditionsOpener()](const conditions::Owner& owner, const std::string& name) {

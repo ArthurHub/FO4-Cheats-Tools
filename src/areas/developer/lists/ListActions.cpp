@@ -15,7 +15,7 @@
 #include "LeveledLists.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
-#include "areas/actors/ActorActions.h"
+#include "areas/actors/SessionSpawns.h"
 #include "areas/items/Inventory.h"
 #include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
@@ -215,7 +215,7 @@ namespace
         if (placed.empty()) {
             return ActionResult::done(common::formatText("lists.spawn.nobody", facts.editorId));
         }
-        const auto number = cheats_tools::areas::actors::addPlaced(
+        const auto number = cheats_tools::areas::actors::keepSpawn(
             { .record = facts.formId, .name = facts.editorId, .plugin = facts.plugin, .localId = facts.localId, .count = static_cast<int>(placed.size()) },
             placed);
         auto result = ActionResult::done(common::pluralText("lists.spawn.done", placed.size(), placed.size(), facts.editorId));

@@ -7,7 +7,7 @@
 
 #include "areas/GameForms.h"
 #include "areas/LoadOrderScan.h"
-#include "areas/actors/ActorActions.h"
+#include "areas/actors/SessionSpawns.h"
 #include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
@@ -112,7 +112,7 @@ namespace
             return ActionResult::failed(common::formatText("objects.notPlaced", name));
         }
         const auto plugin = f4cf::game::getPluginForm(object);
-        const auto spawn = cheats_tools::areas::actors::addPlaced({ .kind = cheats_tools::actors::SpawnKind::Object,
+        const auto spawn = cheats_tools::areas::actors::keepSpawn({ .kind = cheats_tools::actors::SpawnKind::Object,
                                                                       .record = object.GetFormID(),
                                                                       .name = name,
                                                                       .plugin = plugin ? plugin->plugin : std::string(),

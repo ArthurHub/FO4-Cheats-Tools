@@ -7,7 +7,6 @@
 #include <nlohmann/json.hpp>
 
 #include "actions/ActionRegistry.h"
-#include "actors/SpawnRegistry.h"
 #include "target/NearbyList.h"
 #include "target/TargetFacts.h"
 
@@ -22,7 +21,7 @@ namespace cheats_tools::areas::target
     // the pick's parameter
     inline constexpr auto REFERENCE_PARAM = "reference";
 
-    void registerTargetActions(actions::ActionRegistry& registry, const cheats_tools::actors::SpawnRegistry& spawns);
+    void registerTargetActions(actions::ActionRegistry& registry);
     void onSessionLoaded();
     void dropPick();
     RE::NiPointer<RE::TESObjectREFR> pickedReference();

@@ -5,14 +5,12 @@
 #include <numbers>
 #include <optional>
 #include <string>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 #include "CommonNpcs.h"
 #include "Config.h"
+#include "SessionSpawns.h"
 #include "actors/NpcIndex.h"
-#include "actors/SpawnRegistry.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "areas/LoadOrderScan.h"
@@ -25,20 +23,16 @@
 #include "core/game/Hostility.h"
 #include "core/game/LoadOrder.h"
 #include "core/game/NpcTemplates.h"
-#include "core/game/Places.h"
 #include "core/game/Placing.h"
 #include "core/game/PlayerNodes.h"
-#include "core/game/PowerArmor.h"
 #include "core/perf/Perf.h"
 #include "search/Search.h"
-#include "times/SavedTime.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::actors::Disposition;
 using cheats_tools::actors::NpcEntry;
 using cheats_tools::actors::NpcIndex;
 using cheats_tools::actors::NpcType;
-using cheats_tools::actors::SpawnKind;
 using cheats_tools::areas::pointing::PlaceOrigin;
 using cheats_tools::areas::pointing::placeWhere;
 using json = nlohmann::json;
@@ -69,112 +63,7 @@ namespace
 
     // set once as the actions register, before any read
     std::filesystem::path g_commonNpcsFile;
-    // the session's spawns, the session tracker's, set at load
-    cheats_tools::actors::SpawnRegistry* g_spawns = nullptr;
-    // a handle for each reference the registry holds, by its form ID: a runtime form ID is given again once its
-    // reference is deleted, so the handle tells whether the form ID still names the reference spawned
-    std::unordered_map<std::uint32_t, RE::ObjectRefHandle> g_handles;
     std::vector<PendingFoe> g_pendingFoes;
-    // the spawned references the player disabled on Target » Actions, still the mod's to enable and remove
-    std::unordered_set<std::uint32_t> g_disabledByPlayer;
-
-    /**
-     * A reference the registry holds, by its form ID, while it is the one spawned; null once it is gone.
-     */
-    RE::TESObjectREFR* spawnedReference(const std::uint32_t formId)
-    {
-        const auto found = g_handles.find(formId);
-        const auto reference = found == g_handles.end() ? nullptr : found->second.get().get();
-        return reference && reference->formID == formId ? reference : nullptr;
-    }
-
-    /**
-     * The form ID of the power armor frame the player is in, 0 for none.
-     */
-    std::uint32_t wornFrameId()
-    {
-        const auto player = getLoadedPlayer();
-        const auto frame = player ? f4cf::game::getWornPowerArmorFrame(*player) : nullptr;
-        return frame ? frame->formID : 0;
-    }
-
-    /**
-     * Whether a spawned reference is gone for the registry: no longer there, deleted, or disabled by other means (the
-     * console's disable, a script), as Remove disables it and drops it at once. One disabled on Target » Actions stays,
-     * and so does the frame the player is in (`worn`), whatever entering it did to its reference.
-     */
-    bool spawnGone(const std::uint32_t formId, const std::uint32_t worn)
-    {
-        const auto reference = spawnedReference(formId);
-        return !reference || reference->IsDeleted() || (reference->IsDisabled() && formId != worn && !g_disabledByPlayer.contains(formId));
-    }
-
-    /**
-     * The computer's local time now, hours and minutes, as a spawn's help line has it.
-     */
-    std::string timeNow()
-    {
-        return cheats_tools::times::clockText(cheats_tools::times::timeNow());
-    }
-
-    // what another area does with a reference of its kind before it is removed (a settler taken out of its settlement)
-    std::function<void(SpawnKind, RE::TESObjectREFR&)> g_beforeRemove;
-
-    /**
-     * Removes spawned references (deleteReference); one already gone is skipped. A kind another area placed has its own
-     * step first (setBeforeRemove). Answers how many were removed.
-     */
-    int removeReferences(const std::vector<std::uint32_t>& formIds, const SpawnKind kind = SpawnKind::Npc)
-    {
-        int removed = 0;
-        for (const auto formId : formIds) {
-            const auto reference = spawnedReference(formId);
-            g_handles.erase(formId);
-            if (!reference || reference->IsDeleted()) {
-                continue;
-            }
-            if (g_beforeRemove && (kind == SpawnKind::Settler || kind == SpawnKind::Workbench)) {
-                g_beforeRemove(kind, *reference);
-            }
-            f4cf::game::deleteReference(*reference);
-            ++removed;
-        }
-        return removed;
-    }
-
-    /**
-     * The result of a removal: a sentence for the actors (one, more), one for the power armor frames, one for none, and
-     * where the frame the player is in was kept, that it stays.
-     */
-    ActionResult removedResult(const int actors, const int frames = 0, const bool keptWorn = false, const int benches = 0, const int objects = 0)
-    {
-        std::vector<std::string> sentences;
-        if (actors > 0) {
-            sentences.push_back(common::pluralText("actors.removeSpawned.done", actors, actors));
-        }
-        if (frames > 0) {
-            sentences.push_back(common::pluralText("actors.removeSpawned.frames", frames, frames));
-        }
-        if (benches > 0) {
-            sentences.push_back(common::pluralText("actors.removeSpawned.benches", benches, benches));
-        }
-        if (objects > 0) {
-            sentences.push_back(common::pluralText("actors.removeSpawned.objects", objects, objects));
-        }
-        if (sentences.empty()) {
-            sentences.push_back(common::text("actors.removeSpawned.none"));
-        }
-        if (keptWorn) {
-            sentences.push_back(common::text("actors.removeSpawned.wornKept"));
-        }
-        std::string message;
-        for (const auto& sentence : sentences) {
-            message += (message.empty() ? "" : " ") + sentence;
-        }
-        auto result = ActionResult::done(message);
-        result.data = { { "removed", actors + frames + benches + objects }, { "frames", frames }, { "benches", benches }, { "objects", objects }, { "keptWorn", keptWorn } };
-        return result;
-    }
 
     /**
      * An NPC's kind by its race's actor type keywords.
@@ -320,9 +209,8 @@ namespace
         const bool unique = npc.IsUnique();
         const auto disposition = unique ? Disposition::Default : asked;
         const float heading = origin.heading;
-        int placed = 0;
+        std::vector<RE::ObjectRefHandle> placed;
         std::uint32_t first = 0;
-        std::vector<std::uint32_t> references;
         for (const auto& spot : cheats_tools::actors::spawnSpots(count)) {
             const auto offset = cheats_tools::actors::worldOffset(spot, heading);
             const RE::NiPoint3 position(origin.position.x + offset.x, origin.position.y + offset.y, origin.position.z);
@@ -336,29 +224,21 @@ namespace
             if (!applyDisposition(*actor, disposition)) {
                 logger::warn("Spawn: {} placed as a Unique NPC, {:08X}, its disposition left", record.name, actor->formID);
             }
-            g_handles.insert_or_assign(actor->formID, handle);
-            references.push_back(actor->formID);
+            placed.push_back(handle);
             first = first ? first : actor->formID;
-            ++placed;
         }
-        if (placed == 0) {
+        if (placed.empty()) {
             return ActionResult::failed(common::formatText("actors.spawn.failed", record.name));
         }
         const auto index = cheats_tools::areas::actors::npcIndex(common::Await::Yes);
-        const auto number = g_spawns->add({ .record = record.formId,
-            .name = record.name,
-            .plugin = index->plugins()[record.plugin],
-            .localId = record.localId,
-            .count = count,
-            .disposition = disposition,
-            .when = timeNow(),
-            .where = f4cf::game::getPlaceName(*f4cf::game::getPlayer()),
-            .references = std::move(references) });
-        logger::info("Spawn {}: {} of {} x {} ({:08X}) as {}", number, placed, count, record.name, record.formId, cheats_tools::actors::dispositionId(disposition));
+        const auto number = cheats_tools::areas::actors::keepSpawn(
+            { .record = record.formId, .name = record.name, .plugin = index->plugins()[record.plugin], .localId = record.localId, .count = count, .disposition = disposition },
+            placed);
+        logger::info("Spawn {}: {} of {} x {} ({:08X}) as {}", number, placed.size(), count, record.name, record.formId, cheats_tools::actors::dispositionId(disposition));
         const auto as = common::text(std::format("actors.as.{}", cheats_tools::actors::dispositionId(disposition)));
-        auto result = ActionResult::done(common::formatText(unique ? "actors.spawn.doneUnique" : "actors.spawn.done", placed, record.name, as));
+        auto result = ActionResult::done(common::formatText(unique ? "actors.spawn.doneUnique" : "actors.spawn.done", placed.size(), record.name, as));
         result.data = { { "spawn", number },
-            { "placed", placed },
+            { "placed", static_cast<int>(placed.size()) },
             { "first", std::format("0x{:08X}", first) },
             { "as", std::string(cheats_tools::actors::dispositionId(disposition)) } };
         return result;
@@ -388,104 +268,6 @@ namespace
         return placeWhere(params, record->name, [record = *record, npc, count, as = *asked](const PlaceOrigin& origin) {
             return spawnFrom(origin, record, *npc, count, as);
         });
-    }
-
-    /**
-     * Removes one spawn of the session, by its number: each of its actors still there (removeReferences). Refused for
-     * a number not listed, as one already removed or gone.
-     */
-    ActionResult removeSpawn(const Params& params)
-    {
-        if (!getLoadedPlayer()) {
-            return ActionResult::refused(common::text("actors.spawn.noGame"));
-        }
-        const auto number = params.getInt("spawn");
-        const auto spawn = g_spawns->find(number);
-        if (!spawn) {
-            return ActionResult::refused(common::formatText("actors.removeSpawn.notFound", number));
-        }
-        const auto worn = wornFrameId();
-        if (worn != 0 && std::ranges::contains(spawn->references, worn)) {
-            return ActionResult::refused(common::text("actors.removeSpawn.worn"));
-        }
-        const auto name = spawn->name;
-        const auto kind = spawn->kind;
-        const auto removed = removeReferences(*g_spawns->remove(number), kind);
-        logger::info("Spawn {}: {} x {} removed", number, removed, name);
-        if ((kind == SpawnKind::PowerArmor || kind == SpawnKind::Workbench || kind == SpawnKind::Object) && removed > 0) {
-            auto result = ActionResult::done(common::formatText("actors.removeSpawn.frameDone", name));
-            result.data = { { "removed", removed }, { "frames", kind == SpawnKind::PowerArmor ? removed : 0 }, { "keptWorn", false } };
-            return result;
-        }
-        return removedResult(removed);
-    }
-
-    /**
-     * Removes every spawn of the session (removeReferences), and nothing the mod did not spawn, but the power armor
-     * frame the player is in, which stays listed.
-     */
-    ActionResult removeSpawned(const Params&)
-    {
-        if (!getLoadedPlayer()) {
-            return ActionResult::refused(common::text("actors.spawn.noGame"));
-        }
-        const auto worn = wornFrameId();
-        const auto keep = [worn](const cheats_tools::actors::Spawn& spawn) {
-            return worn != 0 && std::ranges::contains(spawn.references, worn);
-        };
-        std::vector<std::uint32_t> actors;
-        std::vector<std::uint32_t> frames;
-        std::vector<std::uint32_t> settlers;
-        std::vector<std::uint32_t> benches;
-        std::vector<std::uint32_t> objects;
-        bool keptWorn = false;
-        for (const auto& spawn : g_spawns->spawns()) {
-            if (keep(spawn)) {
-                keptWorn = true;
-                continue;
-            }
-            auto& into = spawn.kind == SpawnKind::PowerArmor  ? frames
-                         : spawn.kind == SpawnKind::Settler   ? settlers
-                         : spawn.kind == SpawnKind::Workbench ? benches
-                         : spawn.kind == SpawnKind::Object    ? objects
-                                                              : actors;
-            into.insert(into.end(), spawn.references.begin(), spawn.references.end());
-        }
-        g_spawns->removeAll(keep);
-        const auto removedActors = removeReferences(actors) + removeReferences(settlers, SpawnKind::Settler);
-        const auto removedFrames = removeReferences(frames);
-        const auto removedBenches = removeReferences(benches, SpawnKind::Workbench);
-        const auto removedObjects = removeReferences(objects);
-        g_pendingFoes.clear();
-        logger::info("Spawn: {} spawned actors, {} power armor frames, {} workbenches and {} objects removed{}",
-            removedActors,
-            removedFrames,
-            removedBenches,
-            removedObjects,
-            keptWorn ? ", the worn frame kept" : "");
-        return removedResult(removedActors, removedFrames, keptWorn, removedBenches, removedObjects);
-    }
-
-    /**
-     * An actor's faction ranks as the game reads them for devbench: each faction its record gives it, PlayerFaction
-     * and RaiderFaction, with the actor's rank, negative for not a member.
-     */
-    json factionsJson(RE::Actor& actor)
-    {
-        const auto record = actor.GetObjectReference();
-        auto factions = record ? f4cf::game::getNpcFactions(*record) : std::vector<RE::TESFaction*>();
-        for (const auto id : { f4cf::game::PLAYER_FACTION_FORM_ID, f4cf::game::RAIDER_FACTION_FORM_ID }) {
-            const auto faction = RE::TESForm::GetFormByID<RE::TESFaction>(id);
-            if (faction && std::ranges::find(factions, faction) == factions.end()) {
-                factions.push_back(faction);
-            }
-        }
-        auto answer = json::array();
-        for (const auto faction : factions) {
-            answer.push_back(
-                { { "faction", std::format("0x{:08X}", faction->formID) }, { "name", f4cf::game::getFormName(*faction) }, { "rank", actor.GetFactionRank(faction, false) } });
-        }
-        return answer;
     }
 
     /**
@@ -523,14 +305,12 @@ namespace
 namespace cheats_tools::areas::actors
 {
     /**
-     * Registers the actor actions, each persistent: a spawn puts actors in the world, which the save keeps, and Remove
-     * spawned takes away the mod's own. The Common NPCs are read from `commonNpcsFile`; the spawns are kept in `spawns`,
-     * the session tracker's.
+     * Registers Spawn, persistent: it puts actors in the world, which the save keeps. The Common NPCs are read from
+     * `commonNpcsFile`.
      */
-    void registerActorActions(ActionRegistry& registry, const std::filesystem::path& commonNpcsFile, cheats_tools::actors::SpawnRegistry& spawns)
+    void registerActorActions(ActionRegistry& registry, const std::filesystem::path& commonNpcsFile)
     {
         g_commonNpcsFile = commonNpcsFile;
-        g_spawns = &spawns;
         registry.add({ .id = SPAWN,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "npc", .type = ParamType::Form },
@@ -540,71 +320,6 @@ namespace cheats_tools::areas::actors
             .run = spawn,
             .pends = true,
             .describe = describeSpawn });
-        registry.add(
-            { .id = REMOVE_SPAWN, .actionClass = ActionClass::Persistent, .params = { { .name = "spawn", .type = ParamType::Int } }, .run = removeSpawn, .favorite = false });
-        registry.add({ .id = REMOVE_SPAWNED, .actionClass = ActionClass::Persistent, .run = removeSpawned, .favorite = false });
-    }
-
-    /**
-     * Keeps references another area placed as a spawn of the session, as Spawn keeps its actors: each reference still
-     * there, with a handle so a form ID given again is not taken for it, and when and where the player is now. Answers
-     * its number, 0 where nothing is kept (no reference left).
-     */
-    int addPlaced(cheats_tools::actors::Spawn spawn, const std::vector<RE::ObjectRefHandle>& placed)
-    {
-        const auto player = getLoadedPlayer();
-        if (!g_spawns || !player) {
-            return 0;
-        }
-        for (const auto& handle : placed) {
-            if (const auto reference = handle.get()) {
-                g_handles.insert_or_assign(reference->formID, handle);
-                spawn.references.push_back(reference->formID);
-            }
-        }
-        spawn.when = timeNow();
-        spawn.where = f4cf::game::getPlaceName(*player);
-        const auto number = g_spawns->add(std::move(spawn));
-        logger::info("Spawn {}: {} placed", number, number ? g_spawns->find(number)->name : std::string());
-        return number;
-    }
-
-    /**
-     * Removes one reference the mod spawned, as Remove does a whole spawn: its spawn drops it on the next frame, and is
-     * gone itself with the last. False where the mod spawned none of that form ID in this session.
-     */
-    bool removeSpawnedReference(const std::uint32_t formId)
-    {
-        if (!g_spawns || !spawnedReference(formId)) {
-            return false;
-        }
-        for (const auto& spawn : g_spawns->spawns()) {
-            if (std::ranges::contains(spawn.references, formId)) {
-                return removeReferences({ formId }, spawn.kind) == 1;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Keeps a reference the mod spawned in its spawn while the player has it disabled, until it is enabled again; one the
-     * mod did not spawn is let be.
-     */
-    void setSpawnDisabled(const std::uint32_t formId, const bool disabled)
-    {
-        if (disabled && spawnedReference(formId)) {
-            g_disabledByPlayer.insert(formId);
-        } else {
-            g_disabledByPlayer.erase(formId);
-        }
-    }
-
-    /**
-     * What World » Workshops does before a settler or a workbench it placed is removed: taking it out of its settlement.
-     */
-    void setBeforeRemove(std::function<void(SpawnKind kind, RE::TESObjectREFR& reference)> beforeRemove)
-    {
-        g_beforeRemove = std::move(beforeRemove);
     }
 
     /**
@@ -633,37 +348,20 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * A save was loaded: the actors spawned before are the game's own now, so the mod forgets them (the session
-     * tracker empties the registry).
+     * A save was loaded: the foes that waited to attack are the game's own now.
      */
     void onSessionLoaded()
     {
-        g_handles.clear();
-        g_disabledByPlayer.clear();
         g_pendingFoes.clear();
     }
 
     /**
-     * Every frame: the references that are gone leave the registry, and the foes waiting to attack the player are asked
-     * again; one gone, or waiting too long, is let be.
+     * Every frame: the foes waiting to attack the player are asked again; one gone, or waiting too long, is let be.
      */
     void onFrameUpdate()
     {
         if (!getLoadedPlayer()) {
             return;
-        }
-        if (g_spawns && !g_handles.empty()) {
-            const auto worn = wornFrameId();
-            const auto gone = [worn](const std::uint32_t formId) {
-                return spawnGone(formId, worn);
-            };
-            g_spawns->forgetGone(gone);
-            std::erase_if(g_handles, [&gone](const auto& entry) {
-                return gone(entry.first);
-            });
-            std::erase_if(g_disabledByPlayer, [](const std::uint32_t formId) {
-                return !g_handles.contains(formId);
-            });
         }
         std::erase_if(g_pendingFoes, [](PendingFoe& foe) {
             if (foe.attack.poll()) {
@@ -675,6 +373,11 @@ namespace cheats_tools::areas::actors
             }
             return false;
         });
+    }
+
+    std::size_t pendingFoes()
+    {
+        return g_pendingFoes.size();
     }
 
     /**
@@ -754,111 +457,5 @@ namespace cheats_tools::areas::actors
             { "commonMissing", index->commonMissing() },
             { "total", npcs.total() },
             { "npcs", std::move(npcs).entries() } };
-    }
-
-    /**
-     * A spawn's references as the game has them now, for the front page's help line: how many actors are dead (dying or
-     * dead), how many in combat, how far the nearest is, in meters (a game unit is 1.428 cm), and whether the player is
-     * in a frame of it, which has no distance of its own then.
-     */
-    cheats_tools::actors::SpawnStates spawnStates(const cheats_tools::actors::Spawn& spawn)
-    {
-        constexpr float METERS_PER_UNIT = 0.01428f;
-        cheats_tools::actors::SpawnStates states;
-        const auto player = getLoadedPlayer();
-        if (!player) {
-            return states;
-        }
-        const auto worn = wornFrameId();
-        for (const auto formId : spawn.references) {
-            const auto reference = spawnedReference(formId);
-            if (!reference) {
-                continue;
-            }
-            if (formId == worn) {
-                states.worn = true;
-                continue;
-            }
-            if (const auto actor = reference->As<RE::Actor>()) {
-                if (f4cf::game::isDead(*actor)) {
-                    ++states.dead;
-                } else if (actor->IsInActiveCombat()) {
-                    ++states.inCombat;
-                }
-            }
-            const float meters = reference->GetPosition().GetDistance(player->GetPosition()) * METERS_PER_UNIT;
-            states.nearestMeters = states.nearestMeters ? (std::min)(*states.nearestMeters, meters) : meters;
-        }
-        return states;
-    }
-
-    /**
-     * The spawns of the session for devbench's `spawned`: each its number, kind, record, count asked, disposition, when
-     * and where, and its references as the game has them now: disabled, deleted, worn (the frame the player is in),
-     * distance and position; an actor's dead (life state), hostile to the player, Aggression, in combat, and faction
-     * ranks. With the frame the player is in, read as the registry reads it.
-     */
-    json readSpawned()
-    {
-        const auto player = getLoadedPlayer();
-        if (!player) {
-            return tool::notLoaded();
-        }
-        const auto aggression = RE::ActorValue::GetSingleton()->aggression;
-        const auto worn = wornFrameId();
-        auto spawns = json::array();
-        for (const auto& spawn : g_spawns->spawns()) {
-            auto actors = json::array();
-            for (const auto formId : spawn.references) {
-                json entry{ { "reference", std::format("0x{:08X}", formId) } };
-                const auto reference = spawnedReference(formId);
-                if (!reference) {
-                    entry["gone"] = true;
-                    actors.push_back(std::move(entry));
-                    continue;
-                }
-                const auto base = reference->GetObjectReference();
-                entry["base"] = base ? std::format("0x{:08X}", base->formID) : std::string();
-                entry["name"] = base ? f4cf::game::getFormName(*base) : std::string();
-                entry["disabled"] = reference->IsDisabled();
-                entry["deleted"] = reference->IsDeleted();
-                entry["worn"] = formId == worn;
-                entry["distance"] = reference->GetPosition().GetDistance(player->GetPosition());
-                entry["position"] = { reference->GetPosition().x, reference->GetPosition().y, reference->GetPosition().z };
-                const auto actor = reference->As<RE::Actor>();
-                if (!actor) {
-                    actors.push_back(std::move(entry));
-                    continue;
-                }
-                entry["lifeState"] = std::to_underlying(actor->GetLifeState());
-                entry["hostileToPlayer"] = actor->GetHostileToActor(player);
-                entry["aggression"] = aggression ? actor->GetActorValue(*aggression) : -1.0f;
-                entry["inCombat"] = actor->IsInActiveCombat();
-                entry["hasHighProcess"] = actor->currentProcess && actor->currentProcess->high;
-                entry["factions"] = factionsJson(*actor);
-                actors.push_back(std::move(entry));
-            }
-            spawns.push_back({ { "spawn", spawn.number },
-                { "kind",
-                    spawn.kind == SpawnKind::PowerArmor  ? "powerArmor"
-                    : spawn.kind == SpawnKind::Settler   ? "settler"
-                    : spawn.kind == SpawnKind::Workbench ? "workbench"
-                    : spawn.kind == SpawnKind::Object    ? "object"
-                                                         : "npc" },
-                { "name", spawn.name },
-                { "plugin", spawn.plugin },
-                { "localId", std::format("0x{:X}", spawn.localId) },
-                { "count", spawn.count },
-                { "left", spawn.references.size() },
-                { "as", cheats_tools::actors::dispositionId(spawn.disposition) },
-                { "when", spawn.when },
-                { "where", spawn.where },
-                { "actors", std::move(actors) } });
-        }
-        return { { "loaded", true },
-            { "spawns", std::move(spawns) },
-            { "actors", g_spawns->referenceCount() },
-            { "pendingFoes", g_pendingFoes.size() },
-            { "wornFrame", worn ? json(std::format("0x{:08X}", worn)) : json(nullptr) } };
     }
 }

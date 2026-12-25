@@ -26,6 +26,17 @@ namespace cheats_tools::actors
     }
 
     /**
+     * The spawn that has a reference, by its form ID; null where none does.
+     */
+    const Spawn* SpawnRegistry::holding(const std::uint32_t reference) const
+    {
+        const auto found = std::ranges::find_if(_spawns, [reference](const Spawn& spawn) {
+            return std::ranges::contains(spawn.references, reference);
+        });
+        return found == _spawns.end() ? nullptr : &*found;
+    }
+
+    /**
      * How many references every spawn has left.
      */
     std::size_t SpawnRegistry::referenceCount() const
@@ -54,6 +65,16 @@ namespace cheats_tools::actors
     }
 
     /**
+     * Takes one reference out of its spawn, and the spawn out of the list with its last.
+     */
+    void SpawnRegistry::drop(const std::uint32_t reference)
+    {
+        forgetGone([reference](const std::uint32_t formId) {
+            return formId == reference;
+        });
+    }
+
+    /**
      * Takes one spawn out of the list, answering its references for the game side to remove; none for a number not
      * listed.
      */
@@ -65,23 +86,6 @@ namespace cheats_tools::actors
         }
         auto references = std::move(found->references);
         _spawns.erase(found);
-        return references;
-    }
-
-    /**
-     * Takes every spawn out of the list but those `keep` keeps (the frame the player is in), answering their references
-     * in the order spawned.
-     */
-    std::vector<std::uint32_t> SpawnRegistry::removeAll(const std::function<bool(const Spawn&)>& keep)
-    {
-        std::vector<std::uint32_t> references;
-        std::erase_if(_spawns, [&](const Spawn& spawn) {
-            if (keep && keep(spawn)) {
-                return false;
-            }
-            references.insert(references.end(), spawn.references.begin(), spawn.references.end());
-            return true;
-        });
         return references;
     }
 

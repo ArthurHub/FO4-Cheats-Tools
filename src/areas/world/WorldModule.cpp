@@ -15,7 +15,6 @@
 #include "Workshops.h"
 #include "WorkshopsView.h"
 #include "WorldActions.h"
-#include "areas/actors/ActorActions.h"
 #include "core/game/Settlements.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
@@ -42,9 +41,6 @@ namespace cheats_tools::areas::world
                                                                       },
             .run = rowRunner() });
         registerWorkshopActions(context.registry);
-        actors::setBeforeRemove([](const cheats_tools::actors::SpawnKind kind, RE::TESObjectREFR& reference) {
-            removeFromSettlement(kind == cheats_tools::actors::SpawnKind::Settler, reference);
-        });
         _workshopsView = std::make_shared<WorkshopsView>([]() -> std::optional<std::string> {
             const auto workshop = f4cf::game::getSettlementWorkshop();
             return workshop ? std::optional(f4cf::game::getSettlementName(*workshop)) : std::nullopt;

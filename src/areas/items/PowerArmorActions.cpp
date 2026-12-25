@@ -13,7 +13,7 @@
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
 #include "areas/LoadOrderIndex.h"
-#include "areas/actors/ActorActions.h"
+#include "areas/actors/SessionSpawns.h"
 #include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
@@ -160,7 +160,7 @@ namespace
                 if (!enable->poll()) {
                     return std::nullopt;
                 }
-                const auto spawn = cheats_tools::areas::actors::addPlaced({ .kind = cheats_tools::actors::SpawnKind::PowerArmor,
+                const auto spawn = cheats_tools::areas::actors::keepSpawn({ .kind = cheats_tools::actors::SpawnKind::PowerArmor,
                                                                               .record = POWER_ARMOR_FRAME_FORM_ID,
                                                                               .name = name,
                                                                               .plugin = "Fallout4.esm",

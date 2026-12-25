@@ -69,5 +69,4 @@ namespace cheats_tools::areas::world
     [[nodiscard]] std::string settlerActionId(const SettlerKind& settler);
     [[nodiscard]] std::string benchActionId(const BenchKind& bench);
     void registerWorkshopActions(actions::ActionRegistry& registry);
-    void removeFromSettlement(bool settler, RE::TESObjectREFR& reference);
 }

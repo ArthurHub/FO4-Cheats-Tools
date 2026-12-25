@@ -8,7 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "actors/Spawning.h"
-#include "areas/actors/ActorActions.h"
+#include "areas/actors/SessionSpawns.h"
 #include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
@@ -158,13 +158,18 @@ namespace
             if (placed.empty()) {
                 return ActionResult::failed(common::formatText("workshop.settler.notPlaced", settlerName(settler)));
             }
-            const auto spawn = cheats_tools::areas::actors::addPlaced({ .kind = cheats_tools::actors::SpawnKind::Settler,
+            const auto spawn = cheats_tools::areas::actors::keepSpawn({ .kind = cheats_tools::actors::SpawnKind::Settler,
                                                                           .record = record->GetFormID(),
                                                                           .name = settlerName(settler),
                                                                           .plugin = std::string(settler.plugin),
                                                                           .localId = settler.localId,
                                                                           .count = count },
-                placed);
+                placed,
+                [](RE::TESObjectREFR& gone) {
+                    if (const auto actor = gone.As<RE::Actor>()) {
+                        f4cf::game::removeSettler(*actor);
+                    }
+                });
             logger::info("Workshop: {} x {} given to {}", placed.size(), settler.id, settlement);
             auto result = ActionResult::done(common::pluralText("workshop.settler.done", placed.size(), settlerName(settler), static_cast<int>(placed.size()), settlement));
             result.data = { { "spawned", static_cast<int>(placed.size()) }, { "spawn", spawn } };
@@ -199,9 +204,10 @@ namespace
         } else {
             reference->SetWantsDelete(true);
         }
-        const auto spawn = cheats_tools::areas::actors::addPlaced(
+        const auto spawn = cheats_tools::areas::actors::keepSpawn(
             { .kind = cheats_tools::actors::SpawnKind::Workbench, .record = bench.formId, .name = benchName(bench), .plugin = "Fallout4.esm", .localId = bench.formId, .count = 1 },
-            { handle });
+            { handle },
+            f4cf::game::removeBuiltObject);
         logger::info("Workshop: {} placed{}", bench.id, workshop ? " in " + settlement : std::string(" outside a settlement"));
         auto result = ActionResult::done(
             workshop ? common::formatText("workshop.bench.done", benchName(bench), settlement) : common::formatText("workshop.bench.doneOutside", benchName(bench)));
@@ -316,19 +322,6 @@ namespace cheats_tools::areas::world
     std::string benchActionId(const BenchKind& bench)
     {
         return std::string(BENCH_ACTION_PREFIX) + std::string(bench.id);
-    }
-
-    /**
-     * Before a settler or a workbench the page placed is removed: taken out of its settlement, so the settlement's
-     * population and resources count them no more. A workbench placed outside one is in none.
-     */
-    void removeFromSettlement(const bool settler, RE::TESObjectREFR& reference)
-    {
-        if (!settler) {
-            f4cf::game::removeBuiltObject(reference);
-        } else if (const auto actor = reference.As<RE::Actor>()) {
-            f4cf::game::removeSettler(*actor);
-        }
     }
 
     /**
