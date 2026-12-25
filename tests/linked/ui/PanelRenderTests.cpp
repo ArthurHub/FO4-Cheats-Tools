@@ -35,6 +35,9 @@
 #include "areas/developer/lists/ListActions.h"
 #include "areas/developer/lists/ListPageView.h"
 #include "areas/developer/lists/ListsView.h"
+#include "areas/developer/settings/GameValues.h"
+#include "areas/developer/settings/GlobalsView.h"
+#include "areas/developer/settings/SettingsView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
 #include "areas/items/ItemBrowserView.h"
@@ -2811,4 +2814,127 @@ TEST_CASE("Panel render: a leveled list's page, the ray on what a script added, 
     test_panel::drawFrames(setup.panel, 2);
     test_panel::pointAt(setup.panel, "row", "entry:4");
     WARN("Saved " << test_render::saveRender("developer-list-page-items"));
+}
+
+namespace
+{
+    /**
+     * Developer » Globals and Game settings as the design's previews have them: globals of three plugins, three of them
+     * changed, and game settings of each kind, with an INI setting and preferences.
+     */
+    struct SettingsSetup
+    {
+        test_panel::PanelContext context;
+        actions::ActionRegistry registry;
+        actions::SessionTracker tracker{ registry };
+        ui::ToolPanel panel{ registry, tracker };
+        settings::GlobalIndex globals{ { "Fallout4.esm", "DLCCoast.esm", "SettlementToggles.esp" },
+            { { .formId = 0x3A, .plugin = 0, .localId = 0x3A, .editorId = "TimeScale" },
+                { .formId = 0x16556E, .plugin = 0, .localId = 0x16556E, .editorId = "ChanceLegendary" },
+                { .formId = 0x1D2B7A, .plugin = 0, .localId = 0x1D2B7A, .editorId = "HC_Rule_NoFastTravel" },
+                { .formId = 0x0F1CA3, .plugin = 0, .localId = 0xF1CA3, .editorId = "MinRadiationToDrink" },
+                { .formId = 0x0300A1B2, .plugin = 1, .localId = 0xA1B2, .editorId = "DLC03_FogIntensity" },
+                { .formId = 0x07000801, .plugin = 2, .localId = 0x801, .editorId = "ST_AttacksOff" },
+                { .formId = 0x07000802, .plugin = 2, .localId = 0x802, .editorId = "ST_Version", .constant = true } } };
+        std::map<std::string, float> globalValues{ { "TimeScale", 5.0f },
+            { "ChanceLegendary", 100.0f },
+            { "HC_Rule_NoFastTravel", 1.0f },
+            { "MinRadiationToDrink", 0.0f },
+            { "DLC03_FogIntensity", 0.35f },
+            { "ST_AttacksOff", 1.0f },
+            { "ST_Version", 1.4f } };
+        std::map<std::string, float> globalStarts{ { "TimeScale", 20.0f }, { "ChanceLegendary", 5.0f }, { "ST_AttacksOff", 0.0f } };
+        settings::SettingIndex index{ { { .name = "fJumpHeightMin" },
+            { .name = "fSneakNoticeMin" },
+            { .name = "iMaxCompanionCount", .kind = settings::SettingKind::Whole },
+            { .name = "bAllowHavokGrabTheLiving", .kind = settings::SettingKind::Switch },
+            { .name = "sWorkshopNoPower", .kind = settings::SettingKind::Text },
+            { .name = "rHUDWarning", .kind = settings::SettingKind::Color },
+            { .name = "uGridsToLoad:General", .source = settings::SettingSource::Ini, .kind = settings::SettingKind::Whole },
+            { .name = "sLocalSavePath:General", .source = settings::SettingSource::Ini, .kind = settings::SettingKind::Text },
+            { .name = "bSaveOnPause:SaveGame", .source = settings::SettingSource::Preference, .kind = settings::SettingKind::Switch } } };
+        std::map<std::string, settings::SettingValue> values{ { "fJumpHeightMin", 300.0f },
+            { "fSneakNoticeMin", 0.75f },
+            { "iMaxCompanionCount", std::int32_t{ 1 } },
+            { "bAllowHavokGrabTheLiving", false },
+            { "sWorkshopNoPower", std::string("Not enough power for this object") },
+            { "rHUDWarning", std::string("255, 128, 0") },
+            { "uGridsToLoad:General", std::uint32_t{ 5 } },
+            { "sLocalSavePath:General", std::string("Saves\\") },
+            { "bSaveOnPause:SaveGame", true } };
+        std::shared_ptr<areas::developer::settings::GlobalsView> globalsView;
+        std::shared_ptr<areas::developer::settings::SettingsView> settingsView;
+
+        SettingsSetup()
+        {
+            test_texts::loadEnglish();
+            const auto run = [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler&) {
+            };
+            globalsView = std::make_shared<areas::developer::settings::GlobalsView>(areas::developer::settings::GlobalsHost{ .index =
+                                                                                                                                 [this] {
+                                                                                                                                     return &globals;
+                                                                                                                                 },
+                .value =
+                    [this](const settings::Global& global) {
+                        return globalValues.at(global.editorId);
+                    },
+                .start =
+                    [this](const settings::Global& global) {
+                        const auto found = globalStarts.find(global.editorId);
+                        return found == globalStarts.end() ? std::nullopt : std::optional(found->second);
+                    },
+                .run = run });
+            settingsView = std::make_shared<areas::developer::settings::SettingsView>(areas::developer::settings::SettingsHost{ .index =
+                                                                                                                                    [this] {
+                                                                                                                                        return &index;
+                                                                                                                                    },
+                .value =
+                    [this](const settings::Setting& setting) {
+                        return values.at(setting.name);
+                    },
+                .start =
+                    [](const settings::Setting& setting) {
+                        return setting.name == "fJumpHeightMin" ? std::optional<settings::SettingValue>(90.0f) : std::nullopt;
+                    },
+                .run = run });
+            panel.setAreas({ { .id = "world", .pages = { { .id = "time" } } },
+                { .id = "developer",
+                    .pages = { { .id = "console" },
+                        { .id = "checkpoints" },
+                        { .id = "lists" },
+                        { .id = "globals", .view = globalsView },
+                        { .id = "settings", .view = settingsView },
+                        { .id = "debugViews" },
+                        { .id = "damage" } } } });
+            panel.openPage(1, 3);
+            test_panel::drawFrames(panel, 3);
+        }
+    };
+}
+
+TEST_CASE("Panel render: Developer » Globals, the ray on a changed one, and its switches", "[.render]")
+{
+    SettingsSetup setup;
+    test_panel::pointAt(setup.panel, "row", "Fallout4.esm:0x16556E");
+    WARN("Saved " << test_render::saveRender("developer-globals"));
+
+    setup.globalsView->setShown(areas::developer::settings::GlobalsShown::Switches);
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "reset", "SettlementToggles.esp:0x801");
+    WARN("Saved " << test_render::saveRender("developer-globals-switches"));
+}
+
+TEST_CASE("Panel render: Developer » Game settings, the ray on a changed one", "[.render]")
+{
+    SettingsSetup setup;
+    setup.panel.openPage(1, 4);
+    test_panel::drawFrames(setup.panel, 3);
+    test_panel::pointAt(setup.panel, "row", "game:fJumpHeightMin");
+    WARN("Saved " << test_render::saveRender("developer-settings"));
+
+    // the filters folded, the read-only settings are in sight
+    test_panel::pressTarget(setup.panel, "row", "settings.filters");
+    test_panel::drawFrames(setup.panel, 2);
+    test_panel::pointAt(setup.panel, "row", "game:sWorkshopNoPower");
+    WARN("Saved " << test_render::saveRender("developer-settings-folded"));
 }

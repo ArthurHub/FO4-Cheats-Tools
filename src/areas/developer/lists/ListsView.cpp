@@ -187,13 +187,7 @@ namespace cheats_tools::areas::developer::lists
         const auto& list = index.lists()[place];
         const auto& plugin = index.plugins()[list.plugin];
         const auto key = std::format("{}:0x{:X}", plugin, list.localId);
-        std::vector<ui::controls::TextRange> found;
-        for (const auto& range : search::matchIdentifierRanges(_browser.query(), list.editorId)) {
-            found.push_back({ .begin = range.begin, .end = range.end });
-        }
-        if (found.empty()) {
-            found = ui::foundIn(_browser.query(), list.editorId);
-        }
+        const auto found = ui::foundInIdentifier(_browser.query(), list.editorId);
         std::size_t stop = 0;
         const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
             { .key = key,

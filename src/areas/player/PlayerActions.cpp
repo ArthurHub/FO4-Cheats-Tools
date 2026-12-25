@@ -277,6 +277,15 @@ namespace
     }
 
     /**
+     * Whether a setting is held at a cheat's value, and not at one set for it on Developer » Game settings.
+     */
+    bool holdsSetting(const char* setting, const float heldValue)
+    {
+        const auto now = g_settings->isHeld(setting) ? getFloatSetting(setting) : std::nullopt;
+        return now && common::fEqual(*now, heldValue);
+    }
+
+    /**
      * A cheat that holds a game setting while on, and puts it back off. Carry weight is computed again each time its
      * setting changes, by the cheat or by a load putting it back.
      */
@@ -316,7 +325,7 @@ namespace
                 },
             .isOn =
                 [=] {
-                    return g_settings->isHeld(setting);
+                    return holdsSetting(setting, heldValue);
                 },
             .turnOff =
                 [=] {
@@ -1149,8 +1158,8 @@ namespace cheats_tools::areas::player
             { "noReload", g_refills.noReload },
             { "infiniteAP", g_refills.infiniteAP },
             { "noRadiation", g_refills.noRadiation },
-            { "infiniteCarryWeight", g_settings->isHeld(CARRY_WEIGHT_SETTING) },
-            { "noFallDamage", g_settings->isHeld(FALL_HEIGHT_SETTING) } };
+            { "infiniteCarryWeight", holdsSetting(CARRY_WEIGHT_SETTING, INFINITE_CARRY_WEIGHT_BASE) },
+            { "noFallDamage", holdsSetting(FALL_HEIGHT_SETTING, NO_FALL_DAMAGE_HEIGHT) } };
         // each hook cheat by its id without "player."
         for (const auto cheat : HOOK_CHEATS) {
             cheats[std::string(cheat->id.substr(cheat->id.find('.') + 1))] = isHookCheatOn(*cheat);

@@ -15,6 +15,7 @@
 #include "lists/ListActions.h"
 #include "lists/ListPageView.h"
 #include "session/CheckpointsFile.h"
+#include "settings/GameValues.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
@@ -26,8 +27,8 @@ namespace cheats_tools::areas::developer
 {
     /**
      * Registers the area's actions, and makes the Console page's view over the game's console, its history and shortcuts
-     * in files of the mod's folder, the Checkpoints page's over the checkpoints file and the saves folder, the Leveled lists page's, and the front
-     * page's Saves over the same, which it gives the panel.
+     * in files of the mod's folder, the Checkpoints page's over the checkpoints file and the saves folder, the Leveled
+     * lists, Globals and Game settings pages', and the front page's Saves over the checkpoints, which it gives the panel.
      */
     DeveloperModule::DeveloperModule(const ModuleContext& context)
         : AreaModule(context)
@@ -37,6 +38,7 @@ namespace cheats_tools::areas::developer
         debugviews::registerDebugViewsActions(context.registry);
         debugviews::registerHitReadout(context.registry);
         lists::registerListActions(context.registry);
+        settings::registerValueActions(context.registry, context.tracker.settings());
         _listsView = std::make_shared<lists::ListsView>(lists::ListsHost{ .index = []() -> const cheats_tools::lists::LeveledIndex* {
                                                                              return lists::leveledIndex(common::Await::No);
                                                                          },
@@ -44,6 +46,23 @@ namespace cheats_tools::areas::developer
                 [this](const std::uint32_t formId) {
                     openList(formId);
                 } });
+        const auto runValue = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+            _context.panel.runValue(actionId, params, std::move(onResult));
+        };
+        _globalsView = std::make_shared<settings::GlobalsView>(settings::GlobalsHost{ .index =
+                                                                                          [] {
+                                                                                              return settings::globalIndex(common::Await::No);
+                                                                                          },
+            .value = settings::globalValue,
+            .start = settings::globalStart,
+            .run = runValue });
+        _settingsView = std::make_shared<settings::SettingsView>(settings::SettingsHost{ .index =
+                                                                                             [] {
+                                                                                                 return settings::settingIndex(common::Await::No);
+                                                                                             },
+            .value = settings::settingValue,
+            .start = settings::settingStart,
+            .run = runValue });
         _consoleView = std::make_shared<console::ConsoleView>(console::ConsoleViewHost{ .startCapture =
                                                                                             [] {
                                                                                                 return f4cf::game::console::startCapture();
@@ -133,6 +152,7 @@ namespace cheats_tools::areas::developer
                 }
                 return lists::readLists(args);
             } });
+        settings::addValueQueries(tool);
         debugviews::addDebugViewsQuery(tool);
         console::addCommandsQuery(tool);
         console::addFormsQuery(tool);
@@ -222,30 +242,36 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * The leveled lists may be read from now on.
+     * The leveled lists, the globals and the settings may be read from now on.
      */
     void DeveloperModule::onGameDataLoaded()
     {
         lists::setGameDataLoaded();
+        settings::setGameDataLoaded();
     }
 
     /**
-     * Reads the game's commands and starts reading the leveled lists on a worker, so the search finds them.
+     * Reads the game's commands and starts reading the leveled lists, the globals and the settings on workers, so the
+     * search finds them.
      */
     void DeveloperModule::onSearchStarted()
     {
         console::gameCommands();
         lists::leveledIndex(common::Await::No);
+        settings::globalIndex(common::Await::No);
+        settings::settingIndex(common::Await::No);
     }
 
     /**
-     * On a new game and each save load: what the debug views kept of the session before dropped.
+     * On a new game and each save load: what the debug views kept of the session before dropped, and the globals' values
+     * from before their changes.
      */
     void DeveloperModule::onSessionLoaded()
     {
         debugviews::onDebugViewsSessionLoaded();
         debugviews::onReferenceViewsSessionLoaded();
         debugviews::onHitReadoutSessionLoaded();
+        settings::onValuesSessionLoaded();
     }
 
     /**
@@ -266,8 +292,8 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * Developer: Console and Checkpoints, their views; Leveled lists, its view; Debug views, which references then what to
-     * draw of them; and Damage, the readout's switch and Last hits, its view.
+     * Developer: Console, Checkpoints, Leveled lists, Globals and Game settings, their views; Debug views, which references
+     * then what to draw of them; and Damage, the readout's switch and Last hits, its view.
      */
     ui::Area DeveloperModule::panelArea() const
     {
@@ -275,6 +301,8 @@ namespace cheats_tools::areas::developer
             .pages = { { .id = "console", .view = _consoleView },
                 { .id = "checkpoints", .view = _checkpointsView },
                 { .id = "lists", .view = _listsView },
+                { .id = "globals", .view = _globalsView },
+                { .id = "settings", .view = _settingsView },
                 { .id = "debugViews",
                     .rows = { { .actionId = debugviews::KINDS, .section = "which" },
                         { .actionId = debugviews::WITHIN, .section = "which" },

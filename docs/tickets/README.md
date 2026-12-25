@@ -9,7 +9,6 @@ In the order to build. Everything is built and checked through devbench, which a
 | Ticket | Holds | Blocked by | Left at the end |
 | --- | --- | --- | --- |
 | [target](target/spec.md) | Built: only its look in the headset is left |  | The outline's look |
-| [settings-editors](settings-editors/spec.md) | Globals and game settings, edited; INI settings, read |  |  |
 | [quest-internals](quest-internals/spec.md) | A quest's script variables, what starts it |  |  |
 | [weapon-armor-inspectors](weapon-armor-inspectors/spec.md) | The held weapon, then a chosen armor, edited live |  | How a changed weapon feels |
 | [snapshot](snapshot/spec.md) | A file of the state that matters for a bug report |  |  |

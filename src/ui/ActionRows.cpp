@@ -33,6 +33,20 @@ namespace cheats_tools::ui
     }
 
     /**
+     * Where a query matched an identifier (an editor ID, a setting's name): by its words, else in the whole of it.
+     */
+    std::vector<controls::TextRange> foundInIdentifier(const search::SearchQuery& query, const std::string_view id)
+    {
+        std::vector<controls::TextRange> ranges;
+        if (!query.empty()) {
+            for (const auto& range : search::matchIdentifierRanges(query, id)) {
+                ranges.push_back({ .begin = range.begin, .end = range.end });
+            }
+        }
+        return ranges.empty() ? foundIn(query, id) : ranges;
+    }
+
+    /**
      * Pieces of text, each in its own color, at the cursor, wrapped to the width and set in as a row's text is, as a
      * legend of colors.
      */

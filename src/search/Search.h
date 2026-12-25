@@ -1,10 +1,13 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "core/imgui/controls/TextSearch.h"
@@ -88,7 +91,29 @@ namespace cheats_tools::search
     };
 
     std::string identifierWords(std::string_view id);
+    FoldedName foldedIdentifier(std::string_view id);
     std::optional<std::uint32_t> formIdQuery(std::string_view text);
     std::vector<TextRange> matchIdentifierRanges(const SearchQuery& query, std::string_view id);
     PanelFound searchAreas(const std::vector<SearchArea>& areas, const SearchQuery& query);
+
+    /**
+     * Sorts a list by its entries' identifiers (an editor ID, a setting's name), case ignored as the search folds it,
+     * those of one identifier by `then`, as their form ID. Each identifier is folded once.
+     */
+    template <class T, class Identifier, class Then>
+    void sortByIdentifier(std::vector<T>& list, Identifier identifier, Then then)
+    {
+        std::vector<std::pair<FoldedName, T>> sorted;
+        sorted.reserve(list.size());
+        for (auto& entry : list) {
+            FoldedName folded(std::invoke(identifier, entry));
+            sorted.emplace_back(std::move(folded), std::move(entry));
+        }
+        std::ranges::stable_sort(sorted, [&](const auto& a, const auto& b) {
+            return a.first != b.first ? a.first < b.first : std::invoke(then, a.second) < std::invoke(then, b.second);
+        });
+        for (std::size_t place = 0; place < sorted.size(); ++place) {
+            list[place] = std::move(sorted[place].second);
+        }
+    }
 }

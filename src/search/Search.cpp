@@ -105,6 +105,15 @@ namespace cheats_tools::search
     }
 
     /**
+     * An identifier (an editor ID, a setting's name) folded once for the search: its words, then the whole of it, so a
+     * query typed as either, or as both, finds it.
+     */
+    FoldedName foldedIdentifier(const std::string_view id)
+    {
+        return FoldedName(identifierWords(id).append(" ").append(id));
+    }
+
+    /**
      * A query as a form ID, as the console takes one: the whole text, spaces around it aside, four to eight hex digits,
      * case ignored, its leading zeros written or not ("1ED2F" and "0001ED2F" are one form ID). None for any other text,
      * whose words match names only.

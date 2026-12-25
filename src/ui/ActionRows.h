@@ -26,6 +26,7 @@ namespace cheats_tools::ui
     namespace controls = f4cf::imgui::controls;
 
     std::vector<controls::TextRange> foundIn(const search::SearchQuery& query, std::string_view name);
+    std::vector<controls::TextRange> foundInIdentifier(const search::SearchQuery& query, std::string_view id);
     void drawMutedText(const std::string& text, float width);
     bool drawPropLine(std::string_view key, std::string_view value, float width, std::string_view note = {});
     bool drawFoldingHeading(const std::string& title, const std::string& id, bool& folded, const std::string& countText, float width, bool dotted = false);

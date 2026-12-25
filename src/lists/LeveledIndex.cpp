@@ -13,23 +13,13 @@ namespace cheats_tools::lists
         : _plugins(std::move(plugins)),
           _lists(std::move(lists))
     {
-        std::vector<std::pair<search::FoldedName, LeveledList>> sorted;
-        sorted.reserve(_lists.size());
-        for (auto& list : _lists) {
-            sorted.emplace_back(search::FoldedName(list.editorId), std::move(list));
-        }
-        std::ranges::stable_sort(sorted, [](const auto& a, const auto& b) {
-            return a.first != b.first ? a.first < b.first : a.second.formId < b.second.formId;
-        });
-        _lists.clear();
+        search::sortByIdentifier(_lists, &LeveledList::editorId, &LeveledList::formId);
         std::vector<bool> has(_plugins.size(), false);
-        for (auto& [folded, list] : sorted) {
-            // its words, then the whole of it, so a query typed as either, or as both, finds it
-            _words.emplace_back(search::identifierWords(list.editorId) + " " + list.editorId);
+        for (const auto& list : _lists) {
+            _words.push_back(search::foldedIdentifier(list.editorId));
             if (list.plugin < has.size()) {
                 has[list.plugin] = true;
             }
-            _lists.push_back(std::move(list));
         }
         for (std::size_t plugin = 0; plugin < has.size(); ++plugin) {
             if (has[plugin]) {

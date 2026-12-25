@@ -98,6 +98,24 @@ namespace cheats_tools::ui
     }
 
     /**
+     * A row's Reset button in its slot, for a value that is not the one it goes back to: a `reset` target by the row's
+     * key, pressed by a press that starts and ends on it, with its pulse.
+     */
+    ResetDrawn drawResetButton(const ImRect& box, const bool rowHovered, const std::string_view key)
+    {
+        const auto& io = ImGui::GetIO();
+        const bool pointed = rowHovered && box.Contains(io.MousePos);
+        const bool pressed = pointed && ImGui::IsMouseReleased(ImGuiMouseButton_Left) && box.Contains(io.MouseClickedPos[ImGuiMouseButton_Left]);
+        if (pressed) {
+            controls::get().pulse();
+        }
+        controls::drawButtonFrame(box, pointed, pointed && ImGui::IsMouseDown(ImGuiMouseButton_Left));
+        controls::drawResetIcon(box.GetCenter());
+        controls::targets().add(RESET_TARGET, key, box);
+        return { .pointed = pointed, .pressed = pressed };
+    }
+
+    /**
      * Draws a switch row at the cursor, in the content's row width, its star in the slot where it has a favorite.
      */
     SwitchDrawn drawSwitchRow(const SwitchRow& row)

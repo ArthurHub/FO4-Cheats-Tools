@@ -209,6 +209,87 @@ $lists.spawn.badCount	Not spawned: a run spawns 1 to {}.
 $lists.spawn.nobody	{} gave nobody.
 $lists.spawn.done.one	Spawned {} from {}. The front page lists it, with Remove.
 $lists.spawn.done.other	Spawned {} from {}. The front page lists them, with Remove.
+$action.developer.setGlobal	Set a global
+$action.developer.setGlobal.help	Sets a global, which the game's scripts, quests and conditions read. The save keeps it.
+$action.developer.resetGlobal	Reset a global
+$action.developer.resetGlobal.help	Puts a global back to its value from before the first change in this session.
+$action.developer.setSetting	Set a game setting
+$action.developer.setSetting.help	Sets a game setting. No save has it: a load puts it back.
+$action.developer.resetSetting	Reset a game setting
+$action.developer.resetSetting.help	Puts a game setting back to the game's own value.
+$values.reset	Reset
+$values.reset.help	Puts {} back to {}.
+$values.was	(It was {})
+$page.developer.globals	Globals
+$page.developer.globals.help	The numbers scripts, quests and conditions read, where mods keep their toggles and counters: each with its value now, to change and to put back. A search finds them by editor ID or form ID.
+$globals.notReadYet	Reading the globals…
+$globals.nothingHere	No globals to show here with this From and Show.
+$globals.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
+$globals.matchesElsewhere.one	{} global matches the search with every plugin and value, none with this From and Show. Press Globals in the area list to show it.
+$globals.matchesElsewhere.other	{} globals match the search with every plugin and value, none with this From and Show. Press Globals in the area list to show them.
+$globals.filters.help	From and Show. A press folds them, so more of the list fits.
+$globals.filters.helpFolded	From and Show, folded. A press opens them.
+$globals.from	From
+$globals.from.help	Where the globals come from: every plugin, or one. The number is how many of its globals Show has.
+$globals.source.all	All plugins
+$globals.show	Show
+$globals.show.help	All, only those at 0 or 1, with Off and On, only those not at 0, or only those changed in this session, by their values as the page was opened.
+$globals.show.all	All
+$globals.show.switches	Switches (0 or 1)
+$globals.show.notZero	Not zero
+$globals.show.changed	Changed
+$globals.heading.all	All values
+$globals.row.help	Form ID {} of {}. The save keeps a change.
+$globals.row.constant.help	Form ID {} of {}, a constant: no save keeps a change, and a load puts it back.
+$globals.none	Not done: {} of {} is no global.
+$globals.notFinite	Not set: a global takes a number.
+$globals.set	{} set to {}.
+$globals.reset	{} put back to {}.
+$globals.notChanged	Not reset: {} was not changed in this session.
+$page.developer.settings	Game settings
+$page.developer.settings.help	The game's own settings by name, each with the value the game runs with. A game setting can be changed, and a load puts it back; the INI settings are read only. A search finds them by name.
+$settings.notReadYet	Reading the settings…
+$settings.nothingHere	No settings to show here with this Source, Type and Show.
+$settings.nothingMatches	Nothing here matches the search.
+$settings.matchesElsewhere.one	{} setting matches the search with every source and type, none with this Source, Type and Show. Press Game settings in the area list to show it.
+$settings.matchesElsewhere.other	{} settings match the search with every source and type, none with this Source, Type and Show. Press Game settings in the area list to show them.
+$settings.filters.help	Source, Type and Show. A press folds them, so more of the list fits.
+$settings.filters.helpFolded	Source, Type and Show, folded. A press opens them.
+$settings.section.help.one	{} setting. A press folds the section.
+$settings.section.help.other	{} settings. A press folds the section.
+$settings.section.helpFolded.one	{} setting, folded. A press opens the section.
+$settings.section.helpFolded.other	{} settings, folded. A press opens the section.
+$settings.source	Source
+$settings.source.help	Where the settings are kept: the game settings, which plugins set, the INI settings, or the preferences, the INI settings the game's menus change.
+$settings.source.all	All
+$settings.source.game	Game settings
+$settings.source.ini	INI settings
+$settings.source.preference	Preferences
+$settings.type	Type
+$settings.type.help	What the settings are, which the first letter of their names tells the game.
+$settings.type.all	All
+$settings.type.decimal	Decimals
+$settings.type.whole	Whole numbers
+$settings.type.switch	Off or On
+$settings.type.text	Texts
+$settings.type.color	Colors
+$settings.show	Show
+$settings.show.help	All, or only those changed in this session, on this page or by a cheat.
+$settings.show.all	All
+$settings.show.changed	Changed
+$settings.heading.allSources	All settings
+$settings.heading.allTypes	All types
+$settings.row.game.help	A game setting. A load puts a change back.
+$settings.row.color.help	A game setting, a color: read only.
+$settings.row.ini.help	An INI setting, as the game runs with it: read only.
+$settings.row.preference.help	A preference, an INI setting the game's menus change: read only.
+$settings.row.text	"{}"
+$settings.none	Not done: the game has no game setting {}.
+$settings.notEditable	Not set: {} is of a kind that cannot be changed.
+$settings.badValue	Not set: {} is no value of {}.
+$settings.set	{} set to {}.
+$settings.reset	{} put back to {}.
+$settings.notChanged	Not reset: {} is at the game's own value.
 $page.developer.debugViews	Debug views
 $page.developer.debugViews.help	The references near you, drawn in the world through walls: boxes, axes and names, of the kinds and within the range picked.
 $page.developer.debugViews.help.flat	The world views draw in VR only: not available on flat Fallout 4.
