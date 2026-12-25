@@ -1,9 +1,7 @@
 #pragma once
 
-#include <array>
 #include <filesystem>
 #include <string>
-#include <string_view>
 
 #include <nlohmann/json.hpp>
 
@@ -39,9 +37,6 @@ namespace cheats_tools::areas::navigation
 
     // the move to the spot the player points at, persistent
     inline constexpr auto GO_POINTED = "navigation.goPointed";
-
-    // the actions that move the player, each of which minimizes the panel as it is done
-    inline constexpr std::array<std::string_view, 7> MOVES{ GO_MARKER, GO_TEST_CELL, GO_POSITION, GO_BOOKMARK, GO_CELL, GO_SQUARE, GO_POINTED };
 
     void registerNavigationActions(actions::ActionRegistry& registry, const std::filesystem::path& bookmarksFile);
     void setGameDataLoaded();

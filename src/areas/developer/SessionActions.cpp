@@ -371,6 +371,7 @@ namespace cheats_tools::areas::developer
                 },
             .favorite = false,
             .recent = false,
+            .minimizesPanel = true,
             .ask = false });
         registry.add({ .id = DELETE_CHECKPOINT,
             .actionClass = ActionClass::Destructive,

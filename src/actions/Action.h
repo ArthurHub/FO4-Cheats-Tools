@@ -232,6 +232,8 @@ namespace cheats_tools::actions
      * the action's own name, and `check` says why its parameters cannot run now (a bookmark gone), empty where they can.
      * A run of a persistent action a favorite can keep is listed in the front page's Recent, to run again in a press,
      * unless it is not `recent` (a save, a bookmark made, a perk's rank set as a value).
+     * A run done of one that `minimizesPanel` (a move, a save loaded, a thing activated) minimizes the panel, from its row
+     * or from anywhere else, so the player sees where it took them.
      * A destructive action's row opens the panel's confirmation first unless it does not `ask` (Remove every item),
      * which runs it at once, with `confirm`. Its confirmation's texts are its strings' unless `confirmTexts` makes
      * them from the run's parameters.
@@ -245,6 +247,7 @@ namespace cheats_tools::actions
         bool pends = false;
         bool favorite = true;
         bool recent = true;
+        bool minimizesPanel = false;
         std::function<std::string(const Params&)> describe;
         std::function<std::string(const Params&)> check;
 

@@ -406,7 +406,13 @@ namespace cheats_tools::areas::world
             .favorite = false,
             .recent = false });
         registry.add({ .id = SHOW_OBJECTIVE, .actionClass = ActionClass::Persistent, .params = { quest, objective }, .run = showObjective, .favorite = false, .recent = false });
-        registry.add({ .id = GO_TO_QUEST_TARGET, .actionClass = ActionClass::Persistent, .params = { quest }, .run = goToTarget, .favorite = false, .recent = false });
+        registry.add({ .id = GO_TO_QUEST_TARGET,
+            .actionClass = ActionClass::Persistent,
+            .params = { quest },
+            .run = goToTarget,
+            .favorite = false,
+            .recent = false,
+            .minimizesPanel = true });
     }
 
     /**

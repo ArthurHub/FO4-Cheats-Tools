@@ -597,8 +597,12 @@ namespace cheats_tools::areas::target
      */
     void registerReferenceTargetActions(ActionRegistry& registry)
     {
-        registry.add(plainAction(GO_TO, ActionClass::Persistent, goTo, whyNotPicked));
-        registry.add(plainAction(ACTIVATE, ActionClass::Persistent, activate, whyNotInWorld));
+        auto going = plainAction(GO_TO, ActionClass::Persistent, goTo, whyNotPicked);
+        going.minimizesPanel = true;
+        registry.add(std::move(going));
+        auto activating = plainAction(ACTIVATE, ActionClass::Persistent, activate, whyNotInWorld);
+        activating.minimizesPanel = true;
+        registry.add(std::move(activating));
         auto select = plainAction(SELECT_IN_CONSOLE, ActionClass::ReadOnly, selectInConsole, whyNotPicked);
         select.pends = true;
         registry.add(std::move(select));

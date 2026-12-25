@@ -545,7 +545,7 @@ namespace cheats_tools::areas::actors
             .recent = false,
             .describe = describeActor });
         registry.add({ .id = ACTOR_BRING, .actionClass = ActionClass::Persistent, .params = { actor }, .run = bring, .describe = describeActor });
-        registry.add({ .id = ACTOR_GO_TO, .actionClass = ActionClass::Persistent, .params = { actor }, .run = goTo, .describe = describeActor });
+        registry.add({ .id = ACTOR_GO_TO, .actionClass = ActionClass::Persistent, .params = { actor }, .run = goTo, .minimizesPanel = true, .describe = describeActor });
     }
 
     /**

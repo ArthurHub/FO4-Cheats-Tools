@@ -9,6 +9,7 @@
 #include "../strings/TestTexts.h"
 #include "areas/Areas.h"
 #include "areas/actors/ActorActions.h"
+#include "areas/actors/CompanionActions.h"
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/ConsoleActions.h"
 #include "areas/favorites/FavoriteActions.h"
@@ -19,8 +20,10 @@
 #include "areas/player/PlayerActions.h"
 #include "areas/player/PowerArmorCheats.h"
 #include "areas/player/WeaponActions.h"
+#include "areas/target/ReferenceTargetActions.h"
 #include "areas/target/TargetActions.h"
 #include "areas/world/DifficultyActions.h"
+#include "areas/world/QuestActions.h"
 #include "areas/world/SurvivalActions.h"
 #include "areas/world/ToggleActions.h"
 #include "areas/world/WeatherActions.h"
@@ -80,6 +83,33 @@ TEST_CASE("Areas: the eight area modules, made without the game, register every 
              std::string_view(areas::developer::console::RUN_COMMAND) }) {
         CHECK(registry.find(std::string(id)));
     }
+}
+
+TEST_CASE("Areas: the moves, a thing activated and a save loaded minimize the panel, and nothing else does")
+{
+    const Modules made;
+    std::vector<std::string_view> minimizing;
+    for (const auto* action : made.registry.actions()) {
+        if (action->minimizesPanel) {
+            minimizing.push_back(action->id);
+        }
+    }
+    std::ranges::sort(minimizing);
+
+    std::vector<std::string_view> expected{ areas::navigation::GO_MARKER,
+        areas::navigation::GO_TEST_CELL,
+        areas::navigation::GO_POSITION,
+        areas::navigation::GO_BOOKMARK,
+        areas::navigation::GO_CELL,
+        areas::navigation::GO_SQUARE,
+        areas::navigation::GO_POINTED,
+        areas::world::GO_TO_QUEST_TARGET,
+        areas::actors::ACTOR_GO_TO,
+        areas::target::GO_TO,
+        areas::target::ACTIVATE,
+        areas::developer::LOAD };
+    std::ranges::sort(expected);
+    CHECK(minimizing == expected);
 }
 
 TEST_CASE("Areas: every row of the areas runs a registered action")

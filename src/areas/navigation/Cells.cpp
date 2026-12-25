@@ -298,6 +298,7 @@ namespace cheats_tools::areas::navigation
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "cell", .type = ParamType::Form } },
             .run = goCell,
+            .minimizesPanel = true,
             .describe =
                 [](const Params& params) {
                     return cellName(params.getForm("cell"));
@@ -309,6 +310,7 @@ namespace cheats_tools::areas::navigation
                 { .name = "x", .type = ParamType::Int, .defaultValue = Value(0) },
                 { .name = "y", .type = ParamType::Int, .defaultValue = Value(0) } },
             .run = goSquare,
+            .minimizesPanel = true,
             .describe = describeSquare,
             .check = checkSquare });
     }

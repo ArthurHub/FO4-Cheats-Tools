@@ -1,14 +1,10 @@
 #include "CheatsToolsFO4.h"
 
 #include "areas/Areas.h"
-#include "areas/actors/CompanionActions.h"
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/GameConsole.h"
-#include "areas/navigation/NavigationActions.h"
 #include "areas/player/PlayerActions.h"
 #include "areas/pointing/Aiming.h"
-#include "areas/target/ReferenceTargetActions.h"
-#include "areas/world/QuestActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/game/Console.h"
 #include "core/game/GameTranslations.h"
@@ -47,12 +43,9 @@ namespace cheats_tools
         g_config.subscribeForConfigChangedEvent("CheatsToolsFO4VR_areas", [this](const std::string&) {
             _toolPanel.setAreas(areas::panelAreas(_modules));
         });
-        // a move or a checkpoint's load minimizes the panel, from its row or from anywhere else, so the player sees where
-        // Go took them, and Restore brings it back on its page
+        // Restore brings the panel back on its page
         _actionRegistry.addRunListener([this](const actions::Action& action, const actions::Params&, const actions::ActionResult& result) {
-            if (result.isDone() &&
-                (std::ranges::contains(areas::navigation::MOVES, action.id) || action.id == areas::world::GO_TO_QUEST_TARGET || action.id == areas::actors::ACTOR_GO_TO ||
-                    action.id == areas::target::GO_TO || action.id == areas::target::ACTIVATE || action.id == areas::developer::LOAD)) {
+            if (action.minimizesPanel && result.isDone()) {
                 _gamePanel.minimizeForMove();
             }
         });

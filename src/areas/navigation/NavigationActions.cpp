@@ -526,6 +526,7 @@ namespace cheats_tools::areas::navigation
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "name", .type = ParamType::String } },
             .run = goBookmark,
+            .minimizesPanel = true,
             .describe =
                 [](const Params& params) {
                     return params.getString("name");
@@ -536,12 +537,17 @@ namespace cheats_tools::areas::navigation
             .params = { { .name = "name", .type = ParamType::String } },
             .run = removeBookmark,
             .favorite = false });
-        registry.add(
-            { .id = GO_MARKER, .actionClass = ActionClass::Persistent, .params = { { .name = "marker", .type = ParamType::Form } }, .run = goMarker, .describe = describeMarker });
+        registry.add({ .id = GO_MARKER,
+            .actionClass = ActionClass::Persistent,
+            .params = { { .name = "marker", .type = ParamType::Form } },
+            .run = goMarker,
+            .minimizesPanel = true,
+            .describe = describeMarker });
         registry.add({ .id = GO_TEST_CELL,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "cell", .type = ParamType::String } },
             .run = goTestCell,
+            .minimizesPanel = true,
             .describe =
                 [](const Params& params) {
                     return params.getString("cell");
@@ -553,7 +559,8 @@ namespace cheats_tools::areas::navigation
                 [](const Params&) {
                     return goPointed();
                 },
-            .pends = true });
+            .pends = true,
+            .minimizesPanel = true });
         registry.add({ .id = GO_POSITION,
             .actionClass = ActionClass::Persistent,
             .params = { { .name = "place", .type = ParamType::Form },
@@ -561,7 +568,8 @@ namespace cheats_tools::areas::navigation
                 { .name = "y", .type = ParamType::Float },
                 { .name = "z", .type = ParamType::Float },
                 { .name = "heading", .type = ParamType::Float, .defaultValue = Value(0.0f) } },
-            .run = goPosition });
+            .run = goPosition,
+            .minimizesPanel = true });
         const std::vector<ParamDef> markersParams{
             { .name = "worldspace", .type = ParamType::String, .defaultValue = Value(std::string(cheats_tools::navigation::ALL_WORLDSPACES)) },
             { .name = "filter", .type = ParamType::String, .defaultValue = Value(std::string(cheats_tools::navigation::MARKER_FILTER_IDS[0])) },
