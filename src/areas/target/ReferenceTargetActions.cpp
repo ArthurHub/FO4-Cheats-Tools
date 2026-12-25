@@ -136,7 +136,9 @@ namespace
         }
         const auto facts = readTarget();
         const auto reference = pickedReference();
-        if (!reference->ActivateRef(RE::PlayerCharacter::GetSingleton(), nullptr, 1, false, false, false)) {
+        // a stack is taken by its count: with less the game drops the rest
+        const int count = reference->extraList ? reference->extraList->GetCount() : 1;
+        if (!reference->ActivateRef(RE::PlayerCharacter::GetSingleton(), nullptr, count, false, false, false)) {
             return ActionResult::failed(common::formatText(isLocked(*reference) ? "target.activate.locked" : "target.activate.nothing", facts->name));
         }
         logger::info("Target: activated {} ({:08X})", facts->name, facts->formId);
