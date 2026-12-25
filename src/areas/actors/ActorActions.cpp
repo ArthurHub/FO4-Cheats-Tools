@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "CommonNpcs.h"
@@ -71,6 +72,8 @@ namespace
     // reference is deleted, so the handle tells whether the form ID still names the reference spawned
     std::unordered_map<std::uint32_t, RE::ObjectRefHandle> g_handles;
     std::vector<PendingFoe> g_pendingFoes;
+    // the spawned references the player disabled on Target » Actions, still the mod's to enable and remove
+    std::unordered_set<std::uint32_t> g_disabledByPlayer;
 
     /**
      * A reference the registry holds, by its form ID, while it is the one spawned; null once it is gone.
@@ -94,13 +97,13 @@ namespace
 
     /**
      * Whether a spawned reference is gone for the registry: no longer there, deleted, or disabled by other means (the
-     * console's disable, a script), as Remove disables it and drops it at once; the frame the player is in (`worn`)
-     * stays, whatever entering it did to its reference.
+     * console's disable, a script), as Remove disables it and drops it at once. One disabled on Target » Actions stays,
+     * and so does the frame the player is in (`worn`), whatever entering it did to its reference.
      */
     bool spawnGone(const std::uint32_t formId, const std::uint32_t worn)
     {
         const auto reference = spawnedReference(formId);
-        return !reference || reference->IsDeleted() || (reference->IsDisabled() && formId != worn);
+        return !reference || reference->IsDeleted() || (reference->IsDisabled() && formId != worn && !g_disabledByPlayer.contains(formId));
     }
 
     /**
@@ -576,6 +579,19 @@ namespace cheats_tools::areas::actors
     }
 
     /**
+     * Keeps a reference the mod spawned in its spawn while the player has it disabled, until it is enabled again; one the
+     * mod did not spawn is let be.
+     */
+    void setSpawnDisabled(const std::uint32_t formId, const bool disabled)
+    {
+        if (disabled && spawnedReference(formId)) {
+            g_disabledByPlayer.insert(formId);
+        } else {
+            g_disabledByPlayer.erase(formId);
+        }
+    }
+
+    /**
      * What World » Workshops does before a settler or a workbench it placed is removed: taking it out of its settlement.
      */
     void setBeforeRemove(std::function<void(SpawnKind kind, RE::TESObjectREFR& reference)> beforeRemove)
@@ -623,6 +639,7 @@ namespace cheats_tools::areas::actors
     void onSessionLoaded()
     {
         g_handles.clear();
+        g_disabledByPlayer.clear();
         g_pendingFoes.clear();
     }
 
@@ -643,6 +660,9 @@ namespace cheats_tools::areas::actors
             g_spawns->forgetGone(gone);
             std::erase_if(g_handles, [&gone](const auto& entry) {
                 return gone(entry.first);
+            });
+            std::erase_if(g_disabledByPlayer, [](const std::uint32_t formId) {
+                return !g_handles.contains(formId);
             });
         }
         std::erase_if(g_pendingFoes, [](PendingFoe& foe) {

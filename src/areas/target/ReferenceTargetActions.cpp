@@ -198,6 +198,7 @@ namespace
         const bool on = params.getInt(VALUE_PARAM) != 0;
         const auto name = readTarget()->name;
         const auto reference = pickedReference();
+        cheats_tools::areas::actors::setSpawnDisabled(reference->formID, !on);
         if (on) {
             reference->Enable(false);
         } else {
