@@ -6,6 +6,8 @@
 
 #include "items/ModIndex.h"
 
+// Plain std: no PCH, F4SE or CommonLibF4, so the unit tests compile it by itself.
+
 namespace cheats_tools::areas::items
 {
     /**

@@ -1,8 +1,9 @@
 #include "ModActions.h"
 
 #include <algorithm>
+#include <expected>
 #include <format>
-#include <map>
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -10,6 +11,7 @@
 #include "ItemActions.h"
 #include "ItemScan.h"
 #include "ModScan.h"
+#include "StackRules.h"
 #include "areas/GameForms.h"
 #include "areas/LoadOrderIndex.h"
 #include "core/common/Texts.h"
@@ -23,7 +25,11 @@
 
 using namespace cheats_tools::actions;
 using namespace cheats_tools::items;
+using cheats_tools::areas::items::ChangeStep;
+using cheats_tools::areas::items::givenStack;
 using cheats_tools::areas::items::ModStack;
+using cheats_tools::areas::items::StackChange;
+using cheats_tools::areas::items::stackToEquip;
 using f4cf::common::Await;
 using f4cf::game::InventoryStack;
 using f4cf::game::isLiveMod;
@@ -107,27 +113,6 @@ namespace
     }
 
     /**
-     * The stack of an item a run names: its place in the item's chain, or with -1 the equipped one of the item, else its
-     * first. None where the player carries no such stack.
-     */
-    const ModStack* givenStack(const std::vector<ModStack>& stacks, const std::uint32_t formId, const int stack)
-    {
-        const ModStack* first = nullptr;
-        for (const auto& read : stacks) {
-            if (read.formId != formId) {
-                continue;
-            }
-            if (stack >= 0 ? read.stack == static_cast<std::uint32_t>(stack) : read.equipped) {
-                return &read;
-            }
-            if (!first || read.stack < first->stack) {
-                first = &read;
-            }
-        }
-        return stack >= 0 ? nullptr : first;
-    }
-
-    /**
      * The player's stack of an item at a place as the framework's changes take it, none where there is none now.
      */
     std::optional<InventoryStack> stackAt(RE::PlayerCharacter& player, const RE::TESBoundObject& object, const std::uint32_t place)
@@ -172,35 +157,12 @@ namespace
     }
 
     /**
-     * What a pending run looks for in the player's stacks of its item: the item, whether the stack it acted on was
-     * equipped, its name then, and the mod.
-     */
-    struct Acted
-    {
-        std::uint32_t formId = 0;
-        bool equipped = false;
-        std::string name;
-        std::uint32_t mod = 0;
-        std::string modName;
-    };
-
-    /**
      * The player's stacks now, none while no player is loaded, for a pending run's poll.
      */
     std::vector<ModStack> stacksNow()
     {
         const auto player = f4cf::game::getLoadedPlayer();
         return player ? readStacks(*player) : std::vector<ModStack>();
-    }
-
-    /**
-     * How many stacks of an item have a mod attached.
-     */
-    std::size_t stacksWithMod(const std::vector<ModStack>& stacks, const std::uint32_t formId, const std::uint32_t mod)
-    {
-        return static_cast<std::size_t>(std::ranges::count_if(stacks, [&](const ModStack& stack) {
-            return stack.formId == formId && contains(stack.target.attached, mod);
-        }));
     }
 
     /**
@@ -214,11 +176,72 @@ namespace
     }
 
     /**
+     * The stack a run changes: the one its `item` and `stack` name, or with no item the first equipped one `takes`
+     * accepts, the held weapon before the worn pieces. Else why there is none, `nothing` where no equipped one is accepted.
+     */
+    std::expected<const ModStack*, std::string> targetOf(const Params& params, const std::vector<ModStack>& stacks, const std::function<bool(const ModStack&)>& takes,
+        const std::string& nothing)
+    {
+        const auto itemForm = itemFormOf(params);
+        if (itemForm && *itemForm == 0) {
+            const auto found = std::ranges::find_if(stacks, [&](const ModStack& stack) {
+                return stack.equipped && takes(stack);
+            });
+            return found != stacks.end() ? std::expected<const ModStack*, std::string>(&*found) : std::unexpected(nothing);
+        }
+        const auto found = itemForm ? givenStack(stacks, *itemForm, params.getInt("stack")) : nullptr;
+        return found ? std::expected<const ModStack*, std::string>(found) : std::unexpected(cheats_tools::areas::noFormText("items.mods.notCarried", params.getForm("item")));
+    }
+
+    /**
+     * What a pending change of a stack tells: the mod and the item as they were, whether the weapon was drawn, its
+     * sentence once made, and its text's key where the game did not write it in time.
+     */
+    struct ChangeTold
+    {
+        std::string mod;
+        std::string item;
+        bool drawn = false;
+        std::function<std::string(const ModStack& changed)> made;
+        const char* timedOut;
+    };
+
+    /**
+     * A change of a stack the game makes over the next frames: pending until the stack has it and is equipped again where
+     * it was, a held weapon drawn again where it was (WeaponRedraw). One the game did not equip again fails, saying so, and
+     * one it did not draw again is done, saying to press the trigger.
+     */
+    ActionResult waitForChange(std::string pending, const StackChange& change, const ChangeTold& told)
+    {
+        const auto redraw = told.drawn ? std::make_shared<WeaponRedraw>() : nullptr;
+        return ActionResult::pendingUntil(
+            std::move(pending),
+            [change, told, redraw]() -> std::optional<ActionResult> {
+                const auto stacks = stacksNow();
+                const auto seen = change.seen(stacks);
+                if (seen.step != ChangeStep::Made || (redraw && !redraw->poll())) {
+                    return std::nullopt;
+                }
+                auto result = ActionResult::done(told.made(*seen.stack));
+                addStackData(result, *seen.stack);
+                logger::info("Mods: {}", result.message);
+                return result;
+            },
+            cheats_tools::areas::items::MOD_TIMEOUT,
+            [change, told] {
+                const auto stacks = stacksNow();
+                const auto seen = change.seen(stacks);
+                if (seen.step == ChangeStep::Made) {
+                    return ActionResult::done(common::formatText("items.mods.notDrawn", told.mod, seen.stack->name));
+                }
+                return ActionResult::failed(common::formatText(seen.step == ChangeStep::NotEquipped ? "items.mods.notEquippedAgain" : told.timedOut, told.mod, told.item));
+            });
+    }
+
+    /**
      * Attaches a mod of the index to a stack of an item the player carries, as the workbench does. With no item, the held
      * weapon, else the first worn piece the mod fits. Refused for a mod that does not fit, or that the item has already.
-     * Pending until a stack of the item has the mod and is equipped again where the one picked was, a held weapon drawn
-     * again where it was (WeaponRedraw), the result naming the item anew where the game renamed it; one the game did not
-     * equip again fails, saying so, and one it did not draw again is done, saying to press the trigger.
+     * Pending until the game has made it (waitForChange), the result naming the item anew where the game renamed it.
      */
     ActionResult attachMod(const Params& params)
     {
@@ -239,29 +262,19 @@ namespace
         }
         const auto name = modName(*index, entry.formId);
         const auto stacks = readStacks(*player);
-        const auto itemForm = itemFormOf(params);
-        const ModStack* target = nullptr;
-        if (!itemForm) {
-            const auto& ref = params.getForm("item");
-            return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
+        const auto found = targetOf(
+            params,
+            stacks,
+            [&](const ModStack& stack) {
+                return index->fits(*place, stack.target);
+            },
+            common::formatText("items.attachMod.nothingFits", name));
+        if (!found) {
+            return ActionResult::refused(found.error());
         }
-        if (*itemForm == 0) {
-            const auto fitting = std::ranges::find_if(stacks, [&](const ModStack& stack) {
-                return stack.equipped && index->fits(*place, stack.target);
-            });
-            if (fitting == stacks.end()) {
-                return ActionResult::refused(common::formatText("items.attachMod.nothingFits", name));
-            }
-            target = &*fitting;
-        } else {
-            target = givenStack(stacks, *itemForm, params.getInt("stack"));
-            if (!target) {
-                const auto& ref = params.getForm("item");
-                return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
-            }
-            if (!index->fits(*place, target->target)) {
-                return ActionResult::refused(common::formatText("items.attachMod.doesNotFit", target->name, name));
-            }
+        const auto target = *found;
+        if (!index->fits(*place, target->target)) {
+            return ActionResult::refused(common::formatText("items.attachMod.doesNotFit", target->name, name));
         }
         if (contains(target->target.attached, entry.formId)) {
             return ActionResult::refused(common::formatText("items.attachMod.already", name, target->name));
@@ -283,37 +296,15 @@ namespace
             target->stack,
             target->equipped ? ", equipped" : "");
 
-        const Acted acted{ .formId = target->formId, .equipped = target->equipped, .name = target->name, .mod = entry.formId, .modName = name };
-        const auto before = stacksWithMod(stacks, target->formId, entry.formId);
-        const auto redraw = drawn ? std::make_shared<WeaponRedraw>() : nullptr;
-        return ActionResult::pendingUntil(
-            common::formatText("items.attachMod.attaching", name, target->name),
-            [acted, before, redraw]() -> std::optional<ActionResult> {
-                const auto now = stacksNow();
-                const auto modded = std::ranges::find_if(now, [&](const ModStack& stack) {
-                    return stack.formId == acted.formId && contains(stack.target.attached, acted.mod) && stack.equipped == acted.equipped;
-                });
-                if (stacksWithMod(now, acted.formId, acted.mod) <= before || modded == now.end() || (redraw && !redraw->poll())) {
-                    return std::nullopt;
-                }
-                auto result = modded->name != acted.name ? ActionResult::done(common::formatText("items.attachMod.renamed", acted.modName, modded->name))
-                                                         : ActionResult::done(common::formatText("items.attachMod.done", acted.modName, modded->name));
-                addStackData(result, *modded);
-                logger::info("Mods: {}", result.message);
-                return result;
-            },
-            cheats_tools::areas::items::MOD_TIMEOUT,
-            [acted, before] {
-                const auto now = stacksNow();
-                const auto modded = std::ranges::find_if(now, [&](const ModStack& stack) {
-                    return stack.formId == acted.formId && contains(stack.target.attached, acted.mod) && stack.equipped == acted.equipped;
-                });
-                if (modded != now.end()) {
-                    return ActionResult::done(common::formatText("items.mods.notDrawn", acted.modName, modded->name));
-                }
-                return ActionResult::failed(stacksWithMod(now, acted.formId, acted.mod) > before ? common::formatText("items.mods.notEquippedAgain", acted.modName, acted.name)
-                                                                                                 : common::formatText("items.attachMod.timedOut", acted.modName, acted.name));
-            });
+        const ChangeTold told{ .mod = name,
+            .item = target->name,
+            .drawn = drawn,
+            .made =
+                [name, before = target->name](const ModStack& changed) {
+                    return common::formatText(changed.name != before ? "items.attachMod.renamed" : "items.attachMod.done", name, changed.name);
+                },
+            .timedOut = "items.attachMod.timedOut" };
+        return waitForChange(common::formatText("items.attachMod.attaching", name, target->name), StackChange::attached(stacks, *target, entry.formId), told);
     }
 
     /**
@@ -348,8 +339,8 @@ namespace
 
     /**
      * Takes the legendary effect off a stack of an item the player carries, as the workbench does. With no item, the held
-     * weapon, else the first worn piece with one. Refused for an item with none. Pending until the stack has none and is
-     * equipped again where it was, a held weapon drawn again where it was, its new name in the result.
+     * weapon, else the first worn piece with one. Refused for an item with none. Pending until the game has made it
+     * (waitForChange), its new name in the result.
      */
     ActionResult removeLegendary(const Params& params)
     {
@@ -359,28 +350,19 @@ namespace
             return ActionResult::refused(why);
         }
         const auto stacks = readStacks(*player);
-        const auto itemForm = itemFormOf(params);
-        const auto& ref = params.getForm("item");
-        if (!itemForm) {
-            return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
+        const auto found = targetOf(
+            params,
+            stacks,
+            [](const ModStack& stack) {
+                return stack.legendary != 0;
+            },
+            common::text("items.removeLegendary.nothing"));
+        if (!found) {
+            return ActionResult::refused(found.error());
         }
-        const ModStack* target = nullptr;
-        if (*itemForm == 0) {
-            const auto legendary = std::ranges::find_if(stacks, [](const ModStack& stack) {
-                return stack.equipped && stack.legendary != 0;
-            });
-            if (legendary == stacks.end()) {
-                return ActionResult::refused(common::text("items.removeLegendary.nothing"));
-            }
-            target = &*legendary;
-        } else {
-            target = givenStack(stacks, *itemForm, params.getInt("stack"));
-            if (!target) {
-                return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
-            }
-            if (target->legendary == 0) {
-                return ActionResult::refused(common::formatText("items.removeLegendary.none", target->name));
-            }
+        const auto target = *found;
+        if (target->legendary == 0) {
+            return ActionResult::refused(common::formatText("items.removeLegendary.none", target->name));
         }
         const auto item = RE::TESForm::GetFormByID<RE::TESBoundObject>(target->formId);
         const auto mod = RE::TESForm::GetFormByID<RE::BGSMod::Attachment::Mod>(target->legendary);
@@ -395,44 +377,15 @@ namespace
         }
         logger::info("Mods: removing {} ({:08X}) from {} ({:08X}, stack {})", name, target->legendary, target->name, target->formId, target->stack);
 
-        const Acted acted{ .formId = target->formId, .equipped = target->equipped, .name = target->name, .mod = target->legendary, .modName = name };
-        const auto before = std::ranges::count_if(stacks, [&](const ModStack& stack) {
-            return stack.formId == acted.formId && stack.legendary == acted.mod;
-        });
-        const auto redraw = drawn ? std::make_shared<WeaponRedraw>() : nullptr;
-        return ActionResult::pendingUntil(
-            common::formatText("items.removeLegendary.removing", name, target->name),
-            [acted, before, redraw]() -> std::optional<ActionResult> {
-                const auto now = stacksNow();
-                const auto left = std::ranges::count_if(now, [&](const ModStack& stack) {
-                    return stack.formId == acted.formId && stack.legendary == acted.mod;
-                });
-                const auto cleared = std::ranges::find_if(now, [&](const ModStack& stack) {
-                    return stack.formId == acted.formId && stack.legendary == 0 && stack.equipped == acted.equipped;
-                });
-                if (left >= before || cleared == now.end() || (redraw && !redraw->poll())) {
-                    return std::nullopt;
-                }
-                auto result = ActionResult::done(common::formatText("items.removeLegendary.done", acted.modName, cleared->name));
-                addStackData(result, *cleared);
-                logger::info("Mods: {}", result.message);
-                return result;
-            },
-            cheats_tools::areas::items::MOD_TIMEOUT,
-            [acted, before] {
-                const auto now = stacksNow();
-                const auto left = std::ranges::count_if(now, [&](const ModStack& stack) {
-                    return stack.formId == acted.formId && stack.legendary == acted.mod;
-                });
-                const auto cleared = std::ranges::find_if(now, [&](const ModStack& stack) {
-                    return stack.formId == acted.formId && stack.legendary == 0 && stack.equipped == acted.equipped;
-                });
-                if (left < before && cleared != now.end()) {
-                    return ActionResult::done(common::formatText("items.mods.notDrawn", acted.modName, cleared->name));
-                }
-                return ActionResult::failed(left < before ? common::formatText("items.mods.notEquippedAgain", acted.modName, acted.name)
-                                                          : common::formatText("items.removeLegendary.timedOut", acted.modName, acted.name));
-            });
+        const ChangeTold told{ .mod = name,
+            .item = target->name,
+            .drawn = drawn,
+            .made =
+                [name](const ModStack& changed) {
+                    return common::formatText("items.removeLegendary.done", name, changed.name);
+                },
+            .timedOut = "items.removeLegendary.timedOut" };
+        return waitForChange(common::formatText("items.removeLegendary.removing", name, target->name), StackChange::legendaryRemoved(stacks, *target), told);
     }
 
     /**
@@ -453,15 +406,7 @@ namespace
             return ActionResult::refused(common::text("items.equip.noItem"));
         }
         const auto stacks = readStacks(*player);
-        const ModStack* target = nullptr;
-        if (itemForm && params.getInt("stack") < 0) {
-            const auto free = std::ranges::find_if(stacks, [&](const ModStack& stack) {
-                return stack.formId == *itemForm && !stack.equipped;
-            });
-            target = free != stacks.end() ? &*free : givenStack(stacks, *itemForm, -1);
-        } else if (itemForm) {
-            target = givenStack(stacks, *itemForm, params.getInt("stack"));
-        }
+        const auto target = itemForm ? stackToEquip(stacks, *itemForm, params.getInt("stack")) : nullptr;
         if (!target) {
             return ActionResult::refused(cheats_tools::areas::noFormText("items.mods.notCarried", ref));
         }
@@ -482,13 +427,12 @@ namespace
         }
         logger::info("Mods: equipping {} ({:08X}, stack {})", target->name, target->formId, target->stack);
 
-        const Acted acted{ .formId = target->formId, .name = target->name };
         return ActionResult::pendingUntil(
             common::formatText("items.equip.equipping", target->name),
-            [acted]() -> std::optional<ActionResult> {
+            [formId = target->formId, name = target->name]() -> std::optional<ActionResult> {
                 const auto now = stacksNow();
                 const auto equipped = std::ranges::find_if(now, [&](const ModStack& stack) {
-                    return stack.formId == acted.formId && stack.equipped && stack.name == acted.name;
+                    return stack.formId == formId && stack.equipped && stack.name == name;
                 });
                 if (equipped == now.end()) {
                     return std::nullopt;
@@ -498,8 +442,8 @@ namespace
                 return result;
             },
             cheats_tools::areas::items::MOD_TIMEOUT,
-            [acted] {
-                return ActionResult::failed(common::formatText("items.equip.timedOut", acted.name));
+            [name = target->name] {
+                return ActionResult::failed(common::formatText("items.equip.timedOut", name));
             });
     }
 
@@ -517,77 +461,6 @@ namespace
         return form ? f4cf::game::getFormName(*form) : std::string();
     }
 
-    /**
-     * A copy's build: the set of mods its stack has (sorted) and the name the game shows it by, so a copy just added
-     * is told from a named one with the same mods.
-     */
-    struct Build
-    {
-        std::vector<std::uint32_t> mods;
-        std::string name;
-
-        auto operator<=>(const Build&) const = default;
-    };
-
-    // an item's builds, with how many of the item have each
-    using Builds = std::map<Build, std::uint32_t>;
-
-    Build buildOf(const ModStack& stack)
-    {
-        Build build{ .mods = stack.target.attached, .name = stack.name };
-        std::ranges::sort(build.mods);
-        return build;
-    }
-
-    /**
-     * How many of an item have each build, over all its stacks.
-     */
-    Builds buildsOf(const std::vector<ModStack>& stacks, const std::uint32_t formId)
-    {
-        Builds builds;
-        for (const auto& stack : stacks) {
-            if (stack.formId == formId) {
-                builds[buildOf(stack)] += stack.count;
-            }
-        }
-        return builds;
-    }
-
-    /**
-     * The build that one more of the item has after a change, the first that grew, holding the mod given where it is not
-     * 0 and shown by the name given where it is not empty; none where none grew.
-     */
-    std::optional<Build> grownBuild(const Builds& before, const Builds& after, const std::uint32_t mod, const std::string_view name = {})
-    {
-        for (const auto& [build, count] : after) {
-            const auto old = before.find(build);
-            if ((old == before.end() || old->second < count) && (mod == 0 || std::ranges::binary_search(build.mods, mod)) && (name.empty() || build.name == name)) {
-                return build;
-            }
-        }
-        return std::nullopt;
-    }
-
-    /**
-     * A stack of the item with a build: a single one not equipped first, then any not equipped, then any. Copies of one
-     * build are alike, so a kit's copy is whichever has its build.
-     */
-    const ModStack* stackOfBuild(const std::vector<ModStack>& stacks, const std::uint32_t formId, const Build& build)
-    {
-        const ModStack* found = nullptr;
-        int foundRank = 3;
-        for (const auto& stack : stacks) {
-            if (stack.formId != formId || buildOf(stack) != build) {
-                continue;
-            }
-            const int rank = stack.equipped ? 2 : stack.count > 1 ? 1 : 0;
-            if (rank < foundRank) {
-                found = &stack;
-                foundRank = rank;
-            }
-        }
-        return found;
-    }
 }
 
 namespace cheats_tools::areas::items

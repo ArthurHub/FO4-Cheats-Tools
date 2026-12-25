@@ -63,7 +63,7 @@ Behavior in the game is checked from a script through the mod's devbench tool, t
 - `onGameSaved()`: in the frame after a save; the run waiting for it ends.
 - `onFrameUpdate()`: every frame while the player is loaded. The panel's open path, pending runs and each module's `onEveryFrameUpdate` run always; each module's `onFrameUpdate` only while the mod is in use in the session (`SessionTracker::inUse`: the panel opened or an action run, until a load the mod did not start), so a session that never uses the mod runs next to nothing.
 
-Game code and plain-std code live apart: a folder of `src/` named for a domain (`items/`, `player/`, `actors/`, `world/`, ...) is plain std and unit tested; the game side of an area is under `src/areas/<area>/`, beside the plain-std files only that area uses (the console's), each saying "Plain std" at its top. [tests/CMakeLists.txt](tests/CMakeLists.txt) lists every plain-std source.
+Game code and plain-std code live apart: a folder of `src/` named for a domain (`items/`, `player/`, `actors/`, `world/`, ...) is plain std and unit tested; the game side of an area is under `src/areas/<area>/`, beside the plain-std files only that area uses (the console's, the Items area's `StackRules`), each saying "Plain std" at its top. [tests/CMakeLists.txt](tests/CMakeLists.txt) lists every plain-std source.
 
 | Component | Where | Responsibility |
 | --- | --- | --- |

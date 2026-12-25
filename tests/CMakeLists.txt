@@ -16,6 +16,7 @@ add_executable(${PROJECT_NAME}_tests
   actions/SessionTrackerTests.cpp
   actions/SwitchesTests.cpp
   areas/LoadOrderIndexTests.cpp
+  areas/StackRulesTests.cpp
   actors/NpcIndexTests.cpp
   actors/SpawnRegistryTests.cpp
   actors/SpawningTests.cpp
@@ -79,6 +80,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/areas/developer/console/CommandTable.cpp
   ${SOURCE_DIR}/areas/developer/console/ConsoleCommands.cpp
   ${SOURCE_DIR}/areas/developer/console/FormIndex.cpp
+  ${SOURCE_DIR}/areas/items/StackRules.cpp
   ${SOURCE_DIR}/debugviews/Bones.cpp
   ${SOURCE_DIR}/debugviews/CollisionKinds.cpp
   ${SOURCE_DIR}/debugviews/HitLog.cpp

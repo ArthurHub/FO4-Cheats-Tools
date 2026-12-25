@@ -3,6 +3,7 @@
 #include <format>
 #include <stdexcept>
 
+#include "StackRules.h"
 #include "search/Search.h"
 #include "tool/QueryArgs.h"
 
@@ -108,20 +109,8 @@ namespace
             throw std::invalid_argument("nothing held: give form, or items: true to list what the player carries");
         }
         const int wanted = args.contains("stack") && args["stack"].is_number_integer() ? args["stack"].get<int>() : -1;
-        const ModStack* first = nullptr;
-        for (const auto& stack : stacks) {
-            if (stack.formId != *form) {
-                continue;
-            }
-            if (wanted >= 0 ? stack.stack == static_cast<std::uint32_t>(wanted) : stack.equipped) {
-                return stack;
-            }
-            if (!first || stack.stack < first->stack) {
-                first = &stack;
-            }
-        }
-        if (wanted < 0 && first) {
-            return *first;
+        if (const auto found = cheats_tools::areas::items::givenStack(stacks, *form, wanted)) {
+            return *found;
         }
         throw std::invalid_argument(std::format("the player carries no weapon or armor {:08X}{}", *form, wanted >= 0 ? std::format(" at stack {}", wanted) : ""));
     }
