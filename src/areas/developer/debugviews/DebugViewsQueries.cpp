@@ -303,10 +303,12 @@ namespace cheats_tools::areas::developer::debugviews
         tool.addQuery({ .name = "debugviews",
             .summary = "debugviews reads the references near the player and the hits the game reports",
             .description =
-                "the references near the player and the hits the game reports. views: the world views on (bounds, axes, names, markers, volumes, precombined), skeleton (what the "
+                "the references near the player and the hits the game reports. views: the world views on (bounds, axes, names, markers, volumes, precombined, missingModels), "
+                "skeleton (what the "
                 "target's switches draw, null while both are off), kinds, "
                 "within (meters), overlayEnabled (the framework's debug draw), inRange (how many passed Kinds and Within), scanMs and drawn "
-                "(nearest first, each its formId, label, kind, unseen: markers, volumes or precombined, null for one the player may see, and distance). readout: the damage "
+                "(nearest first, each its formId, label, kind, unseen: markers, volumes, precombined or missingModels, null for one the player may see, and distance). readout: "
+                "the damage "
                 "readout on (on), Hits you take on (takenOn) and Last hits, newest first, each who, damage (as the page "
                 "says them), attacker, target, dealt, taken, health, total, resisted (the three with the difficulty and the body part's multiplier in them), partMult "
                 "(the race's for the part hit), blocked, physical and typed (each kind "

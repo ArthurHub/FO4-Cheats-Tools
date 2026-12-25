@@ -12,6 +12,7 @@ namespace cheats_tools::areas::developer::debugviews
     inline constexpr auto MARKERS = "debug.markers";
     inline constexpr auto VOLUMES = "debug.volumes";
     inline constexpr auto PRECOMBINED = "debug.precombined";
+    inline constexpr auto MISSING_MODELS = "debug.missingModels";
     // of the target's pick, where it is an actor
     inline constexpr auto SKELETON = "debug.skeleton";
     inline constexpr auto BONE_NAMES = "debug.boneNames";

@@ -44,20 +44,21 @@ namespace cheats_tools::debugviews
 
     /**
      * What the player never sees, each drawn by a switch of its own whatever the Kinds: an editor marker, a volume, as a
-     * trigger's, and a reference whose geometry is in its cell's precombined mesh.
+     * trigger's, a reference whose geometry is in its cell's precombined mesh, and one whose model's file is missing.
      */
     enum class UnseenKind : std::uint8_t
     {
         Marker,
         Volume,
-        Precombined
+        Precombined,
+        MissingModel
     };
 
-    inline constexpr std::array UNSEEN_KINDS{ UnseenKind::Marker, UnseenKind::Volume, UnseenKind::Precombined };
+    inline constexpr std::array UNSEEN_KINDS{ UnseenKind::Marker, UnseenKind::Volume, UnseenKind::Precombined, UnseenKind::MissingModel };
 
     /**
      * What tells an unseen reference's kind: its base's record type, and whether it has a primitive's shape, its base is
-     * flagged a marker, its 3D is loaded, and it is part of its cell's precombined mesh.
+     * flagged a marker, its 3D is loaded, it is part of its cell's precombined mesh, and no file has its base's model.
      */
     struct UnseenFacts
     {
@@ -66,6 +67,7 @@ namespace cheats_tools::debugviews
         bool isMarker = false;
         bool has3D = false;
         bool isCombined = false;
+        bool isModelMissing = false;
     };
 
     /**

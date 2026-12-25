@@ -103,13 +103,13 @@ namespace cheats_tools::debugviews
 
     /**
      * The kind of a reference the player never sees, none for one they may see, as a decal, whose box is its size, and a
-     * light. A volume first, as a trigger's base has no model; one with no 3D that is not in the precombined mesh is a
-     * marker where its record type is one that may do without, as an idle marker or a sound: a static, an item or an
-     * actor without is only not loaded.
+     * light. A volume or a marker first, as the game has no file of an editor marker's model; a missing model whatever the
+     * 3D, as the game may show its own error mesh. One with no 3D that is not in the precombined mesh is a marker where
+     * its record type is one that may do without, as a sound: a static, an item or an actor without is only not loaded.
      */
     std::optional<UnseenKind> unseenKindOf(const UnseenFacts& facts)
     {
-        if (facts.recordType == "TXST" || facts.recordType == "LIGH") {
+        if (facts.recordType == "TXST") {
             return std::nullopt;
         }
         if (facts.hasVolume) {
@@ -118,18 +118,22 @@ namespace cheats_tools::debugviews
         if (facts.isMarker) {
             return UnseenKind::Marker;
         }
-        if (facts.has3D) {
-            return std::nullopt;
-        }
-        if (facts.isCombined) {
+        if (facts.isCombined && !facts.has3D) {
             return UnseenKind::Precombined;
+        }
+        if (facts.isModelMissing) {
+            return UnseenKind::MissingModel;
+        }
+        if (facts.has3D || facts.recordType == "LIGH") {
+            return std::nullopt;
         }
         const auto kind = kindOfRecordType(facts.recordType);
         return kind == ReferenceKind::Other || kind == ReferenceKind::ActivatorOrFurniture ? std::optional(UnseenKind::Marker) : std::nullopt;
     }
 
     /**
-     * An unseen kind's color, apart from the kinds': markers pink, volumes white, precombined references grey.
+     * An unseen kind's color, apart from the kinds': markers pink, volumes white, precombined references grey, missing
+     * models a full red.
      */
     KindColor unseenColor(const UnseenKind kind)
     {
@@ -139,9 +143,11 @@ namespace cheats_tools::debugviews
         case UnseenKind::Volume:
             return { 255, 255, 255 };
         case UnseenKind::Precombined:
+            return { 150, 160, 170 };
+        case UnseenKind::MissingModel:
             break;
         }
-        return { 150, 160, 170 };
+        return { 255, 40, 40 };
     }
 
     /**
@@ -155,9 +161,11 @@ namespace cheats_tools::debugviews
         case UnseenKind::Volume:
             return "volumes";
         case UnseenKind::Precombined:
+            return "precombined";
+        case UnseenKind::MissingModel:
             break;
         }
-        return "precombined";
+        return "missingModels";
     }
 
     /**

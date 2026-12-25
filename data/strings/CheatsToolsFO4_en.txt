@@ -319,6 +319,8 @@ $action.debug.volumes	Volumes
 $action.debug.volumes.help	The boxes of the trigger volumes near you and the other shapes with no model, whatever the Kinds: a quest, a trap or a scene starts as you walk into one. Drawn through walls. Reset turns it off; a load starts with it off.
 $action.debug.precombined	Precombined references
 $action.debug.precombined.help	A box round each reference near you whose geometry is in its cell's precombined mesh, whatever the Kinds: it has no 3D of its own, so the game's console cannot click it. Drawn through walls. Reset turns it off; a load starts with it off.
+$action.debug.missingModels	Missing models
+$action.debug.missingModels.help	Each reference near you whose model the game has no file of, loose or in an archive, whatever the Kinds: nothing shows there, or the game's error mesh. A box with the file's path, drawn through walls. Files are looked for again as it is turned on. Reset turns it off; a load starts with it off.
 $action.debug.skeleton	Skeleton
 $action.debug.skeleton.help	The bones of the picked actor, a line from each to the one it hangs on, drawn through walls as the actor moves. It follows the pick. Reset turns it off; a load starts with it off.
 $action.debug.boneNames	Bone names
@@ -353,6 +355,7 @@ $debug.skeleton.noTarget	Nothing is picked: pick an actor as the target to see i
 $debug.unseen.markers	markers
 $debug.unseen.volumes	volumes
 $debug.unseen.precombined	precombined
+$debug.unseen.missingModels	missing models
 $debug.kinds.unknown	Not changed: no kind {}.
 $debug.kinds.set	Kinds: {}.
 $debug.kinds.default	(Default: {})
@@ -2366,7 +2369,10 @@ $inspect.stats.help	The record's own, before the mods it comes with.
 $inspect.keywords	Keywords
 $inspect.keywords.help	What scripts, perks and mods know it by.
 $inspect.model	Model
-$inspect.model.help	The file under Meshes it is drawn from.
+$inspect.model.help	The file it is drawn from.
+$inspect.missing	missing
+$inspect.texture	Texture
+$inspect.texture.help	No loose file and no loaded archive has it, so what it covers draws purple or plain.
 $target.bar	Target
 $target.bar.help	The target's actions act on it.
 $target.none	Nothing picked. Point at a thing, or pick it from Nearby.

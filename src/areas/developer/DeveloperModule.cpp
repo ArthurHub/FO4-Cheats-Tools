@@ -316,7 +316,8 @@ namespace cheats_tools::areas::developer
                         { .actionId = debugviews::NAMES, .section = "draw" },
                         { .actionId = debugviews::MARKERS, .section = "unseen" },
                         { .actionId = debugviews::VOLUMES, .section = "unseen" },
-                        { .actionId = debugviews::PRECOMBINED, .section = "unseen", .below = debugviews::drawKindsLegend },
+                        { .actionId = debugviews::PRECOMBINED, .section = "unseen" },
+                        { .actionId = debugviews::MISSING_MODELS, .section = "unseen", .below = debugviews::drawKindsLegend },
                         { .actionId = debugviews::SKELETON, .section = "target" },
                         { .actionId = debugviews::BONE_NAMES, .section = "target" } } },
                 { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE, debugviews::DAMAGE_TAKEN } } } };

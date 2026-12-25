@@ -5,11 +5,13 @@
 
 #include "ReferenceTargetActions.h"
 #include "TargetActions.h"
+#include "areas/DataFiles.h"
 #include "areas/items/StatsReader.h"
 #include "areas/items/StatsText.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
+#include "core/game/ModelFiles.h"
 #include "core/game/NpcTemplates.h"
 #include "core/game/Places.h"
 
@@ -217,14 +219,20 @@ namespace
     }
 
     /**
-     * The model of a base record, an armor's as it lies in the world; empty for one with none.
+     * The model a base record is drawn from, and where the game has no file of it that it is missing; then the textures of
+     * the reference's loaded 3D it has no file of, which draw purple.
      */
-    std::string modelOf(RE::TESBoundObject& base)
+    void addFiles(std::vector<InspectLine>& lines, const RE::TESObjectREFR& reference, RE::TESBoundObject& base)
     {
-        const auto biped = RE::TESBipedModelForm::GetFormAsBipedModel(&base);
-        const auto model = biped ? biped->GetWorldTESModel(RE::SEX::kMale) : base.As<RE::TESModel>();
-        const auto path = model ? model->GetModel() : nullptr;
-        return path ? f4cf::game::gameTextToUtf8(path) : std::string();
+        if (const auto model = f4cf::game::getModelPath(base); !model.empty()) {
+            const bool missing = cheats_tools::areas::isFileMissing(model);
+            lines.push_back({ .id = "model", .value = f4cf::game::gameTextToUtf8(model), .note = missing ? common::text("inspect.missing") : std::string() });
+        }
+        for (const auto& texture : f4cf::game::getTexturePaths(reference.Get3D())) {
+            if (cheats_tools::areas::isTextureMissing(texture)) {
+                lines.push_back({ .id = "texture", .value = f4cf::game::gameTextToUtf8(texture), .note = common::text("inspect.missing") });
+            }
+        }
     }
 
     /**
@@ -248,9 +256,7 @@ namespace
         if (const auto keywords = f4cf::game::getKeywordEditorIds(base); !keywords.empty()) {
             lines.push_back({ .id = "keywords", .value = joined(keywords) });
         }
-        if (auto model = modelOf(base); !model.empty()) {
-            lines.push_back({ .id = "model", .value = std::move(model) });
-        }
+        addFiles(lines, reference, base);
         return { .id = "base", .lines = std::move(lines) };
     }
 }

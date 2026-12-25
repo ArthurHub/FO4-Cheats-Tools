@@ -65,6 +65,17 @@ TEST_CASE("ReferenceSelection: a reference the player never sees is a volume, a 
     CHECK(unseenKindOf({ .recordType = "STAT", .isCombined = true }) == UnseenKind::Precombined);
 }
 
+TEST_CASE("ReferenceSelection: a missing model shows whatever the 3D, but not of a marker, a volume or a precombined reference")
+{
+    CHECK(unseenKindOf({ .recordType = "STAT", .isModelMissing = true }) == UnseenKind::MissingModel);
+    CHECK(unseenKindOf({ .recordType = "STAT", .has3D = true, .isModelMissing = true }) == UnseenKind::MissingModel);
+    CHECK(unseenKindOf({ .recordType = "ACTI", .isModelMissing = true }) == UnseenKind::MissingModel);
+    CHECK(unseenKindOf({ .recordType = "LIGH", .isModelMissing = true }) == UnseenKind::MissingModel);
+    CHECK(unseenKindOf({ .recordType = "STAT", .isMarker = true, .isModelMissing = true }) == UnseenKind::Marker);
+    CHECK(unseenKindOf({ .recordType = "ACTI", .hasVolume = true, .isModelMissing = true }) == UnseenKind::Volume);
+    CHECK(unseenKindOf({ .recordType = "STAT", .isCombined = true, .isModelMissing = true }) == UnseenKind::Precombined);
+}
+
 TEST_CASE("ReferenceSelection: a reference with its 3D, or whose 3D is only not loaded, is no unseen one")
 {
     CHECK_FALSE(unseenKindOf({ .recordType = "ACTI", .has3D = true }));

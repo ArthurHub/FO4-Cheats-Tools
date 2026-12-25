@@ -2658,6 +2658,7 @@ namespace
                      "debug.markers",
                      "debug.volumes",
                      "debug.precombined",
+                     "debug.missingModels",
                      "debug.skeleton",
                      "debug.boneNames",
                      "debug.damage",

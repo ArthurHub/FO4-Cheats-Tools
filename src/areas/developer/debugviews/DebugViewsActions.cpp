@@ -7,12 +7,14 @@
 
 #include "Config.h"
 #include "SkeletonView.h"
+#include "areas/DataFiles.h"
 #include "areas/ReferenceBox.h"
 #include "areas/target/TargetActions.h"
 #include "core/common/BackgroundRead.h"
 #include "core/common/Texts.h"
 #include "core/game/GameText.h"
 #include "core/game/LoadOrder.h"
+#include "core/game/ModelFiles.h"
 #include "core/game/Places.h"
 #include "debugviews/ReferenceSelection.h"
 #include "items/ItemIndex.h"
@@ -35,6 +37,7 @@ namespace
     using cheats_tools::areas::developer::debugviews::BOUNDS;
     using cheats_tools::areas::developer::debugviews::KINDS;
     using cheats_tools::areas::developer::debugviews::MARKERS;
+    using cheats_tools::areas::developer::debugviews::MISSING_MODELS;
     using cheats_tools::areas::developer::debugviews::NAMES;
     using cheats_tools::areas::developer::debugviews::PRECOMBINED;
     using cheats_tools::areas::developer::debugviews::SKELETON;
@@ -50,6 +53,9 @@ namespace
     // a marker's mark, in game units: a ball at its place and an arrow the way it faces
     constexpr float MARKER_RADIUS = 6.0f;
     constexpr float MARKER_ARROW = 40.0f;
+
+    // the most model files looked for in one scan: the rest are looked for by the next ones
+    constexpr int MAX_FILES_A_SCAN = 200;
 
     /**
      * A reference the views draw: its handle, resolved again each frame, its kind, which unseen one it is where it is
@@ -70,6 +76,7 @@ namespace
     bool g_markers = false;
     bool g_volumes = false;
     bool g_precombined = false;
+    bool g_missingModels = false;
     bool g_skeleton = false;
     bool g_boneNames = false;
 
@@ -112,7 +119,7 @@ namespace
 
     bool anyUnseenViewOn()
     {
-        return g_markers || g_volumes || g_precombined;
+        return g_markers || g_volumes || g_precombined || g_missingModels;
     }
 
     /**
@@ -131,9 +138,11 @@ namespace
         case UnseenKind::Volume:
             return g_volumes;
         case UnseenKind::Precombined:
+            return g_precombined;
+        case UnseenKind::MissingModel:
             break;
         }
-        return g_precombined;
+        return g_missingModels;
     }
 
     /**
@@ -150,9 +159,22 @@ namespace
     }
 
     /**
+     * Whether no file has a base's model, false where it names none; taken as there where it was not looked for yet and the
+     * scan has looked for as many as it may.
+     */
+    bool isModelMissing(RE::TESBoundObject& base, int& filesLeft)
+    {
+        const auto path = f4cf::game::getModelPath(base);
+        if (path.empty() || (!cheats_tools::areas::isFileKnown(path) && filesLeft-- <= 0)) {
+            return false;
+        }
+        return cheats_tools::areas::isFileMissing(path);
+    }
+
+    /**
      * Which unseen reference a reference is, none for one the player may see and for a disabled one.
      */
-    std::optional<UnseenKind> unseenKindOfReference(RE::TESObjectREFR& reference, const RE::TESBoundObject& base)
+    std::optional<UnseenKind> unseenKindOfReference(RE::TESObjectREFR& reference, RE::TESBoundObject& base, int& filesLeft)
     {
         if (reference.IsDisabled() || reference.IsDeleted()) {
             return std::nullopt;
@@ -163,7 +185,8 @@ namespace
             .hasVolume = reference.extraList && reference.extraList->GetPrimitive(),
             .isMarker = reference.IsMarker(),
             .has3D = has3D,
-            .isCombined = !has3D && cell && cell->IsCombinedObjectRef(reference) });
+            .isCombined = !has3D && cell && cell->IsCombinedObjectRef(reference),
+            .isModelMissing = g_missingModels && isModelMissing(base, filesLeft) });
     }
 
     /**
@@ -176,23 +199,25 @@ namespace
     }
 
     /**
-     * A reference's name label, its base's editor ID in it where it has no name and they are read.
+     * A reference's name label, its base's editor ID in it where it has no name and they are read, and after it the file
+     * of its model where that is what is missing.
      */
-    std::string labelOf(RE::TESObjectREFR& reference, const RE::TESBoundObject& base)
+    std::string labelOf(RE::TESObjectREFR& reference, RE::TESBoundObject& base, const bool missesModel)
     {
         const auto stored = reference.GetDisplayFullName();
         const auto name = stored ? std::string(cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(stored))) : std::string();
         std::string_view editorId;
-        if (const auto ids = name.empty() && g_names ? g_editorIds.get() : nullptr) {
+        if (const auto ids = name.empty() && (g_names || missesModel) ? g_editorIds.get() : nullptr) {
             const auto found = ids->find(base.formID);
             editorId = found != ids->end() ? std::string_view(found->second) : std::string_view();
         }
-        return referenceLabel(name, reference.formID, RE::TESForm::GetFormTypeString(base.GetFormType()), base.formID, editorId);
+        auto label = referenceLabel(name, reference.formID, RE::TESForm::GetFormTypeString(base.GetFormType()), base.formID, editorId);
+        return missesModel ? std::format("{} · {}", label, f4cf::game::gameTextToUtf8(f4cf::game::getModelPath(base))) : label;
     }
 
     /**
      * Finds the references in range again and picks those to draw, with their kinds and labels: the nearest of the kinds
-     * picked and the nearest of the unseen ones, each as many as may be drawn, nearest first.
+     * picked, of the unseen ones and of those with no model, each as many as may be drawn, nearest first.
      */
     void rescan()
     {
@@ -209,6 +234,8 @@ namespace
         g_scanMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - *g_lastScan).count();
         std::vector<Candidate> candidates;
         std::vector<Candidate> unseen;
+        std::vector<Candidate> missing;
+        int filesLeft = MAX_FILES_A_SCAN;
         std::unordered_map<std::uint32_t, RE::NiPointer<RE::TESObjectREFR>> refs;
         std::unordered_map<std::uint32_t, UnseenKind> unseenKinds;
         for (const auto& [ref, distance] : nearby) {
@@ -217,11 +244,11 @@ namespace
                 continue;
             }
             const auto kind = kindOfRecordType(RE::TESForm::GetFormTypeString(base->GetFormType()));
-            const auto unseenKind = anyUnseenViewOn() ? unseenKindOfReference(*ref, *base) : std::nullopt;
+            const auto unseenKind = anyUnseenViewOn() ? unseenKindOfReference(*ref, *base, filesLeft) : std::nullopt;
             if (unseenKind && isShown(*unseenKind)) {
                 // as near as its box's nearest corner may be, so the volume the player stands in is drawn
                 const float reach = *unseenKind == UnseenKind::Marker ? 0.0f : reachOf(*ref);
-                unseen.push_back({ .formId = ref->formID, .kind = kind, .distance = (std::max)(0.0f, distance - reach) });
+                (*unseenKind == UnseenKind::MissingModel ? missing : unseen).push_back({ .formId = ref->formID, .kind = kind, .distance = (std::max)(0.0f, distance - reach) });
                 unseenKinds.emplace(ref->formID, *unseenKind);
                 refs.emplace(ref->formID, ref);
             } else if (anyKindsViewOn()) {
@@ -231,7 +258,8 @@ namespace
                 refs.emplace(ref->formID, ref);
             }
         }
-        for (const auto& selection : { selectReferences(std::move(candidates), g_kinds, within), selectNearest(std::move(unseen), within) }) {
+        for (const auto& selection :
+            { selectReferences(std::move(candidates), g_kinds, within), selectNearest(std::move(unseen), within), selectNearest(std::move(missing), within) }) {
             g_inRange += selection.inRange;
             for (const auto& candidate : selection.drawn) {
                 const auto& ref = refs.at(candidate.formId);
@@ -240,7 +268,7 @@ namespace
                     .kind = candidate.kind,
                     .unseen = unseenKind != unseenKinds.end() ? std::optional(unseenKind->second) : std::nullopt,
                     .distance = candidate.distance,
-                    .label = labelOf(*ref, *ref->GetObjectReference()) });
+                    .label = labelOf(*ref, *ref->GetObjectReference(), unseenKind != unseenKinds.end() && unseenKind->second == UnseenKind::MissingModel) });
             }
         }
         std::ranges::stable_sort(g_drawn, {}, &DrawnReference::distance);
@@ -261,7 +289,7 @@ namespace
     /**
      * Draws one reference's views that are on, in its kind's color: its box turned and scaled with it, its axes at its
      * origin, and its label above the box, at the config's names size, where it is one of the MAX_NAMED nearest. An
-     * unseen one is drawn as its own switch has it, a marker's mark or its box.
+     * unseen one is drawn as its own switch has it, a marker's mark or its box, and one with no model always named.
      */
     void drawReference(const DrawnReference& drawn, const bool named)
     {
@@ -287,7 +315,7 @@ namespace
             const float largest = (std::max)({ box.halfSize.x, box.halfSize.y, box.halfSize.z }) * box.transform.scale * 2.0f;
             dd.axes(node->world, axesLength(largest));
         }
-        if (g_names && named) {
+        if ((g_names || drawn.unseen == UnseenKind::MissingModel) && named) {
             const auto top = isMarker ? ref->data.location : common::MatrixUtils::localToWorldPoint(box.transform, RE::NiPoint3(0.0f, 0.0f, box.halfSize.z));
             dd.label(drawn.label, top + RE::NiPoint3(0.0f, 0.0f, 8.0f), color, cheats_tools::g_config.debugNamesSize);
         }
@@ -321,6 +349,9 @@ namespace
      */
     ActionResult switched(const std::string& id, const bool on, const bool ofTarget)
     {
+        if (on && id == MISSING_MODELS) {
+            cheats_tools::areas::forgetFiles();
+        }
         if (on && !ofTarget) {
             rescan();
         }
@@ -474,6 +505,7 @@ namespace cheats_tools::areas::developer::debugviews
         registry.add(viewSwitch(MARKERS, &g_markers));
         registry.add(viewSwitch(VOLUMES, &g_volumes));
         registry.add(viewSwitch(PRECOMBINED, &g_precombined));
+        registry.add(viewSwitch(MISSING_MODELS, &g_missingModels));
         registry.add(viewSwitch(SKELETON, &g_skeleton, true));
         registry.add(viewSwitch(BONE_NAMES, &g_boneNames, true));
         registry.add(kindsAction());
@@ -519,6 +551,7 @@ namespace cheats_tools::areas::developer::debugviews
         g_markers = false;
         g_volumes = false;
         g_precombined = false;
+        g_missingModels = false;
         g_skeleton = false;
         g_boneNames = false;
         g_drawn.clear();
@@ -580,6 +613,7 @@ namespace cheats_tools::areas::developer::debugviews
             { "markers", g_markers },
             { "volumes", g_volumes },
             { "precombined", g_precombined },
+            { "missingModels", g_missingModels },
             { "skeleton", g_skeleton || g_boneNames ? json(targetView(false)) : json(nullptr) },
             { "kinds", kindsFilterId(g_kinds) },
             { "within", g_within },
