@@ -15,8 +15,8 @@
 namespace cheats_tools::areas::developer
 {
     /**
-     * Developer » Checkpoints, as the design system's CheckpointsPage: Save here, a Name field and Save, then under a
-     * plain Saves heading the loaded character's checkpoints newest first, which the panel's search narrows by name.
+     * Developer » Checkpoints, as the design system's CheckpointsPage: Save here, a Name field and Save, and Snapshot,
+     * whose button writes the state for a bug report; then under a plain Saves heading the loaded character's checkpoints newest first, which the panel's search narrows by name.
      * Each is a row with its name, when it was saved, short and muted, Delete, which asks first, and Load in the error
      * tone, run at once, its slot empty. The help line says where it was made, the game's time and when it was saved.
      */
@@ -39,6 +39,7 @@ namespace cheats_tools::areas::developer
         void refresh();
         std::vector<std::size_t> find(const search::SearchQuery& query) const;
         std::optional<ui::PointedRow> drawHere();
+        std::optional<ui::PointedRow> drawSnapshot();
         std::optional<ui::PointedRow> drawCheckpoint(std::size_t place);
 
         CheckpointsHost _host;
@@ -54,7 +55,7 @@ namespace cheats_tools::areas::developer
         // Save here, with its name and last result
         SaveHereRow _here;
 
-        // the last Load's or Delete's save and result, its mark on the row until it is read
+        // the last Snapshot's, Load's or Delete's key and result, its mark on the row until it is read
         ui::RowResults _results;
     };
 }

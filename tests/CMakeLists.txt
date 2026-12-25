@@ -45,6 +45,7 @@ add_executable(${PROJECT_NAME}_tests
   search/SearchTests.cpp
   settings/SettingsTests.cpp
   session/CheckpointsTests.cpp
+  session/SnapshotTests.cpp
   target/InspectionTests.cpp
   target/NearbyListTests.cpp
   ui/FavoriteStarsTests.cpp
@@ -83,6 +84,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/player/WeaponCheats.cpp
   ${SOURCE_DIR}/search/Search.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
+  ${SOURCE_DIR}/session/Snapshot.cpp
   ${SOURCE_DIR}/settings/GlobalIndex.cpp
   ${SOURCE_DIR}/settings/SettingIndex.cpp
   ${SOURCE_DIR}/settings/SettingValues.cpp

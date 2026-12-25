@@ -8,6 +8,7 @@
 #include "../ui/TestPanel.h"
 #include "areas/developer/CheckpointsView.h"
 #include "areas/developer/SessionActions.h"
+#include "areas/developer/SnapshotActions.h"
 #include "core/game/SaveNames.h"
 #include "core/imgui/controls/Sliders.h"
 #include "ui/Rows.h"
@@ -45,6 +46,7 @@ namespace
         };
         std::vector<std::string> saves{ "Combat test (_8B197FC5)", "Lighting test (_8B197FC5)", "Other character (_26BDD57B)", "New game" };
         std::vector<std::string> loaded;
+        int snapshots = 0;
         std::shared_ptr<CheckpointsView> view;
 
         TestSetup()
@@ -60,6 +62,10 @@ namespace
                     saves.push_back(f4cf::game::saveFileName(name, playerId));
                     return actions::ActionResult::done("Saved.");
                 } });
+            registry.add({ .id = areas::developer::SNAPSHOT, .actionClass = actions::ActionClass::ReadOnly, .run = [this](const actions::Params&) {
+                              ++snapshots;
+                              return actions::ActionResult::done("Written to Snapshot.txt.");
+                          } });
             registry.add({ .id = areas::developer::LOAD,
                 .actionClass = actions::ActionClass::Destructive,
                 .params = { { .name = "save", .type = actions::ParamType::String } },
@@ -225,4 +231,14 @@ TEST_CASE("CheckpointsView: the search shows the checkpoints it finds by name, a
     setup.view->shown(false);
     drawFrames(setup.panel, 2);
     CHECK(setup.shownNames() == std::vector<std::string>{ "New game" });
+}
+
+TEST_CASE("CheckpointsView: Snapshot writes the file, the help line tells where, and the search finds it")
+{
+    TestSetup setup;
+    setup.pressLoad(areas::developer::SNAPSHOT);
+    CHECK(setup.snapshots == 1);
+    test_panel::pointAt(setup.panel, ROW, areas::developer::SNAPSHOT);
+    CHECK(std::string(setup.panel.helpLine().text()).find("Written to Snapshot.txt.") != std::string::npos);
+    CHECK(setup.view->search(search::SearchQuery("snapshot")) == 1);
 }

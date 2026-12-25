@@ -121,6 +121,13 @@ $action.developer.whereAmI.help	Tells the cell, worldspace and position you are 
 $developer.whereAmI.exterior	{}, in {}, at {:.0f}, {:.0f}, {:.0f}. {}, {:.2f} days passed.
 $developer.whereAmI.interior	{}, an interior, at {:.0f}, {:.0f}, {:.0f}. {}, {:.2f} days passed.
 $developer.whereAmI.noCell	Not shown: you are in no cell.
+$action.developer.snapshot	Snapshot
+$action.developer.snapshot.button	Write
+$action.developer.snapshot.help	Writes a text file for a bug report: the load order, with any plugin that misses a master, where you are, what this mod has on and changed, and the target. Nothing in the game changes.
+$developer.snapshot.done	Written to {}.
+$developer.snapshot.missing.one	{} plugin misses a master.
+$developer.snapshot.missing.other	{} plugins miss a master.
+$developer.snapshot.failed	Not written: {}.
 $action.session.save	Save
 $action.session.save.button	Save
 $action.session.rerun	Rerun

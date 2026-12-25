@@ -331,6 +331,25 @@ namespace cheats_tools::areas::developer::settings
     }
 
     /**
+     * The globals changed in the session, a line each for a snapshot: "TimeScale (0000003A), 20 from 16".
+     */
+    std::vector<std::string> changedGlobalLines()
+    {
+        std::vector<std::string> lines;
+        for (const auto& [formId, start] : g_starts) {
+            if (const auto global = RE::TESForm::GetFormByID<RE::TESGlobal>(formId); global && !cheats_tools::settings::sameValue(start, global->value)) {
+                lines.push_back(std::format("{} ({:08X}), {} from {}",
+                    globalName(*global),
+                    formId,
+                    cheats_tools::settings::valueText(global->value),
+                    cheats_tools::settings::valueText(start)));
+            }
+        }
+        std::ranges::sort(lines);
+        return lines;
+    }
+
+    /**
      * A setting's value as the game runs with it now: a color as its parts, "255, 128, 0", a character as its number.
      */
     SettingValue settingValue(const Setting& setting)

@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "SessionActions.h"
+#include "SnapshotActions.h"
 #include "core/common/Texts.h"
 #include "core/game/SaveNames.h"
 #include "core/imgui/controls/Rows.h"
@@ -18,7 +19,7 @@ namespace cheats_tools::areas::developer
     {}
 
     /**
-     * Save here at the top, then under the Saves heading the list, newest first, each a row. Where the file is not TOML
+     * Save here and Snapshot at the top, then under the Saves heading the list, newest first, each a row. Where the file is not TOML
      * it says what is wrong in place of the list; with no checkpoint, that there is none yet or that the search found
      * none.
      */
@@ -28,6 +29,9 @@ namespace cheats_tools::areas::developer
             refresh();
         }
         auto pointed = drawHere();
+        if (auto snapshot = drawSnapshot()) {
+            pointed = std::move(snapshot);
+        }
         controls::sectionHeading(common::text("checkpoints.section"), ImGui::GetCursorScreenPos().x + controls::rowWidth());
         if (!_read.error.empty()) {
             ui::drawMutedText(common::formatText("checkpoints.fileError", _read.error), controls::rowWidth());
@@ -48,7 +52,7 @@ namespace cheats_tools::areas::developer
 
     /**
      * Keeps the panel's query, so the list shows only the checkpoints it finds by name, and answers how many of them
-     * match it, which the area list counts. Asking reads the file the first time.
+     * match it, and Snapshot where its name does, which the area list counts. Asking reads the file the first time.
      */
     std::size_t CheckpointsView::search(const search::SearchQuery& query)
     {
@@ -58,7 +62,10 @@ namespace cheats_tools::areas::developer
         } else {
             _shown = find(_query);
         }
-        return query.empty() ? 0 : _shown.size();
+        if (query.empty()) {
+            return 0;
+        }
+        return _shown.size() + (search::matches(query, search::FoldedName(common::text(std::string("action.") + SNAPSHOT))) ? 1 : 0);
     }
 
     /**
@@ -103,6 +110,35 @@ namespace cheats_tools::areas::developer
         return _here.draw(_host, [this] {
             _stale = true;
         });
+    }
+
+    /**
+     * Snapshot at the cursor, an action row: Write, which writes the file, whose name the help line tells.
+     */
+    std::optional<ui::PointedRow> CheckpointsView::drawSnapshot()
+    {
+        const auto label = common::text(std::string("action.") + SNAPSHOT);
+        const auto found = ui::foundIn(_query, label);
+        const ui::RowFavorite favorite{ .action = SNAPSHOT };
+        std::size_t stop = 0;
+        const auto drawn = ui::drawActionRow(ImGui::GetCursorScreenPos(),
+            { .key = SNAPSHOT,
+                .label = label,
+                .buttonText =
+                    [](int) {
+                        return common::text(std::string("action.") + SNAPSHOT + ".button");
+                    },
+                .found = found,
+                .favorite = &favorite },
+            stop,
+            _results,
+            [](const ui::ActionRowDrawn&) {
+                return common::text(std::string("action.") + SNAPSHOT + ".help");
+            });
+        if (drawn.pressed && _host.run) {
+            _host.run(SNAPSHOT, {}, _results.keeper(SNAPSHOT));
+        }
+        return drawn.pointed;
     }
 
     /**

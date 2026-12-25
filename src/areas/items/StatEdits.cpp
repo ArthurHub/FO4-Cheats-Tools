@@ -353,6 +353,25 @@ namespace cheats_tools::areas::items
     }
 
     /**
+     * The stats changed, a line each for a snapshot: "damage of Combat Rifle (000DF42E), 60 from 33".
+     */
+    std::vector<std::string> statEditLines()
+    {
+        std::vector<std::string> lines;
+        for (const auto& [item, edits] : g_edited) {
+            for (const auto& [id, edit] : edits.all()) {
+                lines.push_back(std::format("{} of {} ({:08X}), {} from {}",
+                    id,
+                    item.name,
+                    item.object->GetFormID(),
+                    cheats_tools::settings::valueText(edit.value),
+                    cheats_tools::settings::valueText(edit.original)));
+            }
+        }
+        return lines;
+    }
+
+    /**
      * devbench's `itemStats`: an item's stats as Items » Stats shows them, the weapon in hand's with no form given, every
      * item with a stat changed, and what the game makes of the player's items: the worn armor's rating and the weight.
      */

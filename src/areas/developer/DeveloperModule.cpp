@@ -2,6 +2,7 @@
 
 #include "Config.h"
 #include "SessionActions.h"
+#include "SnapshotActions.h"
 #include "console/ConsoleActions.h"
 #include "console/GameCommands.h"
 #include "console/GameConsole.h"
@@ -15,6 +16,7 @@
 #include "lists/ListActions.h"
 #include "lists/ListPageView.h"
 #include "session/CheckpointsFile.h"
+#include "session/Snapshot.h"
 #include "settings/GameValues.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
@@ -34,6 +36,7 @@ namespace cheats_tools::areas::developer
         : AreaModule(context)
     {
         registerSessionActions(context.registry, context.tracker, modFolder() / session::CHECKPOINTS_FILE);
+        registerSnapshotAction(context.registry, context.tracker, modFolder() / session::SNAPSHOTS_FOLDER);
         console::registerConsoleActions(context.registry, modFolder() / console::SHORTCUTS_FILE);
         debugviews::registerDebugViewsActions(context.registry);
         debugviews::registerHitReadout(context.registry);

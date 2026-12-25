@@ -178,4 +178,4 @@ Every page built has a component:
 
 ## What this system does not have yet
 
-- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the player's values (player-actor-values); the world's toggles (world-toggles); a snapshot and events (snapshot, game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).
+- In [tickets](../../tickets/README.md): the actions on the pick (target); the actor page: AI, factions, equipment, actor values (changing-actors); the views on the target (target-views); the player's values (player-actor-values); the world's toggles (world-toggles); events (game-events); markers and volumes (markers-and-volumes); the collision view (collision-view).

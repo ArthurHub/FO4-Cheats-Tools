@@ -1,6 +1,8 @@
 #pragma once
 
 #include <optional>
+#include <string>
+#include <vector>
 
 #include "actions/ActionRegistry.h"
 #include "core/common/BackgroundRead.h"
@@ -27,6 +29,8 @@ namespace cheats_tools::areas::developer::settings
     std::optional<float> globalStart(const cheats_tools::settings::Global& global);
     cheats_tools::settings::SettingValue settingValue(const cheats_tools::settings::Setting& setting);
     std::optional<cheats_tools::settings::SettingValue> settingStart(const cheats_tools::settings::Setting& setting);
+
+    std::vector<std::string> changedGlobalLines();
 
     void addValueQueries(tool::DevBenchTool& tool);
 }
