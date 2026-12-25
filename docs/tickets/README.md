@@ -16,7 +16,6 @@ In the order to build. Everything is built and checked through devbench, which a
 | [placing-objects](placing-objects/spec.md) | Built: only its feel in the headset is left |  | How turning and placing feel |
 | [missing-models](missing-models/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [collision-view](collision-view/spec.md) | Built: only its look in the headset is left |  | The shapes' look; the frame rate in the headset |
-| [animations-and-sounds](animations-and-sounds/spec.md) | Any idle played on the target, any sound heard |  |  |
 
 ## How the work is done
 

@@ -74,7 +74,7 @@ namespace cheats_tools::areas::conditions
      */
     std::optional<ui::PointedRow> ConditionsPageView::drawFacts(const float width) const
     {
-        constexpr std::array KINDS{ "package", "effect", "perk", "quest" };
+        constexpr std::array KINDS{ "package", "effect", "perk", "quest", "idle" };
         const auto kind = common::text(std::string("conditions.page.") + KINDS[static_cast<std::size_t>(_owner.kind)]);
         controls::sectionHeading(kind, ImGui::GetCursorScreenPos().x + width);
         const std::array lines{ std::pair{ "conditions.page.name", _conditions->name },

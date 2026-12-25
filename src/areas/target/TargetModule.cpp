@@ -3,6 +3,7 @@
 #include "ActorStateActions.h"
 #include "ActorTargetActions.h"
 #include "FactionActions.h"
+#include "IdleActions.h"
 #include "Inspector.h"
 #include "InventoryActions.h"
 #include "PickedActor.h"
@@ -85,6 +86,7 @@ namespace cheats_tools::areas::target
         });
         registerFactionActions(context.registry);
         registerInventoryActions(context.registry);
+        registerIdleActions(context.registry);
         actor_values::registerActorValueActions(context.registry, ofPick());
         effects::registerEffectActions(context.registry, effectsOfPick());
         const ui::RowRunner run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
@@ -122,6 +124,9 @@ namespace cheats_tools::areas::target
             std::make_shared<effects::EffectsView>(effects::effectsHost(effectsOfPick(), run, [this](const cheats_tools::effects::ActiveEffect& effect, RE::Actor& actor) {
                 effects::openEffectConditions(_context.panel, effect, actor);
             }));
+        _idlesView = std::make_shared<playback::PlaybackView>(idlesPage(), idlesHost(run, [this](const conditions::Owner& owner, const std::string& name) {
+            _context.panel.openChild(std::make_shared<conditions::ConditionsPageView>(conditions::readOwnerConditions, owner), name);
+        }));
         _valuesView = std::make_shared<PickedValuesView>(std::make_shared<ValuesView>(actor_values::actorValuesPage(ofPick()), actor_values::actorValuesHost(ofPick(), runValue)),
             pickedActorId,
             whyNoActor);
@@ -129,7 +134,7 @@ namespace cheats_tools::areas::target
 
     /**
      * Target: Nearby, then what is done to the pick: Actions; Actor, what an actor does; its Factions; Inventory, what the
-     * pick carries; an actor's Effects and Actor values; and Inspect, what the game has of it.
+     * pick carries; an actor's Effects, Animations and Actor values; and Inspect, what the game has of it.
      */
     ui::Area TargetModule::panelArea() const
     {
@@ -171,6 +176,7 @@ namespace cheats_tools::areas::target
                 { .id = "factions", .view = _factionsView, .pinned = _targetBar },
                 { .id = "inventory", .view = _inventoryView, .pinned = _targetBar },
                 { .id = "effects", .view = _effectsView, .pinned = _targetBar },
+                { .id = "animations", .view = _idlesView, .pinned = _targetBar },
                 { .id = "actorValues", .view = _valuesView, .pinned = _targetBar },
                 { .id = "inspect", .view = _inspectView, .pinned = _targetBar } } };
     }
@@ -240,6 +246,14 @@ namespace cheats_tools::areas::target
             .handler = [](const nlohmann::json& args) {
                 return effects::readSpells(args, effectsOfPick());
             } });
+        tool.addQuery({ .name = "idles",
+            .summary = "idles lists the load order's idle animations, one played on the picked actor with run target.playIdle (idle) and stopped with run target.stopIdle",
+            .description =
+                "the load order's idles, as Target » Animations lists them: playedLast (the form ID of the one played last on the picked actor, null for none), all, total (how "
+                "many the query finds) and idles (at most limit), each its formId, editorId, plugin, localId, animation (its file, else the event its behavior takes, "
+                "empty for a group) and hasConditions, which conditions reads with of idle",
+            .arguments = { { "query", { { "type", "string" }, { "description", "idles: a search, as the page's: words of the editor ID, or a form ID" } } } },
+            .handler = readIdles });
         tool.addQuery({ .name = "targetValues",
             .summary = "targetValues lists every actor value of the picked actor, as actorValues does the player's, changed with run target.setActorValue",
             .description =
@@ -253,19 +267,21 @@ namespace cheats_tools::areas::target
     }
 
     /**
-     * The factions can be read from now.
+     * The factions and the idles can be read from now.
      */
     void TargetModule::onGameDataLoaded()
     {
         setFactionDataLoaded();
+        setIdleDataLoaded();
     }
 
     /**
-     * The factions are read as the panel's search is about to be used, which finds them.
+     * The factions and the idles are read as the panel's search is about to be used, which finds them.
      */
     void TargetModule::onSearchStarted()
     {
         factionIndex(common::Await::No);
+        idleIndex(common::Await::No);
     }
 
     /**
@@ -276,6 +292,7 @@ namespace cheats_tools::areas::target
         target::onSessionLoaded();
         onFactionsSessionLoaded();
         onActorStateSessionLoaded();
+        onIdlesSessionLoaded();
     }
 
     /**

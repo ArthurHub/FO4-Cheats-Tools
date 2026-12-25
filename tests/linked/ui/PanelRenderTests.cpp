@@ -45,6 +45,7 @@
 #include "areas/developer/lists/ListsView.h"
 #include "areas/developer/settings/GameValues.h"
 #include "areas/developer/settings/SettingsView.h"
+#include "areas/developer/sounds/SoundActions.h"
 #include "areas/effects/EffectsView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
@@ -61,6 +62,7 @@
 #include "areas/player/ReputationActions.h"
 #include "areas/player/ReputationView.h"
 #include "areas/target/FactionsView.h"
+#include "areas/target/IdleActions.h"
 #include "areas/target/InspectView.h"
 #include "areas/target/InventoryView.h"
 #include "areas/target/NearbyView.h"
@@ -3042,7 +3044,7 @@ namespace
     std::vector<ui::Page> targetPages(const std::string& id, std::shared_ptr<ui::PageView> view)
     {
         std::vector<ui::Page> pages;
-        for (const char* page : { "nearby", "actions", "actor", "factions", "inventory", "effects", "actorValues", "inspect" }) {
+        for (const char* page : { "nearby", "actions", "actor", "factions", "inventory", "effects", "animations", "actorValues", "inspect" }) {
             pages.push_back({ .id = page });
             if (id == page) {
                 pages.back().view = view;
@@ -3344,7 +3346,7 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
         });
     panel.setAreas(
         { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("inspect", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
-    panel.openPage(1, 7);
+    panel.openPage(1, 8);
     test_panel::drawFrames(panel, 3);
     // a line is no target: the fifth is under the bar and the heading
     const auto nearby = test_panel::targetAt("button", "target.nearby");
@@ -3389,7 +3391,7 @@ TEST_CASE("Panel render: Target » Inspect, a workbench's scripts, one open, the
         });
     panel.setAreas(
         { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("inspect", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
-    panel.openPage(1, 7);
+    panel.openPage(1, 8);
     test_panel::drawFrames(panel, 3);
     test_panel::pressTarget(panel, "row", "section:script:0");
     test_panel::drawFrames(panel, 2);
@@ -3853,6 +3855,83 @@ TEST_CASE("Panel render: Developer » What changed, a stage that gave an item an
     panel.openPage(1, 4);
     test_panel::drawFrames(panel, 3);
     WARN("Saved " << test_render::saveRender("developer-changes"));
+}
+
+TEST_CASE("Panel render: Target » Animations, one of them playing, and Developer » Sounds with its choice of where", "[.render]")
+{
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const settings::ValueIndex idles{ { "Fallout4.esm" },
+        { { .formId = 0x00018BE7, .localId = 0x18BE7, .editorId = "IdleBarkeepWipeBar" },
+            { .formId = 0x000A1F54, .localId = 0xA1F54, .editorId = "IdleSaluteBoS" },
+            { .formId = 0x0004A1B2, .localId = 0x4A1B2, .editorId = "LooseHandgripRoot" } } };
+    const auto view = std::make_shared<areas::playback::PlaybackView>(areas::target::idlesPage(),
+        areas::playback::PlaybackHost{ .index =
+                                           [&] {
+                                               return &idles;
+                                           },
+            .playing =
+                [] {
+                    return 0x000A1F54u;
+                },
+            .whyNotStop =
+                [] {
+                    return std::string();
+                },
+            .whyNot =
+                [](bool) {
+                    return std::string();
+                },
+            .help =
+                [](const settings::ListedValue& listed, const std::string& plugin) {
+                    return common::formatText("idles.row", std::format("{:08X}", listed.formId), plugin, "Animations\\Salute.hkx");
+                },
+            .hasConditions =
+                [](const settings::ListedValue& listed) {
+                    return listed.editorId.starts_with("L");
+                } });
+    panel.setAreas({ { .id = "actors", .pages = { { .id = "spawn" } } },
+        { .id = "target", .pages = targetPages("animations", view) },
+        { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(1, 6);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "Fallout4.esm:0xA1F54");
+    WARN("Saved " << test_render::saveRender("target-animations"));
+
+    const settings::ValueIndex sounds{ { "Fallout4.esm", "NAC.esp" },
+        { { .formId = 0x0002E7B4, .localId = 0x2E7B4, .editorId = "AMBRadioStaticLP" },
+            { .formId = 0x000F9A1C, .localId = 0xF9A1C, .editorId = "UIPipBoyOK" },
+            { .formId = 0x1F001234, .plugin = 1, .localId = 0x1234, .editorId = "NAC_SirenLP" } } };
+    const auto soundsView = std::make_shared<areas::playback::PlaybackView>(areas::developer::sounds::soundsPage(),
+        areas::playback::PlaybackHost{ .index =
+                                           [&] {
+                                               return &sounds;
+                                           },
+            .playing =
+                [] {
+                    return 0u;
+                },
+            .whyNotStop =
+                [] {
+                    return common::text("sounds.nothingPlays");
+                },
+            .whyNot =
+                [](bool) {
+                    return std::string();
+                },
+            .help =
+                [](const settings::ListedValue& listed, const std::string& plugin) {
+                    return common::formatText("sounds.row.loop", std::format("{:08X}", listed.formId), plugin);
+                } });
+    panel.setAreas({ { .id = "target", .pages = { { .id = "nearby" } } },
+        { .id = "developer", .pages = { { .id = "console" }, { .id = "events" }, { .id = "changes" }, { .id = "sounds", .view = soundsView } } } });
+    panel.openPage(1, 3);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "Fallout4.esm:0x2E7B4");
+    WARN("Saved " << test_render::saveRender("developer-sounds"));
 }
 
 TEST_CASE("Panel render: Developer » Events, watched in Concord, the choices folded and open", "[.render]")

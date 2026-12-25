@@ -23,6 +23,7 @@
 #include "session/CheckpointsFile.h"
 #include "session/Snapshot.h"
 #include "settings/GameValues.h"
+#include "sounds/SoundActions.h"
 #include "tool/DevBenchTool.h"
 #include "tool/QueryArgs.h"
 
@@ -49,6 +50,7 @@ namespace cheats_tools::areas::developer
         changes::registerChangesActions(context.registry);
         lists::registerListActions(context.registry);
         settings::registerValueActions(context.registry, context.tracker.settings());
+        sounds::registerSoundActions(context.registry);
         _listsView = std::make_shared<lists::ListsView>(lists::ListsHost{ .index = []() -> const cheats_tools::lists::LeveledIndex* {
                                                                              return lists::leveledIndex(common::Await::No);
                                                                          },
@@ -156,6 +158,10 @@ namespace cheats_tools::areas::developer
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
                 } });
+        _soundsView = std::make_shared<playback::PlaybackView>(sounds::soundsPage(),
+            sounds::soundsHost([this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                _context.panel.runRow(actionId, params, std::move(onResult));
+            }));
         _changesView =
             std::make_shared<changes::ChangesView>(changes::changesHost([this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                 _context.panel.runRow(actionId, params, std::move(onResult));
@@ -207,7 +213,7 @@ namespace cheats_tools::areas::developer
                 "not asked); with of and form, conditions: name, plugin, formId, result (null for a quest) and groups, each its list (package, effectItem, magicEffect, perkRank, "
                 "dialogue, story, node), part, level (a perk's rank's) with levelReached, result, and lines, each its text, on (what it is asked of), orNext (tied to the "
                 "next by or), result (True, False, Not evaluated) and needs (why it was not); null for one that is gone",
-            .arguments = { { "of", { { "type", "string" }, { "description", "conditions: package, effect, perk (its first rank) or quest; none lists the player's" } } },
+            .arguments = { { "of", { { "type", "string" }, { "description", "conditions: package, effect, perk (its first rank), quest or idle; none lists the player's" } } },
                 { "form", { { "type", "string" }, { "description", "conditions: the form's ID in hex; for package, the actor's reference that runs it, the player by default" } } },
                 { "effect", { { "type", "integer" }, { "description", "conditions: an effect's number, as the list has it" } } } },
             .handler = conditions::readConditionsQuery });
@@ -215,6 +221,13 @@ namespace cheats_tools::areas::developer
         debugviews::addDebugViewsQuery(tool);
         events::addEventsQuery(tool);
         changes::addChangesQuery(tool);
+        tool.addQuery({ .name = "sounds",
+            .summary = "sounds lists the load order's sounds, one played with run developer.playSound (sound, atTarget) and stopped with run developer.stopSound",
+            .description =
+                "the load order's sound descriptors, as Developer » Sounds lists them: playing (the name of the one that plays, null for none), all, total (how many the "
+                "query finds) and sounds (at most limit), each its formId, editorId, plugin, localId and loop (it plays until it is stopped)",
+            .arguments = { { "query", { { "type", "string" }, { "description", "sounds: a search, as the page's: words of the editor ID, or a form ID" } } } },
+            .handler = sounds::readSounds });
         console::addCommandsQuery(tool);
         console::addFormsQuery(tool);
         tool.addQuery({ .name = "commandLine",
@@ -303,16 +316,17 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * The leveled lists, the globals and the settings may be read from now on.
+     * The leveled lists, the globals, the settings and the sounds may be read from now on.
      */
     void DeveloperModule::onGameDataLoaded()
     {
         lists::setGameDataLoaded();
         settings::setGameDataLoaded();
+        sounds::setGameDataLoaded();
     }
 
     /**
-     * Reads the game's commands and starts reading the leveled lists, the globals and the settings on workers, so the
+     * Reads the game's commands and starts reading the leveled lists, the globals, the settings and the sounds on workers, so the
      * search finds them.
      */
     void DeveloperModule::onSearchStarted()
@@ -321,12 +335,13 @@ namespace cheats_tools::areas::developer
         lists::leveledIndex(common::Await::No);
         settings::globalIndex(common::Await::No);
         settings::settingIndex(common::Await::No);
+        sounds::soundIndex(common::Await::No);
         player::perkChart(common::Await::No);
     }
 
     /**
      * On a new game and each save load: what the debug views kept of the session before dropped, and the globals' values
-     * from before their changes. What changed keeps its mark.
+     * from before their changes; the sound that plays stopped. What changed keeps its mark.
      */
     void DeveloperModule::onSessionLoaded()
     {
@@ -335,6 +350,7 @@ namespace cheats_tools::areas::developer
         debugviews::onHitReadoutSessionLoaded();
         events::onEventsSessionLoaded();
         changes::onChangesSessionLoaded();
+        sounds::onSoundsSessionLoaded();
         settings::onValuesSessionLoaded();
     }
 
@@ -358,7 +374,7 @@ namespace cheats_tools::areas::developer
     /**
      * Developer: Console, Checkpoints, Leveled lists, Globals, Game settings and Conditions, their views; Debug views, which references
      * then what to draw of them, what the player never sees and the target; Damage, the readout's switch and Last hits,
-     * Events, the watch's switch, what to watch and the events, and What changed, their views.
+     * Events, the watch's switch, what to watch and the events, What changed and Sounds, their views.
      */
     ui::Area DeveloperModule::panelArea() const
     {
@@ -387,6 +403,7 @@ namespace cheats_tools::areas::developer
                         { .actionId = debugviews::BONE_NAMES, .section = "target" } } },
                 { .id = "damage", .view = _damageView, .viewActions = { debugviews::DAMAGE, debugviews::DAMAGE_TAKEN } },
                 { .id = "events", .view = _eventsView, .viewActions = { events::WATCH } },
-                { .id = "changes", .view = _changesView } } };
+                { .id = "changes", .view = _changesView },
+                { .id = "sounds", .view = _soundsView, .viewActions = { sounds::PLAY_SOUND } } } };
     }
 }

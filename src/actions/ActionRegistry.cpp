@@ -115,11 +115,12 @@ namespace cheats_tools::actions
 
     /**
      * Whether the action is a switch: a temporary action that takes `on`, as against a temporary value (game speed),
-     * which reads its value and takes `value`, and is on while it is not the game's own.
+     * which reads its value and takes `value`, and is on while it is not the game's own, and one on while it lasts (a sound
+     * that plays).
      */
     bool isSwitch(const Action& action)
     {
-        return action.actionClass == ActionClass::Temporary && action.isOn && !action.readValue;
+        return action.actionClass == ActionClass::Temporary && action.isOn && !action.readValue && std::ranges::contains(action.params, ON_PARAM, &ParamDef::name);
     }
 
     /**

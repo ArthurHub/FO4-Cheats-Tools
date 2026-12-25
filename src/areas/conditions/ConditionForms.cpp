@@ -30,7 +30,7 @@ namespace
     using cheats_tools::areas::nameOrId;
 
     // the devbench query's names of the kinds, in OwnerKind's order
-    constexpr std::array KIND_IDS{ "package", "effect", "perk", "quest" };
+    constexpr std::array KIND_IDS{ "package", "effect", "perk", "quest", "idle" };
 
     OwnerConditions describe(const RE::TESForm& form)
     {
@@ -205,6 +205,25 @@ namespace
         return owner;
     }
 
+    /**
+     * An idle's lists: its own, which the game asks of who plays it as it is played, and those of the idles it is under,
+     * which it asks as it looks for one to play. The result is of its own.
+     */
+    std::optional<OwnerConditions> readIdle(RE::Actor& actor, const std::uint32_t formId)
+    {
+        const auto idle = RE::TESForm::GetFormByID<RE::TESIdleForm>(formId);
+        if (!idle) {
+            return std::nullopt;
+        }
+        auto owner = describe(*idle);
+        addGroup(owner, "idle", {}, idle->conditions, { .subject = &actor });
+        owner.result = owner.groups.empty() ? ConditionResult::True : owner.groups.front().result();
+        for (auto parent = idle->parentIdle; parent; parent = parent->parentIdle) {
+            addGroup(owner, "idleParent", nameOrId(*parent), parent->conditions, { .subject = &actor });
+        }
+        return owner;
+    }
+
     json checkedJson(const ConditionGroup& group)
     {
         json lines = json::array();
@@ -255,7 +274,7 @@ namespace cheats_tools::areas::conditions
     }
 
     /**
-     * An owner's conditions evaluated now, a package's and an effect's against their actor, any other against the player.
+     * An owner's conditions evaluated now, a package's, an effect's and an idle's against their actor, any other against the player.
      * None with no player loaded, and for an owner that is gone: an actor that runs no package, an effect that ended. Game
      * thread only.
      */
@@ -275,6 +294,8 @@ namespace cheats_tools::areas::conditions
             return readPerk(*player, owner);
         case OwnerKind::Quest:
             return readQuest(*player, owner.formId);
+        case OwnerKind::Idle:
+            return actor ? readIdle(*actor, owner.formId) : std::nullopt;
         }
         return std::nullopt;
     }
@@ -318,7 +339,7 @@ namespace cheats_tools::areas::conditions
         }
         const auto kind = std::ranges::find(KIND_IDS, of);
         if (kind == KIND_IDS.end()) {
-            return { { "error", "of: package, effect, perk or quest" } };
+            return { { "error", "of: package, effect, perk, quest or idle" } };
         }
         const auto form = tool::textArg(args, "form", "0");
         Owner owner{ .kind = static_cast<OwnerKind>(kind - KIND_IDS.begin()),

@@ -15,10 +15,10 @@ Built on the [FO4 Common Framework](https://github.com/ArthurHub/FO4-CommonFrame
 - **Navigation:** map markers, bookmarks kept across saves, test cells.
 - **World:** date, time and timescale, weather, difficulty and damage, Survival rules, quests, workshops.
 - **Actors:** spawn any NPC as an ally or a foe, companions and their cheats, vendors.
-- **Target:** pick a thing near you from a list, outlined in the world in VR, and act on it: go to it, activate, enable or disable, delete; heal, damage, kill or resurrect an actor, make it essential or invulnerable; lock, unlock or change the owner of a thing. For any actor: bring it to you, make it a teammate, have it attack you or calm it, stop its AI, change its aggression, size, factions, what it carries and wears, its effects and spells, and every actor value. Inspect shows what the game has of it: the plugins that define and change it, where it is, its flags, lock, owner, keywords and base record, and an actor's AI package, fight, effects and perks.
+- **Target:** pick a thing near you from a list, outlined in the world in VR, and act on it: go to it, activate, enable or disable, delete; heal, damage, kill or resurrect an actor, make it essential or invulnerable; lock, unlock or change the owner of a thing. For any actor: bring it to you, make it a teammate, have it attack you or calm it, stop its AI, change its aggression, size, factions, what it carries and wears, its effects and spells, and every actor value, and play any idle animation on it. Inspect shows what the game has of it: the plugins that define and change it, where it is, its flags, lock, owner, keywords and base record, and an actor's AI package, fight, effects and perks.
 - **Developer:** the console with shortcuts, checkpoints (named saves to repeat a test), the leveled
   lists with their entries as they are now, rolled or spawned from, debug views, the collision of what is near among them, the damage readout, the game's own events as they come, what changed since a mark (values, perks, items, quests,
-  globals, settings).
+  globals, settings), and any sound of the load order to hear.
 - **Favorites** of any action, and a front page listing what is on, each with its own Turn off, and after a load
   what was on before it, to turn on again.
 

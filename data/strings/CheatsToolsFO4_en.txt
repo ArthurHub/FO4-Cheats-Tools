@@ -326,6 +326,7 @@ $conditions.page.package	AI package
 $conditions.page.effect	Effect
 $conditions.page.perk	Perk
 $conditions.page.quest	Quest
+$conditions.page.idle	Animation
 $conditions.page.name	Name
 $conditions.page.name.help	Its name, its editor ID where it has none, else its form ID.
 $conditions.page.plugin	Plugin
@@ -349,6 +350,10 @@ $conditions.group.entryPointTarget.of	{}
 $conditions.group.entryPointTarget.help	What has to hold of your target each time this part of the rank may work, here of the actor you picked.
 $conditions.group.entryPointOther.of	{}
 $conditions.group.entryPointOther.help	What has to hold of the weapon, the item or the other actor the game gives this part of the rank as it may work. A target's are asked of the actor you pick as the target.
+$conditions.group.idle	Its conditions
+$conditions.group.idle.help	The game asks them of who plays it, here of the actor you picked, as it is played.
+$conditions.group.idleParent.of	Group {}
+$conditions.group.idleParent.help	What a group it is in asks, as the game looks for an animation to play.
 $conditions.group.dialogue	Dialogue conditions
 $conditions.group.dialogue.help	What has to hold for the quest's lines to be said. The game asks them of who speaks, here of you.
 $conditions.group.story	Its conditions on the event
@@ -386,6 +391,40 @@ $conditions.line.on.eventData	on the event's data
 $conditions.line.on.commandTarget	on the command target
 $conditions.line.on.cameraReference	on the event camera's reference
 $conditions.line.on.myKiller	on its killer
+$page.developer.sounds	Sounds
+$page.developer.sounds.help	Every sound of the load order, to hear one without the item or the scene that plays it. One plays at a time. A search finds them by editor ID or form ID.
+$action.developer.playSound	Play a sound
+$action.developer.playSound.button	Play
+$action.developer.playSound.help	Plays a sound of the load order, in place of the one played before.
+$action.developer.stopSound	Stop the sound
+$action.developer.stopSound.button	Stop
+$action.developer.stopSound.help	Stops the sound that plays. Reset and a load stop it too.
+$sounds.notReadYet	Reading the sounds…
+$sounds.nothingHere	No sounds to show here with this From.
+$sounds.nothingMatches	Nothing here matches the search.
+$sounds.matchesElsewhere.one	Nothing here matches; {} sound of another plugin does, with From on All plugins.
+$sounds.matchesElsewhere.other	Nothing here matches; {} sounds of other plugins do, with From on All plugins.
+$sounds.filters.help	What the list shows. A press folds the filters.
+$sounds.filters.helpFolded	What the list shows. A press opens the filters.
+$sounds.from	From
+$sounds.from.help	The plugin whose sounds the list shows.
+$sounds.source.all	All plugins
+$sounds.play	Play
+$sounds.playing	playing
+$sounds.where	Heard from
+$sounds.where.help	Where the sound is played: at you, or at the picked target, to hear it at a distance.
+$sounds.where.you	You
+$sounds.where.target	The target
+$sounds.on	Sound: {}
+$sounds.nothingPlays	No sound of this page plays now.
+$sounds.noTarget	Pick a thing near you as the target first, or have it heard from you.
+$sounds.row	Form ID {} of {}.
+$sounds.row.loop	Form ID {} of {}. It loops: it plays until it is stopped.
+$sounds.played	{} plays.
+$sounds.playedLoop	{} plays until it is stopped.
+$sounds.notPlayed	{} did not play: the game has nothing to play for it.
+$sounds.stopped	{} stopped.
+$sounds.notFound	No sound {} of {} is loaded.
 $page.developer.changes	What changed
 $page.developer.changes.help	What a quest stage, a terminal or a mod just did: a mark set now, and later what differs from it, of you, your items, the quests, the globals and the settings. It changes nothing in the game.
 $action.developer.mark	Mark
@@ -2525,6 +2564,8 @@ $page.target.inventory	Inventory
 $page.target.inventory.help	What the target carries, an actor or a container, to equip or remove. Items » Browser adds to it, with its Add to on Where I point.
 $page.target.effects	Effects
 $page.target.effects.help	What is on the picked actor now, with the time left, to end. And every spell of the load order, to give, take away or cast on it. A search finds spells by editor ID, name or form ID.
+$page.target.animations	Animations
+$page.target.animations.help	Every idle animation of the load order, to see one on the picked actor without the scene that plays it. A search finds them by editor ID or form ID.
 $page.target.actorValues	Actor values
 $page.target.actorValues.help	Every number the game keeps of a picked actor, of every plugin: health, resistances, SPECIAL, what mods add. Each with what it is now, to change and to put back.
 $page.target.inspect	Inspect
@@ -2617,6 +2658,12 @@ $action.target.setSpell.help	Gives the picked actor a spell of the load order, o
 $action.target.castSpell	Cast a spell
 $action.target.castSpell.button	Cast
 $action.target.castSpell.help	Casts a spell of the load order on the picked actor, once.
+$action.target.playIdle	Play an animation
+$action.target.playIdle.button	Play
+$action.target.playIdle.help	Plays an idle animation of the load order on the picked actor.
+$action.target.stopIdle	Stop the animation
+$action.target.stopIdle.button	Stop
+$action.target.stopIdle.help	The target leaves the animation it plays, one the game had it play too.
 $action.target.setActorValue	Set an actor value
 $action.target.setActorValue.help	Sets an actor value of the picked actor, and keeps what it was for the session.
 $action.target.resetActorValue	Reset an actor value
@@ -2729,6 +2776,26 @@ $target.assistance.1	Allies
 $target.assistance.2	Friends and allies
 $target.size.range	Not set: the size is from {} to {}.
 $target.size.done	The size of {} is {} now.
+$idles.notReadYet	Reading the animations…
+$idles.nothingHere	No animations to show here with this From.
+$idles.nothingMatches	Nothing here matches the search.
+$idles.matchesElsewhere.one	Nothing here matches; {} animation of another plugin does, with From on All plugins.
+$idles.matchesElsewhere.other	Nothing here matches; {} animations of other plugins do, with From on All plugins.
+$idles.filters.help	What the list shows. A press folds the filters.
+$idles.filters.helpFolded	What the list shows. A press opens the filters.
+$idles.from	From
+$idles.from.help	The plugin whose animations the list shows.
+$idles.source.all	All plugins
+$idles.play	Play
+$idles.playedLast	played last
+$idles.play.conditions.help	Opens the animation's conditions, each true or false now on the target.
+$idles.notStopped	{} could not be stopped: the game does not run it near you.
+$idles.row	Form ID {} of {}. It plays {}.
+$idles.row.group	Form ID {} of {}. A group: it plays the first of its animations whose conditions hold.
+$idles.played	{} plays on {}.
+$idles.notPlayed	{} did not play: its conditions are false on {}, or it is made for another kind of actor.
+$idles.stopped	{} left the animation it played.
+$idles.notFound	No animation {} of {} is loaded.
 $effects.notReadYet	Reading the spells…
 $effects.nothingHere	No spells to show here with this From and Type.
 $effects.nothingActive	Nothing is active now.
