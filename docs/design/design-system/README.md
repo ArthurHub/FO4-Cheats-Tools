@@ -158,7 +158,7 @@ Every page built has a component:
 | Console | `ConsolePage` |
 | Item browser | `ItemBrowser`, `SourcePicker`, `BulkAddsPage`, `ConfirmDialog` |
 | Player | `CheatsPage`, `CharacterPage`, `PerksPage`, `ActorValuesPage` |
-| Teleport | `MapMarkersPage`, `BookmarksPage`, `TestCellsPage` |
+| Teleport | `MapMarkersPage`, `BookmarksPage`, `CellsPage`, `TestCellsPage` |
 | NPCs | `NpcSpawnPage`; the spawns on the front page (`FrontPage`) |
 | World | `TimePage`, `WeatherPage`, `DifficultyPage` |
 | Workflow | `FavoritesPage`; Recent on `FrontPage` |

@@ -40,6 +40,9 @@ namespace cheats_tools::ui
         std::size_t rows = 0;
         // how deep it sits: a section under another is one deeper and follows it, and folds with it
         int depth = 0;
+        // the start of its heading's help line keys (`.help`, `.helpFolded`), where it is not the list's: a section of
+        // something else than the list's things, which has no count
+        std::string help = {};
     };
 
     /**

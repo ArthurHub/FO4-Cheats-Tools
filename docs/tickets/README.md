@@ -11,7 +11,6 @@ In the order to build. Everything is built and checked through devbench, which a
 | [target](target/spec.md) | Built: only its look in the headset is left |  | The outline's look |
 | [weapon-armor-inspectors](weapon-armor-inspectors/spec.md) | Built: only a changed weapon's feel in the headset is left |  | How a changed weapon feels |
 | [world-toggles](world-toggles/spec.md) | Grass and trees switched off; the actors' switches and Clear the area are built |  |  |
-| [cells](cells/spec.md) | Every interior and exterior cell, to go to |  |  |
 | [player-extras](player-extras/spec.md) | Addictions and diseases cured by one button |  |  |
 | [pointing](pointing/spec.md) | A thing picked with the ray; what spawns and where the player goes at the pointed spot |  | How aiming feels |
 | [markers-and-volumes](markers-and-volumes/spec.md) | Editor markers, trigger volumes and precombined references, drawn in the world |  | The marks' look |

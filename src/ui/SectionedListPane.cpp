@@ -1,6 +1,7 @@
 #include "SectionedListPane.h"
 
 #include <array>
+#include <span>
 #include <string>
 
 #include <imgui_internal.h>
@@ -26,8 +27,8 @@ namespace
     }
 
     /**
-     * A section's heading at the cursor: with folding headings, a folding row with its count, which a press folds or
-     * opens and whose target is `section:<id>`; with plain ones, its name.
+     * A section's heading at the cursor: with folding headings, a folding row with its count, none for a section with a
+     * help of its own, which a press folds or opens and whose target is `section:<id>`; with plain ones, its name.
      */
     std::optional<cheats_tools::ui::PointedRow> drawHeading(cheats_tools::ui::SectionedList& list, const std::size_t place, const float width, const std::string& help)
     {
@@ -49,11 +50,13 @@ namespace
         if (row.shown) {
             const std::array counts{ controls::MarkedCount{ .mark = controls::CountMark::None, .text = std::to_string(section.count), .color = colors().muted } };
             const float indent = indentOf(section);
-            controls::drawFoldingHeading(section.name, ImVec2(pos.x + indent, pos.y), width - indent, folded, counts);
+            controls::drawFoldingHeading(section.name, ImVec2(pos.x + indent, pos.y), width - indent, folded, std::span(counts).first(section.help.empty() ? 1 : 0));
             controls::targets().add(controls::target::ROW, "section:" + section.id, ImRect(pos, ImVec2(pos.x + width, pos.y + look().controlHeight)));
         }
         if (row.pointed) {
-            pointed = cheats_tools::ui::PointedRow{ .text = section.name, .help = common::pluralText(help + (folded ? ".helpFolded" : ".help"), section.count, section.count) };
+            const auto end = folded ? ".helpFolded" : ".help";
+            pointed = cheats_tools::ui::PointedRow{ .text = section.name,
+                .help = section.help.empty() ? common::pluralText(help + end, section.count, section.count) : common::text(section.help + end) };
         }
         return pointed;
     }

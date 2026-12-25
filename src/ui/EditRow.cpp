@@ -164,11 +164,20 @@ namespace cheats_tools::ui
     {
         const auto before = controls::get().text().edited;
         const auto drawn = drawEditRow(row);
+        keep(before, place);
+        return drawn;
+    }
+
+    /**
+     * Keeps the row just drawn as the one typed in where drawing it started a text input: `before` is the input edited
+     * before it was drawn.
+     */
+    void TypedRow::keep(const ImGuiID before, const ListRow place)
+    {
         if (const auto after = controls::get().text().edited; after != 0 && after != before) {
             _field = after;
             _place = place;
         }
-        return drawn;
     }
 
     /**

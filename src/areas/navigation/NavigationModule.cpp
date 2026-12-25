@@ -1,6 +1,7 @@
 #include "NavigationModule.h"
 
 #include "BookmarksFile.h"
+#include "Cells.h"
 #include "Config.h"
 #include "NavigationActions.h"
 #include "tool/DevBenchTool.h"
@@ -8,13 +9,14 @@
 namespace cheats_tools::areas::navigation
 {
     /**
-     * Registers the area's actions, and makes the views of Map markers, Bookmarks and Test cells over the game. A
+     * Registers the area's actions, and makes the views of its pages over the game. A
      * bookmark's row runs through the panel, as a row of a page does.
      */
     NavigationModule::NavigationModule(const ModuleContext& context)
         : AreaModule(context)
     {
         registerNavigationActions(context.registry, modFolder() / BOOKMARKS_FILE);
+        registerCellActions(context.registry);
         _markersView = std::make_shared<MapMarkersView>(MapMarkersHost{ .markers =
                                                                             [] {
                                                                                 return markerList();
@@ -43,19 +45,30 @@ namespace cheats_tools::areas::navigation
                 [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                     _context.panel.runRow(actionId, params, std::move(onResult));
                 } });
+        _cellsView = std::make_shared<CellsView>(CellsHost{ .index =
+                                                                [] {
+                                                                    return cellIndex(common::Await::No);
+                                                                },
+            .run =
+                [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                    _context.panel.runRow(actionId, params, std::move(onResult));
+                } });
     }
 
     /**
-     * Navigation: Map markers, Bookmarks, Test cells.
+     * Navigation: Map markers, Bookmarks, Cells, Test cells.
      */
     ui::Area NavigationModule::panelArea() const
     {
         return { .id = "navigation",
-            .pages = { { .id = "markers", .view = _markersView }, { .id = "bookmarks", .view = _bookmarksView }, { .id = "testCells", .view = _testCellsView } } };
+            .pages = { { .id = "markers", .view = _markersView },
+                { .id = "bookmarks", .view = _bookmarksView },
+                { .id = "cells", .view = _cellsView },
+                { .id = "testCells", .view = _testCellsView } } };
     }
 
     /**
-     * The navigation queries: the map markers, and where the player is.
+     * The navigation queries: the map markers, the cells, and where the player is.
      */
     void NavigationModule::addQueries(tool::DevBenchTool& tool)
     {
@@ -77,6 +90,20 @@ namespace cheats_tools::areas::navigation
             .handler = [](const nlohmann::json& args) {
                 return readMarkers(args);
             } });
+        tool.addQuery({ .name = "cells",
+            .summary = "cells lists the load order's cells, gone to with run navigation.goCell and navigation.goSquare",
+            .description = "the load order's cells as Navigation » Cells lists them, every interior and the exteriors with an editor ID: total (how many the query "
+                           "finds), interiors and exteriors (how many the plugin has) and cells (at most limit, in name order), each its formId, name, editorId, plugin and "
+                           "localId (the cell navigation.goCell takes), kind, and an exterior's worldspace and square (the x and y navigation.goSquare takes); with worlds, "
+                           "worldspaces too, each its editorId, name, plugin and localId (the worldspace navigation.goSquare takes), how many squares the plugins have a "
+                           "cell at, and from and to, their least and most x and y",
+            .arguments = { { "query", { { "type", "string" }, { "description", "cells: a search, as the page's: words of the name or the editor ID, or a form ID" } } },
+                { "plugin", { { "type", "string" }, { "description", "cells: a plugin's file name, all at first" } } },
+                { "type", { { "type", "string" }, { "description", "cells: interiors or exteriors, both at first" } } },
+                { "worlds", { { "type", "boolean" }, { "description", "cells: true lists the worldspaces too" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return readCells(args);
+            } });
         tool.addQuery({ .name = "position",
             .summary = "position reads where the player is",
             .description = "where the player is: cell (name, formId, plugin, localId), interior, worldspace (the same, for an exterior), location "
@@ -88,19 +115,21 @@ namespace cheats_tools::areas::navigation
     }
 
     /**
-     * The map markers may be read from now on.
+     * The map markers and the cells may be read from now on.
      */
     void NavigationModule::onGameDataLoaded()
     {
         setGameDataLoaded();
+        setCellsLoaded();
     }
 
     /**
-     * Reads the map markers, so the search finds them.
+     * Reads the map markers, and starts the cells' read, so the search finds them.
      */
     void NavigationModule::onSearchStarted()
     {
         markerList();
+        cellIndex(common::Await::No);
     }
 
     /**

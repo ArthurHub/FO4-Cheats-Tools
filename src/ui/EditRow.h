@@ -58,6 +58,7 @@ namespace cheats_tools::ui
     {
     public:
         EditDrawn draw(const EditRow& row, ListRow place);
+        void keep(ImGuiID before, ListRow place);
         [[nodiscard]] std::optional<ListRow> pinned() const;
 
     private:

@@ -1772,6 +1772,42 @@ $area.navigation	Navigation
 $area.navigation.help	Places to go to: every map marker of the load order, your bookmarks, and the game's test cells. A search finds them by name.
 $page.navigation.markers	Map markers
 $page.navigation.markers.help	Every map marker of the load order by worldspace, discovered or not, with Go. A search finds a marker by name or form ID.
+$page.navigation.cells	Cells
+$page.navigation.cells.help	Every interior of the load order, and the exterior cells that have an editor ID, with Go, as the console's coc; and any square of a worldspace. A search finds a cell by name, editor ID or form ID.
+$cells.notReadYet	Reading the cells…
+$cells.nothingHere	This plugin has no cells of this type.
+$cells.nothingMatches	Nothing here matches the search. From All plugins searches every plugin.
+$cells.matchesElsewhere.one	{} cell matches the search with every plugin and type, none with this From and Type. Press Cells in the area list to show it.
+$cells.matchesElsewhere.other	{} cells match the search with every plugin and type, none with this From and Type. Press Cells in the area list to show them.
+$cells.filters.help	From and Type. A press folds them, so more of the list fits.
+$cells.filters.helpFolded	From and Type, folded. A press opens them.
+$cells.from	From
+$cells.from.help	Where the cells come from: every plugin, or one. The number is how many cells of the type it has.
+$cells.source.all	All plugins
+$cells.type	Type
+$cells.type.help	Interiors, behind a door, or exteriors, the squares of a worldspace: only those with an editor ID are listed.
+$cells.kind.all	All
+$cells.kind.interiors	Interiors
+$cells.kind.exteriors	Exteriors
+$cells.heading.allKinds	All types
+$cells.section.help.one	{} cell. A press folds the section.
+$cells.section.help.other	{} cells. A press folds the section.
+$cells.section.helpFolded.one	{} cell, folded. A press opens the section.
+$cells.section.helpFolded.other	{} cells, folded. A press opens the section.
+$cells.square	{} {}, {}
+$cells.square.section	By square
+$cells.square.section.help	Any exterior, by its worldspace and square, as the console's cow. A press folds the section.
+$cells.square.section.helpFolded	Any exterior, by its worldspace and square, as the console's cow. A press opens the section.
+$cells.worldspace	Worldspace
+$cells.worldspace.help	{}, of {}. X from {} to {}, Y from {} to {}.
+$cells.x	X
+$cells.x.help	The square from west to east. Each is a cell, 58 meters a side, and 0 is the worldspace's center.
+$cells.y	Y
+$cells.y.help	The square from south to north. Each is a cell, 58 meters a side, and 0 is the worldspace's center.
+$cells.go.help	Go moves you into the square, on the ground, and minimizes the panel.
+$cells.go.noCell	Not available: {} has no cell at {}, {}.
+$cells.row.interior.help	Form ID {} of {}. Go moves you in and minimizes the panel. A map marker's Go takes you out.
+$cells.row.exterior.help	Form ID {} of {}. Go moves you there, on the ground, and minimizes the panel.
 $page.navigation.testCells	Test cells
 $page.navigation.testCells.help	The game's test and debug cells, gone to as the console's coc does. A map marker's Go takes you out.
 $testCells.none	The load order has none of the test cells.
@@ -1836,6 +1872,12 @@ $action.navigation.goMarker.button	Go
 $action.navigation.goTestCell	Go
 $action.navigation.goTestCell.help	Moves you into the test cell. Bookmark where you are first to come back.
 $action.navigation.goTestCell.button	Go
+$action.navigation.goCell	Go
+$action.navigation.goCell.help	Moves you into the interior. Bookmark where you are first to come back.
+$action.navigation.goCell.button	Go
+$action.navigation.goSquare	Go
+$action.navigation.goSquare.help	Moves you to the square of the worldspace.
+$action.navigation.goSquare.button	Go
 $action.navigation.goPosition	Go
 $action.navigation.goPosition.help	Moves you to a position in a cell or worldspace.
 $action.navigation.goPosition.button	Go
@@ -1854,6 +1896,11 @@ $navigation.goTestCell.unknown	Not moved: no test cell {}.
 $navigation.goTestCell.notLoaded	Not moved: {} is in {}, which is not loaded.
 $navigation.goTestCell.failed	Not moved: the game did not take {}.
 $navigation.goTestCell.done	Going to {}.
+$navigation.goCell.notFound	Not moved: {} of {} is no interior cell.
+$navigation.goCell.failed	Not moved: the game did not take {}.
+$navigation.goCell.done	Going to {}.
+$navigation.goSquare.notFound	Not moved: {} of {} is no worldspace with cells.
+$navigation.goSquare.noCell	Not moved: {} has no cell at {}, {}.
 $navigation.goPosition.noPlace	Not moved: {} of {} is no interior cell or worldspace.
 $navigation.goPosition.done	Going to {}, at {:.0f}, {:.0f}, {:.0f}.
 $navigation.markers.noWorldspace	Not changed: no worldspace {}.

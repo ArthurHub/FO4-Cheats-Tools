@@ -13,6 +13,7 @@
 
 #include <imgui_internal.h>
 
+#include "../areas/SampleCells.h"
 #include "../strings/TestTexts.h"
 #include "Resources.h"
 #include "TestPanel.h"
@@ -47,6 +48,7 @@
 #include "areas/items/ModsView.h"
 #include "areas/items/PowerArmorView.h"
 #include "areas/navigation/BookmarksView.h"
+#include "areas/navigation/CellsView.h"
 #include "areas/navigation/MapMarkersView.h"
 #include "areas/navigation/TestCellsView.h"
 #include "areas/player/PerksView.h"
@@ -3229,4 +3231,40 @@ TEST_CASE("Panel render: Developer » Game settings, the ray on a changed one", 
     test_panel::drawFrames(setup.panel, 2);
     test_panel::pointAt(setup.panel, "row", "game:sWorkshopNoPower");
     WARN("Saved " << test_render::saveRender("developer-settings-folded"));
+}
+
+TEST_CASE("Panel render: Navigation » Cells, then By square opened", "[.render]")
+{
+    test_panel::PanelContext context;
+    test_texts::loadEnglish();
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    const auto index = sample_cells::index();
+    const auto view = std::make_shared<areas::navigation::CellsView>(areas::navigation::CellsHost{ .index =
+                                                                                                       [&] {
+                                                                                                           return &index;
+                                                                                                       },
+        .run =
+            [](const std::string&, const actions::ParamValues&, const ui::RowResultHandler&) {
+            } });
+    panel.setAreas({ { .id = "navigation", .pages = { { .id = "markers" }, { .id = "bookmarks" }, { .id = "cells", .view = view }, { .id = "testCells" } } } });
+    panel.openPage(0, 2);
+    test_panel::drawFrames(panel, 2);
+    auto at = test_panel::targetAt("row", "Fallout4.esm:0x220CB");
+    REQUIRE(at);
+    for (int i = 0; i < 3; ++i) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("navigation-cells"));
+
+    view->setKind(navigation::CellKind::Exterior);
+    test_panel::pressTarget(panel, "row", "section:square");
+    test_panel::drawFrames(panel, 2);
+    at = test_panel::targetAt("row", "cells.go");
+    REQUIRE(at);
+    for (int i = 0; i < 3; ++i) {
+        test_panel::drawFrame(panel, *at);
+    }
+    WARN("Saved " << test_render::saveRender("navigation-cells-square"));
 }

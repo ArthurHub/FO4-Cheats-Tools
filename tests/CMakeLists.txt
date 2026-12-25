@@ -36,7 +36,9 @@ add_executable(${PROJECT_NAME}_tests
   items/PowerArmorSetsTests.cpp
   lists/LeveledIndexTests.cpp
   navigation/BookmarksTests.cpp
+  navigation/CellIndexTests.cpp
   navigation/MarkerListTests.cpp
+  navigation/PluginCellsTests.cpp
   player/HookCheatsTests.cpp
   player/PerkChartTests.cpp
   player/RelationTests.cpp
@@ -79,7 +81,9 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/items/PowerArmorSets.cpp
   ${SOURCE_DIR}/lists/LeveledIndex.cpp
   ${SOURCE_DIR}/navigation/Bookmarks.cpp
+  ${SOURCE_DIR}/navigation/CellIndex.cpp
   ${SOURCE_DIR}/navigation/MarkerList.cpp
+  ${SOURCE_DIR}/navigation/PluginCells.cpp
   ${SOURCE_DIR}/player/HookCheats.cpp
   ${SOURCE_DIR}/player/PerkChart.cpp
   ${SOURCE_DIR}/player/WeaponCheats.cpp
@@ -111,7 +115,7 @@ set_target_properties(${PROJECT_NAME}_tests PROPERTIES INTERPROCEDURAL_OPTIMIZAT
 target_compile_features(${PROJECT_NAME}_tests PRIVATE cxx_std_23)
 target_include_directories(${PROJECT_NAME}_tests PRIVATE ${SOURCE_DIR} ${F4VR_COMMON_FRAMEWORK_PATH_SELECTED}/src)
 target_compile_options(${PROJECT_NAME}_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_tests PRIVATE F4CF::test_main)
+target_link_libraries(${PROJECT_NAME}_tests PRIVATE F4CF::test_main ZLIB::ZLIB)
 
 f4cf_discover_tests_by_folder(${PROJECT_NAME}_tests PREFIX ${PROJECT_NAME})
 
@@ -165,7 +169,7 @@ target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE
 target_include_directories(${PROJECT_NAME}_linked_tests PRIVATE ${BUILD_DIR}/include ${SOURCE_DIR})
 target_precompile_headers(${PROJECT_NAME}_linked_tests PRIVATE ${SOURCE_DIR}/PCH.h)
 target_compile_options(${PROJECT_NAME}_linked_tests PRIVATE /utf-8 /permissive- /W4 /external:anglebrackets /external:W0)
-target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4CF::framework F4CF::test_main F4CF::test_no_game F4CF::test_imgui F4CF::test_texts delayimp)
+target_link_libraries(${PROJECT_NAME}_linked_tests PRIVATE F4CF::framework F4CF::test_main F4CF::test_no_game F4CF::test_imgui F4CF::test_texts ZLIB::ZLIB delayimp)
 
 # VR: openvr_api.dll is in the game's folder and not here, and the executable would not start without it. So it is
 # loaded on its first call, which no test makes. Release drops the unused import whole, hence the ignored warning.

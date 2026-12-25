@@ -1,0 +1,9 @@
+Navigation » Cells: every interior of the load order, and the exterior cells that have an editor ID, each with Go; and any square of a worldspace. For a place no map marker leads to: a mod's new home, a dungeon, a spot a mod changed.
+
+- **At the top**, scrolling with the list, under the folding filters heading (`SectionHeader`), "Fallout4.esm · Interiors": **From** (`SourcePicker`), All plugins, then each plugin with cells in load order; and **Type**: All, Interiors, Exteriors. Each option has its count.
+- **Sections**, folding: **By square**, then **Interiors** and **Exteriors**, each with its count.
+- **A cell** is an `ActionRow` by the game's name for it, else its editor ID, as most have none; before **Go**, muted, a named one's editor ID, as several share a name, or an exterior's worldspace and square. Only a press on Go moves you, not one on the name; the star keeps it. A cell with neither goes by its form ID, after the others. The help line has the form ID and the plugin.
+- **Exteriors** are those with an editor ID, a thousand of the game's sixty thousand: the rest are squares with nothing to call them by. No exterior of the game or its DLC has a name.
+- **By square**, folded at first: **Worldspace** (`SourcePicker` with no counts) by editor ID, as the console's `cow` takes it, its name and how far its squares go in the help line; **X** and **Y** (`ValueRow`) over the squares it has, at 0, 0, its center, when it is chosen; and the cell there, by its editor ID or as "Commonwealth 3, 7", with **Go** and the star, disabled where no plugin has a cell. It is there while exteriors of every plugin are listed and nothing is searched.
+- **Go** minimizes the panel and moves you as a map marker's Go: to the cell's own arrival marker, else to one of an interior's doors, or a spot on an exterior's ground.
+- **Search**: by the words of the name or the editor ID, or a form ID.
