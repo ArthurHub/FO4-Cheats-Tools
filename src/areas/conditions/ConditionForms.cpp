@@ -72,12 +72,13 @@ namespace
     }
 
     /**
-     * An effect active on an actor by its magic effect and the game's number of it there; null once it ended.
+     * An effect active on an actor by its magic effect, the game's number of it there and its source; null once it ended.
      */
     RE::ActiveEffect* findEffect(RE::Actor& actor, const Owner& wanted)
     {
         for (const auto effect : f4cf::game::getActiveEffects(actor)) {
-            if (effect->uniqueID == wanted.effect && effect->effect->effectSetting->GetFormID() == wanted.formId) {
+            const bool ofSource = wanted.source == 0 || (effect->spell && effect->spell->GetFormID() == wanted.source && f4cf::game::getEffectPlace(*effect) == wanted.place);
+            if (effect->uniqueID == wanted.effect && effect->effect->effectSetting->GetFormID() == wanted.formId && ofSource) {
                 return effect;
             }
         }
@@ -240,7 +241,12 @@ namespace cheats_tools::areas::conditions
         for (const auto effect : f4cf::game::getActiveEffects(actor)) {
             const auto setting = effect->effect->effectSetting;
             if (effect->effect->conditions || setting->conditions) {
-                owners.push_back({ .owner = { .kind = OwnerKind::Effect, .formId = setting->GetFormID(), .effect = effect->uniqueID, .actor = actor.GetFormID() },
+                owners.push_back({ .owner = { .kind = OwnerKind::Effect,
+                                       .formId = setting->GetFormID(),
+                                       .effect = effect->uniqueID,
+                                       .source = effect->spell ? effect->spell->GetFormID() : 0,
+                                       .place = f4cf::game::getEffectPlace(*effect),
+                                       .actor = actor.GetFormID() },
                     .name = nameOrId(*setting),
                     .detail = effect->spell ? nameOrId(*effect->spell) : std::string() });
             }

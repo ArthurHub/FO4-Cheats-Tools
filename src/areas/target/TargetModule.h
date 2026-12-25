@@ -9,6 +9,7 @@
 #include "PickedValuesView.h"
 #include "TargetBar.h"
 #include "areas/AreaModule.h"
+#include "areas/effects/EffectsView.h"
 
 namespace cheats_tools::areas::target
 {
@@ -40,5 +41,6 @@ namespace cheats_tools::areas::target
         std::shared_ptr<FactionsView> _factionsView;
         std::shared_ptr<PickedValuesView> _valuesView;
         std::shared_ptr<InventoryView> _inventoryView;
+        std::shared_ptr<effects::EffectsView> _effectsView;
     };
 }

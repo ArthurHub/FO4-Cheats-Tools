@@ -10,6 +10,7 @@
 #include "ReputationView.h"
 #include "WeaponActions.h"
 #include "areas/ActorValueEdits.h"
+#include "areas/effects/EffectActions.h"
 #include "core/common/Texts.h"
 #include "core/game/PerkEntryPoints.h"
 #include "core/game/PlayerNodes.h"
@@ -35,6 +36,19 @@ namespace
                 } };
         return whose;
     }
+
+    /**
+     * The player, whose effects and spells Player » Effects is of.
+     */
+    const cheats_tools::areas::effects::Whose& effectsOfPlayer()
+    {
+        static const cheats_tools::areas::effects::Whose whose{ .endEffect = cheats_tools::areas::player::END_EFFECT,
+            .setSpell = cheats_tools::areas::player::SET_SPELL,
+            .castSpell = cheats_tools::areas::player::CAST_SPELL,
+            .actor = ofPlayer().actor,
+            .whyNone = ofPlayer().whyNone };
+        return whose;
+    }
 }
 
 namespace cheats_tools::areas::player
@@ -53,6 +67,7 @@ namespace cheats_tools::areas::player
         registerPerkActions(context.registry);
         registerReputationActions(context.registry);
         actor_values::registerActorValueActions(context.registry, ofPlayer());
+        effects::registerEffectActions(context.registry, effectsOfPlayer());
         _perksView = std::make_shared<PerksView>(PerksHost{ .chart =
                                                                 [] {
                                                                     return perkChart(common::Await::No);
@@ -95,12 +110,20 @@ namespace cheats_tools::areas::player
             actor_values::actorValuesHost(ofPlayer(), [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
                 _context.panel.runValue(actionId, params, std::move(onResult));
             }));
+        _effectsView = std::make_shared<effects::EffectsView>(effects::effectsHost(
+            effectsOfPlayer(),
+            [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
+                _context.panel.runRow(actionId, params, std::move(onResult));
+            },
+            [this](const cheats_tools::effects::ActiveEffect& effect, RE::Actor& actor) {
+                effects::openEffectConditions(_context.panel, effect, actor);
+            }));
     }
 
     /**
      * Player: Cheats, the cheats' switches in the design's four sections that fold, Common open at first, each magnitude
      * under its cheat; Character, the player's values in theirs; then
-     * Perks, Actor values and Reputation, their views.
+     * Perks, Effects, Actor values and Reputation, their views.
      */
     ui::Area PlayerModule::panelArea() const
     {
@@ -160,6 +183,7 @@ namespace cheats_tools::areas::player
                            .openAtFirst = { "common" } },
                 { .id = "character", .rows = std::move(characterRows) },
                 { .id = "perks", .view = _perksView },
+                { .id = "effects", .view = _effectsView },
                 { .id = "actorValues", .view = _actorValuesView },
                 { .id = "reputation", .view = _reputationView } } };
     }
@@ -207,6 +231,18 @@ namespace cheats_tools::areas::player
             .arguments = { { "query", { { "type", "string" }, { "description", "effects: a part of the spell's name, any case; none lists every effect" } } } },
             .handler = [](const nlohmann::json& args) {
                 return readActiveEffects(args);
+            } });
+        tool.addQuery({ .name = "spells",
+            .summary = "spells lists the player's effects and their spells, with run player.endEffect (effect), player.setSpell (spell, value 0 or 1) and "
+                       "player.castSpell (spell)",
+            .description = "the player's effects and spells, as Player » Effects lists them: effects, each its effect (its number, source and place there, which player.endEffect "
+                           "takes), formId, name, source, sourceId, magnitude, secondsLeft (null for one that lasts), inactive and hasConditions; all (how many spells the "
+                           "load order has), total (how many the query finds) and spells (at most limit), each its formId, editorId, name, plugin, localId, kind (abilities, "
+                           "spells, addictions, diseases, other), delivery (the game's number: 0 on oneself) and hold (none, own, record)",
+            .arguments = { { "query", { { "type", "string" }, { "description", "spells: a search, as the page's: words of the editor ID or the name, or a form ID" } } },
+                { "every", { { "type", "boolean" }, { "description", "spells: true lists the effects held off and the spells the player does not have too" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return effects::readSpells(args, effectsOfPlayer());
             } });
         tool.addQuery({ .name = "perks",
             .summary = "perks lists the perk chart, a rank set with run player.perkRank",
@@ -276,15 +312,17 @@ namespace cheats_tools::areas::player
         f4cf::game::preparePerkEntryPointHook();
         onReputationGameDataLoaded();
         actor_values::setGameDataLoaded();
+        effects::setGameDataLoaded();
     }
 
     /**
-     * Starts reading the perk chart and the actor values on a worker, so the search finds them.
+     * Starts reading the perk chart, the actor values and the spells on a worker, so the search finds them.
      */
     void PlayerModule::onSearchStarted()
     {
         perkChart(common::Await::No);
         actor_values::actorValueIndex(common::Await::No);
+        effects::spellIndex(common::Await::No);
     }
 
     /**

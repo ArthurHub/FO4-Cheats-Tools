@@ -6,6 +6,7 @@
 #include "ReputationView.h"
 #include "areas/AreaModule.h"
 #include "areas/ValuesView.h"
+#include "areas/effects/EffectsView.h"
 
 namespace cheats_tools::areas::player
 {
@@ -30,5 +31,6 @@ namespace cheats_tools::areas::player
         std::shared_ptr<ReputationView> _reputationView;
         // Actor values' view, which keeps its filters while the panel is closed
         std::shared_ptr<ValuesView> _actorValuesView;
+        std::shared_ptr<effects::EffectsView> _effectsView;
     };
 }

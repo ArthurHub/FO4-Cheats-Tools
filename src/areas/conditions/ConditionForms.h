@@ -24,7 +24,8 @@ namespace cheats_tools::areas::conditions
 
     /**
      * A form whose conditions are shown: a package's, a perk's first rank's or a quest's form ID; an active effect's is
-     * its magic effect's, with the number the game gives it on the actor, as a magic effect may be active more than once.
+     * its magic effect's, with the number the game gives it on the actor, the spell it comes from and its place there, as a
+     * magic effect may be active more than once, and has no number until it first acts; any source where none is named.
      * A package and an effect are an actor's, the player's where none is named.
      */
     struct Owner
@@ -32,6 +33,8 @@ namespace cheats_tools::areas::conditions
         OwnerKind kind = OwnerKind::Package;
         std::uint32_t formId = 0;
         std::uint16_t effect = 0;
+        std::uint32_t source = 0;
+        std::uint32_t place = 0;
         std::uint32_t actor = 0;
 
         auto operator<=>(const Owner&) const = default;

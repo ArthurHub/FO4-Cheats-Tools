@@ -51,6 +51,7 @@ add_executable(${PROJECT_NAME}_tests
   world/SurvivalRulesTests.cpp
   search/SearchTests.cpp
   settings/SettingsTests.cpp
+  effects/ActiveEffectsTests.cpp
   session/CheckpointsTests.cpp
   session/SnapshotTests.cpp
   target/InspectionTests.cpp
@@ -97,6 +98,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/player/WeaponCheats.cpp
   ${SOURCE_DIR}/pointing/Pointing.cpp
   ${SOURCE_DIR}/search/Search.cpp
+  ${SOURCE_DIR}/effects/ActiveEffects.cpp
   ${SOURCE_DIR}/session/Checkpoints.cpp
   ${SOURCE_DIR}/session/Snapshot.cpp
   ${SOURCE_DIR}/settings/ValueIndex.cpp

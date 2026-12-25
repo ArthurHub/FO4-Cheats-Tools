@@ -16,7 +16,6 @@ In the order to build. Everything is built and checked through devbench, which a
 | [placing-objects](placing-objects/spec.md) | Built: only its feel in the headset is left |  | How turning and placing feel |
 | [missing-models](missing-models/spec.md) | Built: only its look in the headset is left |  | The marks' look |
 | [collision-view](collision-view/spec.md) | Built: only its look in the headset is left |  | The shapes' look; the frame rate in the headset |
-| [effects-and-spells](effects-and-spells/spec.md) | The effects on the player or the target, and any spell given, cast or taken away | End alone: a dispel in FO4-CommonLib |  |
 | [what-changed](what-changed/spec.md) | Developer: a mark, then what differs since: values, globals, perks, items, quests |  |  |
 | [animations-and-sounds](animations-and-sounds/spec.md) | Any idle played on the target, any sound heard |  |  |
 

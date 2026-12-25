@@ -44,6 +44,7 @@
 #include "areas/developer/lists/ListsView.h"
 #include "areas/developer/settings/GameValues.h"
 #include "areas/developer/settings/SettingsView.h"
+#include "areas/effects/EffectsView.h"
 #include "areas/favorites/FavoriteActions.h"
 #include "areas/favorites/FavoritesView.h"
 #include "areas/items/ItemBrowserView.h"
@@ -3040,7 +3041,7 @@ namespace
     std::vector<ui::Page> targetPages(const std::string& id, std::shared_ptr<ui::PageView> view)
     {
         std::vector<ui::Page> pages;
-        for (const char* page : { "nearby", "actions", "actor", "factions", "inventory", "actorValues", "inspect" }) {
+        for (const char* page : { "nearby", "actions", "actor", "factions", "inventory", "effects", "actorValues", "inspect" }) {
             pages.push_back({ .id = page });
             if (id == page) {
                 pages.back().view = view;
@@ -3177,6 +3178,90 @@ TEST_CASE("Panel render: Target » Inventory, what a raider carries, the ray on 
     WARN("Saved " << test_render::saveRender("target-inventory"));
 }
 
+TEST_CASE("Panel render: Target » Effects, the effects on a raider, then every spell, the ray on one", "[.render]")
+{
+    using cheats_tools::effects::ActiveEffect;
+    using cheats_tools::effects::SpellHold;
+    using cheats_tools::effects::SpellKind;
+    test_panel::PanelContext context;
+    actions::ActionRegistry registry;
+    actions::SessionTracker tracker{ registry };
+    ui::ToolPanel panel{ registry, tracker };
+    test_texts::loadEnglish();
+    const std::vector<ActiveEffect> effects{ { .number = 4,
+                                                 .formId = 0x00058AA7,
+                                                 .name = "Slow Time",
+                                                 .sourceId = 0x00058AA6,
+                                                 .sourceName = "Jet",
+                                                 .sourcePlugin = "Fallout4.esm",
+                                                 .magnitude = 0.33f,
+                                                 .secondsLeft = 9.4f },
+        { .number = 6,
+            .formId = 0x0002C5F9,
+            .name = "Fortify Strength",
+            .sourceId = 0x000366C5,
+            .sourceName = "Buffout",
+            .sourcePlugin = "Fallout4.esm",
+            .magnitude = 2.0f,
+            .secondsLeft = 412.0f },
+        { .number = 7,
+            .formId = 0x001A56B8,
+            .name = "crRadiationImmunity",
+            .sourceId = 0x001A56B7,
+            .sourceName = "crRadiationImmunityAb",
+            .sourcePlugin = "Fallout4.esm",
+            .magnitude = 100.0f,
+            .hasConditions = true } };
+    const settings::ValueIndex index{ { "Fallout4.esm", "DLCCoast.esm" },
+        { { .formId = 0x0002C5F8, .plugin = 0, .localId = 0x2C5F8, .editorId = "abFortifyStrength", .name = "Fortify Strength" },
+            { .formId = 0x001A56B7, .plugin = 0, .localId = 0x1A56B7, .editorId = "crRadiationImmunityAb" },
+            { .formId = 0x0004F6DB, .plugin = 0, .localId = 0x4F6DB, .editorId = "MQ206TeleportSpell" },
+            { .formId = 0x00023B3F, .plugin = 0, .localId = 0x23B3F, .editorId = "RestoreHealthPlayer", .name = "Restore Health" },
+            { .formId = 0x03004B2C, .plugin = 1, .localId = 0x4B2C, .editorId = "DLC03_FogCrawlerAbility" } } };
+    const auto view = std::make_shared<areas::effects::EffectsView>(areas::effects::EffectsHost{ .endEffect = "target.endEffect",
+        .setSpell = "target.setSpell",
+        .castSpell = "target.castSpell",
+        .index =
+            [&] {
+                return &index;
+            },
+        .kindOf =
+            [](const settings::ListedValue& listed) {
+                return listed.editorId.starts_with("R") || listed.editorId.starts_with("M") ? SpellKind::Spell : SpellKind::Ability;
+            },
+        .actor =
+            [] {
+                return 0xFF001B2Eu;
+            },
+        .whyNoActor =
+            [] {
+                return std::string();
+            },
+        .effects =
+            [&] {
+                return effects;
+            },
+        .holdOf =
+            [](const settings::ListedValue& listed) {
+                return std::optional(listed.editorId.starts_with("cr") ? SpellHold::Record : listed.editorId.starts_with("ab") ? SpellHold::Own : SpellHold::None);
+            },
+        .castable =
+            [](const settings::ListedValue& listed) {
+                return listed.editorId.starts_with("R");
+            } });
+    panel.setAreas(
+        { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("effects", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
+    panel.openPage(1, 5);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "effect:4-00058AA6-0");
+    WARN("Saved " << test_render::saveRender("target-effects"));
+
+    view->setShow(areas::effects::EffectsView::Show::All);
+    test_panel::drawFrames(panel, 3);
+    test_panel::pointAt(panel, "row", "spell:Fallout4.esm:0x1A56B7");
+    WARN("Saved " << test_render::saveRender("target-effects-spells"));
+}
+
 TEST_CASE("Panel render: Target » Actions, nothing picked, the ray on Go to it", "[.render]")
 {
     TargetActionsSetup setup(std::nullopt, {}, {});
@@ -3258,7 +3343,7 @@ TEST_CASE("Panel render: Target » Inspect, a raider picked, the ray on Changed 
         });
     panel.setAreas(
         { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("inspect", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
-    panel.openPage(1, 6);
+    panel.openPage(1, 7);
     test_panel::drawFrames(panel, 3);
     // a line is no target: the fifth is under the bar and the heading
     const auto nearby = test_panel::targetAt("button", "target.nearby");
@@ -3303,7 +3388,7 @@ TEST_CASE("Panel render: Target » Inspect, a workbench's scripts, one open, the
         });
     panel.setAreas(
         { { .id = "actors", .pages = { { .id = "spawn" } } }, { .id = "target", .pages = targetPages("inspect", view) }, { .id = "developer", .pages = { { .id = "console" } } } });
-    panel.openPage(1, 6);
+    panel.openPage(1, 7);
     test_panel::drawFrames(panel, 3);
     test_panel::pressTarget(panel, "row", "section:script:0");
     test_panel::drawFrames(panel, 2);

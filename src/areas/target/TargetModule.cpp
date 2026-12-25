@@ -10,6 +10,7 @@
 #include "TargetActions.h"
 #include "areas/ActorValueEdits.h"
 #include "areas/conditions/ConditionsPageView.h"
+#include "areas/effects/EffectActions.h"
 #include "areas/pointing/Aiming.h"
 #include "core/common/Texts.h"
 #include "tool/DevBenchTool.h"
@@ -23,6 +24,10 @@ namespace
     // persistent, each on the picked actor: an actor value set, and put back to what it was before its first change in the session
     constexpr auto SET_ACTOR_VALUE = "target.setActorValue";
     constexpr auto RESET_ACTOR_VALUE = "target.resetActorValue";
+    // persistent, each on the picked actor: an effect on it ended, a spell given or taken away, and one cast
+    constexpr auto END_EFFECT = "target.endEffect";
+    constexpr auto SET_SPELL = "target.setSpell";
+    constexpr auto CAST_SPELL = "target.castSpell";
 
     std::string whyNoActor()
     {
@@ -41,6 +46,25 @@ namespace
     const cheats_tools::areas::actor_values::Whose& ofPick()
     {
         static const cheats_tools::areas::actor_values::Whose whose{ .setAction = SET_ACTOR_VALUE, .resetAction = RESET_ACTOR_VALUE, .actor = pickedActor, .whyNone = whyNoActor };
+        return whose;
+    }
+
+    /**
+     * The picked actor, whose effects and spells Target » Effects is of; its spells act on it only while it is loaded.
+     */
+    const cheats_tools::areas::effects::Whose& effectsOfPick()
+    {
+        static const cheats_tools::areas::effects::Whose whose{ .endEffect = END_EFFECT,
+            .setSpell = SET_SPELL,
+            .castSpell = CAST_SPELL,
+            .actor =
+                [] {
+                    return whyNotActor(Needs::Alive).empty() ? pickedActor() : nullptr;
+                },
+            .whyNone =
+                [] {
+                    return whyNotActor(Needs::Alive);
+                } };
         return whose;
     }
 }
@@ -62,6 +86,7 @@ namespace cheats_tools::areas::target
         registerFactionActions(context.registry);
         registerInventoryActions(context.registry);
         actor_values::registerActorValueActions(context.registry, ofPick());
+        effects::registerEffectActions(context.registry, effectsOfPick());
         const ui::RowRunner run = [this](const std::string& actionId, const actions::ParamValues& params, ui::RowResultHandler onResult) {
             _context.panel.runRow(actionId, params, std::move(onResult));
         };
@@ -93,6 +118,10 @@ namespace cheats_tools::areas::target
             .run = run });
         _factionsView = std::make_shared<FactionsView>(factionsHost(runValue));
         _inventoryView = std::make_shared<InventoryView>(inventoryHost(run));
+        _effectsView =
+            std::make_shared<effects::EffectsView>(effects::effectsHost(effectsOfPick(), run, [this](const cheats_tools::effects::ActiveEffect& effect, RE::Actor& actor) {
+                effects::openEffectConditions(_context.panel, effect, actor);
+            }));
         _valuesView = std::make_shared<PickedValuesView>(std::make_shared<ValuesView>(actor_values::actorValuesPage(ofPick()), actor_values::actorValuesHost(ofPick(), runValue)),
             pickedActorId,
             whyNoActor);
@@ -100,7 +129,7 @@ namespace cheats_tools::areas::target
 
     /**
      * Target: Nearby, then what is done to the pick: Actions; Actor, what an actor does; its Factions; Inventory, what the
-     * pick carries; an actor's Actor values; and Inspect, what the game has of it.
+     * pick carries; an actor's Effects and Actor values; and Inspect, what the game has of it.
      */
     ui::Area TargetModule::panelArea() const
     {
@@ -141,6 +170,7 @@ namespace cheats_tools::areas::target
                     .pinned = _targetBar },
                 { .id = "factions", .view = _factionsView, .pinned = _targetBar },
                 { .id = "inventory", .view = _inventoryView, .pinned = _targetBar },
+                { .id = "effects", .view = _effectsView, .pinned = _targetBar },
                 { .id = "actorValues", .view = _valuesView, .pinned = _targetBar },
                 { .id = "inspect", .view = _inspectView, .pinned = _targetBar } } };
     }
@@ -200,6 +230,15 @@ namespace cheats_tools::areas::target
             .arguments = { { "query", { { "type", "string" }, { "description", "targetInventory: words that each start a word of the name; none lists every stack" } } } },
             .handler = [](const nlohmann::json& args) {
                 return readInventory(args);
+            } });
+        tool.addQuery({ .name = "targetSpells",
+            .summary = "targetSpells lists the picked actor's effects and spells, as spells does the player's, with run target.endEffect, target.setSpell and "
+                       "target.castSpell",
+            .description = "the picked actor's effects and spells, answered as spells answers the player's",
+            .arguments = { { "query", { { "type", "string" }, { "description", "targetSpells: a search, as spells'" } } },
+                { "every", { { "type", "boolean" }, { "description", "targetSpells: true lists the effects held off and the spells the actor does not have too" } } } },
+            .handler = [](const nlohmann::json& args) {
+                return effects::readSpells(args, effectsOfPick());
             } });
         tool.addQuery({ .name = "targetValues",
             .summary = "targetValues lists every actor value of the picked actor, as actorValues does the player's, changed with run target.setActorValue",

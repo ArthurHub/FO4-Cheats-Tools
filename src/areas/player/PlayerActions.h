@@ -63,6 +63,11 @@ namespace cheats_tools::areas::player
     inline constexpr auto SET_ACTOR_VALUE = "player.setActorValue";
     inline constexpr auto RESET_ACTOR_VALUE = "player.resetActorValue";
 
+    // an effect on the player ended, a spell given or taken away, and one cast (areas/effects/EffectActions.h)
+    inline constexpr auto END_EFFECT = "player.endEffect";
+    inline constexpr auto SET_SPELL = "player.setSpell";
+    inline constexpr auto CAST_SPELL = "player.castSpell";
+
     void registerPlayerActions(actions::ActionRegistry& registry, f4cf::game::HeldSettings& settings);
     void onFrameUpdate();
     void onSessionLoaded();

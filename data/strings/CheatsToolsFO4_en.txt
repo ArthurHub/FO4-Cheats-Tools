@@ -1379,8 +1379,17 @@ $action.player.perkRank	Perk rank
 $action.player.perkRank.button	Set
 $action.faction.setRelation	Faction relation
 $action.faction.setRelation.help	Sets how a faction treats you, as Player » Reputation's row does.
+$page.player.effects	Effects
+$page.player.effects.help	What is on you now, a chem's, a perk's or an addiction's, with the time left, to end. And every spell of the load order, to give, take away or cast. A search finds spells by editor ID, name or form ID.
 $page.player.actorValues	Actor values
 $page.player.actorValues.help	Every number the game keeps of you, of every plugin: attributes, resistances, limbs, what mods add. Each with what it is now, to change and to put back. A search finds them by editor ID, name or form ID.
+$action.player.endEffect	End an effect
+$action.player.endEffect.help	Ends an effect on you now.
+$action.player.setSpell	Give a spell
+$action.player.setSpell.help	Gives you a spell of the load order, or takes away one given.
+$action.player.castSpell	Cast a spell
+$action.player.castSpell.button	Cast
+$action.player.castSpell.help	Casts a spell of the load order on you, once.
 $action.player.setActorValue	Set an actor value
 $action.player.setActorValue.help	Sets one of your actor values, as Player » Actor values' row does.
 $action.player.resetActorValue	Put an actor value back
@@ -2455,6 +2464,8 @@ $page.target.factions	Factions
 $page.target.factions.help	The factions a picked actor is in, and every one of the load order, to put it in or take it out, or to change how a faction treats you. A search finds them by editor ID, name or form ID.
 $page.target.inventory	Inventory
 $page.target.inventory.help	What the target carries, an actor or a container, to equip or remove. Items » Browser adds to it, with its Add to on Where I point.
+$page.target.effects	Effects
+$page.target.effects.help	What is on the picked actor now, with the time left, to end. And every spell of the load order, to give, take away or cast on it. A search finds spells by editor ID, name or form ID.
 $page.target.actorValues	Actor values
 $page.target.actorValues.help	Every number the game keeps of a picked actor, of every plugin: health, resistances, SPECIAL, what mods add. Each with what it is now, to change and to put back.
 $page.target.inspect	Inspect
@@ -2540,6 +2551,13 @@ $action.target.equipItem	Equip
 $action.target.equipItem.help	Has the picked actor hold or wear an item it carries.
 $action.target.removeItem	Remove
 $action.target.removeItem.help	Removes an item the target carries, the whole stack.
+$action.target.endEffect	End an effect
+$action.target.endEffect.help	Ends an effect on the picked actor now.
+$action.target.setSpell	Give a spell
+$action.target.setSpell.help	Gives the picked actor a spell of the load order, or takes away one given.
+$action.target.castSpell	Cast a spell
+$action.target.castSpell.button	Cast
+$action.target.castSpell.help	Casts a spell of the load order on the picked actor, once.
 $action.target.setActorValue	Set an actor value
 $action.target.setActorValue.help	Sets an actor value of the picked actor, and keeps what it was for the session.
 $action.target.resetActorValue	Reset an actor value
@@ -2652,6 +2670,59 @@ $target.assistance.1	Allies
 $target.assistance.2	Friends and allies
 $target.size.range	Not set: the size is from {} to {}.
 $target.size.done	The size of {} is {} now.
+$effects.notReadYet	Reading the spells…
+$effects.nothingHere	No spells to show here with this From and Type.
+$effects.nothingActive	Nothing is active now.
+$effects.nothingHeldOff	No effect is held off now.
+$effects.nobody	No actor to show the effects of.
+$effects.nothingMatches	Nothing here matches the search.
+$effects.matchesElsewhere.one	Nothing here matches; {} spell of the load order does, with Show on Every spell.
+$effects.matchesElsewhere.other	Nothing here matches; {} spells of the load order do, with Show on Every spell.
+$effects.filters.help	What the list shows. A press folds the filters.
+$effects.filters.helpFolded	What the list shows. A press opens the filters.
+$effects.show	Show
+$effects.show.help	The effects active now, those there but held off by their conditions, the spells the actor has, or every spell of the load order.
+$effects.show.active	Active now
+$effects.show.heldOff	Held off
+$effects.show.its	Spells it has
+$effects.show.all	Every spell
+$effects.from	From
+$effects.from.help	The plugin whose spells the list shows.
+$effects.source.all	All plugins
+$effects.type	Type
+$effects.type.help	What kind of spells the list shows. An ability works as long as the actor has it.
+$effects.type.all	All types
+$effects.type.abilities	Abilities
+$effects.type.spells	Spells
+$effects.type.addictions	Addictions
+$effects.type.diseases	Diseases
+$effects.type.other	Other
+$effects.conditions	Conditions
+$effects.conditions.help	Opens the effect's conditions, each true or false now.
+$effects.end	End
+$effects.end.done	Ended {}.
+$effects.end.gone	Not ended: it is not active any more.
+$effects.row.source	From {} ({}, {}).
+$effects.row.sourceMade	From {} ({}, made in the game).
+$effects.row.noSource	The game names nothing it comes from.
+$effects.row.inactive	It does nothing now: its conditions are false, or the game holds it off.
+$effects.row.endTimed	End ends it now.
+$effects.row.endLasting	End ends it now, but it lasts as long as what gives it, so it may come back: take that away to be rid of it.
+$effects.give	Give
+$effects.give.done	Given: {}.
+$effects.takeAway	Take away
+$effects.takeAway.done	Taken away: {}.
+$effects.cast	Cast
+$effects.cast.help	Cast casts it on the actor, once.
+$effects.cast.done	Cast {}.
+$effects.cast.failed	{} was not cast: the actor cannot cast now.
+$effects.cast.aimed	Not cast: {} is made to be fired or aimed, not cast on oneself.
+$effects.spell.help	Form ID {} of {}.
+$effects.spell.none	Give gives it, and the save keeps it.
+$effects.spell.own	The actor was given it. Take away takes it.
+$effects.spell.record	Its record or its race gives it to every actor of its kind, so it cannot be taken from this one.
+$effects.spell.failed	{} did not change.
+$effects.spell.notFound	No spell {} of {} is loaded.
 $factions.notReadYet	Reading the factions…
 $factions.nothingHere	No factions to show here with this From and Show.
 $factions.nobodyPicked	Pick an actor to see its factions. Show has every faction with All.

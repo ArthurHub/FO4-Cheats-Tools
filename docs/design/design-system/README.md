@@ -175,7 +175,7 @@ Every page built has a component:
 | Game events | `EventsPage` |
 | Workshops | `WorkshopsPage`; settlers and workbenches on `FrontPage` |
 | Companions and vendors | `CompanionsPage`, `VendorsPage` |
-| Target | `NearbyPage`, `TargetActionsPage`, `ActorPage`, `FactionsPage`, `InventoryPage`, `InspectList`, `TargetBar`; Actor values is `ActorValuesPage` |
+| Target | `NearbyPage`, `TargetActionsPage`, `ActorPage`, `FactionsPage`, `InventoryPage`, `EffectsPage` (the player's too), `InspectList`, `TargetBar`; Actor values is `ActorValuesPage` |
 | Leveled lists | `LeveledListsPage` |
 | Globals and settings | `GlobalsPage`, `GameSettingsPage` |
 

@@ -170,11 +170,11 @@ TEST_CASE("Areas: the areas in the order a test session uses them, each with its
     }
     CHECK(listed == std::vector<std::pair<std::string, std::vector<std::string>>>{ { "favorites", { "favorites" } },
                         { "items", { "browser", "mods", "stats", "powerArmor", "kits", "bulk" } },
-                        { "player", { "cheats", "character", "perks", "actorValues", "reputation" } },
+                        { "player", { "cheats", "character", "perks", "effects", "actorValues", "reputation" } },
                         { "navigation", { "markers", "bookmarks", "cells", "testCells" } },
                         { "world", { "time", "weather", "difficulty", "survival", "workshops", "objects", "quests", "toggles" } },
                         { "actors", { "spawn", "companions", "vendors" } },
-                        { "target", { "nearby", "actions", "actor", "factions", "inventory", "actorValues", "inspect" } },
+                        { "target", { "nearby", "actions", "actor", "factions", "inventory", "effects", "actorValues", "inspect" } },
                         { "developer", { "console", "checkpoints", "lists", "globals", "settings", "conditions", "debugViews", "damage", "events" } } });
 }
 
@@ -196,6 +196,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "player",
                                    "actorValues",
                                    "effects",
+                                   "spells",
                                    "perks",
                                    "reputation",
                                    "cheats",
@@ -214,6 +215,7 @@ TEST_CASE("Areas: the modules add their devbench queries, in the area list's ord
                                    "pointing",
                                    "factions",
                                    "targetInventory",
+                                   "targetSpells",
                                    "targetValues",
                                    "checkpoints",
                                    "lists",
