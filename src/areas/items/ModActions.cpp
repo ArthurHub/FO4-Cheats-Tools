@@ -11,6 +11,7 @@
 #include "ItemScan.h"
 #include "ModScan.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderIndex.h"
 #include "core/common/Texts.h"
 #include "core/game/Equipping.h"
 #include "core/game/Forms.h"
@@ -31,7 +32,7 @@ using f4cf::game::WeaponRedraw;
 namespace
 {
     // the load order's object mods, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ModIndex> g_mods([] {
+    cheats_tools::areas::LoadOrderIndex<ModIndex> g_mods(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = cheats_tools::areas::items::modForms()] {
             return cheats_tools::areas::items::scanMods(forms);
         };
@@ -617,7 +618,7 @@ namespace cheats_tools::areas::items
      */
     const ModIndex* modIndex(const Await await)
     {
-        return gameDataLoaded() ? g_mods.get(await) : nullptr;
+        return g_mods.get(await);
     }
 
     /**

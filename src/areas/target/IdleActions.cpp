@@ -6,8 +6,8 @@
 
 #include "PickedActor.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "core/common/Texts.h"
-#include "core/game/Forms.h"
 #include "core/game/Idles.h"
 #include "core/game/LoadOrder.h"
 #include "core/perf/Perf.h"
@@ -41,40 +41,32 @@ namespace
 
     std::string idleName(const RE::TESIdleForm& idle)
     {
-        const auto id = idle.formEditorID.c_str();
-        return id && *id ? std::string(id) : std::format("{:08X}", idle.GetFormID());
+        return cheats_tools::areas::editorIdOrFormId(idle.formEditorID.c_str(), idle);
     }
 
     /**
      * A worker: reads the load order's idles from the game's editor-ID map, as the data handler's arrays have none of them.
      */
-    RecordIndex scan()
+    RecordIndex scanIdles()
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
+        const cheats_tools::areas::LoadOrderScan scan;
         std::vector<ListedRecord> idles;
         for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
                  return type == kIDLE;
              })) {
-            const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
-            const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-            if (rank != ranks.end()) {
-                idles.push_back({ .formId = form->GetFormID(), .plugin = rank->second, .localId = plugin->localId, .editorId = std::move(editorId), .record = form });
+            if (const auto place = scan.placeOf(form)) {
+                idles.push_back({ .formId = form->GetFormID(), .plugin = place->plugin, .localId = place->localId, .editorId = std::move(editorId), .record = form });
             }
         }
         logger::info("Idles: {} read", idles.size());
-        return { std::move(plugins), std::move(idles) };
+        return { scan.plugins(), std::move(idles) };
     }
 
     // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
-        return scan;
+    cheats_tools::areas::LoadOrderIndex<RecordIndex> g_index(cheats_tools::areas::InSearch::Yes, [] {
+        return scanIdles;
     });
-    bool g_dataLoaded = false;
 
     const RE::TESIdleForm& idleOf(const ListedRecord& listed)
     {
@@ -149,20 +141,12 @@ namespace
 namespace cheats_tools::areas::target
 {
     /**
-     * The game's data is loaded, so the idles can be read from now.
-     */
-    void setIdleDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's idles, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
     const RecordIndex* idleIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_index.get(await) : nullptr;
+        return g_index.get(await);
     }
 
     /**

@@ -3,17 +3,14 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
-#include <unordered_map>
 #include <utility>
 
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "areas/target/TargetActions.h"
 #include "core/common/Texts.h"
-#include "core/game/Forms.h"
-#include "core/game/LoadOrder.h"
 #include "core/game/PlayerNodes.h"
 #include "core/game/Sounds.h"
-#include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::records::ListedRecord;
@@ -61,49 +58,7 @@ namespace
         g_played = {};
     }
 
-    /**
-     * A worker: reads the load order's sound descriptors (copied on the game thread) by the editor ID the game finds each by,
-     * or its form ID where the game has none.
-     */
-    RecordIndex scan(const f4cf::game::FormArrays& forms)
-    {
-        F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
-        std::unordered_map<const RE::TESForm*, std::string> editorIds;
-        for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
-                 return type == kSNDR;
-             })) {
-            editorIds.emplace(form, std::move(editorId));
-        }
-        std::vector<ListedRecord> sounds;
-        for (const auto form : forms.of<RE::BGSSoundDescriptorForm>()) {
-            const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
-            const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-            if (rank == ranks.end()) {
-                continue;
-            }
-            const auto editorId = editorIds.find(form);
-            sounds.push_back({ .formId = form->GetFormID(),
-                .plugin = rank->second,
-                .localId = plugin->localId,
-                .editorId = editorId == editorIds.end() ? std::format("{:08X}", form->GetFormID()) : editorId->second,
-                .record = form });
-        }
-        logger::info("Sounds: {} read", sounds.size());
-        return { std::move(plugins), std::move(sounds) };
-    }
-
-    // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
-        return [forms = f4cf::game::FormArrays::copy({ kSNDR })] {
-            return scan(forms);
-        };
-    });
-    bool g_dataLoaded = false;
+    cheats_tools::areas::LoadOrderIndex<RecordIndex> g_index(cheats_tools::areas::InSearch::Yes, cheats_tools::areas::recordsByEditorId("Sounds", RE::ENUM_FORM_ID::kSNDR));
 
     bool isLoop(const RE::BGSSoundDescriptorForm& sound)
     {
@@ -181,20 +136,12 @@ namespace
 namespace cheats_tools::areas::developer::sounds
 {
     /**
-     * The game's data is loaded, so the sounds can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's sounds, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
     const RecordIndex* soundIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_index.get(await) : nullptr;
+        return g_index.get(await);
     }
 
     void registerSoundActions(ActionRegistry& registry)

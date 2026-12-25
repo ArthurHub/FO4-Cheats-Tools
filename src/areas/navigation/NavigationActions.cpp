@@ -12,6 +12,7 @@
 
 #include "BookmarksFile.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderIndex.h"
 #include "areas/pointing/Aiming.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
@@ -46,7 +47,6 @@ namespace
     // the most markers one markers call lists
     constexpr std::size_t MAX_LIMIT = 1000;
 
-    bool g_gameDataLoaded = false;
     std::optional<MarkerList> g_markers;
     std::filesystem::path g_bookmarksFile;
 
@@ -604,7 +604,7 @@ namespace cheats_tools::areas::navigation
      */
     bool testCellLoaded(const cheats_tools::navigation::TestCell& cell)
     {
-        if (!g_gameDataLoaded) {
+        if (!loadOrderIndexes().dataLoaded()) {
             return false;
         }
         const auto form = f4cf::game::findForm(cell.plugin, cell.localId);
@@ -618,19 +618,11 @@ namespace cheats_tools::areas::navigation
     cheats_tools::navigation::BookmarkPlace bookmarkPlace(const cheats_tools::navigation::Bookmark& bookmark)
     {
         using cheats_tools::navigation::BookmarkPlace;
-        if (!g_gameDataLoaded || !f4cf::game::findPlugin(bookmark.plugin)) {
+        if (!loadOrderIndexes().dataLoaded() || !f4cf::game::findPlugin(bookmark.plugin)) {
             return BookmarkPlace::PluginMissing;
         }
         const auto place = f4cf::game::findForm(bookmark.plugin, bookmark.localId);
         return place && f4cf::game::isPlayerDestination(*place) ? BookmarkPlace::Available : BookmarkPlace::PlaceMissing;
-    }
-
-    /**
-     * The game's data is loaded, so the markers can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_gameDataLoaded = true;
     }
 
     /**
@@ -648,7 +640,7 @@ namespace cheats_tools::areas::navigation
      */
     cheats_tools::navigation::MarkerList* markerList()
     {
-        if (!g_markers && g_gameDataLoaded) {
+        if (!g_markers && loadOrderIndexes().dataLoaded()) {
             g_markers = scanMarkers();
         }
         return g_markers ? &*g_markers : nullptr;

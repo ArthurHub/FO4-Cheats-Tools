@@ -16,6 +16,7 @@
 #include "actors/SpawnRegistry.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
 #include "core/game/Factions.h"
@@ -66,7 +67,6 @@ namespace
         int framesLeft = FOE_WAIT_FRAMES;
     };
 
-    bool g_gameDataLoaded = false;
     // set once as the actions register, before any read
     std::filesystem::path g_commonNpcsFile;
     // the session's spawns, the session tracker's, set at load
@@ -199,15 +199,7 @@ namespace
     NpcIndex scanNpcs(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        if (ranks.empty()) {
-            logger::warn("NPCs: no data handler, no NPCs read");
-            return {};
-        }
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
+        const cheats_tools::areas::LoadOrderScan scan;
         std::vector<NpcEntry> npcs;
         std::size_t presets = 0;
         std::size_t unnamed = 0;
@@ -219,8 +211,8 @@ namespace
                 ++presets;
                 continue;
             }
-            const auto plugin = f4cf::game::getPluginForm(*npc);
-            if (!plugin) {
+            const auto place = scan.placeOf(npc);
+            if (!place) {
                 continue;
             }
             auto name = f4cf::game::getFormName(*npc);
@@ -228,14 +220,10 @@ namespace
                 ++unnamed;
                 continue;
             }
-            const auto rank = ranks.find(plugin->plugin);
-            if (rank == ranks.end()) {
-                continue;
-            }
             const auto facts = f4cf::game::getNpcTemplateFacts(*npc);
             npcs.push_back({ .formId = npc->formID,
-                .plugin = rank->second,
-                .localId = plugin->localId,
+                .plugin = place->plugin,
+                .localId = place->localId,
                 .name = std::move(name),
                 .type = typeOf(facts.race),
                 .unique = npc->IsUnique(),
@@ -244,7 +232,7 @@ namespace
                 .race = facts.race ? facts.race->formID : 0 });
         }
         logger::info("NPCs: {} NPCs read, {} face presets and {} with no name left out", npcs.size(), presets, unnamed);
-        return NpcIndex(std::move(plugins), std::move(npcs), {});
+        return NpcIndex(scan.plugins(), std::move(npcs), {});
     }
 
     /**
@@ -265,7 +253,7 @@ namespace
     }
 
     // the load order's NPCs with the Common NPCs, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<NpcIndex> g_npcs([] {
+    cheats_tools::areas::LoadOrderIndex<NpcIndex> g_npcs(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kNPC_ })] {
             auto index = scanNpcs(forms);
             readCommonGroups(index);
@@ -623,21 +611,13 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * The game's data is loaded, so the NPCs can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_gameDataLoaded = true;
-    }
-
-    /**
      * The NPC records of the load order, read on a worker from the first ask once the game's data is loaded, with the
      * Common NPCs; its options set from the config at each ask, so a change shows on the next. Null before the data is
      * loaded, and while the worker reads them unless the ask waits. Game thread only.
      */
     NpcIndex* npcIndex(const common::Await await)
     {
-        const auto index = g_gameDataLoaded ? g_npcs.get(await) : nullptr;
+        const auto index = g_npcs.get(await);
         if (index) {
             index->setOptions({ .oneOfEachName = g_config.oneNpcOfEachName });
         }
@@ -650,7 +630,7 @@ namespace cheats_tools::areas::actors
      */
     void reloadCommonNpcs()
     {
-        if (const auto index = g_gameDataLoaded ? g_npcs.get(common::Await::No) : nullptr) {
+        if (const auto index = g_npcs.get(common::Await::No)) {
             readCommonGroups(*index);
         }
     }

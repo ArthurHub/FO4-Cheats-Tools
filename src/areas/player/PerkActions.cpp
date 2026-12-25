@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "areas/LoadOrderIndex.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
@@ -33,7 +34,6 @@ namespace
     // the most perks one perks call lists
     constexpr std::size_t MAX_LIMIT = 500;
 
-    bool g_gameDataLoaded = false;
     // each rank's text as the game gives it, by its form, read on the first ask
     std::unordered_map<std::uint32_t, std::string> g_rankTexts;
 
@@ -156,7 +156,7 @@ namespace
     }
 
     // the load order's perks, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<PerksRead> g_perks([] {
+    cheats_tools::areas::LoadOrderIndex<PerksRead> g_perks(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kPERK })] {
             return scanPerks(forms);
         };
@@ -167,7 +167,7 @@ namespace
      */
     PerksRead* perksRead(const common::Await await)
     {
-        return g_gameDataLoaded ? g_perks.get(await) : nullptr;
+        return g_perks.get(await);
     }
 
     /**
@@ -278,14 +278,6 @@ namespace cheats_tools::areas::player
             .run = setPerkRank,
             .recent = false,
             .describe = describePerkRank });
-    }
-
-    /**
-     * The game's data is loaded, so the perk records can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_gameDataLoaded = true;
     }
 
     /**

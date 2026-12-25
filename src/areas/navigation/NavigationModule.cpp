@@ -103,21 +103,11 @@ namespace cheats_tools::areas::navigation
     }
 
     /**
-     * The map markers and the cells may be read from now on.
-     */
-    void NavigationModule::onGameDataLoaded()
-    {
-        setGameDataLoaded();
-        setCellsLoaded();
-    }
-
-    /**
-     * Reads the map markers, and starts the cells' read, so the search finds them.
+     * Reads the map markers, so the search finds them.
      */
     void NavigationModule::onSearchStarted()
     {
         markerList();
-        cellIndex(common::Await::No);
     }
 
     /**

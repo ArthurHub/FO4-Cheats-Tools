@@ -52,13 +52,13 @@ namespace cheats_tools::areas
         virtual void addQueries([[maybe_unused]] tool::DevBenchTool& tool)
         {}
 
-        // once, when the game's data is loaded: what reads the load order may read it from then on
+        // once, when the game's data is loaded, from when the load order's indexes can be read (LoadOrderIndex)
         virtual void onGameDataLoaded()
         {}
 
         // the panel's search is about to be used, at the search field's first focus in the session, or its first query
-        // where no focus came first (ToolPanel, once a session): what the search finds is read now, so the wait comes as
-        // the player starts to type; a page's view reads its own index as it is first shown
+        // where no focus came first (ToolPanel, once a session): what the search finds beside the load order's indexes, whose
+        // reads start by themselves (InSearch), is read now, so the wait comes as the player starts to type
         virtual void onSearchStarted()
         {}
 

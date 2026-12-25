@@ -265,23 +265,6 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * The items may be read from now on.
-     */
-    void ItemsModule::onGameDataLoaded()
-    {
-        setGameDataLoaded();
-    }
-
-    /**
-     * Starts reading the items and the mods on a worker, so the search finds them.
-     */
-    void ItemsModule::onSearchStarted()
-    {
-        itemIndex(common::Await::No);
-        modIndex(common::Await::No);
-    }
-
-    /**
      * Mods and Stats forget the item picked: the inventory is the save's.
      */
     void ItemsModule::onSessionLoaded()

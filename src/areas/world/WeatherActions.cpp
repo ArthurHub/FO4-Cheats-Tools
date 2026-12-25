@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "areas/GameForms.h"
+#include "areas/LoadOrderIndex.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/LoadOrder.h"
@@ -31,9 +32,6 @@ namespace
     };
 
     Hold g_hold;
-
-    // the load order's weathers, read on the first ask once the game's data is loaded
-    bool g_dataLoaded = false;
 
     /**
      * A weather's name: its editor ID, as the game keeps weathers', else its plugin and form ID.
@@ -99,7 +97,7 @@ namespace
     }
 
     // the load order's weathers, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<cheats_tools::world::WeatherList> g_list([] {
+    cheats_tools::areas::LoadOrderIndex<cheats_tools::world::WeatherList> g_list(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kWTHR })] {
             return scanWeathers(forms);
         };
@@ -218,21 +216,13 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The game's data is loaded, so the weather records can be read from now.
-     */
-    void setWeatherDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's weathers by kind, read on a worker from the first ask once the game's data is loaded and kept
      * until the game quits. Null before the data is loaded, and while the worker reads them unless the ask waits. Game
      * thread only.
      */
     const cheats_tools::world::WeatherList* weatherList(const common::Await await)
     {
-        return g_dataLoaded ? g_list.get(await) : nullptr;
+        return g_list.get(await);
     }
 
     /**

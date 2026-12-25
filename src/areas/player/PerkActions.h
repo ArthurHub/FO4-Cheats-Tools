@@ -16,7 +16,6 @@ namespace cheats_tools::areas::player
     inline constexpr auto PERK_RANK = "player.perkRank";
 
     void registerPerkActions(actions::ActionRegistry& registry);
-    void setGameDataLoaded();
     const cheats_tools::player::PerkChart* perkChart(f4cf::common::Await await);
     std::optional<int> perkRank(const cheats_tools::player::Perk& perk);
     std::string perkRankText(std::uint32_t formId);

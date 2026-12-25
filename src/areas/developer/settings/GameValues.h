@@ -21,7 +21,6 @@ namespace cheats_tools::areas::developer::settings
     inline constexpr auto RESET_SETTING = "developer.resetSetting";
 
     void registerValueActions(actions::ActionRegistry& registry, f4cf::game::HeldSettings& settings);
-    void setGameDataLoaded();
     void onValuesSessionLoaded();
 
     const cheats_tools::records::RecordIndex* globalIndex(f4cf::common::Await await);

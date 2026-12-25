@@ -287,26 +287,13 @@ namespace cheats_tools::areas::player
     }
 
     /**
-     * The perk chart may be read from now on, and the framework's perk entry-point hook finds its site: it goes in at the
-     * first hook cheat turned on, or now where another plugin leaves no safe write.
+     * The framework's perk entry-point hook finds its site: it goes in at the first hook cheat turned on, or now where
+     * another plugin leaves no safe write.
      */
     void PlayerModule::onGameDataLoaded()
     {
-        setGameDataLoaded();
         f4cf::game::preparePerkEntryPointHook();
         onReputationGameDataLoaded();
-        actor_values::setGameDataLoaded();
-        effects::setGameDataLoaded();
-    }
-
-    /**
-     * Starts reading the perk chart, the actor values and the spells on a worker, so the search finds them.
-     */
-    void PlayerModule::onSearchStarted()
-    {
-        perkChart(common::Await::No);
-        actor_values::actorValueIndex(common::Await::No);
-        effects::spellIndex(common::Await::No);
     }
 
     /**

@@ -13,7 +13,6 @@ namespace cheats_tools::areas::target
     // persistent: `value` 0 or 1, whether the picked actor is in a faction (`faction`, its form)
     inline constexpr auto SET_MEMBER = "target.setFaction";
 
-    void setFactionDataLoaded();
     const cheats_tools::records::RecordIndex* factionIndex(f4cf::common::Await await);
     void registerFactionActions(actions::ActionRegistry& registry);
     void onFactionsSessionLoaded();

@@ -7,8 +7,8 @@
 #include <utility>
 
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "core/common/Texts.h"
-#include "core/game/Forms.h"
 #include "core/game/GameSettings.h"
 #include "core/game/LoadOrder.h"
 #include "core/game/PlayerNodes.h"
@@ -38,35 +38,36 @@ namespace
     f4cf::game::HeldSettings* g_settings = nullptr;
 
     /**
+     * A global's editor ID, which it keeps itself, or its form ID where it has none.
+     */
+    std::string globalName(const RE::TESGlobal& global)
+    {
+        return cheats_tools::areas::editorIdOrFormId(global.formEditorID.c_str(), global);
+    }
+
+    /**
      * A worker: reads the load order's globals (copied on the game thread), each by the editor ID the game finds it by,
      * or its form ID where the game has none.
      */
     RecordIndex scanGlobals(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
+        const cheats_tools::areas::LoadOrderScan scan;
         std::vector<ListedRecord> globals;
         for (const auto form : forms.of<RE::TESGlobal>()) {
-            const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
-            const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-            if (rank == ranks.end()) {
+            const auto place = scan.placeOf(form);
+            if (!place) {
                 continue;
             }
-            // a global keeps its editor ID itself
-            const std::string editorId = form->formEditorID.c_str() ? form->formEditorID.c_str() : "";
             globals.push_back({ .formId = form->GetFormID(),
-                .plugin = rank->second,
-                .localId = plugin->localId,
-                .editorId = editorId.empty() ? std::format("{:08X}", form->GetFormID()) : editorId,
+                .plugin = place->plugin,
+                .localId = place->localId,
+                .editorId = globalName(*form),
                 .constant = (form->GetFormFlags() & CONSTANT_FLAG) != 0,
                 .record = form });
         }
         logger::info("Globals: {} read", globals.size());
-        return { std::move(plugins), std::move(globals) };
+        return { scan.plugins(), std::move(globals) };
     }
 
     /**
@@ -102,28 +103,21 @@ namespace
     }
 
     // both read on a worker from the first ask on
-    f4cf::common::BackgroundRead<RecordIndex> g_globals([] {
+    cheats_tools::areas::LoadOrderIndex<RecordIndex> g_globals(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ kGLOB })] {
             return scanGlobals(forms);
         };
     });
-    f4cf::common::BackgroundRead<SettingIndex> g_settingIndex([] {
+    cheats_tools::areas::LoadOrderIndex<SettingIndex> g_settingIndex(cheats_tools::areas::InSearch::Yes, [] {
         return [] {
             return scanSettings();
         };
     });
-    bool g_dataLoaded = false;
 
     RE::TESGlobal* globalOf(const Params& params)
     {
         const auto form = cheats_tools::areas::formOf(params.getForm("global"));
         return form ? form->As<RE::TESGlobal>() : nullptr;
-    }
-
-    std::string globalName(const RE::TESGlobal& global)
-    {
-        const auto editorId = global.formEditorID.c_str();
-        return editorId && *editorId ? std::string(editorId) : std::format("{:08X}", global.GetFormID());
     }
 
     ActionResult noGlobal(const Params& params)
@@ -277,14 +271,6 @@ namespace cheats_tools::areas::developer::settings
     }
 
     /**
-     * The game's data is loaded, so the globals and the settings can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * On a new game and each save load: the save has its globals' values, so what they were before is forgotten. A
      * constant is in no save, so a load leaves the changed value: it goes back here.
      */
@@ -305,7 +291,7 @@ namespace cheats_tools::areas::developer::settings
      */
     const RecordIndex* globalIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_globals.get(await) : nullptr;
+        return g_globals.get(await);
     }
 
     /**
@@ -313,7 +299,7 @@ namespace cheats_tools::areas::developer::settings
      */
     const SettingIndex* settingIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_settingIndex.get(await) : nullptr;
+        return g_settingIndex.get(await);
     }
 
     float globalValue(const ListedRecord& global)

@@ -286,27 +286,11 @@ namespace cheats_tools::areas::developer
     }
 
     /**
-     * The leveled lists, the globals, the settings and the sounds may be read from now on.
-     */
-    void DeveloperModule::onGameDataLoaded()
-    {
-        lists::setGameDataLoaded();
-        settings::setGameDataLoaded();
-        sounds::setGameDataLoaded();
-    }
-
-    /**
-     * Reads the game's commands and starts reading the leveled lists, the globals, the settings and the sounds on workers, so the
-     * search finds them.
+     * Reads the game's commands, so the search finds them.
      */
     void DeveloperModule::onSearchStarted()
     {
         console::gameCommands();
-        lists::leveledIndex(common::Await::No);
-        settings::globalIndex(common::Await::No);
-        settings::settingIndex(common::Await::No);
-        sounds::soundIndex(common::Await::No);
-        player::perkChart(common::Await::No);
     }
 
     /**

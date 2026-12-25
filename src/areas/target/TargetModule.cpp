@@ -257,24 +257,6 @@ namespace cheats_tools::areas::target
     }
 
     /**
-     * The factions and the idles can be read from now.
-     */
-    void TargetModule::onGameDataLoaded()
-    {
-        setFactionDataLoaded();
-        setIdleDataLoaded();
-    }
-
-    /**
-     * The factions and the idles are read as the panel's search is about to be used, which finds them.
-     */
-    void TargetModule::onSearchStarted()
-    {
-        factionIndex(common::Await::No);
-        idleIndex(common::Await::No);
-    }
-
-    /**
      * Nothing is picked in a new session.
      */
     void TargetModule::onSessionLoaded()

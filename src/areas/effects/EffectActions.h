@@ -33,7 +33,6 @@ namespace cheats_tools::areas::effects
     inline constexpr auto EFFECT_PARAM = "effect";
     inline constexpr auto SPELL_PARAM = "spell";
 
-    void setGameDataLoaded();
     const cheats_tools::records::RecordIndex* spellIndex(f4cf::common::Await await);
     void registerEffectActions(actions::ActionRegistry& registry, const Whose& whose);
     EffectsHost effectsHost(const Whose& whose, ui::RowRunner run, conditions::OpenConditions openConditions);

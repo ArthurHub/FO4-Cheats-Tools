@@ -21,7 +21,6 @@ namespace cheats_tools::areas::player
         ui::Area panelArea() const override;
         void addQueries(tool::DevBenchTool& tool) override;
         void onGameDataLoaded() override;
-        void onSearchStarted() override;
         void onSessionLoaded() override;
         void onFrameUpdate() override;
 

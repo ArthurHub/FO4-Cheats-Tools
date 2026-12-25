@@ -11,7 +11,6 @@
 
 namespace cheats_tools::areas::world
 {
-    void setQuestDataLoaded();
     cheats_tools::world::QuestIndex* questIndex(f4cf::common::Await await);
     RE::TESQuest* questForm(std::uint32_t formId);
     cheats_tools::world::QuestState questState(RE::TESQuest& quest);

@@ -39,7 +39,6 @@ namespace cheats_tools::areas::navigation
     inline constexpr auto GO_POINTED = "navigation.goPointed";
 
     void registerNavigationActions(actions::ActionRegistry& registry, const std::filesystem::path& bookmarksFile);
-    void setGameDataLoaded();
     void onSessionLoaded();
     bool testCellLoaded(const cheats_tools::navigation::TestCell& cell);
     cheats_tools::navigation::BookmarkPlace bookmarkPlace(const cheats_tools::navigation::Bookmark& bookmark);

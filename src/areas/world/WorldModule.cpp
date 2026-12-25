@@ -301,26 +301,6 @@ namespace cheats_tools::areas::world
     }
 
     /**
-     * The load order's records may be read from now on.
-     */
-    void WorldModule::onGameDataLoaded()
-    {
-        setWeatherDataLoaded();
-        setQuestDataLoaded();
-        setObjectDataLoaded();
-    }
-
-    /**
-     * Starts reading the weathers, the quests and the objects on a worker, so the search finds them.
-     */
-    void WorldModule::onSearchStarted()
-    {
-        weatherList(common::Await::No);
-        questIndex(common::Await::No);
-        objectIndex(common::Await::No);
-    }
-
-    /**
      * Freeze, Hold the weather and the switches of Toggles are off after a load.
      */
     void WorldModule::onSessionLoaded()

@@ -14,6 +14,7 @@ endif()
 add_executable(${PROJECT_NAME}_tests
   actions/ActionRegistryTests.cpp
   actions/SessionTrackerTests.cpp
+  areas/LoadOrderIndexTests.cpp
   actors/NpcIndexTests.cpp
   actors/SpawnRegistryTests.cpp
   actors/SpawningTests.cpp

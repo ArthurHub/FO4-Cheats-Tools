@@ -3,15 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <format>
-#include <unordered_map>
 #include <utility>
 
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
-#include "core/game/LoadOrder.h"
 #include "core/game/Spells.h"
-#include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::effects::ActiveEffect;
@@ -28,50 +26,7 @@ namespace
     using cheats_tools::areas::nameOrId;
     using enum RE::ENUM_FORM_ID;
 
-    /**
-     * A worker: reads the load order's spells (copied on the game thread) by the editor ID the game finds each by, or its
-     * form ID where the game has none, with its name.
-     */
-    RecordIndex scan(const f4cf::game::FormArrays& forms)
-    {
-        F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
-        std::unordered_map<const RE::TESForm*, std::string> editorIds;
-        for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
-                 return type == kSPEL;
-             })) {
-            editorIds.emplace(form, std::move(editorId));
-        }
-        std::vector<ListedRecord> spells;
-        for (const auto form : forms.of<RE::SpellItem>()) {
-            const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
-            const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-            if (rank == ranks.end()) {
-                continue;
-            }
-            const auto editorId = editorIds.find(form);
-            spells.push_back({ .formId = form->GetFormID(),
-                .plugin = rank->second,
-                .localId = plugin->localId,
-                .editorId = editorId == editorIds.end() ? std::format("{:08X}", form->GetFormID()) : editorId->second,
-                .name = f4cf::game::getFormName(*form),
-                .record = form });
-        }
-        logger::info("Spells: {} read", spells.size());
-        return { std::move(plugins), std::move(spells) };
-    }
-
-    // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
-        return [forms = f4cf::game::FormArrays::copy({ kSPEL })] {
-            return scan(forms);
-        };
-    });
-    bool g_dataLoaded = false;
+    cheats_tools::areas::LoadOrderIndex<RecordIndex> g_index(cheats_tools::areas::InSearch::Yes, cheats_tools::areas::recordsByEditorId("Spells", RE::ENUM_FORM_ID::kSPEL));
 
     const RE::SpellItem& spellOf(const ListedRecord& listed)
     {
@@ -212,20 +167,12 @@ namespace
 namespace cheats_tools::areas::effects
 {
     /**
-     * The game's data is loaded, so the spells can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's spells, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
     const RecordIndex* spellIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_index.get(await) : nullptr;
+        return g_index.get(await);
     }
 
     /**

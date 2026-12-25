@@ -11,6 +11,7 @@
 #include "Inventory.h"
 #include "ItemScan.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderIndex.h"
 #include "areas/pointing/Aiming.h"
 #include "areas/target/TargetActions.h"
 #include "core/common/Texts.h"
@@ -33,10 +34,8 @@ namespace
     // how far over the spot pointed at an item is placed, in game units, to fall on it
     constexpr float DROP_HEIGHT = 10.0f;
 
-    bool g_gameDataLoaded = false;
-
     // the load order's items, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ItemIndex> g_items([] {
+    cheats_tools::areas::LoadOrderIndex<ItemIndex> g_items(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = cheats_tools::areas::items::itemForms()] {
             return cheats_tools::areas::items::scanItems(forms);
         };
@@ -286,31 +285,12 @@ namespace cheats_tools::areas::items
     }
 
     /**
-     * Told once the game's data is loaded, from which the items can be read.
-     */
-    void setGameDataLoaded()
-    {
-        g_gameDataLoaded = true;
-    }
-
-    /**
-     * Whether the game's data is loaded, so its records can be read.
-     */
-    bool gameDataLoaded()
-    {
-        return g_gameDataLoaded;
-    }
-
-    /**
      * The items of the load order, read on a worker from the first ask once the game's data is loaded, and kept for the
      * run, as the load order does not change; listed as the config's [Items] says at each ask, so a change of it shows at
      * once. Null before the data is loaded, and while the worker reads it unless the ask waits. Game thread only.
      */
     const ItemIndex* itemIndex(const common::Await await)
     {
-        if (!g_gameDataLoaded) {
-            return nullptr;
-        }
         const auto index = g_items.get(await);
         if (!index) {
             return nullptr;

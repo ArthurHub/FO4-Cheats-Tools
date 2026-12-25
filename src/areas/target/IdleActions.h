@@ -18,7 +18,6 @@ namespace cheats_tools::areas::target
     // persistent: the picked actor leaves the idle it plays, whoever played it
     inline constexpr auto STOP_IDLE = "target.stopIdle";
 
-    void setIdleDataLoaded();
     void onIdlesSessionLoaded();
     const cheats_tools::records::RecordIndex* idleIndex(f4cf::common::Await await);
     void registerIdleActions(actions::ActionRegistry& registry);

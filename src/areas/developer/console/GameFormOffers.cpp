@@ -7,7 +7,7 @@
 
 #include "Config.h"
 #include "FormIndex.h"
-#include "core/common/BackgroundRead.h"
+#include "areas/LoadOrderIndex.h"
 #include "core/game/Forms.h"
 #include "core/game/LoadOrder.h"
 #include "items/ItemIndex.h"
@@ -160,7 +160,7 @@ namespace
     }
 
     // the index, read on a worker from the first need on: the NPCs copied on the game thread, the rest on the worker
-    f4cf::common::BackgroundRead<BuiltIndex> g_index([] {
+    cheats_tools::areas::LoadOrderIndex<BuiltIndex> g_index(cheats_tools::areas::InSearch::No, [] {
         const auto start = Clock::now();
         auto npcs = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kNPC_ });
         const auto npcsMs = msSince(start);
@@ -175,7 +175,7 @@ namespace
      */
     const BuiltIndex* readyIndex()
     {
-        return g_index.get();
+        return g_index.get(f4cf::common::Await::No);
     }
 
     /**

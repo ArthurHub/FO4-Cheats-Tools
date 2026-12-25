@@ -1,6 +1,7 @@
 #include "CheatsToolsFO4.h"
 
 #include "areas/Areas.h"
+#include "areas/LoadOrderIndex.h"
 #include "areas/developer/SessionActions.h"
 #include "areas/developer/console/GameConsole.h"
 #include "areas/player/PlayerActions.h"
@@ -60,6 +61,7 @@ namespace cheats_tools
         });
         _toolPanel.setSearchStartedListener([this] {
             F4CF_PERF_SCOPE("searchStarted");
+            areas::loadOrderIndexes().startSearched();
             for (const auto& module : _modules) {
                 module->onSearchStarted();
             }
@@ -109,6 +111,7 @@ namespace cheats_tools
         strings::loadTexts(f4cf::game::gameLanguage());
         _gamePanel.registerQuickLaunch();
         game::registerShippedLists();
+        areas::loadOrderIndexes().setDataLoaded();
         for (const auto& module : _modules) {
             module->onGameDataLoaded();
         }

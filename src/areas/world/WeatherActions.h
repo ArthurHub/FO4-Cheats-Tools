@@ -33,7 +33,6 @@ namespace cheats_tools::areas::world
     };
 
     void registerWeatherActions(actions::ActionRegistry& registry);
-    void setWeatherDataLoaded();
     const cheats_tools::world::WeatherList* weatherList(f4cf::common::Await await);
     std::optional<WeatherNow> weatherNow();
     bool weatherHeld();

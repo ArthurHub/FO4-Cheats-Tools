@@ -10,6 +10,7 @@
 
 #include "NavigationActions.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "core/common/Texts.h"
 #include "core/game/Forms.h"
 #include "core/game/GameText.h"
@@ -104,33 +105,21 @@ namespace
     CellIndex scanCells(const GameCells& game)
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
-        std::unordered_map<const RE::TESForm*, std::string> editorIds;
-        for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
-                 return type == RE::ENUM_FORM_ID::kCELL;
-             })) {
-            editorIds.emplace(form, std::move(editorId));
-        }
+        const cheats_tools::areas::LoadOrderScan scan({ RE::ENUM_FORM_ID::kCELL });
 
         std::vector<Cell> cells;
         for (const auto interior : game.interiors) {
-            const auto plugin = f4cf::game::getPluginForm(*interior);
-            const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-            if (rank == ranks.end()) {
+            const auto place = scan.placeOf(interior);
+            if (!place) {
                 continue;
             }
-            const auto editorId = editorIds.find(interior);
             auto name = f4cf::game::getFormName(*interior);
-            const bool nameless = name.empty() && editorId == editorIds.end();
+            const bool nameless = name.empty() && !scan.hasEditorId(*interior);
             cells.push_back({ .formId = interior->GetFormID(),
-                .plugin = rank->second,
-                .localId = plugin->localId,
+                .plugin = place->plugin,
+                .localId = place->localId,
                 .name = std::move(name),
-                .editorId = editorId == editorIds.end() ? std::format("{:08X}", interior->GetFormID()) : editorId->second,
+                .editorId = scan.editorIdOf(*interior),
                 .nameless = nameless });
         }
         const auto interiors = cells.size();
@@ -155,12 +144,12 @@ namespace
         const auto data = RE::TESDataHandler::GetSingleton(false);
         for (auto& cell : exteriors.named) {
             const auto world = worldsOnly.worldByForm(cell.world.plugin, cell.world.localId);
-            const auto rank = ranks.find(cell.cell.plugin);
-            if (!world || rank == ranks.end()) {
+            const auto plugin = scan.pluginPlace(cell.cell.plugin);
+            if (!world || !plugin) {
                 continue;
             }
             cells.push_back({ .formId = data ? data->LookupFormID(cell.cell.localId, cell.cell.plugin) : 0,
-                .plugin = rank->second,
+                .plugin = *plugin,
                 .localId = cell.cell.localId,
                 .editorId = std::move(cell.editorId),
                 .kind = CellKind::Exterior,
@@ -168,16 +157,15 @@ namespace
                 .square = { .x = cell.x, .y = cell.y } });
         }
         logger::info("Cells: {} interiors, {} named exteriors, {} worldspaces", interiors, cells.size() - interiors, exteriors.worlds.size());
-        return { std::move(plugins), std::move(cells), std::move(exteriors.worlds) };
+        return { scan.plugins(), std::move(cells), std::move(exteriors.worlds) };
     }
 
     // the load order's cells, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<CellIndex> g_cells([] {
+    cheats_tools::areas::LoadOrderIndex<CellIndex> g_cells(cheats_tools::areas::InSearch::Yes, [] {
         return [game = copyCells()] {
             return scanCells(game);
         };
     });
-    bool g_dataLoaded = false;
 
     /**
      * A form a parameter names as the texts tell it: "0x3C".
@@ -316,20 +304,12 @@ namespace cheats_tools::areas::navigation
     }
 
     /**
-     * The game's data is loaded, so the cells can be read from now.
-     */
-    void setCellsLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's cells, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits. Game thread only.
      */
     const CellIndex* cellIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_cells.get(await) : nullptr;
+        return g_cells.get(await);
     }
 
     /**

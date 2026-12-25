@@ -12,6 +12,7 @@
 #include "actors/SpawnRegistry.h"
 #include "actors/Spawning.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderIndex.h"
 #include "areas/actors/ActorActions.h"
 #include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
@@ -72,7 +73,7 @@ namespace
     }
 
     // the load order's power armor, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<PowerArmorSets> g_sets([] {
+    cheats_tools::areas::LoadOrderIndex<PowerArmorSets> g_sets(cheats_tools::areas::InSearch::No, [] {
         return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kARMO })] {
             return scanPowerArmor(forms);
         };
@@ -238,6 +239,6 @@ namespace cheats_tools::areas::items
      */
     const PowerArmorSets* powerArmorSets(const Await await)
     {
-        return gameDataLoaded() ? g_sets.get(await) : nullptr;
+        return g_sets.get(await);
     }
 }

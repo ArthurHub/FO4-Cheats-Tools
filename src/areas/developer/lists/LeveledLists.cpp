@@ -2,10 +2,10 @@
 
 #include <algorithm>
 #include <format>
-#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 
+#include "areas/LoadOrderScan.h"
 #include "areas/items/Inventory.h"
 #include "core/game/Forms.h"
 #include "core/game/LoadOrder.h"
@@ -49,46 +49,33 @@ namespace
     LeveledIndex scanLists(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
-        std::unordered_map<const RE::TESForm*, std::string> editorIds;
-        for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
-                 return type == kLVLI || type == kLVLN;
-             })) {
-            editorIds.emplace(form, std::move(editorId));
-        }
+        const cheats_tools::areas::LoadOrderScan scan({ kLVLI, kLVLN });
         std::vector<LeveledList> lists;
         std::size_t unnamed = 0;
         for (const auto type : { kLVLI, kLVLN }) {
             for (const auto form : forms.of(type)) {
-                const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
-                const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-                if (rank == ranks.end()) {
+                const auto place = scan.placeOf(form);
+                if (!place) {
                     continue;
                 }
-                const auto editorId = editorIds.find(form);
-                unnamed += editorId == editorIds.end() ? 1 : 0;
+                unnamed += scan.hasEditorId(*form) ? 0 : 1;
                 lists.push_back({ .formId = form->GetFormID(),
-                    .plugin = rank->second,
-                    .localId = plugin->localId,
-                    .editorId = editorId == editorIds.end() ? std::format("{:08X}", form->GetFormID()) : editorId->second,
+                    .plugin = place->plugin,
+                    .localId = place->localId,
+                    .editorId = scan.editorIdOf(*form),
                     .kind = type == kLVLI ? ListKind::Items : ListKind::Npcs });
             }
         }
         logger::info("Leveled lists: {} read, {} with no editor ID", lists.size(), unnamed);
-        return { std::move(plugins), std::move(lists) };
+        return { scan.plugins(), std::move(lists) };
     }
 
     // the load order's leveled lists, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<LeveledIndex> g_index([] {
+    cheats_tools::areas::LoadOrderIndex<LeveledIndex> g_index(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ kLVLI, kLVLN })] {
             return scanLists(forms);
         };
     });
-    bool g_dataLoaded = false;
 
     /**
      * What an entry gives, by the name the panel shows: a list by its editor ID, a thing by its name, else the form ID.
@@ -134,20 +121,12 @@ namespace
 namespace cheats_tools::areas::developer::lists
 {
     /**
-     * The game's data is loaded, so the lists can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The leveled item and NPC lists of the load order, read on a worker from the first ask once the game's data is
      * loaded. Null before that, and while the worker reads them unless the ask waits. Game thread only.
      */
     const LeveledIndex* leveledIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_index.get(await) : nullptr;
+        return g_index.get(await);
     }
 
     /**

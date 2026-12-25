@@ -21,8 +21,6 @@ namespace cheats_tools::areas::items
     inline constexpr std::size_t MAX_ADD_EACH = 1000;
 
     void registerItemActions(actions::ActionRegistry& registry);
-    void setGameDataLoaded();
-    bool gameDataLoaded();
     const cheats_tools::items::ItemIndex* itemIndex(f4cf::common::Await await);
     int inventoryCount(std::uint32_t formId);
 }

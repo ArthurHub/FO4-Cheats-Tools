@@ -18,7 +18,6 @@ namespace cheats_tools::areas::developer::sounds
     // read-only: the sound that plays is stopped
     inline constexpr auto STOP_SOUND = "developer.stopSound";
 
-    void setGameDataLoaded();
     const cheats_tools::records::RecordIndex* soundIndex(f4cf::common::Await await);
     void registerSoundActions(actions::ActionRegistry& registry);
     void onSoundsSessionLoaded();

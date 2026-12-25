@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <format>
 #include <numbers>
-#include <unordered_map>
 #include <utility>
 
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "areas/actors/ActorActions.h"
 #include "areas/pointing/PlaceWhere.h"
 #include "core/common/Texts.h"
@@ -51,48 +51,35 @@ namespace
     ObjectIndex scanObjects(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
-        std::unordered_map<const RE::TESForm*, std::string> editorIds;
-        for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
-                 return std::ranges::contains(OBJECT_FORMS, type);
-             })) {
-            editorIds.emplace(form, std::move(editorId));
-        }
+        const cheats_tools::areas::LoadOrderScan scan({ OBJECT_FORMS.begin(), OBJECT_FORMS.end() });
         std::vector<WorldObject> objects;
         std::size_t unnamed = 0;
         for (const auto type : OBJECT_FORMS) {
             for (const auto form : forms.of(type)) {
                 const auto object = placeable(form);
-                const auto plugin = object ? f4cf::game::getPluginForm(*object) : std::nullopt;
-                const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-                if (rank == ranks.end()) {
+                const auto place = scan.placeOf(object);
+                if (!place) {
                     continue;
                 }
-                const auto editorId = editorIds.find(form);
-                unnamed += editorId == editorIds.end() ? 1 : 0;
+                unnamed += scan.hasEditorId(*form) ? 0 : 1;
                 objects.push_back({ .formId = form->GetFormID(),
-                    .plugin = rank->second,
-                    .localId = plugin->localId,
-                    .editorId = editorId == editorIds.end() ? std::format("{:08X}", form->GetFormID()) : editorId->second,
+                    .plugin = place->plugin,
+                    .localId = place->localId,
+                    .editorId = scan.editorIdOf(*form),
                     .name = f4cf::game::getFormName(*form),
                     .type = *cheats_tools::world::objectTypeOf(RE::TESForm::GetFormTypeString(type)) });
             }
         }
         logger::info("World objects: {} read, {} with no editor ID", objects.size(), unnamed);
-        return { std::move(plugins), std::move(objects) };
+        return { scan.plugins(), std::move(objects) };
     }
 
     // the load order's objects, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<ObjectIndex> g_index([] {
+    cheats_tools::areas::LoadOrderIndex<ObjectIndex> g_index(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ kFURN, kCONT, kACTI, kTACT, kTERM, kDOOR, kLIGH, kFLOR, kTREE, kMSTT, kSTAT, kSCOL })] {
             return scanObjects(forms);
         };
     });
-    bool g_dataLoaded = false;
 
     /**
      * What an object is called in a result and on the front page: the name the player sees, else its editor ID, else its
@@ -175,12 +162,7 @@ namespace cheats_tools::areas::world
      */
     const ObjectIndex* objectIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_index.get(await) : nullptr;
-    }
-
-    void setObjectDataLoaded()
-    {
-        g_dataLoaded = true;
+        return g_index.get(await);
     }
 
     /**

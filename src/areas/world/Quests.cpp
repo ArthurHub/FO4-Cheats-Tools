@@ -1,6 +1,7 @@
 #include "Quests.h"
 
 #include "Config.h"
+#include "areas/LoadOrderScan.h"
 #include "areas/scripts/ScriptSections.h"
 #include "core/game/Conditions.h"
 #include "core/game/Forms.h"
@@ -26,8 +27,6 @@ namespace
     // QUEST_DATA::eventID of a quest no story manager event starts
     constexpr std::uint32_t NO_EVENT = 0xFFFFFFFF;
 
-    bool g_dataLoaded = false;
-
     /**
      * A game text as UTF-8, empty for a null pointer, which an empty BSStringT gives.
      */
@@ -43,45 +42,30 @@ namespace
     QuestIndex scanQuests(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        if (ranks.empty()) {
-            logger::warn("Quests: no data handler, no quests read");
-            return {};
-        }
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
+        const cheats_tools::areas::LoadOrderScan scan;
         std::vector<QuestEntry> quests;
         std::size_t unnamed = 0;
         for (const auto quest : forms.of<RE::TESQuest>()) {
-            if (!quest) {
-                continue;
-            }
-            const auto plugin = f4cf::game::getPluginForm(*quest);
-            if (!plugin) {
-                continue;
-            }
-            const auto rank = ranks.find(plugin->plugin);
-            if (rank == ranks.end()) {
+            const auto place = scan.placeOf(quest);
+            if (!place) {
                 continue;
             }
             auto name = f4cf::game::getFormName(*quest);
             unnamed += name.empty() ? 1 : 0;
             quests.push_back({ .formId = quest->GetFormID(),
-                .plugin = rank->second,
-                .localId = plugin->localId,
+                .plugin = place->plugin,
+                .localId = place->localId,
                 .editorId = textOf(quest->formEditorID.c_str()),
                 .name = std::move(name),
                 .type = static_cast<int>(quest->data.questType),
                 .event = quest->eventID != NO_EVENT });
         }
         logger::info("Quests: {} quests read, {} of them with no name", quests.size(), unnamed);
-        return QuestIndex(std::move(plugins), std::move(quests));
+        return QuestIndex(scan.plugins(), std::move(quests));
     }
 
     // the load order's quests, read on a worker from the first ask on
-    f4cf::common::BackgroundRead<QuestIndex> g_index([] {
+    cheats_tools::areas::LoadOrderIndex<QuestIndex> g_index(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ RE::ENUM_FORM_ID::kQUST })] {
             return scanQuests(forms);
         };
@@ -221,21 +205,13 @@ namespace
 namespace cheats_tools::areas::world
 {
     /**
-     * The game's data is loaded, so the quests can be read from now.
-     */
-    void setQuestDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's quests, read on a worker from the first ask once the game's data is loaded and kept until the game
      * quits, its options set from the config at each ask, so a change shows on the next. Null before the data is
      * loaded, and while the worker reads them unless the ask waits. Game thread only.
      */
     QuestIndex* questIndex(const common::Await await)
     {
-        const auto index = g_dataLoaded ? g_index.get(await) : nullptr;
+        const auto index = g_index.get(await);
         if (index) {
             index->setOptions({ .pipBoyOnly = g_config.pipBoyQuestsOnly, .hideControl = g_config.hideControlQuests });
         }

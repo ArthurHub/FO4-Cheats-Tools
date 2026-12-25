@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
 #include "core/game/Forms.h"
@@ -42,40 +43,33 @@ namespace
      * A worker: reads the load order's actor values (copied on the game thread) by editor ID, each with the name the game
      * shows it by. Those the game has given up are left out.
      */
-    RecordIndex scan(const f4cf::game::FormArrays& forms)
+    RecordIndex scanActorValues(const f4cf::game::FormArrays& forms)
     {
         F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
+        const cheats_tools::areas::LoadOrderScan scan;
         std::vector<ListedRecord> values;
         for (const auto form : forms.of<RE::ActorValueInfo>()) {
-            const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
-            const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-            if (rank == ranks.end() || form->GetFlags().any(RE::ActorValue::Flags::kDepreciated)) {
+            const auto place = scan.placeOf(form);
+            if (!place || form->GetFlags().any(RE::ActorValue::Flags::kDepreciated)) {
                 continue;
             }
-            const auto id = form->GetFormEditorID();
             values.push_back({ .formId = form->GetFormID(),
-                .plugin = rank->second,
-                .localId = plugin->localId,
-                .editorId = id && *id ? std::string(id) : std::format("{:08X}", form->GetFormID()),
+                .plugin = place->plugin,
+                .localId = place->localId,
+                .editorId = cheats_tools::areas::editorIdOrFormId(form->GetFormEditorID(), *form),
                 .name = f4cf::game::getFormName(*form),
                 .record = form });
         }
         logger::info("Actor values: {} read", values.size());
-        return { std::move(plugins), std::move(values) };
+        return { scan.plugins(), std::move(values) };
     }
 
     // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
+    cheats_tools::areas::LoadOrderIndex<RecordIndex> g_index(cheats_tools::areas::InSearch::Yes, [] {
         return [forms = f4cf::game::FormArrays::copy({ kAVIF })] {
-            return scan(forms);
+            return scanActorValues(forms);
         };
     });
-    bool g_dataLoaded = false;
 
     const RE::ActorValueInfo& infoOf(const ListedRecord& listed)
     {
@@ -214,20 +208,12 @@ namespace
 namespace cheats_tools::areas::actor_values
 {
     /**
-     * The game's data is loaded, so the actor values can be read from now.
-     */
-    void setGameDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's actor values, read on a worker from the first ask once the game's data is loaded. Null before that,
      * and while the worker reads them unless the ask waits.
      */
     const RecordIndex* actorValueIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_index.get(await) : nullptr;
+        return g_index.get(await);
     }
 
     /**

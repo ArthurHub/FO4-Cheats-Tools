@@ -9,9 +9,9 @@
 #include "Config.h"
 #include "SkeletonView.h"
 #include "areas/DataFiles.h"
+#include "areas/LoadOrderIndex.h"
 #include "areas/ReferenceBox.h"
 #include "areas/target/TargetActions.h"
-#include "core/common/BackgroundRead.h"
 #include "core/common/Texts.h"
 #include "core/game/GameText.h"
 #include "core/game/LoadOrder.h"
@@ -100,7 +100,7 @@ namespace
      * The editor IDs of what can be placed in the world, by form ID, read on a worker once names are first drawn: the
      * names of the many with no other.
      */
-    f4cf::common::BackgroundRead<std::unordered_map<std::uint32_t, std::string>> g_editorIds([] {
+    cheats_tools::areas::LoadOrderIndex<std::unordered_map<std::uint32_t, std::string>> g_editorIds(cheats_tools::areas::InSearch::No, [] {
         return [] {
             std::unordered_map<std::uint32_t, std::string> ids;
             auto entries = f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
@@ -214,7 +214,7 @@ namespace
         const auto stored = reference.GetDisplayFullName();
         const auto name = stored ? std::string(cheats_tools::items::withoutTag(f4cf::game::gameTextToUtf8(stored))) : std::string();
         std::string_view editorId;
-        if (const auto ids = name.empty() && (g_names || missesModel) ? g_editorIds.get() : nullptr) {
+        if (const auto ids = name.empty() && (g_names || missesModel) ? g_editorIds.get(f4cf::common::Await::No) : nullptr) {
             const auto found = ids->find(base.formID);
             editorId = found != ids->end() ? std::string_view(found->second) : std::string_view();
         }

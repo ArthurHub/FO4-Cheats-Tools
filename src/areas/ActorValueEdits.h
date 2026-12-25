@@ -30,7 +30,6 @@ namespace cheats_tools::areas::actor_values
     // the actions' parameter of the actor value's form
     inline constexpr auto ACTOR_VALUE_PARAM = "actorValue";
 
-    void setGameDataLoaded();
     const cheats_tools::records::RecordIndex* actorValueIndex(f4cf::common::Await await);
     void registerActorValueActions(actions::ActionRegistry& registry, const Whose& whose);
     void onSessionLoaded();

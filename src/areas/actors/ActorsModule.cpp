@@ -130,22 +130,6 @@ namespace cheats_tools::areas::actors
     }
 
     /**
-     * The NPC records may be read from now on.
-     */
-    void ActorsModule::onGameDataLoaded()
-    {
-        setGameDataLoaded();
-    }
-
-    /**
-     * Starts reading the NPC records on a worker, so the search finds them.
-     */
-    void ActorsModule::onSearchStarted()
-    {
-        npcIndex(common::Await::No);
-    }
-
-    /**
      * The actors spawned before are the game's own now, so they are forgotten.
      */
     void ActorsModule::onSessionLoaded()

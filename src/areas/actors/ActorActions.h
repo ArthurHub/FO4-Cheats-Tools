@@ -21,7 +21,6 @@ namespace cheats_tools::areas::actors
     inline constexpr auto REMOVE_SPAWNED = cheats_tools::actors::REMOVE_SPAWNED_ACTION;
 
     void registerActorActions(actions::ActionRegistry& registry, const std::filesystem::path& commonNpcsFile, cheats_tools::actors::SpawnRegistry& spawns);
-    void setGameDataLoaded();
     void onSessionLoaded();
     cheats_tools::actors::NpcIndex* npcIndex(f4cf::common::Await await);
     void reloadCommonNpcs();

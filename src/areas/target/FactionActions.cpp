@@ -2,17 +2,14 @@
 
 #include <format>
 #include <map>
-#include <unordered_map>
 #include <utility>
 
 #include "PickedActor.h"
 #include "areas/GameForms.h"
+#include "areas/LoadOrderScan.h"
 #include "core/common/Texts.h"
 #include "core/game/Factions.h"
-#include "core/game/Forms.h"
-#include "core/game/LoadOrder.h"
 #include "core/game/PlayerNodes.h"
-#include "core/perf/Perf.h"
 #include "tool/QueryArgs.h"
 
 using cheats_tools::player::Relation;
@@ -38,50 +35,7 @@ namespace
     // the rank an actor had in a faction as the session took it out, by the actor's form ID and the faction's
     std::map<std::pair<std::uint32_t, std::uint32_t>, std::int8_t> g_ranks;
 
-    /**
-     * A worker: reads the load order's factions (copied on the game thread) by the editor ID the game finds each by, or its
-     * form ID where the game has none, with its name.
-     */
-    RecordIndex scan(const f4cf::game::FormArrays& forms)
-    {
-        F4CF_PERF_FUNCTION();
-        const auto ranks = f4cf::game::getPluginRanks();
-        std::vector<std::string> plugins(ranks.size());
-        for (const auto& [name, rank] : ranks) {
-            plugins[rank] = name;
-        }
-        std::unordered_map<const RE::TESForm*, std::string> editorIds;
-        for (auto& [editorId, form] : f4cf::game::readEditorIds([](const RE::ENUM_FORM_ID type) {
-                 return type == kFACT;
-             })) {
-            editorIds.emplace(form, std::move(editorId));
-        }
-        std::vector<ListedRecord> factions;
-        for (const auto form : forms.of<RE::TESFaction>()) {
-            const auto plugin = form ? f4cf::game::getPluginForm(*form) : std::nullopt;
-            const auto rank = plugin ? ranks.find(plugin->plugin) : ranks.end();
-            if (rank == ranks.end()) {
-                continue;
-            }
-            const auto editorId = editorIds.find(form);
-            factions.push_back({ .formId = form->GetFormID(),
-                .plugin = rank->second,
-                .localId = plugin->localId,
-                .editorId = editorId == editorIds.end() ? std::format("{:08X}", form->GetFormID()) : editorId->second,
-                .name = f4cf::game::getFormName(*form),
-                .record = form });
-        }
-        logger::info("Factions: {} read", factions.size());
-        return { std::move(plugins), std::move(factions) };
-    }
-
-    // read on a worker from the first ask on
-    f4cf::common::BackgroundRead<RecordIndex> g_index([] {
-        return [forms = f4cf::game::FormArrays::copy({ kFACT })] {
-            return scan(forms);
-        };
-    });
-    bool g_dataLoaded = false;
+    cheats_tools::areas::LoadOrderIndex<RecordIndex> g_index(cheats_tools::areas::InSearch::Yes, cheats_tools::areas::recordsByEditorId("Factions", RE::ENUM_FORM_ID::kFACT));
 
     RE::TESFaction* factionOf(const ListedRecord& listed)
     {
@@ -144,20 +98,12 @@ namespace
 namespace cheats_tools::areas::target
 {
     /**
-     * The game's data is loaded, so the factions can be read from now.
-     */
-    void setFactionDataLoaded()
-    {
-        g_dataLoaded = true;
-    }
-
-    /**
      * The load order's factions, read on a worker from the first ask once the game's data is loaded. Null before that, and
      * while the worker reads them unless the ask waits.
      */
     const RecordIndex* factionIndex(const common::Await await)
     {
-        return g_dataLoaded ? g_index.get(await) : nullptr;
+        return g_index.get(await);
     }
 
     void registerFactionActions(ActionRegistry& registry)

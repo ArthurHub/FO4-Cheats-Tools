@@ -14,6 +14,5 @@ namespace cheats_tools::areas::world
 
     void registerObjectActions(actions::ActionRegistry& registry);
     const cheats_tools::world::ObjectIndex* objectIndex(f4cf::common::Await await);
-    void setObjectDataLoaded();
     nlohmann::json readObjects(const nlohmann::json& args);
 }
