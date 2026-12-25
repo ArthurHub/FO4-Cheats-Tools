@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "Config.h"
+#include "actions/Values.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameSettings.h"
@@ -73,6 +74,11 @@ namespace
         }
     }
 
+    std::string whyNoGame()
+    {
+        return getLoadedPlayer() ? std::string() : common::text("world.noGame");
+    }
+
     /**
      * A Survival rule's action: a setting on or off, kept in `[Survival]` and written to the rule's global, refused
      * outside a Survival save. Its row is a toggle showing the game's value.
@@ -81,18 +87,10 @@ namespace
     {
         const auto& rule = SURVIVAL_RULES[place];
         const auto id = cheats_tools::areas::world::survivalRuleActionId(rule);
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Int } },
-            .run =
-                [place, id](const Params& params) {
-                    if (!getLoadedPlayer()) {
-                        return ActionResult::refused(common::text("world.noGame"));
-                    }
-                    if (!isSurvivalMode()) {
-                        return ActionResult::refused(common::text("survival.notSurvival"));
-                    }
-                    const bool on = params.getInt("value") != 0;
+        return valueAction({ .id = id,
+            .set =
+                [place, id](const float value) {
+                    const bool on = value > 0.0f;
                     const auto& each = SURVIVAL_RULES[place];
                     cheats_tools::g_config.saveSurvivalRule(place, on);
                     if (const auto global = globalOf(each.globalFormId)) {
@@ -103,22 +101,21 @@ namespace
                     result.data = { { "on", on } };
                     return result;
                 },
-            .favorite = false,
-            .recent = false,
-            .readValue = [place]() -> std::optional<ValueSpec> {
+            .read = [place]() -> std::optional<ValueSpec> {
                 const auto& each = SURVIVAL_RULES[place];
                 const auto global = globalOf(each.globalFormId);
                 if (!getLoadedPlayer() || !global) {
                     return std::nullopt;
                 }
-                const bool survival = isSurvivalMode();
                 return ValueSpec{ .value = cheats_tools::world::ruleOn(each, global->value) ? 1.0f : 0.0f,
-                    .min = 0.0f,
-                    .max = 1.0f,
-                    .detail = survival ? common::formatText("world.value.default", onOffText(each.survivalDefault)) : common::text("survival.notSurvival"),
-                    .enabled = survival,
+                    .detail = isSurvivalMode() ? common::formatText("world.value.default", onOffText(each.survivalDefault)) : std::string(),
                     .toggle = true };
-            } };
+            },
+            .whyNotSet =
+                [] {
+                    auto why = whyNoGame();
+                    return why.empty() && !isSurvivalMode() ? common::text("survival.notSurvival") : why;
+                } });
     }
 
     /**
@@ -127,34 +124,22 @@ namespace
      */
     Action respawnAction(const char* id, const char* hoursSetting, const std::uint32_t multGlobal, const bool cleared)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Int } },
-            .run =
-                [=](const Params& params) {
-                    if (!getLoadedPlayer()) {
-                        return ActionResult::refused(common::text("world.noGame"));
-                    }
-                    const int days = params.getInt("value");
-                    const auto& stops = cheats_tools::world::RESPAWN_DAY_STOPS;
-                    if (days < stops.front() || days > stops.back()) {
-                        return ActionResult::refused(common::formatText("world.value.range", common::text(std::string("action.") + id), stops.front(), stops.back()));
-                    }
+        return valueAction({ .id = id,
+            .set =
+                [=](const float days) {
                     const auto hours = getIntSetting(hoursSetting);
-                    const auto mult = hours ? cheats_tools::world::respawnMultiplier(static_cast<float>(days), *hours) : std::nullopt;
+                    const auto mult = hours ? cheats_tools::world::respawnMultiplier(days, *hours) : std::nullopt;
                     const auto global = globalOf(multGlobal);
                     if (!mult || !global) {
                         return ActionResult::failed(common::formatText("player.noSetting", hoursSetting));
                     }
                     global->value = *mult;
                     logger::info("Survival: {} set to {} days, multiplier {}", id, days, *mult);
-                    auto result = ActionResult::done(common::formatText("survival.respawn.done", common::text(std::string("action.") + id), daysText(static_cast<float>(days))));
-                    result.data = { { "value", days }, { "multiplier", *mult } };
+                    auto result = ActionResult::done(common::formatText("survival.respawn.done", common::text(std::string("action.") + id), daysText(days)));
+                    result.data = { { "value", static_cast<int>(days) }, { "multiplier", *mult } };
                     return result;
                 },
-            .favorite = false,
-            .recent = false,
-            .readValue = [=]() -> std::optional<ValueSpec> {
+            .read = [=]() -> std::optional<ValueSpec> {
                 const auto hours = getIntSetting(hoursSetting);
                 const auto global = globalOf(multGlobal);
                 if (!getLoadedPlayer() || !hours || !global) {
@@ -170,7 +155,17 @@ namespace
                     .detail = common::formatText("world.value.default", daysText(byDefault)),
                     .stops = std::move(stopValues),
                     .text = daysText };
-            } };
+            },
+            .whyNotSet = whyNoGame,
+            .range =
+                [] {
+                    const auto& stops = cheats_tools::world::RESPAWN_DAY_STOPS;
+                    return ValueRange{ .least = static_cast<float>(stops.front()), .most = static_cast<float>(stops.back()) };
+                },
+            .outOfRange =
+                [id](const ValueRange& range) {
+                    return ActionResult::refused(common::formatText("world.value.range", common::text(std::string("action.") + id), range.least, range.most));
+                } });
     }
 
     /**
@@ -191,8 +186,8 @@ namespace
      */
     std::string whyNotAllow()
     {
-        if (!getLoadedPlayer()) {
-            return common::text("world.noGame");
+        if (auto why = whyNoGame(); !why.empty()) {
+            return why;
         }
         if (isSurvivalMode()) {
             return common::text("survival.allow.inSurvival");

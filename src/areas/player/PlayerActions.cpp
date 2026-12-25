@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "Config.h"
+#include "actions/Values.h"
 #include "areas/items/Inventory.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
@@ -453,6 +454,24 @@ namespace
     }
 
     /**
+     * Why no value of the player's can be set: no game is loaded. Empty where one is.
+     */
+    std::string whyNoPlayer()
+    {
+        return getLoadedPlayer() ? std::string() : common::text("player.noGame");
+    }
+
+    /**
+     * A value action's refusal of a value out of its range, by the action's name.
+     */
+    std::function<ActionResult(const ValueRange&)> refusesRange(const char* id)
+    {
+        return [id](const ValueRange& range) {
+            return outOfRange(id, range.least, range.most);
+        };
+    }
+
+    /**
      * A value action's read while a player is loaded, empty otherwise, for its row.
      */
     std::function<std::optional<ValueSpec>()> readWithPlayer(std::function<ValueSpec(RE::PlayerCharacter&)> read)
@@ -466,26 +485,23 @@ namespace
     /**
      * A persistent value action with a float `value` in a range, set by a handler, and read for its row.
      */
-    Action valueAction(const char* id, const float min, const float max, std::function<void(RE::PlayerCharacter&, float)> set, std::function<ValueSpec(RE::PlayerCharacter&)> read)
+    Action playerValue(const char* id, const float min, const float max, std::function<void(RE::PlayerCharacter&, float)> set, std::function<ValueSpec(RE::PlayerCharacter&)> read)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Float } },
-            .run =
-                [=](const Params& params) {
-                    const auto p = getLoadedPlayer();
-                    if (!p) {
-                        return noGame();
-                    }
-                    const float value = params.getFloat("value");
-                    if (value < min || value > max) {
-                        return outOfRange(id, min, max);
-                    }
-                    set(*p, value);
+        return valueAction({ .id = id,
+            .type = ParamType::Float,
+            .set =
+                [=](const float value) {
+                    set(*getLoadedPlayer(), value);
                     logger::info("Player: {} set to {}", id, value);
                     return valueSet(id, value);
                 },
-            .readValue = readWithPlayer(std::move(read)) };
+            .read = readWithPlayer(std::move(read)),
+            .whyNotSet = whyNoPlayer,
+            .range =
+                [=] {
+                    return ValueRange{ .least = min, .most = max };
+                },
+            .outOfRange = refusesRange(id) });
     }
 
     /**
@@ -496,20 +512,14 @@ namespace
     Action magnitudeAction(const char* id, const std::array<int, N>& stops, const int defaultValue, std::function<void(int)> save, std::function<int()> read,
         std::function<std::string(int)> text)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Int } },
-            .run =
-                [=](const Params& params) {
-                    const int value = params.getInt("value");
-                    if (value < stops.front() || value > stops.back()) {
-                        return outOfRange(id, static_cast<float>(stops.front()), static_cast<float>(stops.back()));
-                    }
-                    save(value);
+        return valueAction({ .id = id,
+            .set =
+                [=](const float value) {
+                    save(static_cast<int>(value));
                     logger::info("Player: {} set to {}", id, read());
                     return valueSet(id, static_cast<float>(read()));
                 },
-            .readValue =
+            .read =
                 [=] {
                     std::vector<float> stopValues(stops.begin(), stops.end());
                     return std::optional(ValueSpec{ .value = static_cast<float>(read()),
@@ -520,7 +530,12 @@ namespace
                         .text = [text](const float value) {
                             return text(static_cast<int>(std::lround(value)));
                         } });
-                } };
+                },
+            .range =
+                [=] {
+                    return ValueRange{ .least = static_cast<float>(stops.front()), .most = static_cast<float>(stops.back()) };
+                },
+            .outOfRange = refusesRange(id) });
     }
 
     /**
@@ -535,7 +550,7 @@ namespace
         auto percentText = [](const float value) {
             return common::formatText("player.percent", static_cast<int>(std::lround(value)));
         };
-        Action action = valueAction(
+        Action action = playerValue(
             id,
             chance.minPercent,
             MAX_CHANCE,
@@ -598,12 +613,8 @@ namespace
      */
     float settingDefault(const char* name)
     {
-        for (const auto& [held, original] : g_settings->held()) {
-            if (held == name) {
-                return std::get<float>(original);
-            }
-        }
-        return getFloatSetting(name).value_or(0.0f);
+        const auto original = g_settings->original(name);
+        return original ? std::get<float>(*original) : getFloatSetting(name).value_or(0.0f);
     }
 
     /**
@@ -620,31 +631,58 @@ namespace
      */
     Action specialAction(const char* id, const char* stat)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Int } },
-            .run =
-                [=](const Params& params) {
-                    const auto p = getLoadedPlayer();
-                    if (!p) {
-                        return noGame();
-                    }
-                    const int value = params.getInt("value");
-                    if (value < 1 || value > specialCap()) {
-                        return outOfRange(id, 1.0f, static_cast<float>(specialCap()));
-                    }
-                    p->SetBaseActorValue(*specialStat(stat), static_cast<float>(value));
+        return valueAction({ .id = id,
+            .set =
+                [=](const float value) {
+                    getLoadedPlayer()->SetBaseActorValue(*specialStat(stat), value);
                     logger::info("Player: {} set to {}", stat, value);
-                    return valueSet(id, static_cast<float>(value));
+                    return valueSet(id, value);
                 },
-            .readValue = readWithPlayer([=](RE::PlayerCharacter& p) {
+            .read = readWithPlayer([=](RE::PlayerCharacter& p) {
                 const float base = p.GetBaseActorValue(*specialStat(stat));
                 const int cap = specialCap();
                 return ValueSpec{ .value = base,
                     .min = 1.0f,
                     .max = (std::max)(static_cast<float>(cap), base),
                     .detail = common::text(cap == SPECIAL_CAP ? "player.special.capped" : "player.special.uncapped") };
-            }) };
+            }),
+            .whyNotSet = whyNoPlayer,
+            .range =
+                [] {
+                    return ValueRange{ .least = 1.0f, .most = static_cast<float>(specialCap()) };
+                },
+            .outOfRange = refusesRange(id) });
+    }
+
+    /**
+     * The player's level: the game's own level-up, as the console's setlevel, which only raises it, with the perk points,
+     * health and experience of each level it passes. Its row starts at the level now.
+     */
+    Action levelAction()
+    {
+        return valueAction({ .id = LEVEL,
+            .set =
+                [](const float value) {
+                    const auto p = getLoadedPlayer();
+                    if (static_cast<int>(value) < p->GetLevel()) {
+                        return ActionResult::refused(common::formatText("player.level.lower", p->GetLevel()));
+                    }
+                    p->RaiseLevelTo(static_cast<std::uint32_t>(value));
+                    logger::info("Player: level set to {}, now {}", value, p->GetLevel());
+                    auto result = ActionResult::done(common::formatText("player.level.done", p->GetLevel()));
+                    result.data = { { "level", static_cast<int>(p->GetLevel()) } };
+                    return result;
+                },
+            .read = readWithPlayer([](RE::PlayerCharacter& p) {
+                const auto now = static_cast<float>(p.GetLevel());
+                return ValueSpec{ .value = now, .min = now, .max = (std::max)(static_cast<float>(ROW_MAX_LEVEL), now) };
+            }),
+            .whyNotSet = whyNoPlayer,
+            .range =
+                [] {
+                    return ValueRange{ .least = 1.0f, .most = static_cast<float>(MAX_LEVEL) };
+                },
+            .outOfRange = refusesRange(LEVEL) });
     }
 
     /**
@@ -820,7 +858,7 @@ namespace cheats_tools::areas::player
                 return std::to_string(count);
             }));
 
-        registry.add(valueAction(
+        registry.add(playerValue(
             HEALTH,
             1.0f,
             1000000.0f,
@@ -832,7 +870,7 @@ namespace cheats_tools::areas::player
                 const auto& health = *actorValues().health;
                 return ofMaximum(p.GetActorValue(health), 1.0f, getMaxActorValue(p, health));
             }));
-        registry.add(valueAction(
+        registry.add(playerValue(
             AP,
             0.0f,
             1000000.0f,
@@ -844,7 +882,7 @@ namespace cheats_tools::areas::player
                 const auto& ap = *actorValues().actionPoints;
                 return ofMaximum(p.GetActorValue(ap), 0.0f, getMaxActorValue(p, ap));
             }));
-        registry.add(valueAction(
+        registry.add(playerValue(
             RADIATION,
             0.0f,
             MAX_RADIATION,
@@ -867,7 +905,7 @@ namespace cheats_tools::areas::player
                           logger::info("Player: restored");
                           return ActionResult::done(common::text("player.restore.done"));
                       } });
-        registry.add(valueAction(
+        registry.add(playerValue(
             CARRY_WEIGHT_BONUS,
             -MAX_CARRY_WEIGHT_BONUS,
             MAX_CARRY_WEIGHT_BONUS,
@@ -881,7 +919,7 @@ namespace cheats_tools::areas::player
                     .step = 10.0f,
                     .detail = carryDetail(p) };
             }));
-        registry.add(valueAction(
+        registry.add(playerValue(
             SPEED,
             MIN_MULT,
             MAX_MULT,
@@ -891,7 +929,7 @@ namespace cheats_tools::areas::player
             [](RE::PlayerCharacter& p) {
                 return multiple(p, *actorValues().speedMult);
             }));
-        registry.add(valueAction(
+        registry.add(playerValue(
             ANIMATION_SPEED,
             MIN_MULT,
             MAX_MULT,
@@ -901,7 +939,7 @@ namespace cheats_tools::areas::player
             [](RE::PlayerCharacter& p) {
                 return multiple(p, *actorValues().animationMult);
             }));
-        registry.add(valueAction(
+        registry.add(playerValue(
             JUMP_HEIGHT,
             MIN_JUMP_HEIGHT,
             MAX_JUMP_HEIGHT,
@@ -922,32 +960,7 @@ namespace cheats_tools::areas::player
         for (std::size_t stat = 0; stat < SPECIAL_STATS.size(); ++stat) {
             registry.add(specialAction(SPECIAL_IDS[stat], SPECIAL_STATS[stat]));
         }
-        Action level{ .id = LEVEL, .actionClass = ActionClass::Persistent, .params = { { .name = "value", .type = ParamType::Int } }, .run = [](const Params& params) {
-                         const auto p = getLoadedPlayer();
-                         if (!p) {
-                             return noGame();
-                         }
-                         const int value = params.getInt("value");
-                         if (value < 1 || value > MAX_LEVEL) {
-                             return outOfRange(LEVEL, 1.0f, static_cast<float>(MAX_LEVEL));
-                         }
-                         // the game's own level-up, as the console's setlevel: it only raises the level, with the perk points,
-                         // health and experience of each level it passes
-                         if (value < p->GetLevel()) {
-                             return ActionResult::refused(common::formatText("player.level.lower", p->GetLevel()));
-                         }
-                         p->RaiseLevelTo(static_cast<std::uint32_t>(value));
-                         logger::info("Player: level set to {}, now {}", value, p->GetLevel());
-                         auto result = ActionResult::done(common::formatText("player.level.done", p->GetLevel()));
-                         result.data = { { "level", static_cast<int>(p->GetLevel()) } };
-                         return result;
-                     } };
-        // the track starts at the level now, as the level only goes up
-        level.readValue = readWithPlayer([](RE::PlayerCharacter& p) {
-            const auto now = static_cast<float>(p.GetLevel());
-            return ValueSpec{ .value = now, .min = now, .max = (std::max)(static_cast<float>(ROW_MAX_LEVEL), now) };
-        });
-        registry.add(std::move(level));
+        registry.add(levelAction());
         registry.add({ .id = ADD_XP, .actionClass = ActionClass::Persistent, .params = { { .name = "count", .type = ParamType::Int } }, .run = [](const Params& params) {
                           const auto p = getLoadedPlayer();
                           if (!p) {

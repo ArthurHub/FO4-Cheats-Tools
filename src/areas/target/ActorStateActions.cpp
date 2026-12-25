@@ -9,6 +9,7 @@
 
 #include "PickedActor.h"
 #include "TargetActions.h"
+#include "actions/Values.h"
 #include "areas/actors/CompanionActions.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
@@ -121,16 +122,23 @@ namespace
         return ActionResult::done(common::formatText("target.choosePackage.done", name));
     }
 
+    std::string whyNoActor()
+    {
+        return whyNotActor(Needs::Actor);
+    }
+
+    std::string whyNoLivingActor()
+    {
+        return whyNotActor(Needs::Alive);
+    }
+
     /**
      * Makes the actor the player's teammate or not one, a flag the game saves: its allies and enemies are the player's from
      * then on. One hostile to the player is made their ally first, as it would go on fighting them.
      */
-    ActionResult setTeammate(const Params& params)
+    ActionResult setTeammate(const float value)
     {
-        if (const auto why = whyNotActor(Needs::Alive); !why.empty()) {
-            return ActionResult::refused(why);
-        }
-        const bool on = params.getInt(VALUE_PARAM) != 0;
+        const bool on = value > 0.0f;
         const auto actor = pickedActor();
         const auto name = pickedName();
         if (on && f4cf::game::isHostileToPlayer(*actor)) {
@@ -147,9 +155,7 @@ namespace
 
     ValueSpec readTeammate()
     {
-        auto why = whyNotActor(Needs::Alive);
-        const bool enabled = why.empty();
-        return { .value = enabled && RE::IsPlayerTeammate(*pickedActor()) ? 1.0f : 0.0f, .detail = std::move(why), .enabled = enabled, .toggle = true };
+        return { .value = whyNoLivingActor().empty() && RE::IsPlayerTeammate(*pickedActor()) ? 1.0f : 0.0f, .toggle = true };
     }
 
     bool isAIOn(const RE::Actor& actor)
@@ -216,12 +222,9 @@ namespace
      * Turns the picked actor's AI off, and on again for the actor it was off for before, as it is off for one at a time;
      * or on again.
      */
-    ActionResult setNoAI(const Params& params)
+    ActionResult setNoAI(const float value)
     {
-        if (const auto why = whyNotNoAI(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
-        const bool off = params.getInt(VALUE_PARAM) != 0;
+        const bool off = value > 0.0f;
         const auto actor = pickedActor();
         const auto name = pickedName();
         if (!off) {
@@ -242,13 +245,10 @@ namespace
      */
     ValueSpec readNoAI()
     {
-        auto why = whyNotNoAI();
-        const bool enabled = why.empty();
-        const bool on = enabled && isFrozen(*pickedActor());
-        if (enabled && !on && g_holds->isOn(NO_AI)) {
-            why = common::formatText("target.noAI.other", g_frozen.name);
-        }
-        return { .value = on ? 1.0f : 0.0f, .detail = std::move(why), .enabled = enabled, .toggle = true };
+        const bool settable = whyNotNoAI().empty();
+        const bool on = settable && isFrozen(*pickedActor());
+        const bool other = settable && !on && g_holds->isOn(NO_AI);
+        return { .value = on ? 1.0f : 0.0f, .detail = other ? common::formatText("target.noAI.other", g_frozen.name) : std::string(), .toggle = true };
     }
 
     /**
@@ -261,53 +261,40 @@ namespace
         const auto infoOf = [value] {
             return RE::ActorValue::GetSingleton()->*value;
         };
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = VALUE_PARAM, .type = ParamType::Int } },
-            .run =
-                [=](const Params& params) {
-                    if (const auto why = whyNotActor(Needs::Actor); !why.empty()) {
-                        return ActionResult::refused(why);
-                    }
-                    const int level = params.getInt(VALUE_PARAM);
-                    if (level < 0 || level >= levels) {
-                        return ActionResult::refused(common::formatText("target.behavior.range", levels - 1));
-                    }
+        return valueAction({ .id = id,
+            .set =
+                [=](const float level) {
                     const auto actor = pickedActor();
                     const auto name = pickedName();
-                    f4cf::game::setActorValueThroughBase(*actor, *infoOf(), static_cast<float>(level));
+                    f4cf::game::setActorValueThroughBase(*actor, *infoOf(), level);
                     logger::info("Target: {} of {} ({:08X}) set to {}", id, name, actor->GetFormID(), level);
-                    return ActionResult::done(common::formatText(key + ".done", name, common::text(key + "." + std::to_string(level))));
+                    return ActionResult::done(common::formatText(key + ".done", name, common::text(key + "." + std::to_string(static_cast<int>(level)))));
                 },
-            .favorite = false,
-            .recent = false,
-            .readValue =
+            .read =
                 [=] {
-                    auto why = whyNotActor(Needs::Actor);
                     std::vector<std::string> choices;
                     for (int level = 0; level < levels; ++level) {
                         choices.push_back(common::text(key + "." + std::to_string(level)));
                     }
-                    const bool enabled = why.empty();
-                    const float at = enabled ? std::clamp(std::round(pickedActor()->GetActorValue(*infoOf())), 0.0f, static_cast<float>(levels - 1)) : 0.0f;
-                    return std::optional(ValueSpec{ .value = at,
-                        .max = static_cast<float>(levels - 1),
-                        .detail = std::move(why),
+                    const float most = static_cast<float>(levels - 1);
+                    return ValueSpec{ .value = whyNoActor().empty() ? std::clamp(std::round(pickedActor()->GetActorValue(*infoOf())), 0.0f, most) : 0.0f,
+                        .max = most,
                         .choices = std::move(choices),
-                        .dropdown = true,
-                        .enabled = enabled });
-                } };
+                        .dropdown = true };
+                },
+            .whyNotSet = whyNoActor,
+            .range =
+                [=] {
+                    return ValueRange{ .least = 0.0f, .most = static_cast<float>(levels - 1) };
+                },
+            .outOfRange =
+                [](const ValueRange& range) {
+                    return ActionResult::refused(common::formatText("target.behavior.range", range.most));
+                } });
     }
 
-    ActionResult setSize(const Params& params)
+    ActionResult setSize(const float size)
     {
-        if (const auto why = whyNotActor(Needs::Actor); !why.empty()) {
-            return ActionResult::refused(why);
-        }
-        const float size = params.getFloat(VALUE_PARAM);
-        if (!(size >= MIN_SIZE && size <= MAX_SIZE)) {
-            return ActionResult::refused(common::formatText("target.size.range", MIN_SIZE, MAX_SIZE));
-        }
         const auto actor = pickedActor();
         const auto name = pickedName();
         actor->SetScale(size);
@@ -318,16 +305,12 @@ namespace
 
     ValueSpec readSize()
     {
-        auto why = whyNotActor(Needs::Actor);
-        const bool enabled = why.empty();
-        return { .value = enabled ? static_cast<float>(pickedActor()->refScale) / SCALE_UNITS : 1.0f,
+        return { .value = whyNoActor().empty() ? static_cast<float>(pickedActor()->refScale) / SCALE_UNITS : 1.0f,
             .min = MIN_SIZE,
             .max = ROW_MAX_SIZE,
             .step = 0.1f,
             .decimals = 1,
-            .unit = "×",
-            .detail = std::move(why),
-            .enabled = enabled };
+            .unit = "×" };
     }
 
     /**
@@ -354,36 +337,19 @@ namespace cheats_tools::areas::target
         registry.add(onActor(BRING, Needs::Living, [](RE::Actor& actor, const std::string&) {
             return actors::bringActor(actor);
         }));
-        registry.add({ .id = TEAMMATE,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = VALUE_PARAM, .type = ParamType::Int } },
-            .run = setTeammate,
-            .favorite = false,
-            .recent = false,
-            .readValue = [] {
-                return std::optional(readTeammate());
-            } });
+        registry.add(valueAction({ .id = TEAMMATE, .set = setTeammate, .read = readTeammate, .whyNotSet = whyNoLivingActor }));
         registry.add(onActor(ATTACK_YOU, Needs::Alive, attackYou, true));
         registry.add(onActor(CALM, Needs::Alive, calm, true));
-        registry.add({ .id = NO_AI,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = VALUE_PARAM, .type = ParamType::Int } },
-            .run = setNoAI,
-            .favorite = false,
-            .recent = false,
-            .isOn =
-                [] {
-                    return g_holds->isOn(NO_AI);
-                },
-            .turnOff = unfreeze,
-            .onName =
-                [] {
-                    return common::formatText("target.noAI.onName", g_frozen.name);
-                },
-            .readValue =
-                [] {
-                    return std::optional(readNoAI());
-                } });
+        auto noAI = valueAction({ .id = NO_AI, .set = setNoAI, .read = readNoAI, .whyNotSet = whyNotNoAI });
+        noAI.actionClass = ActionClass::Temporary;
+        noAI.isOn = [] {
+            return g_holds->isOn(NO_AI);
+        };
+        noAI.turnOff = unfreeze;
+        noAI.onName = [] {
+            return common::formatText("target.noAI.onName", g_frozen.name);
+        };
+        registry.add(std::move(noAI));
         registry.add(onActor(CHOOSE_PACKAGE, Needs::Alive, choosePackage));
         registry.add({ .id = PACKAGE_CONDITIONS,
             .actionClass = ActionClass::ReadOnly,
@@ -402,15 +368,19 @@ namespace cheats_tools::areas::target
         registry.add(behavior(AGGRESSION, &RE::ActorValue::aggression, 4));
         registry.add(behavior(CONFIDENCE, &RE::ActorValue::confidence, 5));
         registry.add(behavior(ASSISTANCE, &RE::ActorValue::assistance, 3));
-        registry.add({ .id = SIZE,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = VALUE_PARAM, .type = ParamType::Float } },
-            .run = setSize,
-            .favorite = false,
-            .recent = false,
-            .readValue = [] {
-                return std::optional(readSize());
-            } });
+        registry.add(valueAction({ .id = SIZE,
+            .type = ParamType::Float,
+            .set = setSize,
+            .read = readSize,
+            .whyNotSet = whyNoActor,
+            .range =
+                [] {
+                    return ValueRange{ .least = MIN_SIZE, .most = MAX_SIZE };
+                },
+            .outOfRange =
+                [](const ValueRange& range) {
+                    return ActionResult::refused(common::formatText("target.size.range", range.least, range.most));
+                } }));
     }
 
     /**

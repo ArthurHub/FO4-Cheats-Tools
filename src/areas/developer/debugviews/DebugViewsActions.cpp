@@ -9,6 +9,7 @@
 #include "Config.h"
 #include "SkeletonView.h"
 #include "actions/Switches.h"
+#include "actions/Values.h"
 #include "areas/DataFiles.h"
 #include "areas/GameForms.h"
 #include "areas/LoadOrderIndex.h"
@@ -455,22 +456,18 @@ namespace
      */
     Action kindsAction()
     {
-        return { .id = KINDS,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Int } },
-            .run =
-                [](const Params& params) {
-                    const int value = params.getInt("value");
-                    if (value < 0 || value >= static_cast<int>(KINDS_FILTERS.size())) {
-                        return ActionResult::refused(common::formatText("debug.kinds.unknown", value));
+        return valueAction({ .id = KINDS,
+            .set =
+                [](const float value) {
+                    const int place = static_cast<int>(value);
+                    if (place < 0 || place >= static_cast<int>(KINDS_FILTERS.size())) {
+                        return ActionResult::refused(common::formatText("debug.kinds.unknown", place));
                     }
-                    g_kinds = KINDS_FILTERS[static_cast<std::size_t>(value)];
+                    g_kinds = KINDS_FILTERS[static_cast<std::size_t>(place)];
                     g_lastScan.reset();
                     return ActionResult::done(common::formatText("debug.kinds.set", common::text(std::format("debug.kinds.{}", kindsFilterId(g_kinds)))));
                 },
-            .favorite = false,
-            .recent = false,
-            .readValue =
+            .read =
                 [] {
                     std::vector<std::string> choices;
                     for (const auto filter : KINDS_FILTERS) {
@@ -483,7 +480,7 @@ namespace
                         .choices = std::move(choices),
                         .dropdown = true,
                         .enabled = unavailable().empty() });
-                } };
+                } });
     }
 
     /**
@@ -491,22 +488,14 @@ namespace
      */
     Action withinAction()
     {
-        return { .id = WITHIN,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Int } },
-            .run =
-                [](const Params& params) {
-                    const int value = params.getInt("value");
-                    if (value < WITHIN_STOPS.front() || value > WITHIN_STOPS.back()) {
-                        return ActionResult::refused(common::formatText("debug.within.range", WITHIN_STOPS.front(), WITHIN_STOPS.back()));
-                    }
-                    g_within = cheats_tools::player::nearestStop(WITHIN_STOPS, value);
+        return valueAction({ .id = WITHIN,
+            .set =
+                [](const float value) {
+                    g_within = cheats_tools::player::nearestStop(WITHIN_STOPS, static_cast<int>(value));
                     g_lastScan.reset();
                     return ActionResult::done(common::formatText("debug.within.set", g_within));
                 },
-            .favorite = false,
-            .recent = false,
-            .readValue =
+            .read =
                 [] {
                     std::vector<float> stops(WITHIN_STOPS.begin(), WITHIN_STOPS.end());
                     std::string detail = common::formatText("debug.within.default", WITHIN_DEFAULT);
@@ -525,7 +514,15 @@ namespace
                                 return common::formatText("debug.meters", static_cast<int>(std::lround(value)));
                             },
                         .enabled = unavailable().empty() });
-                } };
+                },
+            .range =
+                [] {
+                    return ValueRange{ .least = static_cast<float>(WITHIN_STOPS.front()), .most = static_cast<float>(WITHIN_STOPS.back()) };
+                },
+            .outOfRange =
+                [](const ValueRange& range) {
+                    return ActionResult::refused(common::formatText("debug.within.range", range.least, range.most));
+                } });
     }
 
     /**

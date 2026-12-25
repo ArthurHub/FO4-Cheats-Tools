@@ -5,6 +5,7 @@
 #include <format>
 
 #include "TargetActions.h"
+#include "actions/Values.h"
 #include "areas/GameForms.h"
 #include "areas/actors/SessionSpawns.h"
 #include "areas/navigation/NavigationActions.h"
@@ -189,12 +190,9 @@ namespace
      * Puts the pick in the world or takes it out: done at once, or pending where the game does it on a later frame. Its
      * inventory stays: Enable(true) would make it anew.
      */
-    ActionResult setEnabled(const Params& params)
+    ActionResult setEnabled(const float value)
     {
-        if (const auto why = whyNotEnable(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
-        const bool on = params.getInt(VALUE_PARAM) != 0;
+        const bool on = value > 0.0f;
         const auto name = readTarget()->name;
         const auto reference = pickedReference();
         cheats_tools::areas::actors::setSpawnDisabled(reference->formID, !on);
@@ -360,15 +358,9 @@ namespace
     /**
      * Gives the pick a lock of a level, or opens its lock. The level set stands: a leveled lock would rise above it.
      */
-    ActionResult setLock(const Params& params)
+    ActionResult setLock(const float level)
     {
-        if (const auto why = whyNotLock(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
-        const int value = params.getInt(VALUE_PARAM);
-        if (value < 0 || value > static_cast<int>(LOCK_LEVELS.size())) {
-            return ActionResult::refused(common::formatText("target.lock.range", LOCK_LEVELS.size()));
-        }
+        const int value = static_cast<int>(level);
         const auto name = readTarget()->name;
         const auto reference = pickedReference();
         const auto lock = value == 0 ? reference->GetLock() : reference->AddLock();
@@ -387,24 +379,18 @@ namespace
                                              : common::formatText("target.lock.done", name, common::text(LOCK_LEVELS[static_cast<std::size_t>(value) - 1].text)));
     }
 
-    std::optional<ValueSpec> readLock()
+    ValueSpec readLock()
     {
-        const auto why = whyNotLock();
         std::vector<std::string> choices{ common::text("target.lock.unlocked") };
         for (const auto& level : LOCK_LEVELS) {
             choices.push_back(common::text(level.text));
         }
-        const int value = why.empty() ? lockValueOf(*pickedReference()) : 0;
+        const int value = whyNotLock().empty() ? lockValueOf(*pickedReference()) : 0;
         if (value == static_cast<int>(choices.size())) {
             choices.push_back(common::text("target.lock.other"));
         }
-        return ValueSpec{ .value = static_cast<float>(value),
-            .min = 0.0f,
-            .max = static_cast<float>(choices.size() - 1),
-            .detail = why,
-            .choices = std::move(choices),
-            .dropdown = true,
-            .enabled = why.empty() };
+        const auto last = static_cast<float>(choices.size() - 1);
+        return { .value = static_cast<float>(value), .max = last, .choices = std::move(choices), .dropdown = true };
     }
 
     RE::TESForm* playerOwner()
@@ -453,15 +439,9 @@ namespace
     /**
      * Sets or clears the pick's own owner, a change the game saves, as a script's SetActorOwner and SetFactionOwner do.
      */
-    ActionResult setOwner(const Params& params)
+    ActionResult setOwner(const float kind)
     {
-        if (const auto why = whyNotOwner(); !why.empty()) {
-            return ActionResult::refused(why);
-        }
-        const int value = params.getInt(VALUE_PARAM);
-        if (value < 0 || value > static_cast<int>(Owner::Other)) {
-            return ActionResult::refused(common::formatText("target.owner.range", static_cast<int>(Owner::Other)));
-        }
+        const int value = static_cast<int>(kind);
         const auto name = readTarget()->name;
         const auto reference = pickedReference();
         const auto extra = reference->extraList.get();
@@ -485,29 +465,23 @@ namespace
      * The pick's own owner; one the row does not set shows by its name. The detail names whose the thing is by where it
      * lies, where it has no owner of its own.
      */
-    std::optional<ValueSpec> readOwner()
+    ValueSpec readOwner()
     {
-        auto detail = whyNotOwner();
-        const bool enabled = detail.empty();
-        const auto reference = enabled ? pickedReference() : nullptr;
+        const auto reference = whyNotOwner().empty() ? pickedReference() : nullptr;
         const auto owner = reference ? ownOwnerOf(*reference) : nullptr;
         const auto kind = ownerKindOf(owner);
         std::vector<std::string> choices{ common::text("target.owner.nobody"), common::text("target.owner.you"), common::text("target.owner.other") };
         if (kind == Owner::SomebodyElse) {
             choices.push_back(cheats_tools::areas::nameOrId(*owner));
         }
+        std::string detail;
         if (reference && !owner) {
             if (const auto place = reference->GetOwner()) {
                 detail = common::formatText("target.owner.byPlace", cheats_tools::areas::nameOrId(*place));
             }
         }
-        return ValueSpec{ .value = static_cast<float>(std::to_underlying(kind)),
-            .min = 0.0f,
-            .max = static_cast<float>(choices.size() - 1),
-            .detail = std::move(detail),
-            .choices = std::move(choices),
-            .dropdown = true,
-            .enabled = enabled };
+        const auto last = static_cast<float>(choices.size() - 1);
+        return { .value = static_cast<float>(std::to_underlying(kind)), .max = last, .detail = std::move(detail), .choices = std::move(choices), .dropdown = true };
     }
 
     /**
@@ -528,17 +502,22 @@ namespace
     }
 
     /**
-     * A value of the pick that the game saves, run with `value`; neither a favorite nor a recent run.
+     * A choice among a few for the pick, by its place from 0 to `last`, which the game saves.
      */
-    Action valueAction(const char* id, ActionResult (*run)(const Params&), std::optional<ValueSpec> (*read)())
+    Action choiceAction(const char* id, ActionResult (*set)(float), ValueSpec (*read)(), std::string (*whyNotSet)(), const std::size_t last)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = VALUE_PARAM, .type = ParamType::Int } },
-            .run = run,
-            .favorite = false,
-            .recent = false,
-            .readValue = read };
+        return valueAction({ .id = id,
+            .set = set,
+            .read = read,
+            .whyNotSet = whyNotSet,
+            .range =
+                [=] {
+                    return ValueRange{ .least = 0.0f, .most = static_cast<float>(last) };
+                },
+            .outOfRange =
+                [=](const ValueRange& range) {
+                    return ActionResult::refused(common::formatText(std::string(id) + ".range", range.most));
+                } });
     }
 }
 
@@ -590,11 +569,14 @@ namespace cheats_tools::areas::target
         auto select = plainAction(SELECT_IN_CONSOLE, ActionClass::ReadOnly, selectInConsole, whyNotPicked);
         select.pends = true;
         registry.add(std::move(select));
-        auto enabling = valueAction(ENABLED, setEnabled, []() -> std::optional<ValueSpec> {
-            const auto reference = pickedReference();
-            const auto why = whyNotEnable();
-            return ValueSpec{ .value = reference && !reference->IsDisabled() ? 1.0f : 0.0f, .detail = why, .enabled = why.empty(), .toggle = true };
-        });
+        auto enabling = valueAction({ .id = ENABLED,
+            .set = setEnabled,
+            .read =
+                [] {
+                    const auto reference = pickedReference();
+                    return ValueSpec{ .value = reference && !reference->IsDisabled() ? 1.0f : 0.0f, .toggle = true };
+                },
+            .whyNotSet = whyNotEnable });
         enabling.pends = true;
         registry.add(std::move(enabling));
         auto deleting = plainAction(DELETE_REFERENCE, ActionClass::Destructive, deletePick, whyNotDelete);
@@ -606,7 +588,7 @@ namespace cheats_tools::areas::target
         };
         registry.add(std::move(deleting));
         registry.add(plainAction(UNLOCK, ActionClass::Persistent, unlock, whyNotUnlock));
-        registry.add(valueAction(LOCK, setLock, readLock));
-        registry.add(valueAction(OWNER, setOwner, readOwner));
+        registry.add(choiceAction(LOCK, setLock, readLock, whyNotLock, LOCK_LEVELS.size()));
+        registry.add(choiceAction(OWNER, setOwner, readOwner, whyNotOwner, static_cast<std::size_t>(Owner::Other)));
     }
 }

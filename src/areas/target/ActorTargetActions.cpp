@@ -5,6 +5,7 @@
 
 #include "PickedActor.h"
 #include "TargetActions.h"
+#include "actions/Values.h"
 #include "core/common/Texts.h"
 #include "core/game/ActorValues.h"
 #include "core/game/GameUtils.h"
@@ -144,21 +145,21 @@ namespace
         return whenDead(false, name, "target.resurrect.done", "target.resurrect.failed");
     }
 
+    std::string whyNoActor()
+    {
+        return whyNotActor(Needs::Actor);
+    }
+
     /**
      * A flag of the picked actor, on or off, a value the game saves: how it is read and set. Its row is off, saying why,
      * while no actor is picked.
      */
     Action actorFlag(const char* id, bool (*read)(RE::Actor&), void (*set)(RE::Actor&, bool on))
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = VALUE_PARAM, .type = ParamType::Int } },
-            .run =
-                [=](const Params& params) {
-                    if (const auto why = whyNotActor(Needs::Actor); !why.empty()) {
-                        return ActionResult::refused(why);
-                    }
-                    const bool on = params.getInt(VALUE_PARAM) != 0;
+        return valueAction({ .id = id,
+            .set =
+                [=](const float value) {
+                    const bool on = value > 0.0f;
                     const auto name = readTarget()->name;
                     const auto actor = pickedActor();
                     set(*actor, on);
@@ -168,14 +169,11 @@ namespace
                     logger::info("Target: {} {} for {}", id, on ? "on" : "off", name);
                     return ActionResult::done(common::formatText(std::string(id) + (on ? ".on" : ".off"), name));
                 },
-            .favorite = false,
-            .recent = false,
-            .readValue =
+            .read =
                 [=] {
-                    auto why = whyNotActor(Needs::Actor);
-                    const bool enabled = why.empty();
-                    return std::optional(ValueSpec{ .value = enabled && read(*pickedActor()) ? 1.0f : 0.0f, .detail = std::move(why), .enabled = enabled, .toggle = true });
-                } };
+                    return ValueSpec{ .value = whyNoActor().empty() && read(*pickedActor()) ? 1.0f : 0.0f, .toggle = true };
+                },
+            .whyNotSet = whyNoActor });
     }
 
     bool readEssential(RE::Actor& actor)

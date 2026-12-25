@@ -14,6 +14,7 @@
 #include "DifficultyActions.h"
 #include "ToggleActions.h"
 #include "actions/Switches.h"
+#include "actions/Values.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameTime.h"
@@ -140,29 +141,32 @@ namespace
     Action calendarAction(const char* id, const ParamType type, std::function<std::pair<float, float>(const GameTime&)> range,
         std::function<std::string(const GameTime&, float)> set, std::function<ValueSpec(const GameTime&)> read)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = type } },
-            .run =
-                [=](const Params& params) {
-                    const auto now = getGameTime();
-                    if (!now) {
-                        return noGame();
-                    }
-                    const float value = type == ParamType::Int ? static_cast<float>(params.getInt("value")) : params.getFloat("value");
-                    const auto [min, max] = range(*now);
-                    if (value < min || value > max) {
-                        return outOfRange(id, min, max);
-                    }
-                    const auto message = set(*now, value);
+        return valueAction({ .id = id,
+            .type = type,
+            .set =
+                [=](const float value) {
+                    const auto message = set(*getGameTime(), value);
                     followFrozen();
                     logger::info("World: {} set to {}", id, value);
                     return changed(message, value);
                 },
-            .readValue = [read = std::move(read)]() -> std::optional<ValueSpec> {
+            .read = [read = std::move(read)]() -> std::optional<ValueSpec> {
                 const auto now = getGameTime();
                 return now ? std::optional(read(*now)) : std::nullopt;
-            } };
+            },
+            .whyNotSet =
+                [] {
+                    return getGameTime() ? std::string() : common::text("world.noGame");
+                },
+            .range =
+                [range = std::move(range)] {
+                    const auto [least, most] = range(*getGameTime());
+                    return ValueRange{ .least = least, .most = most };
+                },
+            .outOfRange =
+                [id](const ValueRange& range) {
+                    return outOfRange(id, range.least, range.most);
+                } });
     }
 
     /**
@@ -210,15 +214,10 @@ namespace
      */
     Action gameSpeedAction()
     {
-        return { .id = GAME_SPEED,
-            .actionClass = ActionClass::Temporary,
-            .params = { { .name = "value", .type = ParamType::Float } },
-            .run =
-                [](const Params& params) {
-                    const float value = params.getFloat("value");
-                    if (value < 0.0f || value > MAX_SPEED) {
-                        return ActionResult::refused(common::formatText("world.value.range", actionName(GAME_SPEED), speedText(0.0f), speedText(MAX_SPEED)));
-                    }
+        auto action = valueAction({ .id = GAME_SPEED,
+            .type = ParamType::Float,
+            .set =
+                [](const float value) {
                     if (!setGameSpeed(value)) {
                         return noGame();
                     }
@@ -226,34 +225,39 @@ namespace
                     logger::info("World: game speed set to {}", value);
                     return changed(common::formatText("world.gameSpeed.done", speedText(value)), value);
                 },
-            .favorite = false,
-            .recent = false,
-            .isOn =
+            .read =
                 [] {
-                    return !common::fEqual(getGameSpeed(), NORMAL_SPEED);
-                },
-            .turnOff =
-                [] {
-                    if (!setGameSpeed(NORMAL_SPEED)) {
-                        return noGame();
-                    }
-                    g_ownSpeed = false;
-                    logger::info("World: game speed back to the game's own");
-                    return ActionResult::done(common::text("world.gameSpeed.off"));
-                },
-            .onName =
-                [] {
-                    return common::formatText("world.gameSpeed.name", speedText(getGameSpeed()));
-                },
-            .readValue =
-                [] {
-                    return std::optional(ValueSpec{ .value = getGameSpeed(),
+                    return ValueSpec{ .value = getGameSpeed(),
                         .min = 0.0f,
                         .max = MAX_SPEED,
                         .detail = common::formatText("world.value.default", speedText(NORMAL_SPEED)),
                         .stops = GAME_SPEED_STOPS,
-                        .text = speedText });
-                } };
+                        .text = speedText };
+                },
+            .range =
+                [] {
+                    return ValueRange{ .least = 0.0f, .most = MAX_SPEED };
+                },
+            .outOfRange =
+                [](const ValueRange& range) {
+                    return ActionResult::refused(common::formatText("world.value.range", actionName(GAME_SPEED), speedText(range.least), speedText(range.most)));
+                } });
+        action.actionClass = ActionClass::Temporary;
+        action.isOn = [] {
+            return !common::fEqual(getGameSpeed(), NORMAL_SPEED);
+        };
+        action.turnOff = [] {
+            if (!setGameSpeed(NORMAL_SPEED)) {
+                return noGame();
+            }
+            g_ownSpeed = false;
+            logger::info("World: game speed back to the game's own");
+            return ActionResult::done(common::text("world.gameSpeed.off"));
+        };
+        action.onName = [] {
+            return common::formatText("world.gameSpeed.name", speedText(getGameSpeed()));
+        };
+        return action;
     }
 }
 

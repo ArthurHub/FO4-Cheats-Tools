@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "actions/Values.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/game/GameSettings.h"
@@ -67,12 +68,8 @@ namespace
      */
     float gameValue(const std::string& name)
     {
-        for (const auto& [held, original] : g_settings->held()) {
-            if (held == name) {
-                return std::get<float>(original);
-            }
-        }
-        return getFloatSetting(name).value_or(0.0f);
+        const auto original = g_settings->original(name);
+        return original ? std::get<float>(*original) : getFloatSetting(name).value_or(0.0f);
     }
 
     /**
@@ -101,9 +98,9 @@ namespace
         }
     }
 
-    ActionResult noGame()
+    std::string whyNoGame()
     {
-        return ActionResult::refused(common::text("world.noGame"));
+        return getLoadedPlayer() ? std::string() : common::text("world.noGame");
     }
 
     /**
@@ -127,32 +124,57 @@ namespace
         return names;
     }
 
-    ActionResult outOfRange(const std::string& id, const float min, const float max)
+    /**
+     * A value action's refusal of a value out of its range, by the action's name.
+     */
+    std::function<ActionResult(const ValueRange&)> refusesRange(const char* id)
     {
-        return ActionResult::refused(common::formatText("world.value.range", common::text("action." + id), min, max));
+        return [id](const ValueRange& range) {
+            return ActionResult::refused(common::formatText("world.value.range", common::text(std::string("action.") + id), range.least, range.most));
+        };
     }
 
-    ActionResult setDifficulty(const Params& params)
+    /**
+     * The difficulty, saved by the game, set as the pause menu sets it as it closes, its row a stepper over the names.
+     * Survival's is the game's own menu's, both into it and out of it, so a Survival save's row only shows it.
+     */
+    Action difficultyAction()
     {
-        const auto player = getLoadedPlayer();
-        if (!player) {
-            return noGame();
-        }
-        // Survival's difficulty is the game's own menu's, both into it and out of it
-        if (isSurvivalMode()) {
-            return ActionResult::refused(common::text("world.difficulty.survival"));
-        }
-        const int value = params.getInt("value");
-        if (value < 0 || value > MAX_DIFFICULTY) {
-            return outOfRange(DIFFICULTY, 0.0f, static_cast<float>(MAX_DIFFICULTY));
-        }
-        // as the pause menu sets it as it closes
-        player->SetDifficultyLevel(static_cast<RE::DIFFICULTY_LEVEL>(value), false, true);
-        const int now = difficultyOf(*player);
-        logger::info("World: difficulty set to {}, now {}", value, now);
-        auto result = ActionResult::done(common::formatText("world.difficulty.done", difficultyName(now)));
-        result.data = { { "value", now } };
-        return result;
+        return valueAction({ .id = DIFFICULTY,
+            .set =
+                [](const float value) {
+                    const auto player = getLoadedPlayer();
+                    player->SetDifficultyLevel(static_cast<RE::DIFFICULTY_LEVEL>(static_cast<int>(value)), false, true);
+                    const int now = difficultyOf(*player);
+                    logger::info("World: difficulty set to {}, now {}", value, now);
+                    auto result = ActionResult::done(common::formatText("world.difficulty.done", difficultyName(now)));
+                    result.data = { { "value", now } };
+                    return result;
+                },
+            .read = []() -> std::optional<ValueSpec> {
+                const auto player = getLoadedPlayer();
+                if (!player) {
+                    return std::nullopt;
+                }
+                const int now = difficultyOf(*player);
+                const bool survival = isSurvivalMode();
+                auto names = difficultyNames(survival ? (std::max)(now, MAX_DIFFICULTY) : MAX_DIFFICULTY);
+                return ValueSpec{ .value = static_cast<float>(now),
+                    .min = 0.0f,
+                    .max = static_cast<float>(names.size() - 1),
+                    .detail = survival ? common::text("world.difficulty.survivalDetail") : common::formatText("world.value.default", difficultyName(DEFAULT_DIFFICULTY)),
+                    .choices = std::move(names) };
+            },
+            .whyNotSet =
+                [] {
+                    auto why = whyNoGame();
+                    return why.empty() && isSurvivalMode() ? common::text("world.difficulty.survival") : why;
+                },
+            .range =
+                [] {
+                    return ValueRange{ .least = 0.0f, .most = static_cast<float>(MAX_DIFFICULTY) };
+                },
+            .outOfRange = refusesRange(DIFFICULTY) });
     }
 
     /**
@@ -161,28 +183,18 @@ namespace
      */
     Action damageAction(const char* id, const char* prefix)
     {
-        return { .id = id,
-            .actionClass = ActionClass::Persistent,
-            .params = { { .name = "value", .type = ParamType::Float } },
-            .run =
-                [=](const Params& params) {
-                    const auto player = getLoadedPlayer();
-                    if (!player) {
-                        return noGame();
-                    }
-                    const float value = params.getFloat("value");
-                    if (value < 0.0f || value > MAX_DAMAGE_TIMES) {
-                        return outOfRange(id, 0.0f, MAX_DAMAGE_TIMES);
-                    }
+        return valueAction({ .id = id,
+            .type = ParamType::Float,
+            .set =
+                [=](const float value) {
                     scaleDamage(prefix, value);
-                    const int difficulty = difficultyOf(*player);
-                    const auto setting = std::string(prefix) + suffixOf(difficulty);
+                    const auto setting = std::string(prefix) + suffixOf(difficultyOf(*getLoadedPlayer()));
                     logger::info("World: {} set to {}x, {} now {}", id, value, setting, getFloatSetting(setting).value_or(0.0f));
                     auto result = ActionResult::done(common::formatText("world.damage.done", common::text(std::string("action.") + id), timesText(value)));
                     result.data = { { "value", value } };
                     return result;
                 },
-            .readValue = [=]() -> std::optional<ValueSpec> {
+            .read = [=]() -> std::optional<ValueSpec> {
                 const auto player = getLoadedPlayer();
                 if (!player) {
                     return std::nullopt;
@@ -196,7 +208,13 @@ namespace
                               common::formatText("world.damage.detail", difficultyName(difficulty), timesText(gameValue(setting))),
                     .stops = DAMAGE_STOPS,
                     .text = timesText };
-            } };
+            },
+            .whyNotSet = whyNoGame,
+            .range =
+                [] {
+                    return ValueRange{ .least = 0.0f, .most = MAX_DAMAGE_TIMES };
+                },
+            .outOfRange = refusesRange(id) });
     }
 }
 
@@ -211,30 +229,7 @@ namespace cheats_tools::areas::world
     void registerDifficultyActions(ActionRegistry& registry, HeldSettings& settings)
     {
         g_settings = &settings;
-        Action difficulty{ .id = DIFFICULTY, .actionClass = ActionClass::Persistent, .params = { { .name = "value", .type = ParamType::Int } }, .run = setDifficulty };
-        difficulty.readValue = []() -> std::optional<ValueSpec> {
-            const auto player = getLoadedPlayer();
-            if (!player) {
-                return std::nullopt;
-            }
-            const int now = difficultyOf(*player);
-            // Survival's difficulty is shown and left to the game's own menu
-            if (isSurvivalMode()) {
-                const auto names = difficultyNames((std::max)(now, MAX_DIFFICULTY));
-                return ValueSpec{ .value = static_cast<float>(now),
-                    .min = 0.0f,
-                    .max = static_cast<float>(names.size() - 1),
-                    .detail = common::text("world.difficulty.survivalDetail"),
-                    .choices = names,
-                    .enabled = false };
-            }
-            return ValueSpec{ .value = static_cast<float>(now),
-                .min = 0.0f,
-                .max = static_cast<float>(MAX_DIFFICULTY),
-                .detail = common::formatText("world.value.default", difficultyName(DEFAULT_DIFFICULTY)),
-                .choices = difficultyNames(MAX_DIFFICULTY) };
-        };
-        registry.add(std::move(difficulty));
+        registry.add(difficultyAction());
         registry.add(damageAction(DAMAGE_TAKEN, TAKEN_SETTING));
         registry.add(damageAction(DAMAGE_DEALT, DEALT_SETTING));
     }
