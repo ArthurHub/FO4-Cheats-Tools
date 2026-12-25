@@ -30,11 +30,15 @@ namespace
     }
 
     /**
-     * The refusal for a run whose quest is not in the game.
+     * A run on the quest its `quest` names, given with the quest's name; refused where it is not in the game.
      */
-    ActionResult notFound(const FormRef& ref)
+    std::function<ActionResult(const Params&)> onQuest(std::function<ActionResult(RE::TESQuest& quest, const std::string& name, const Params& params)> run)
     {
-        return ActionResult::refused(cheats_tools::areas::noFormText("quest.notFound", ref));
+        return [run = std::move(run)](const Params& params) {
+            const auto& ref = params.getForm("quest");
+            const auto quest = questOf(ref);
+            return quest ? run(*quest, cheats_tools::areas::world::questName(*quest), params) : ActionResult::refused(cheats_tools::areas::noFormText("quest.notFound", ref));
+        };
     }
 
     /**
@@ -62,31 +66,25 @@ namespace
      * the quest does not have, for a done stage of a quest that runs no stage again, as the game refuses it, and for
      * a stopped quest that runs once and has run, which the game does not start again, so no stage of it runs.
      */
-    ActionResult setStage(const Params& params)
+    ActionResult setStage(RE::TESQuest& quest, const std::string& name, const Params& params)
     {
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
         const auto stage = params.getInt("stage");
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        if (stage < 0 || stage > 0xFFFF || !hasStage(*quest, stage)) {
+        if (stage < 0 || stage > 0xFFFF || !hasStage(quest, stage)) {
             return ActionResult::refused(common::formatText("quest.setStage.noStage", name, stage));
         }
-        if (!quest->HasFlag(RE::QuestFlag::kEnabled) && quest->HasFlag(RE::QuestFlag::kRunOnce) && quest->alreadyRun) {
+        if (!quest.HasFlag(RE::QuestFlag::kEnabled) && quest.HasFlag(RE::QuestFlag::kRunOnce) && quest.alreadyRun) {
             return ActionResult::refused(common::formatText("quest.setStage.ranOnce", stage, name));
         }
         const auto index = static_cast<std::uint16_t>(stage);
-        const bool wasDone = quest->IsStageDone(index);
-        if (wasDone && !quest->HasFlag(RE::QuestFlag::kAllowRepeatStages)) {
+        const bool wasDone = quest.IsStageDone(index);
+        if (wasDone && !quest.HasFlag(RE::QuestFlag::kAllowRepeatStages)) {
             return ActionResult::refused(common::formatText("quest.setStage.repeat", stage, name));
         }
-        if (!f4cf::game::callPapyrusMethod(quest, "SetStage", static_cast<std::int32_t>(stage))) {
+        if (!f4cf::game::callPapyrusMethod(&quest, "SetStage", static_cast<std::int32_t>(stage))) {
             return ActionResult::failed(common::formatText("quest.setStage.failed", stage, name));
         }
-        logger::info("Quests: set stage {} of {} ({:08X})", stage, name, quest->GetFormID());
-        const auto formId = quest->GetFormID();
+        logger::info("Quests: set stage {} of {} ({:08X})", stage, name, quest.GetFormID());
+        const auto formId = quest.GetFormID();
         return ActionResult::pendingUntil(
             common::formatText("quest.setStage.pending", stage, name),
             [formId, index, wasDone, stage, name]() -> std::optional<ActionResult> {
@@ -111,31 +109,25 @@ namespace
      * its startup stage; pending until its start is through (TESQuest::IsRunning). Refused where it runs already, where the story manager starts it on an
      * event, and where it runs once and has run, as startquest refuses them.
      */
-    ActionResult startQuest(const Params& params)
+    ActionResult startQuest(RE::TESQuest& quest, const std::string& name, const Params&)
     {
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        if (isRunning(*quest)) {
+        if (isRunning(quest)) {
             return ActionResult::refused(common::formatText("quest.start.running", name));
         }
-        if (quest->eventID != NO_EVENT) {
+        if (quest.eventID != NO_EVENT) {
             return ActionResult::refused(common::formatText("quest.start.event", name));
         }
-        if (quest->HasFlag(RE::QuestFlag::kRunOnce) && quest->alreadyRun) {
+        if (quest.HasFlag(RE::QuestFlag::kRunOnce) && quest.alreadyRun) {
             return ActionResult::refused(common::formatText("quest.start.ranOnce", name));
         }
         bool started = false;
-        quest->EnsureQuestStarted(started, true);
-        logger::info("Quests: start {} ({:08X}): started {}", name, quest->GetFormID(), started);
+        quest.EnsureQuestStarted(started, true);
+        logger::info("Quests: start {} ({:08X}): started {}", name, quest.GetFormID(), started);
         // named again once it runs, its aliases filled
-        if (quest->IsRunning()) {
-            return ActionResult::done(common::formatText("quest.start.done", cheats_tools::areas::world::questName(*quest)));
+        if (quest.IsRunning()) {
+            return ActionResult::done(common::formatText("quest.start.done", cheats_tools::areas::world::questName(quest)));
         }
-        const auto formId = quest->GetFormID();
+        const auto formId = quest.GetFormID();
         return ActionResult::pendingUntil(
             common::formatText("quest.start.pending", name),
             [formId]() -> std::optional<ActionResult> {
@@ -155,19 +147,13 @@ namespace
      * Stops the quest as the console's stopquest does (TESQuest::SetEnabled off), at once. Refused where it does not
      * run.
      */
-    ActionResult stopQuest(const Params& params)
+    ActionResult stopQuest(RE::TESQuest& quest, const std::string& name, const Params&)
     {
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        if (!isRunning(*quest)) {
+        if (!isRunning(quest)) {
             return ActionResult::refused(common::formatText("quest.stop.notRunning", name));
         }
-        quest->SetEnabled(false);
-        logger::info("Quests: stop {} ({:08X})", name, quest->GetFormID());
+        quest.SetEnabled(false);
+        logger::info("Quests: stop {} ({:08X})", name, quest.GetFormID());
         return ActionResult::done(common::formatText("quest.stop.done", name));
     }
 
@@ -175,19 +161,13 @@ namespace
      * Marks the quest completed as the console's completequest does (TESQuest::SetCompleted), the flag alone: no stage
      * runs and a running quest keeps running, no longer the one tracked. Refused where it is completed already.
      */
-    ActionResult completeQuest(const Params& params)
+    ActionResult completeQuest(RE::TESQuest& quest, const std::string& name, const Params&)
     {
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        if (quest->HasFlag(RE::QuestFlag::kCompleted)) {
+        if (quest.HasFlag(RE::QuestFlag::kCompleted)) {
             return ActionResult::refused(common::formatText("quest.complete.already", name));
         }
-        quest->SetCompleted(true);
-        logger::info("Quests: complete {} ({:08X})", name, quest->GetFormID());
+        quest.SetCompleted(true);
+        logger::info("Quests: complete {} ({:08X})", name, quest.GetFormID());
         return ActionResult::done(common::formatText("quest.complete.done", name));
     }
 
@@ -196,23 +176,32 @@ namespace
      * starts a quest that starts with the game (BeginStartUpQuest) or stops one that does not (BeginShutDownQuest),
      * where it is not so yet. The quest stops on the next frame; what its scripts changed stays.
      */
-    ActionResult resetQuest(const Params& params)
+    ActionResult resetQuest(RE::TESQuest& quest, const std::string& name, const Params&)
     {
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        quest->ResetQuest();
-        const bool startsEnabled = quest->HasFlag(RE::QuestFlag::kStartsEnabled);
-        if (isRunning(*quest) != startsEnabled) {
+        quest.ResetQuest();
+        const bool startsEnabled = quest.HasFlag(RE::QuestFlag::kStartsEnabled);
+        if (isRunning(quest) != startsEnabled) {
             if (const auto teller = RE::BGSStoryTeller::GetSingleton()) {
-                startsEnabled ? teller->BeginStartUpQuest(quest) : teller->BeginShutDownQuest(quest);
+                startsEnabled ? teller->BeginStartUpQuest(&quest) : teller->BeginShutDownQuest(&quest);
             }
         }
-        logger::info("Quests: reset {} ({:08X})", name, quest->GetFormID());
+        logger::info("Quests: reset {} ({:08X})", name, quest.GetFormID());
         return ActionResult::done(common::formatText("quest.reset.done", name));
+    }
+
+    /**
+     * An objective's text as the quest shows it, its number for one with none.
+     */
+    std::string objectiveText(const RE::TESQuest& quest, const int index)
+    {
+        const auto progress = cheats_tools::areas::world::readQuestProgress(quest.GetFormID());
+        if (progress) {
+            const auto shown = std::ranges::find(progress->objectives, static_cast<std::uint32_t>(index), &cheats_tools::world::QuestObjective::index);
+            if (shown != progress->objectives.end() && !shown->text.empty()) {
+                return shown->text;
+            }
+        }
+        return std::to_string(index);
     }
 
     /**
@@ -220,19 +209,13 @@ namespace
      * setobjectivefailed do (BGSQuestObjective::SetState), at once; no stage runs. Refused on a quest that does not run,
      * where the game changes no objective, for an objective it does not have, and for one completed or failed already.
      */
-    ActionResult setObjective(const Params& params, const bool complete)
+    ActionResult setObjective(RE::TESQuest& quest, const std::string& name, const Params& params, const bool complete)
     {
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        if (!isRunning(*quest)) {
+        if (!isRunning(quest)) {
             return ActionResult::refused(common::formatText("quest.objective.notRunning", name));
         }
         const auto index = params.getInt("objective");
-        const auto objective = index < 0 ? nullptr : quest->GetObjective(static_cast<std::uint32_t>(index));
+        const auto objective = index < 0 ? nullptr : quest.GetObjective(static_cast<std::uint32_t>(index));
         if (!objective) {
             return ActionResult::refused(common::formatText("quest.objective.none", name, index));
         }
@@ -242,14 +225,8 @@ namespace
             return ActionResult::refused(common::formatText("quest.objective.already", index, name));
         }
         objective->SetState(complete ? RE::QUEST_OBJECTIVE_STATE::kCompletedDisplayed : RE::QUEST_OBJECTIVE_STATE::kFailedDisplayed);
-        const auto progress = cheats_tools::areas::world::readQuestProgress(quest->GetFormID());
-        std::string text;
-        if (progress) {
-            const auto shown = std::ranges::find(progress->objectives, static_cast<std::uint32_t>(index), &cheats_tools::world::QuestObjective::index);
-            text = shown == progress->objectives.end() ? std::string() : shown->text;
-        }
-        logger::info("Quests: objective {} of {} ({:08X}) {}", index, name, quest->GetFormID(), complete ? "completed" : "failed");
-        return ActionResult::done(common::formatText(complete ? "quest.objective.completed" : "quest.objective.failed", text.empty() ? std::to_string(index) : text, name));
+        logger::info("Quests: objective {} of {} ({:08X}) {}", index, name, quest.GetFormID(), complete ? "completed" : "failed");
+        return ActionResult::done(common::formatText(complete ? "quest.objective.completed" : "quest.objective.failed", objectiveText(quest, index), name));
     }
 
     /**
@@ -257,19 +234,13 @@ namespace
      * (BGSQuestObjective::SetState), at once; no stage runs. Refused on a quest that does not run, where the game changes
      * no objective, for an objective it does not have, and for one it has shown already (shown, completed or failed).
      */
-    ActionResult showObjective(const Params& params)
+    ActionResult showObjective(RE::TESQuest& quest, const std::string& name, const Params& params)
     {
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        if (!isRunning(*quest)) {
+        if (!isRunning(quest)) {
             return ActionResult::refused(common::formatText("quest.objective.notRunning", name));
         }
         const auto index = params.getInt("objective");
-        const auto objective = index < 0 ? nullptr : quest->GetObjective(static_cast<std::uint32_t>(index));
+        const auto objective = index < 0 ? nullptr : quest.GetObjective(static_cast<std::uint32_t>(index));
         if (!objective) {
             return ActionResult::refused(common::formatText("quest.objective.none", name, index));
         }
@@ -277,39 +248,27 @@ namespace
             return ActionResult::refused(common::formatText("quest.objective.shownAlready", index, name));
         }
         objective->SetState(RE::QUEST_OBJECTIVE_STATE::kDisplayed);
-        const auto progress = cheats_tools::areas::world::readQuestProgress(quest->GetFormID());
-        std::string text;
-        if (progress) {
-            const auto shown = std::ranges::find(progress->objectives, static_cast<std::uint32_t>(index), &cheats_tools::world::QuestObjective::index);
-            text = shown == progress->objectives.end() ? std::string() : shown->text;
-        }
-        logger::info("Quests: objective {} of {} ({:08X}) shown", index, name, quest->GetFormID());
-        return ActionResult::done(common::formatText("quest.objective.shown", text.empty() ? std::to_string(index) : text, name));
+        logger::info("Quests: objective {} of {} ({:08X}) shown", index, name, quest.GetFormID());
+        return ActionResult::done(common::formatText("quest.objective.shown", objectiveText(quest, index), name));
     }
 
     /**
      * Moves the player to where the compass points for the quest, its first target, as the console's movetoqt does.
      * Refused where a move cannot be made now, and where the game keeps no target for the quest.
      */
-    ActionResult goToTarget(const Params& params)
+    ActionResult goToTarget(RE::TESQuest& quest, const std::string& name, const Params&)
     {
         if (const auto blocked = cheats_tools::areas::navigation::moveBlocked(); !blocked.empty()) {
             return ActionResult::refused(blocked);
         }
-        const auto& ref = params.getForm("quest");
-        const auto quest = questOf(ref);
-        if (!quest) {
-            return notFound(ref);
-        }
-        const auto name = cheats_tools::areas::world::questName(*quest);
-        const auto target = cheats_tools::areas::world::questTarget(*quest);
+        const auto target = cheats_tools::areas::world::questTarget(quest);
         if (!target) {
             return ActionResult::refused(common::formatText("quest.goToTarget.none", name));
         }
         if (!f4cf::game::movePlayerTo(*target)) {
             return ActionResult::failed(common::formatText("quest.goToTarget.failed", name));
         }
-        logger::info("Quests: go to the target of {} ({:08X}), reference {:08X}", name, quest->GetFormID(), target->GetFormID());
+        logger::info("Quests: go to the target of {} ({:08X}), reference {:08X}", name, quest.GetFormID(), target->GetFormID());
         return ActionResult::done(common::formatText("quest.goToTarget.done", name));
     }
 
@@ -344,7 +303,7 @@ namespace cheats_tools::areas::world
         registry.add({ .id = SET_QUEST_STAGE,
             .actionClass = ActionClass::Destructive,
             .params = { quest, { .name = "stage", .type = ParamType::Int } },
-            .run = setStage,
+            .run = onQuest(setStage),
             .pends = true,
             .favorite = false,
             .recent = false,
@@ -359,7 +318,7 @@ namespace cheats_tools::areas::world
         registry.add({ .id = START_QUEST,
             .actionClass = ActionClass::Destructive,
             .params = { quest },
-            .run = startQuest,
+            .run = onQuest(startQuest),
             .pends = true,
             .favorite = false,
             .recent = false,
@@ -367,21 +326,21 @@ namespace cheats_tools::areas::world
         registry.add({ .id = STOP_QUEST,
             .actionClass = ActionClass::Destructive,
             .params = { quest },
-            .run = stopQuest,
+            .run = onQuest(stopQuest),
             .favorite = false,
             .recent = false,
             .confirmTexts = confirmFor("action.quest.stop") });
         registry.add({ .id = COMPLETE_QUEST,
             .actionClass = ActionClass::Destructive,
             .params = { quest },
-            .run = completeQuest,
+            .run = onQuest(completeQuest),
             .favorite = false,
             .recent = false,
             .confirmTexts = confirmFor("action.quest.complete") });
         registry.add({ .id = RESET_QUEST,
             .actionClass = ActionClass::Destructive,
             .params = { quest },
-            .run = resetQuest,
+            .run = onQuest(resetQuest),
             .favorite = false,
             .recent = false,
             .confirmTexts = confirmFor("action.quest.reset") });
@@ -389,26 +348,25 @@ namespace cheats_tools::areas::world
         registry.add({ .id = COMPLETE_OBJECTIVE,
             .actionClass = ActionClass::Persistent,
             .params = { quest, objective },
-            .run =
-                [](const Params& params) {
-                    return setObjective(params, true);
-                },
+            .run = onQuest([](RE::TESQuest& quest, const std::string& name, const Params& params) {
+                return setObjective(quest, name, params, true);
+            }),
             .favorite = false,
             .recent = false });
         registry.add({ .id = FAIL_OBJECTIVE,
             .actionClass = ActionClass::Persistent,
             .params = { quest, objective },
-            .run =
-                [](const Params& params) {
-                    return setObjective(params, false);
-                },
+            .run = onQuest([](RE::TESQuest& quest, const std::string& name, const Params& params) {
+                return setObjective(quest, name, params, false);
+            }),
             .favorite = false,
             .recent = false });
-        registry.add({ .id = SHOW_OBJECTIVE, .actionClass = ActionClass::Persistent, .params = { quest, objective }, .run = showObjective, .favorite = false, .recent = false });
+        registry.add(
+            { .id = SHOW_OBJECTIVE, .actionClass = ActionClass::Persistent, .params = { quest, objective }, .run = onQuest(showObjective), .favorite = false, .recent = false });
         registry.add({ .id = GO_TO_QUEST_TARGET,
             .actionClass = ActionClass::Persistent,
             .params = { quest },
-            .run = goToTarget,
+            .run = onQuest(goToTarget),
             .favorite = false,
             .recent = false,
             .minimizesPanel = true });
